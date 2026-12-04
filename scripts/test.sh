@@ -43,17 +43,20 @@ fi
 NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest "$@" >"$log" 2>&1
 status=$?
 
-# Swift Testing ends with a line such as
+# Swift Testing ends each run with a line such as
 #   "✔ Test run with 12 tests in 3 suites passed after 0.031 seconds."
 #   "✘ Test run with 12 tests in 3 suites failed after 0.031 seconds with 2 issues."
-summary=$(grep -E 'Test run with [0-9]+ tests?' "$log" | tail -n 1)
+# SwiftPM runs each test target as a separate run, so there is one such line per target: add
+# them up, or an early target's result is hidden behind the last one's.
+runs=$(grep -E 'Test run with [0-9]+ tests?' "$log")
 
-if [ -z "$summary" ]; then
+if [ -z "$runs" ]; then
     if grep -q 'No matching test cases were run' "$log"; then
         echo "No tests matched '$filter': counted as a failure."
     else
         echo "Build failed. Errors:"
-        grep -E '^/.*: error:' "$log" | sed "s|^$(pwd)/||" | sort -u | head -n 20
+        # Compiler errors start with a file path; package errors with "error:".
+        grep -E '^(/.*: )?error:' "$log" | sed "s|^$(pwd)/||" | sort -u | head -n 20
         echo "Full log: $log"
     fi
     exit 1
@@ -61,11 +64,17 @@ fi
 
 # Each failed expectation, one line each.
 grep -E '^✘ Test .* recorded an issue' "$log" | head -n 20
-echo "$summary"
-count=$(printf '%s\n' "$summary" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p')
+count=$(printf '%s\n' "$runs" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p' | awk '{n += $1} END {print n + 0}')
+failed_runs=$(printf '%s\n' "$runs" | grep -c ' failed after')
+if [ "$failed_runs" -gt 0 ] || [ $status -ne 0 ]; then
+    echo "✘ $count tests in $(printf '%s\n' "$runs" | wc -l | tr -d ' ') runs: FAILED."
+else
+    echo "✔ $count tests in $(printf '%s\n' "$runs" | wc -l | tr -d ' ') runs: all passed."
+fi
 if [ "$count" = 0 ]; then
     echo "No tests ran: counted as a failure."
     exit 1
 fi
+if [ "$failed_runs" -gt 0 ] && [ $status -eq 0 ]; then status=1; fi
 [ $status -ne 0 ] && echo "Full log: $log"
 exit $status
