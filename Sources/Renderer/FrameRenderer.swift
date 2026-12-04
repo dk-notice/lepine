@@ -61,7 +61,7 @@ public final class FrameRenderer {
         let frame = frameNumber
         // Reuse this slot's allocator only once the GPU is done with the frame that last used it.
         if frame > UInt64(Self.maxFramesInFlight) {
-            waitUntilFinished(frame: frame - UInt64(Self.maxFramesInFlight))
+            try waitUntilFinished(frame: frame - UInt64(Self.maxFramesInFlight))
         }
         let allocator = allocators[Int(frame % UInt64(Self.maxFramesInFlight))]
         allocator.reset()
@@ -91,9 +91,12 @@ public final class FrameRenderer {
         return frame
     }
 
-    /// Blocks until the GPU has finished frame `frame`.
-    public func waitUntilFinished(frame: UInt64) {
-        _ = frameEvent.wait(untilSignaledValue: frame, timeoutMS: 10_000)
+    /// Blocks until the GPU has finished frame `frame`. Throws after 10 seconds rather than
+    /// reuse an allocator, or read a texture, that the GPU may still be using.
+    public func waitUntilFinished(frame: UInt64) throws {
+        guard frameEvent.wait(untilSignaledValue: frame, timeoutMS: 10_000) else {
+            throw RendererError.gpuTimeout
+        }
     }
 
     static var backgroundClearColor: MTLClearColor {
@@ -114,6 +117,7 @@ public enum RendererError: Error, CustomStringConvertible {
     case noMetal4
     case setupFailed(String)
     case imageWriteFailed(String)
+    case gpuTimeout
 
     public var description: String {
         switch self {
@@ -121,6 +125,7 @@ public enum RendererError: Error, CustomStringConvertible {
         case .noMetal4: "This Mac's GPU doesn't support Metal 4 (Apple silicon is needed)."
         case .setupFailed(let what): "Metal setup failed: couldn't create the \(what)."
         case .imageWriteFailed(let path): "Couldn't write the image to \(path)."
+        case .gpuTimeout: "The GPU didn't finish a frame within 10 seconds."
         }
     }
 }

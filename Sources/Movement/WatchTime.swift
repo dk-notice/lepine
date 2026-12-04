@@ -11,8 +11,11 @@ public struct WatchTime: Sendable, Equatable {
 
     public let secondsSinceMidnight: Double
 
+    /// Any number of seconds, wrapped into one day (90,000 s reads as 01:00:00).
     public init(secondsSinceMidnight: Double) {
-        self.secondsSinceMidnight = secondsSinceMidnight
+        var seconds = secondsSinceMidnight.truncatingRemainder(dividingBy: Self.secondsPerDay)
+        if seconds < 0 { seconds += Self.secondsPerDay }
+        self.secondsSinceMidnight = seconds
     }
 
     /// The dial reading at `date` in `timeZone`.
@@ -22,9 +25,6 @@ public struct WatchTime: Sendable, Equatable {
     /// still read 03:30.
     public init(date: Date, timeZone: TimeZone) {
         let offset = Double(timeZone.secondsFromGMT(for: date))
-        let local = date.timeIntervalSince1970 + offset
-        var seconds = local.truncatingRemainder(dividingBy: Self.secondsPerDay)
-        if seconds < 0 { seconds += Self.secondsPerDay }  // dates before 1970
-        self.secondsSinceMidnight = seconds
+        self.init(secondsSinceMidnight: date.timeIntervalSince1970 + offset)
     }
 }

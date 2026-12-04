@@ -22,6 +22,11 @@ import Testing
         #expect(abs(time.secondsSinceMidnight - (10 * 3600 + 8 * 60 + 30.25)) < 1e-6)
     }
 
+    @Test func secondsOutsideOneDayWrapIntoIt() {
+        #expect(WatchTime(secondsSinceMidnight: 90_000).secondsSinceMidnight == 3_600)
+        #expect(WatchTime(secondsSinceMidnight: -60).secondsSinceMidnight == 86_340)
+    }
+
     @Test func midnightReadsZero() throws {
         let (date, zone) = try date(2026, 12, 4, 0, 0, 0, in: "America/New_York")
         #expect(WatchTime(date: date, timeZone: zone).secondsSinceMidnight == 0)

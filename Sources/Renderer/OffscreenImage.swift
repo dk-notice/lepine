@@ -56,7 +56,7 @@ extension FrameRenderer {
         let pass = MTL4RenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         let frame = try renderFrame(into: pass)
-        waitUntilFinished(frame: frame)
+        try waitUntilFinished(frame: frame)
 
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in

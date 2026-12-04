@@ -5,7 +5,6 @@ import Renderer
 /// it as a PNG. The main way to check a visible change without a window (docs/howto.md).
 enum RenderCommand {
     static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>]"
-    static let defaultSize = (width: 1280, height: 800)
 
     struct Options: Equatable {
         var output: String
@@ -33,7 +32,7 @@ enum RenderCommand {
 
     static func parse(_ arguments: [String]) -> Options? {
         var output: String?
-        var size = defaultSize
+        var size = LepineApp.defaultSize
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
