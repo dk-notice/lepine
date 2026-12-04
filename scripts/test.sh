@@ -1,12 +1,71 @@
 #!/bin/sh
-# Build and run the project's tests, printing only a short summary.
+# Build Lepine and run its tests (Swift Testing, through SwiftPM), printing only a short summary.
 #
-# Placeholder: /start-project (step 0) replaces this with the real wrapper. The real one:
-#   scripts/test.sh                 all tests
-#   scripts/test.sh <group>         one group
-#   scripts/test.sh <group>/<test>  one test
-# keeps the full log in build/test.log, prints a short summary, guards against the traps of
-# running the tool by hand (listed here once known), and exits 0 only when every test passed.
+#   scripts/test.sh                       all tests
+#   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh TrainTests
+#   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh TrainTests/centerWheelTurnsOncePerHour
+#
+# Any argument is passed to `swift test --filter`, so it is a regular expression matched against
+# "<Module>.<Suite>/<test>()".
+#
+# Full output: build/test.log. Exit code 0 only when the build succeeded, at least one test ran,
+# and every test passed.
+#
+# Traps it guards against:
+# - Running from the wrong folder: it always runs from the repository root.
+# - A filter that matches nothing: `swift test` then reports success with zero tests run. Here
+#   that is a failure.
+# - Mixed XCTest and Swift Testing summaries ("Executed 0 tests" next to a real result): XCTest is
+#   switched off; the project uses Swift Testing only.
+# - Build products scattered outside build/: SwiftPM's scratch folder is build/spm (ignored by git).
 
-echo "scripts/test.sh is not set up yet: run /start-project." >&2
-exit 1
+cd "$(dirname "$0")/.." || exit 1
+mkdir -p build
+log=build/test.log
+
+if [ ! -f Package.swift ]; then
+    echo "No Package.swift yet (step 1 creates the Swift package)." >&2
+    exit 1
+fi
+
+if [ $# -gt 1 ]; then
+    echo "usage: scripts/test.sh [<Suite> | <Suite>/<test>]" >&2
+    exit 2
+fi
+
+filter=$1
+if [ -n "$filter" ]; then
+    set -- --filter "$filter"
+else
+    set --
+fi
+# NO_COLOR keeps terminal color codes out of the log, so grep can read it.
+NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest "$@" >"$log" 2>&1
+status=$?
+
+# Swift Testing ends with a line such as
+#   "✔ Test run with 12 tests in 3 suites passed after 0.031 seconds."
+#   "✘ Test run with 12 tests in 3 suites failed after 0.031 seconds with 2 issues."
+summary=$(grep -E 'Test run with [0-9]+ tests?' "$log" | tail -n 1)
+
+if [ -z "$summary" ]; then
+    if grep -q 'No matching test cases were run' "$log"; then
+        echo "No tests matched '$filter': counted as a failure."
+    else
+        echo "Build failed. Errors:"
+        grep -E '^/.*: error:' "$log" | sed "s|^$(pwd)/||" | sort -u | head -n 20
+        echo "Full log: $log"
+    fi
+    exit 1
+fi
+
+# Each failed expectation, one line each.
+grep -E '^✘ Test .* recorded an issue' "$log" | head -n 20
+echo "$summary"
+count=$(printf '%s\n' "$summary" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p')
+if [ "$count" = 0 ]; then
+    echo "No tests ran: counted as a failure."
+    exit 1
+fi
+[ $status -ne 0 ] && echo "Full log: $log"
+exit $status

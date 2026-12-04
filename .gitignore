@@ -5,5 +5,5 @@ build/
 * 2.*
 
 # Outside reference material (CAD models, renders). Kept on this machine only: GrabCAD's terms
-# don't allow redistributing models, and some files exceed GitHub's 100 MB limit.
+# don't allow redistributing models, and the downloads are large (over 150 MB).
 reference/
