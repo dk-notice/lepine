@@ -2,10 +2,17 @@
 
 ## Build and run
 
-Not yet: step 1 adds the Swift package, the app, and the commands to build it, run it, and render
-a single frame to a PNG.
+Needs Xcode 27 with its Metal toolchain (see the README's requirements). From the repository root:
 
-Needs Xcode 27 with its Metal toolchain (see the README's requirements).
+```
+swift run Lepine                                         # build and open the window
+swift run Lepine --render frame.png                      # one frame to a PNG, no window
+swift run Lepine --render frame.png --size 640x400
+MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
+```
+
+`swift run` builds into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
+The app is a plain executable, not a `.app` bundle. `--render` doesn't create folders.
 
 ## Tests
 
@@ -46,7 +53,8 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways, from step 1:
+Two ways, from step 1. In step 1, `--render` takes only `--size`, and the window has no mouse
+input; options for the time and camera, and orbit and zoom, come with steps 3 and 4.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times and camera
    angles, then look at them. This is the main check for anything visible: positions, hands
@@ -54,7 +62,10 @@ Two ways, from step 1:
    (hands apart) and 12:00:00 (hands together).
 2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
    automated desktop-control tool), which show that wheels turn and the hands keep time; dragging
-   tests orbit and scrolling tests zoom.
+   tests orbit and scrolling tests zoom. One window can be captured without desktop control:
+   find its number with `CGWindowListCopyWindowInfo` (owner name "Lepine"), then
+   `screencapture -x -o -l <number> build/window.png`. Sending keys with `osascript` is refused
+   unless the terminal has accessibility permission.
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
 judged by eye on the running app. From step 8 the app measures its own frame timing.

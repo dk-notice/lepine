@@ -1,7 +1,6 @@
 # How it works
 
-For a reader who knows programming but not this project. No code exists yet: this page describes
-the layout that step 1 of the [build plan](plan.md) creates.
+For a reader who knows programming but not this project.
 
 ## Terms
 
@@ -30,6 +29,8 @@ Watch parts, in the order power flows through them:
 
 Code terms:
 
+- **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
+  angle is computed from it.
 - **Pose:** the angle (and for the pallet fork and balance, the swing) of every moving part at
   one moment. Computed from the time, never accumulated frame by frame.
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
@@ -38,11 +39,11 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Part specs and poses (step 1 onward) |
-| `Sources/Geometry/` | Mesh generation (step 2 onward) |
-| `Sources/Renderer/` | Metal 4 renderer and shaders (step 1 onward) |
-| `Sources/LepineApp/` | The app: window, camera, clock, `--render` (step 1 onward) |
-| `Tests/` | Swift Testing suites, one target per library module (Movement, Geometry, Renderer) |
+| `Sources/Movement/` | Watch time; part specs and poses (from step 3) |
+| `Sources/Geometry/` | Mesh generation (empty until step 2) |
+| `Sources/Renderer/` | Metal 4 renderer, offscreen images; shaders from step 2 |
+| `Sources/LepineApp/` | The app: window, `--render`; clock from step 3, camera from step 4 |
+| `Tests/` | Swift Testing suites, one target per library module (Movement and Renderer; Geometry from step 2) |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks) |
 | `docs/` | Plan, feature pages, how-tos |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |
