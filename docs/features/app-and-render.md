@@ -66,11 +66,11 @@ create folders, so `--render build/frame.png` needs `build/` to exist. The file 
 - The app opened a 1280×800 window titled "Lepine" with the gray background. This was checked
   with a window screenshot. With Metal API validation on (`MTL_DEBUG_LAYER=1`), neither the app
   nor the tests printed a message (one-off, step 1).
+- Full screen, resizing, and a second window (File → New Window, then closing one) all worked,
+  tried by hand (one-off, step 1).
 
 ## Not checked
 
-- Full screen, resizing, and opening a second window (File → New Window): not automated, so
-  they were not tried by Claude.
 - Frame rate: nothing measures it yet (step 8).
 - Argument parsing has no test: the App module has no test target.
 

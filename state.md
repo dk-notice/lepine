@@ -22,8 +22,6 @@ Keeping it short without losing anything:
 - Part 1 (`docs/plan.md`), steps 1–8. Step 2 (One gear) is next: start it with `/next-step`.
 - The app opens a Metal 4 window with a plain background; `--render` writes a PNG
   ([app-and-render.md](docs/features/app-and-render.md)). Run: `swift run Lepine`.
-- Not yet tried by hand: full screen, resizing, a second window (automated keystrokes were
-  refused by macOS).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
