@@ -1,0 +1,20 @@
+# Features
+
+One page per feature. Every page has the same sections (copy [_template.md](_template.md)):
+
+- **What it does**, with a picture or an example where one helps
+- **How to use it**: a short walk-through
+- **How it works**: the idea, in a few paragraphs
+- **Files**: where the code is
+- **How it was checked**: the tests, and what was looked at by hand
+- **Not checked**: what no test covers
+- **Known limits**
+- **Decisions**: the choices a later change could undo by mistake, each with its reason and the
+  step that made it
+
+For the terms and how the code is laid out, see [how-it-works.md](../how-it-works.md).
+
+## The pages
+
+| Page | Covers |
+|---|---|

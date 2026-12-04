@@ -1,0 +1,5 @@
+build/
+.DS_Store
+.claude/settings.local.json
+# Conflict copies made by file-sync services (iCloud Drive, Dropbox)
+* 2.*

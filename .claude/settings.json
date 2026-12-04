@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__visualize",
+      "mcp__easel",
+      "mcp__mcp-registry",
+      "mcp__scheduled-tasks"
+    ]
+  }
+}
