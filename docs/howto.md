@@ -6,13 +6,13 @@ Needs Xcode 27 with its Metal toolchain (see the README's requirements). From th
 
 ```
 swift run Lepine                                         # build and open the window
-swift run Lepine --render build/frame.png                # one frame to a PNG, no window
-swift run Lepine --render build/frame.png --size 640x400
+swift run Lepine --render frame.png                      # one frame to a PNG, no window
+swift run Lepine --render frame.png --size 640x400
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 ```
 
 `swift run` builds into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
-The app is a plain executable, not a `.app` bundle (until step 8).
+The app is a plain executable, not a `.app` bundle. `--render` doesn't create folders.
 
 ## Tests
 
@@ -53,7 +53,8 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways, from step 1:
+Two ways, from step 1. In step 1, `--render` takes only `--size`, and the window has no mouse
+input; options for the time and camera, and orbit and zoom, come with steps 3 and 4.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times and camera
    angles, then look at them. This is the main check for anything visible: positions, hands

@@ -15,7 +15,8 @@ public final class FrameRenderer {
     public static let colorPixelFormat = MTLPixelFormat.bgra8Unorm_srgb
 
     /// The plain background behind the movement: a neutral dark gray, sRGB (30, 30, 32).
-    /// Stored as linear values because the render targets are sRGB.
+    /// Stored as sRGB bytes; `backgroundClearColor` converts them to linear, because the GPU
+    /// writes sRGB render targets from linear values.
     public static let backgroundSRGB: (red: UInt8, green: UInt8, blue: UInt8) = (30, 30, 32)
 
     public let device: MTLDevice

@@ -2,7 +2,8 @@
 
 ## What it does
 
-Lepine opens a window and draws it with Metal 4, 120 times a second. The `--render` command
+Lepine opens a window and draws it with Metal 4, up to 120 times a second (the display's refresh
+rate). The `--render` command
 draws one frame without a window and saves it as a PNG. For now both show only the background: a
 plain dark gray, sRGB (30, 30, 32). Later steps draw the movement on top.
 
@@ -14,9 +15,16 @@ swift run Lepine --render frame.png                      # write a 1280x800 PNG
 swift run Lepine --render frame.png --size 1920x1080     # any size up to 16384x16384
 ```
 
-The window opens at 1280×800 points. Full screen works through the window's green button.
-`--render` prints the path it wrote and exits with 0. If the arguments are wrong, it prints the
-usage and exits with 2; if rendering fails, it exits with 1.
+The window opens at 1280×800 points. Closing it quits the app. If Metal 4 can't start (for
+example, on a GPU without it), the window shows "Lepine can't draw:" and the reason.
+
+`--render` anywhere on the command line switches to rendering; without it, other arguments are
+ignored and the window opens. The options can come in any order. On success it prints
+`Wrote <w>x<h> frame to <absolute path>` and exits with 0. An unknown or extra argument, a
+missing file name, a file name starting with `--`, or a bad `--size` prints the usage and exits
+with 2. If rendering or writing the file fails, it prints the reason and exits with 1. It doesn't
+create folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
+(opaque, tagged sRGB), whatever its extension.
 
 ## How it works
 
@@ -69,7 +77,7 @@ usage and exits with 2; if rendering fails, it exits with 1.
 ## Known limits
 
 - Runs from `swift run`, not as a double-clickable `Lepine.app`. There is no icon or About
-  window yet (step 8).
+  window yet; the About window is planned for step 8.
 - Errors while drawing a window frame go only to the system log.
 
 ## Decisions
@@ -83,7 +91,7 @@ usage and exits with 2; if rendering fails, it exits with 1.
 - **Three frames in flight,** each with its own command allocator, gated by a shared event.
   Waiting for the GPU times out after 10 seconds with an error, rather than reusing memory the
   GPU may still read (step 1).
-- **No app bundle until step 8.** `swift run` is enough to work on it. When run without a
+- **No app bundle yet.** `swift run` is enough to work on it. When run without a
   bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so
   the dial follows daylight-saving changes (step 1).
