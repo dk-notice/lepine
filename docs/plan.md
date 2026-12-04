@@ -5,13 +5,14 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 1 is next.
+**Status:** Part 1; step 2 is next.
 
 ## Finished steps
 
 | Step | What it built |
 |---|---|
 | 0 | Project set up from the template: architecture, test script, Part 1 plan, asset sources |
+| 1 | Skeleton: Swift package with four modules, Metal 4 window, `--render` to PNG, watch time |
 
 ## Batch-end checks
 

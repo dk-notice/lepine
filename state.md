@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 0 finished: project set up from the template)
+Updated: 2026-12-04 (step 1 finished: skeleton)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,8 +19,11 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Step 1 (Skeleton) is next: start it with `/next-step`.
-- No code yet; `scripts/test.sh` reports "No Package.swift yet" until step 1.
+- Part 1 (`docs/plan.md`), steps 1–8. Step 2 (One gear) is next: start it with `/next-step`.
+- The app opens a Metal 4 window with a plain background; `--render` writes a PNG
+  ([app-and-render.md](docs/features/app-and-render.md)). Run: `swift run Lepine`.
+- Not yet tried by hand: full screen, resizing, a second window (automated keystrokes were
+  refused by macOS).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -91,6 +94,10 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - `/start-project` could tell the owner that `.claude/`, `.git` and `.gitignore` are hidden in
   Finder, so moving the visible files by hand leaves them behind.
+- `scripts/test.sh`: SwiftPM (Swift 6.4) runs each test target as its own run with its own
+  summary line; the template's script reported only the last one. Sum every run's line (fixed
+  here in step 1).
+- The template's `.gitignore` could include `.build/` (SwiftPM's default build folder).
 - The template's `.gitignore` could include a `reference/` folder for outside material that is
   measured from but not redistributed.
 

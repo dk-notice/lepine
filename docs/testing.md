@@ -5,7 +5,7 @@
 `scripts/test.sh` (all), with a suite or a single test as the argument; its header gives the
 forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Writing a test".
 
-No tests exist yet: step 1 adds the first.
+SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
 ## Kinds of test
 
@@ -23,7 +23,13 @@ Planned, by the step that adds them (`docs/plan.md`):
 
 ## What each area's tests cover
 
-Nothing yet.
+- **Movement:** `WatchTimeTests`: the dial reading from a moment and a time zone (wall-clock
+  time, midnight, two time zones, the day clocks go forward, wrapping into one day).
+- **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
+  background's sRGB color.
+- **Geometry:** no test target yet (step 2 adds `GeometryTests`).
+- **App:** no test target; the window and `--render` are checked by running them
+  ([app-and-render.md](features/app-and-render.md)).
 
 ## Opt-in tests
 

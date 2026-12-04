@@ -7,3 +7,6 @@ build/
 # Outside reference material (CAD models, renders). Kept on this machine only: GrabCAD's terms
 # don't allow redistributing models, and the downloads are large (over 150 MB).
 reference/
+
+# SwiftPM build folder when run without scripts/test.sh (e.g. `swift run Lepine`)
+.build/

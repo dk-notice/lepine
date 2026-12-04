@@ -10,7 +10,8 @@ layout: the small-seconds dial sits directly opposite the crown (in the hunter, 
 layout it sits at a right angle to it).
 Every part is generated from code; no CAD files are included.
 
-**Status:** nothing to run yet. Progress is tracked in the [build plan](docs/plan.md).
+**Status:** early. The app opens a window with a plain background; the watch comes in later
+steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -19,8 +20,16 @@ Every part is generated from code; no CAD files are included.
 
 ## Build and run
 
-Not yet: step 1 of the [build plan](docs/plan.md) adds the app and the commands to build and run
-it.
+From the repository folder:
+
+```
+swift run Lepine                                  # open the window
+swift run Lepine --render frame.png               # write one 1280x800 frame to a PNG
+swift run Lepine --render frame.png --size 640x400
+```
+
+The first run builds the app, which takes a minute. See
+[App window and offscreen render](docs/features/app-and-render.md).
 
 Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 
