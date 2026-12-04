@@ -3,3 +3,7 @@ build/
 .claude/settings.local.json
 # Conflict copies made by file-sync services (iCloud Drive, Dropbox)
 * 2.*
+
+# Outside reference material (CAD models, renders). Kept on this machine only: GrabCAD's terms
+# don't allow redistributing models, and the downloads are large (over 150 MB).
+reference/

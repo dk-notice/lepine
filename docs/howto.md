@@ -2,27 +2,62 @@
 
 ## Build and run
 
-<!-- step 0 -->
+Not yet: step 1 adds the Swift package, the app, and the commands to build it, run it, and render
+a single frame to a PNG.
+
+Needs Xcode 27 with its Metal toolchain (see the README's requirements).
 
 ## Tests
 
-Always `scripts/test.sh` (`CLAUDE.md`, "Testing"). <!-- step 0: the forms for one group and one
-test, where the log and results go, traps the script guards against. -->
+Always `scripts/test.sh` (`CLAUDE.md`, "Testing"):
+
+```
+scripts/test.sh                                   # all tests
+scripts/test.sh TrainTests                        # one suite
+scripts/test.sh TrainTests/centerWheelTurnsOncePerHour   # one test
+```
+
+The argument is passed to `swift test --filter`, a regular expression matched against
+`<Module>.<Suite>/<test>()`. On screen: each failed expectation and the summary line. Full output
+in `build/test.log`; SwiftPM's build folder is `build/spm`. Exit code 0 only if the build
+succeeded, at least one test ran and all passed.
+
+Traps it guards against (details in the script's header): running from the wrong folder, a filter
+that matches nothing being reported as success, mixed XCTest and Swift Testing summaries, and
+build output outside `build/`.
 
 ## Writing a test
 
-<!-- step 0: framework, where tests live, naming, helpers. Grows as the project does. -->
+- Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
+- Tests live in `Tests/<Module>Tests/`, one test target per module (`MovementTests`,
+  `GeometryTests`, `RendererTests`). The app module has no test target: it is checked by running
+  it ("Checking it works"). One `@Suite` per concept, named after it (`TrainTests`,
+  `HandTests`).
+- Test functions are named as a sentence in lowerCamelCase: `centerWheelTurnsOncePerHour`.
+- Times in tests are fixed dates with an explicit time zone, never "now".
+- Angles are compared with a tolerance (say 1e-9 radians for kinematics), never with `==`.
+- Reference-image tests (from step 4) render offscreen at a fixed time, camera and size, and
+  compare with a stored PNG within a tolerance; a mismatch writes the new image and a difference
+  image to `build/` for a person to look at.
 
-- A test checks behaviour a user would notice or a rule a later change could break silently. Name
-  it as a sentence about that behaviour.
+- A test checks behavior a user would notice or a rule a later change could break silently. Name
+  it as a sentence about that behavior.
 - A bug fix comes with a test that fails before the fix.
 
 ## Checking it works
 
-<!-- step 0: how Claude uses the result the way a user would. For example: computer use on a
-desktop app (ask the owner for access first; what it can and can't do), a browser on a local web
-page, running a command and reading its output. List what Claude can't check, so the owner knows
-what to try by hand. -->
+Two ways, from step 1:
+
+1. **Still frames:** render PNGs with the app's `--render` command at chosen times and camera
+   angles, then look at them. This is the main check for anything visible: positions, hands
+   showing the right time, materials. Use times that make mistakes obvious, such as 10:08:30
+   (hands apart) and 12:00:00 (hands together).
+2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
+   automated desktop-control tool), which show that wheels turn and the hands keep time; dragging
+   tests orbit and scrolling tests zoom.
+
+Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
+judged by eye on the running app. From step 8 the app measures its own frame timing.
 
 ## Docs for a step
 
@@ -55,7 +90,7 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 
 ## Checking a cleanup
 
-A cleanup must not change behaviour. Before starting, record what the code produces on the old
+A cleanup must not change behavior. Before starting, record what the code produces on the old
 commit (stored reference outputs, a throwaway test that writes results to a file in a stable
 form, e.g. JSON with sorted keys); do the same on the new commit and compare byte for byte. Delete
 the throwaway test and record the check as a one-off ("Docs for a step", 6). A tidy-up that could
@@ -90,7 +125,7 @@ history, which catches faults that many step reviews pass.
 2. Ask for at most ten points, most serious first, each with the file and line, what could go
    wrong (a concrete case) and a suggested fix: places where a future change breaks something
    silently, rules that live in the wrong layer, code that two places must keep in step by hand,
-   tests that would pass while the behaviour is wrong. Not style, not naming.
+   tests that would pass while the behavior is wrong. Not style, not naming.
 3. Check every point against the code. Then sort them:
    - real and small: fix now, with a test where one fits, before the tag;
    - real and bigger: propose a step to the owner, or park it in `docs/ideas.md` with the reason;
@@ -107,4 +142,8 @@ to save space. Then rewrite and note the result (lines before and after) under "
 
 ### Project-specific checks
 
-<!-- step 0 or later: e.g. a validation or sanitizer run of the whole suite, a dependency audit. -->
+- **Metal validation:** run the app and the tests with Metal API validation on
+  (`MTL_DEBUG_LAYER=1`) and fix every message it prints.
+- **Assets:** nothing under `reference/` or derived from a CAD mesh is tracked by git
+  (`git ls-files reference` prints nothing, and `git ls-files` shows no `.STEP`, `.STL`, `.SLDPRT`,
+  `.3dm` or `.wrl` files), and `ASSETS.md` lists every outside source used so far.

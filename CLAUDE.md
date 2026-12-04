@@ -1,14 +1,16 @@
-# <Project> — instructions for Claude Code
+# Lepine — instructions for Claude Code
 
-<!-- step 0: one or two sentences: what the project is, platform, licence, public or private. -->
+Lepine is a macOS app that shows an open ETA 6497-style pocket-watch movement (brass, steel and
+ruby) rendered with Metal 4. Every wheel turns at its true speed and the hands show the real time.
+Swift, macOS 27, MIT license, public repository (`dk-notice/lepine`).
 
 The owner does not read or review the code. They decide *what* gets built and check results by
 using it. Claude owns *how*. So the code's real reader is the next Claude session: keep the project
-organised enough that a fresh session can pick it up cleanly.
+organized enough that a fresh session can pick it up cleanly.
 
 Read `state.md` at the start of every session. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
-hold in every session, with or without it. A new project starts with `/start-project`.
+hold in every session, with or without it.
 
 ## How we work
 
@@ -35,16 +37,25 @@ hold in every session, with or without it. A new project starts with `/start-pro
 
 ## Architecture (fixed)
 
-<!-- step 0: the layers or modules, one row each, with the rule that keeps them apart. Fixed means
-a session doesn't change it without the owner's OK. Example shape:
+Fixed means a session doesn't change it without the owner's OK. One Swift package, four modules.
+Each may import only the modules above it in this table:
 
-| Layer | Folder | Rules |
+| Module | Folder | Rules |
 |---|---|---|
-| Model | `src/model/` | Plain data, no UI or I/O imports. The single source of truth. |
-| ... | ... | ... |
+| Movement | `Sources/Movement/` | The watch as numbers: part specs (tooth counts, positions, sizes) and the pose of every part at a given moment. Plain Swift: no Metal, AppKit or SwiftUI. Never reads the system clock: time is an input. The single source of truth for what turns and how fast. |
+| Geometry | `Sources/Geometry/` | Turns Movement's specs into triangle meshes (gear teeth, plates, screws, hands). No Metal, no UI. Meshes are built once, not per frame. |
+| Renderer | `Sources/Renderer/` | Metal 4: GPU buffers, shaders, materials, lighting, drawing a frame, rendering offscreen to an image. Knows meshes, transforms and materials, not watch parts. |
+| App | `Sources/LepineApp/` | The window, camera input, the clock, and the `--render` command. Connects the other three; holds no watch logic of its own. |
 
-Then: platform and language versions, dependency policy (e.g. "no third-party dependencies
-without the owner's OK"), and anything a new file must respect. -->
+- Platform: macOS 27 or later, Apple silicon. Metal 4 only (no fallback to older Metal APIs).
+  Swift 6 language mode with strict concurrency.
+- No third-party dependencies without the owner's OK. Apple frameworks only.
+- Units: millimeters for lengths, radians for angles, seconds for time. The movement's main-plate
+  center is the origin; +Z points from the dial side towards the back (bridge side).
+- Every moving part's angle is computed from the time through the gear train, never integrated
+  frame by frame, so the time shown can't drift.
+- Outside material: see `ASSETS.md`. CAD models from GrabCAD stay in `reference/` (ignored by git)
+  and are used only to take measurements; never commit them or files derived from their meshes.
 
 ## Code style
 
@@ -55,11 +66,16 @@ without the owner's OK"), and anything a new file must respect. -->
   technique came from when it was borrowed.
 - Debugging aids (debug views, verbose modes, inspection commands) are first-class: keep them
   working.
-<!-- step 0: language-specific rules (formatter, naming, spelling of user-facing text). -->
+- Swift: Apple's API design guidelines for naming. Watch parts use their horological names
+  (`escapeWheel`, `palletFork`, `balanceWheel`, `cannonPinion`), with the term defined in
+  `docs/how-it-works.md` the first time it appears.
+- Measured numbers carry a comment saying where they came from ("measured from the GrabCAD
+  STEP model", "ETA 6497 technical data"), so a later session can re-check them.
+- US spelling in user-facing text, docs and identifiers ("color", "center", "license").
 
 ## Documentation
 
-- The docs are for a stranger reading on GitHub first, organised by feature; a fresh Claude
+- The docs are for a stranger reading on GitHub first, organized by feature; a fresh Claude
   session is the second reader. Update a doc in the same commit as the change that would make it
   wrong.
 - Which doc a step must update, and how: `docs/howto.md`, "Docs for a step".
@@ -78,6 +94,7 @@ without the owner's OK"), and anything a new file must respect. -->
   `build/test.log`, and guards against the traps listed in its header.
 - A failed snapshot or reference comparison means "look at it", not "it's broken". Re-approve a
   stored reference only after showing the owner.
+- Tests use Swift Testing (`import Testing`), not XCTest.
 - What is tested and what isn't: `docs/testing.md`.
 
 ## Where things are
