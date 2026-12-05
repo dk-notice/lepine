@@ -43,11 +43,13 @@ PARTS = {
     "escape wheel":    (69, (1.24, 1.36), "wheel"),
 }
 # Arbors and the barrel drum: plain round parts, reported by radius and height only.
+#   name: [(part index, model-Y range to keep), ...]
+EVERYTHING = (-99, 99)
 ROUND = {
-    "barrel drum and cover": [56, 72],
-    "center arbor": [45, 62],
-    "third arbor": [82],
-    "fourth arbor": [59, 61],
+    "barrel drum and cover": [(56, (0.06, 99)), (72, EVERYTHING)],   # 56 below its teeth only
+    "center arbor": [(45, EVERYTHING), (62, EVERYTHING)],
+    "third arbor": [(82, EVERYTHING)],
+    "fourth arbor": [(59, EVERYTHING), (61, EVERYTHING)],
 }
 
 
@@ -171,14 +173,14 @@ def measure(name, body, yrange, kind):
 
 
 def measure_round(name, bodies):
-    pts = [p for b in bodies for p in b[0]]
+    pts = [p for b in bodies for p in b]
     cx, cz = axis(pts)
     r = max(math.hypot(p[0] - cx, p[2] - cz) for p in pts)
     ys = [p[1] for p in pts]
     print(f"{name:15s} axis ({cx:8.4f}, {cz:8.4f})  z {-max(ys):7.3f} .. {-min(ys):7.3f}  radius {r:.4f}")
     for b in bodies:
-        ys = [p[1] for p in b[0]]
-        rr = max(math.hypot(p[0] - cx, p[2] - cz) for p in b[0])
+        ys = [p[1] for p in b]
+        rr = max(math.hypot(p[0] - cx, p[2] - cz) for p in b)
         print(f"{'':15s}   part: z {-max(ys):7.3f} .. {-min(ys):7.3f}  radius {rr:.4f}")
 
 
@@ -190,8 +192,8 @@ def main():
     for name, (index, yrange, kind) in PARTS.items():
         measure(name, bodies[index], yrange, kind)
     print()
-    for name, indices in ROUND.items():
-        measure_round(name, [bodies[i] for i in indices])
+    for name, pieces in ROUND.items():
+        measure_round(name, [[p for p in bodies[i][0] if lo <= p[1] <= hi] for i, (lo, hi) in pieces])
 
 
 if __name__ == "__main__":

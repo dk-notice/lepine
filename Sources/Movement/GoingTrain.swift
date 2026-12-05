@@ -57,7 +57,7 @@ public enum GoingTrain {
     static let escapePinion = WheelSpec.pinion(leaves: 10, module: 0.0725, thickness: 0.98)
     /// 15 teeth (published). A stand-in: the real escape wheel has club teeth (a hooked tip) to
     /// work with the pallet fork, which step 5 adds. Until then it gets ordinary teeth, with a
-    /// module chosen so their tips (3.14 mm) stay inside the measured 3.25 mm.
+    /// module chosen so their tips (3.13 mm) stay inside the measured 3.25 mm.
     static let escapeWheel = WheelSpec(toothCount: 15, module: 0.36, thickness: 0.1,
                                        spokeCount: 4, spokeWidth: 0.294, rimWidth: 0.25,
                                        hubDiameter: 1.4, arborHoleDiameter: 0.27)

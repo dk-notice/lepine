@@ -70,6 +70,11 @@ import Testing
         }
     }
 
+    @Test func pitchRadiusIsModuleTimesTeethOverTwo() {
+        let spec = GoingTrain.centerWheel
+        #expect(abs(spec.pitchRadius - 0.1474 * 80 / 2) < 1e-12)
+    }
+
     /// Gears mesh properly only at the sum of their pitch radii apart; the modules were chosen
     /// from the measured axes, so this also guards the axes against a typo.
     @Test func meshingWheelsSitAtTheSumOfTheirPitchRadii() {

@@ -7,39 +7,46 @@ import simd
 /// The going train's parts placed as they are drawn: meshing teeth interlock without passing
 /// through each other, and no part touches a part of another arbor it doesn't mesh with.
 @Suite struct TrainClearanceTests {
-    /// A gear's outer boundary in a form that answers "how far out does it reach at this angle"
-    /// quickly: the boundary is star-shaped round its axis (every ray from the axis crosses it
-    /// once), so each angle has one radius.
+    /// A gear's outer boundary in a form that answers "how far out does it reach at this angle":
+    /// the boundary is star-shaped round its axis (every ray from the axis crosses it once), so
+    /// each angle has one radius. The points are kept in outline order, with angles unwrapped
+    /// into one increasing run, so the two ends of a radial flank (same angle, different radii)
+    /// stay in the order the outline walks them.
     struct Profile {
-        let angles: [Double]   // increasing, -π..<π
-        let radii: [Double]
+        let points: [SIMD2<Double>]
+        let angles: [Double]   // unwrapped, increasing (flat along radial flanks)
+        let reach: Double
 
         init(_ spec: WheelSpec) {
-            let points = WheelShape.outline(for: spec).outer
-                .map { (atan2($0.y, $0.x), simd_length($0)) }
-                .sorted { $0.0 < $1.0 }
-            angles = points.map(\.0)
-            radii = points.map(\.1)
+            points = WheelShape.outline(for: spec).outer
+            var unwrapped: [Double] = []
+            for p in points {
+                var a = atan2(p.y, p.x)
+                if let last = unwrapped.last {
+                    while a < last - .pi { a += 2 * .pi }
+                }
+                unwrapped.append(a)
+            }
+            angles = unwrapped
+            reach = points.map { simd_length($0) }.max()!
         }
 
-        /// The boundary's radius at `angle`, between the two outline points either side of it.
+        /// The boundary's radius at `angle`: where the ray at that angle crosses the outline edge
+        /// whose angles span it.
         func radius(at angle: Double) -> Double {
-            var i = angles.firstIndex { $0 > angle } ?? angles.count
-            let after = i % angles.count
-            i = (i - 1 + angles.count) % angles.count
-            var a0 = angles[i], a1 = angles[after]
-            if a1 <= a0 { a1 += 2 * .pi }
+            let start = angles[0]
             var a = angle
-            if a < a0 { a += 2 * .pi }
-            let t = a1 > a0 ? (a - a0) / (a1 - a0) : 0
-            // Along the straight edge between the two points, not along a circle.
-            let p0 = radii[i] * SIMD2(cos(a0), sin(a0)), p1 = radii[after] * SIMD2(cos(a1), sin(a1))
-            let d = SIMD2(cos(a), sin(a))
-            let edge = p1 - p0
-            let denominator = d.x * edge.y - d.y * edge.x
-            if abs(denominator) < 1e-15 { return radii[i] + t * (radii[after] - radii[i]) }
-            let s = (p0.x * edge.y - p0.y * edge.x) / denominator
-            return s
+            while a < start { a += 2 * .pi }
+            while a >= start + 2 * .pi { a -= 2 * .pi }
+            for i in points.indices {
+                let j = (i + 1) % points.count
+                let a0 = angles[i], a1 = j == 0 ? start + 2 * .pi : angles[j]
+                guard a0 <= a, a < a1, a1 - a0 > 1e-12 else { continue }
+                let p0 = points[i], edge = points[j] - p0
+                let d = SIMD2(cos(a), sin(a))
+                return (p0.x * edge.y - p0.y * edge.x) / (d.x * edge.y - d.y * edge.x)
+            }
+            preconditionFailure("angle \(angle) not covered by the outline")
         }
     }
 
@@ -48,7 +55,7 @@ import simd
     private func penetration(of b: [SIMD2<Double>], into a: Profile, at center: SIMD2<Double>,
                              angle: Double) -> Double {
         var deepest = -Double.infinity
-        let reach = a.radii.max()!
+        let reach = a.reach
         for p in b {
             let d = p - center
             let rho = simd_length(d)
