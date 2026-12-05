@@ -26,12 +26,19 @@ How it was checked:
 - On the Mac, `scripts/test.sh --no-gpu` ran 97 tests and plain `scripts/test.sh` 101; the log of
   the first shows both GPU suites empty, and `--no-gpu OffscreenImageTests` fails as "no tests
   ran" (one-off, step 6b-2).
+- The first run on `main` passed: 97 tests, docs check, 4 min 20 s in all; the runner's image
+  already had the Metal compiler (one-off, step 6b-2).
+- On a throwaway branch, one `WatchTimeTests` expectation broken on purpose turned the run red
+  and `build/test.log` was kept. The same run tried `OffscreenImageTests` on GitHub: all three
+  failed with "This Mac's GPU doesn't support Metal 3", so it stays on the list (one-off,
+  step 6b-2).
 
 Decisions:
 - GPU suites are skipped by a written list, not by detecting a GPU at run time: a test that
   silently skips itself on the Mac would hide a broken renderer (step 6b-2).
-- `ReferenceImageTests` stays off CI even if the runner can render: its stored images are exact
-  to one Mac's GPU (step 6b-2).
+- `ReferenceImageTests` stays off CI even if the runner could render: its stored images are exact
+  to one Mac's GPU. GitHub's virtual GPU doesn't support Metal 3 anyway, so nothing that draws
+  can run there (step 6b-2).
 
 ## Kinds of test
 
