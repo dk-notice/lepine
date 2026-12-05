@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (before step 2: Metal 3, M3 and ray tracing decided; research folded in)
+Updated: 2026-12-04 (step 2 finished: one gear)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,11 +19,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Step 2 (One gear) is next: start it with `/next-step`.
-- The app opens a window with a plain background; `--render` writes a PNG
-  ([app-and-render.md](docs/features/app-and-render.md)). Run: `swift run Lepine`.
-- The step 1 renderer still uses Metal 4; step 2 moves it to the Metal 3 API first (`CLAUDE.md`,
-  "Architecture"), retested before any drawing is added.
+- Part 1 (`docs/plan.md`), steps 1–8. Step 3 (Going train) is next: start it with `/next-step`.
+- The app shows one sample wheel, shaded and turning once a minute; `--render --time` writes a
+  still ([app-and-render.md](docs/features/app-and-render.md),
+  [wheel-geometry.md](docs/features/wheel-geometry.md)). Run: `swift run Lepine`.
+- Step 3 replaces `SampleWheel` (guessed numbers) with the measured train, and its motion with
+  the stepping model in `docs/plan.md`.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -70,6 +71,12 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 <!-- Filled in as the project grows: invariants that a change in one place can silently break
 elsewhere, each with the test that guards it. -->
+
+- Meshes must be closed and face outwards: the renderer culls back faces, so an open or inverted
+  mesh shows holes. Guarded by `WheelShapeTests` and `ExtrusionTests` (closed edges, positive
+  volume).
+- The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
+  `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only.
 
 ### Owner decided: ask before changing
 

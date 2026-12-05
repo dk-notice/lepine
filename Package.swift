@@ -12,10 +12,12 @@ let package = Package(
     targets: [
         .target(name: "Movement"),
         .target(name: "Geometry", dependencies: ["Movement"]),
-        .target(name: "Renderer"),
+        // Renderer uses Geometry's Mesh type only; it knows nothing of watch parts.
+        .target(name: "Renderer", dependencies: ["Geometry"]),
         .executableTarget(name: "LepineApp", dependencies: ["Movement", "Geometry", "Renderer"]),
         .testTarget(name: "MovementTests", dependencies: ["Movement"]),
-        .testTarget(name: "RendererTests", dependencies: ["Renderer"]),
+        .testTarget(name: "GeometryTests", dependencies: ["Geometry", "Movement"]),
+        .testTarget(name: "RendererTests", dependencies: ["Renderer", "Geometry"]),
     ],
     swiftLanguageModes: [.v6]
 )

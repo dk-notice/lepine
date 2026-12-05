@@ -38,25 +38,28 @@ public struct OffscreenImage {
 }
 
 extension FrameRenderer {
-    /// Renders one frame into a texture of the given size and reads it back.
-    public func renderOffscreen(width: Int, height: Int) throws -> OffscreenImage {
+    /// Renders `scene` into a texture of the given size and reads it back.
+    public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
         descriptor.storageMode = .shared  // Apple silicon: the CPU reads it directly
-        guard let texture = device.makeTexture(descriptor: descriptor) else {
+        let depthDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Self.depthPixelFormat, width: width, height: height, mipmapped: false)
+        depthDescriptor.usage = .renderTarget
+        depthDescriptor.storageMode = .memoryless  // lives only in tile memory during the pass
+        guard let texture = device.makeTexture(descriptor: descriptor),
+              let depth = device.makeTexture(descriptor: depthDescriptor) else {
             throw RendererError.setupFailed("offscreen texture")
         }
-        let residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
-        residency.addAllocation(texture)
-        residency.commit()
-        addResidencySet(residency)
-        defer { removeResidencySet(residency) }
-
-        let pass = MTL4RenderPassDescriptor()
+        let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
-        let frame = try renderFrame(into: pass)
-        try waitUntilFinished(frame: frame)
+        pass.depthAttachment.texture = depth
+        let commandBuffer = try renderFrame(scene, into: pass)
+        commandBuffer.waitUntilCompleted()
+        if let error = commandBuffer.error {
+            throw RendererError.gpuFailed(error.localizedDescription)
+        }
 
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in

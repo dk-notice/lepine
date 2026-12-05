@@ -10,8 +10,8 @@ layout: the small-seconds dial sits directly opposite the crown (in the hunter, 
 layout it sits at a right angle to it).
 Every part is generated from code; no CAD files are included.
 
-**Status:** early. The app opens a window with a plain background; the watch comes in later
-steps. Progress is tracked in the [build plan](docs/plan.md).
+**Status:** early. The app shows a single watch wheel with real watchmaker's teeth, turning once
+a minute with the clock; the rest of the movement comes in later steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -27,6 +27,7 @@ From the repository folder:
 swift run Lepine                                  # open the window
 swift run Lepine --render frame.png               # write one 1280x800 frame to a PNG
 swift run Lepine --render frame.png --size 640x400
+swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of day
 ```
 
 The first run builds the app, which takes a minute. See

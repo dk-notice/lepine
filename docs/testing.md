@@ -25,9 +25,14 @@ Planned, by the step that adds them (`docs/plan.md`):
 
 - **Movement:** `WatchTimeTests`: the dial reading from a moment and a time zone (wall-clock
   time, midnight, two time zones, the day clocks go forward, wrapping into one day).
+  `SampleWheelTests`: the step 2 wheel turns once a minute; pitch radius = module × teeth / 2.
+- **Geometry:** `WheelShapeTests`: the wheel mesh is closed, has no bad values or slivers, holds
+  its outline's area × thickness, has one tip per tooth and sits on its pitch circle.
+  `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
+  point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
+  `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
-  background's sRGB color.
-- **Geometry:** no test target yet (step 2 adds `GeometryTests`).
+  background's sRGB color; a mesh in view is drawn lit and the corners stay background.
 - **App:** no test target; the window and `--render` are checked by running them
   ([app-and-render.md](features/app-and-render.md)).
 
