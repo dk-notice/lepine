@@ -12,7 +12,8 @@ Every part is generated from code; no CAD files are included.
 
 **Status:** early. The app shows the going train (barrel, center, third, fourth and escape
 wheels with their pinions), each turning at its true rate with the clock and stepping 6 times a
-second; the rest of the movement comes in later steps. Progress is tracked in the [build plan](docs/plan.md).
+second, and on the dial side the motion works and three hands showing local time. Drag to turn
+it, scroll or pinch to zoom. The dial and the rest of the movement come in later steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -29,6 +30,7 @@ swift run Lepine                                  # open the window
 swift run Lepine --render frame.png               # write one 1280x800 frame to a PNG
 swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of day
+swift run Lepine --render frame.png --view dial         # from the dial side
 ```
 
 The first run builds the app, which takes a minute. See
@@ -47,6 +49,8 @@ Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 
 - Movement layout and dimensions measured from Steen Winther's ETA 6497-1 model on GrabCAD, and
   a second ETA 6497 model on GrabCAD ([ASSETS.md](ASSETS.md)).
+- Motion-works tooth counts measured from the same GrabCAD model and confirmed by a
+  [diagram on Watch Repair Talk](https://www.watchrepairtalk.com/topic/29282-diagram-for-6497-motion-works/).
 - Gear-train tooth counts from horology-student.org's page on the
   [Unitas/ETA 6497](http://horology-student.org/movements/modern-eta-and-clones/unitas-eta-6497-6498/).
 - Inspired by glclock and by Bartosz Ciechanowski's

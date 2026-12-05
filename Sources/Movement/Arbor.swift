@@ -1,5 +1,10 @@
-/// The turning axles of the going train, from the barrel (power) to the escape wheel. Each
-/// carries a wheel and, except the barrel, a pinion.
+/// The turning axles of the movement: the going train, from the barrel (power) to the escape
+/// wheel, and the motion works under the dial (`MotionWorks`). Each carries a wheel and most a
+/// pinion. The hands ride on three of them: the minute hand on the center arbor (through the
+/// cannon pinion), the hour hand on the hour wheel, the small-seconds hand on the fourth arbor.
 public enum Arbor: CaseIterable, Sendable {
     case barrel, center, third, fourth, escape
+    /// The minute wheel turns on a stud fixed to the main plate; the hour wheel turns loose
+    /// round the cannon pinion, on the center arbor's axis.
+    case minuteWheel, hourWheel
 }

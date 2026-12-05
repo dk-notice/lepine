@@ -60,12 +60,13 @@ import Testing
         }
     }
 
-    /// Each mesh reverses the direction; the center wheel and fourth wheel carry the minute and
-    /// seconds hands, which turn clockwise seen from the dial (counterclockwise from the back).
+    /// Each mesh reverses the direction; the center wheel, fourth wheel and hour wheel carry the
+    /// hands, which turn clockwise seen from the dial (counterclockwise from the back).
     @Test func directionsAlternateAtEachMesh() {
-        #expect(GoingTrain.turnsCounterclockwise(.center))
-        #expect(GoingTrain.turnsCounterclockwise(.fourth))
-        for m in GoingTrain.meshings {
+        for hand in Hand.allCases {
+            #expect(GoingTrain.turnsCounterclockwise(hand.arbor), "\(hand)")
+        }
+        for m in Watch.meshings {
             #expect(GoingTrain.turnsCounterclockwise(m.driver) != GoingTrain.turnsCounterclockwise(m.driven))
         }
     }
@@ -78,7 +79,7 @@ import Testing
     /// Gears mesh properly only at the sum of their pitch radii apart; the modules were chosen
     /// from the measured axes, so this also guards the axes against a typo.
     @Test func meshingWheelsSitAtTheSumOfTheirPitchRadii() {
-        for m in GoingTrain.meshings {
+        for m in Watch.meshings {
             #expect(m.driverGear.module == m.drivenGear.module, "\(m.driver)–\(m.driven): modules differ")
             let distance = (GoingTrain.axis(of: m.driven) - GoingTrain.axis(of: m.driver))
             let apart = (distance * distance).sum().squareRoot()
@@ -101,7 +102,7 @@ import Testing
     /// midnight. (The barrel, once in 5 hours, does: a known limit.)
     @Test func dayIsAWholeNumberOfTurns() {
         let beatsPerDay = Int(WatchTime.secondsPerDay * GoingTrain.beatsPerSecond)
-        for arbor in [Arbor.center, .third, .fourth, .escape] {
+        for arbor in Arbor.allCases where arbor != .barrel {
             #expect(beatsPerDay % GoingTrain.beatsPerTurn(of: arbor) == 0, "\(arbor)")
         }
     }
@@ -109,9 +110,14 @@ import Testing
     /// A toothed part's mesh is built at its spec's thickness, but placed by its heights: the two
     /// must agree, or it would stick out of its place.
     @Test func toothedPartsAreAsThickAsTheirSpaceOnTheArbor() {
-        for part in GoingTrain.parts {
-            if case .toothed(let spec) = part.shape {
+        for part in Watch.parts {
+            switch part.shape {
+            case .toothed(let spec):
                 #expect(abs(spec.thickness - part.thickness) < 1e-9, "\(part.name)")
+            case .hand(let spec):
+                #expect(abs(spec.thickness - part.thickness) < 1e-9, "\(part.name)")
+            case .round:
+                break
             }
         }
     }

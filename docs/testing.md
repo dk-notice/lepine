@@ -19,7 +19,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   their jewels and the frame doesn't overlap the train.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
-- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4,
+- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4b,
   reference images at fixed times and camera angles, compared within a tolerance.
 
 ## What each area's tests cover
@@ -28,18 +28,25 @@ Planned, by the step that adds them (`docs/plan.md`):
   time, midnight, two time zones, the day clocks go forward, wrapping into one day).
   `GoingTrainTests`: the train's timing (6 beats a second, center wheel once an hour, fourth
   wheel once a minute, 1° a beat, still between beats), directions, angles at a chosen time,
-  meshing axes the sum of their pitch radii apart, pitch radius = module × teeth / 2.
-- **Geometry:** `WheelShapeTests`: for every wheel and pinion of the train, the mesh is closed,
+  meshing axes the sum of their pitch radii apart (motion works too), pitch radius = module ×
+  teeth / 2. `MotionWorksTests`: the hour wheel once in 12 hours, the minute wheel once in 3,
+  the hour wheel on the center axis. `HandTests`: hand angles at midnight, noon, 10:08:30, 3:00
+  and 18:45, across a time-zone change, the hour and minute hands apart in height, each hand
+  mounted to point at 12.
+- **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
   sits on its pitch circle. `TrainClearanceTests`: meshing teeth never overlap while turning and
-  do reach into each other's gaps; parts of different arbors that don't mesh stay apart.
+  do reach into each other's gaps; parts of different arbors that don't mesh stay apart, and
+  parts on one axis fit inside each other's holes. `HandShapeTests`: each hand's mesh is closed
+  and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
+  its ring and hub holes there.
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
   point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
-- **App:** no test target; the window and `--render` are checked by running them
-  ([app-and-render.md](features/app-and-render.md)).
+- **App:** no test target; the window, the orbit camera and `--render` are checked by running
+  them ([app-and-render.md](features/app-and-render.md)).
 
 ## Opt-in tests
 

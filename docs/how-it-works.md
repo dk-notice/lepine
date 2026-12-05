@@ -21,7 +21,11 @@ Watch parts, in the order power flows through them:
   Each swing is a **beat**; the ETA 6497-2 modeled here makes 21,600 beats an hour (6 a
   second; the 6497-1 makes 18,000).
 - **Motion works:** the small gears under the dial (cannon pinion, minute wheel, hour wheel) that
-  turn the hour hand once for every twelve turns of the minute hand.
+  turn the hour hand once for every twelve turns of the minute hand. The **minute wheel** turns
+  on a **stud**, a short fixed post on the main plate; the **hour wheel** turns loose round the
+  cannon pinion and carries the hour hand.
+- **Breguet hand:** a slim hand with a hollow ring (the "moon") near its tip, then a short spear
+  to the point. The hour and minute hands here are Breguet hands.
 - **Plates and bridges:** the frame. The **main plate** is the base; **bridges** and the
   **balance cock** are screwed onto it and hold the other end of each arbor.
 - **Winding wheels:** the crown wheel and ratchet wheel that wind the mainspring from the crown.
@@ -32,8 +36,14 @@ Code terms:
 
 - **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
   angle is computed from it.
-- **Arbor** (`Arbor`): one of the train's turning axles, with everything fixed to it; a
-  **train part** (`TrainPart`) is one piece on it (wheel, pinion, arbor, drum).
+- **Arbor** (`Arbor`): one of the movement's turning axles (going train and motion works), with
+  everything fixed to it; a **train part** (`TrainPart`) is one piece on it (wheel, pinion,
+  arbor, drum, pipe, hand), with a **mounting angle** for a piece set at an angle on it (a hand).
+  `Watch` lists every part and every meshing.
+- **Hand** (`Hand`, `HandSpec`): one of the three hands, its arbor, measurements and the angle it
+  points at, clockwise from 12 seen from the dial.
+- **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
+  distance, changed by dragging and zooming.
 - **Beat count:** whole beats since midnight on the dial; every train angle is computed from it.
 - **Phase:** an arbor's angle at beat 0, chosen so meshing teeth interlock.
 - **Wheel spec** (`WheelSpec`): a wheel's or pinion's measurements (teeth, module, thickness,
@@ -54,10 +64,10 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel specs, the going train's layout and angles |
-| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel and train-part shapes |
+| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, every arbor's angle, the hands |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand and train-part shapes |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, `--render`; the clock; camera input from step 4 |
+| `Sources/LepineApp/` | The app: window, `--render`; the clock; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per library module (Movement, Geometry, Renderer) |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model) |
 | `docs/` | Plan, feature pages, how-tos |

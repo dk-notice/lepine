@@ -2,11 +2,12 @@ import Foundation
 import Movement
 import Renderer
 
-/// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS]`: renders one frame
-/// offscreen and writes it as a PNG. The main way to check a visible change without a window
-/// (docs/howto.md). Without `--time` it shows the current local time.
+/// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back]`:
+/// renders one frame offscreen and writes it as a PNG. The main way to check a visible change
+/// without a window (docs/howto.md). Without `--time` it shows the current local time; without
+/// `--view`, the back, as the window opens.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back]"
 
     struct Options: Equatable {
         var output: String
@@ -14,6 +15,7 @@ enum RenderCommand {
         var height: Int
         /// Seconds since midnight, or nil for now.
         var time: Double?
+        var view: OrbitCamera
     }
 
     /// Returns the process exit code.
@@ -27,7 +29,7 @@ enum RenderCommand {
             let scene = try MovementScene(renderer: renderer)
             let time = options.time.map { WatchTime(secondsSinceMidnight: $0) }
                 ?? WatchTime(date: Date(), timeZone: .current)
-            let image = try renderer.renderOffscreen(scene.scene(at: time),
+            let image = try renderer.renderOffscreen(scene.scene(at: time, camera: options.view.camera),
                                                      width: options.width, height: options.height)
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
@@ -43,6 +45,7 @@ enum RenderCommand {
         var output: String?
         var size = LepineApp.defaultSize
         var time: Double?
+        var view = OrbitCamera.back
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -58,12 +61,18 @@ enum RenderCommand {
             case "--time":
                 guard let value = rest.popFirst(), let seconds = secondsSinceMidnight(value) else { return nil }
                 time = seconds
+            case "--view":
+                switch rest.popFirst() {
+                case "dial": view = .dial
+                case "back": view = .back
+                default: return nil
+                }
             default:
                 return nil
             }
         }
         guard let output else { return nil }
-        return Options(output: output, width: size.width, height: size.height, time: time)
+        return Options(output: output, width: size.width, height: size.height, time: time, view: view)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

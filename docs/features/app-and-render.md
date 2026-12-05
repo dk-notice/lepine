@@ -3,12 +3,13 @@
 ## What it does
 
 Lepine opens a window and draws the movement with Metal, up to 120 times a second (the display's
-refresh rate), at the current local time. The `--render` command draws one frame without a
-window, at the current time or a chosen one, and saves it as a PNG.
+refresh rate), at the current local time. Drag to turn the watch round, scroll or pinch to zoom.
+The `--render` command draws one frame without a window, at the current time or a chosen one,
+from the back or the dial side, and saves it as a PNG.
 
-For now the movement is the going train (see [Going train](going-train.md)), plain gray with
-brass parts darker than steel ones, seen from the back, on a dark gray background, sRGB (30, 30,
-32).
+For now the movement is the going train ([Going train](going-train.md)) with the motion works
+and hands ([Motion works and hands](motion-works-and-hands.md)), plain gray with brass parts
+darker than steel ones and the hands near black, on a dark gray background, sRGB (30, 30, 32).
 
 ![The going train at 10:08:30](../images/going-train.png)
 
@@ -20,18 +21,24 @@ swift run Lepine --render frame.png                          # a 1280x800 PNG at
 swift run Lepine --render frame.png --size 1920x1080         # any size up to 16384x16384
 swift run Lepine --render frame.png --time 10:08:30          # at a chosen time of day
 swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a second too
+swift run Lepine --render frame.png --view dial              # from the dial side (default: back)
 ```
 
-The window opens at 1280×800 points. Closing it quits the app. If Metal can't start (for
+The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
+about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
+straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and 250 mm from
+the movement's center. Each window keeps its own view. Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
-ignored and the window opens. The options can come in any order. `--time` takes hours, minutes
+ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial) or `back` (the
+back, tilted 35°, as the window opens). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
 unknown or extra argument, a missing file name, a file name starting with `--`, a bad `--size` or
-a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`) prints the usage and exits with 2. If
+a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`) or a `--view` other than `dial` or
+`back` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -41,9 +48,9 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `LepineMain` checks the command line. With `--render` it runs `RenderCommand`; otherwise it
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
-  it. For any `WatchTime` it returns a `RenderScene`: the fixed camera, and each part's mesh,
-  position and rotation (from Movement: `GoingTrain.axis(of:)` and
-  `GoingTrain.angle(of:at:)`) and color. The window and `--render` use the
+  it. For any `WatchTime` and camera it returns a `RenderScene`: the camera, and each part's
+  mesh, position and rotation (from Movement: `GoingTrain.axis(of:)`, and
+  `GoingTrain.angle(of:at:)` plus the part's `mountingAngle`) and color. The window and `--render` use the
   same scene, so a still frame shows exactly what the window shows at that time.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
@@ -55,7 +62,14 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   Blinn-Phong highlight. This plain lighting is replaced by physically based materials in step 7a.
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
   `WindowRenderer` reads the clock (`Date()` in the current time zone), asks the scene for that
-  time and passes it to the renderer. All windows share one renderer and one scene.
+  time seen from the window's camera and passes it to the renderer. All windows share one
+  renderer and one scene.
+- `OrbitCamera` (App) is the viewer's position: yaw about the vertical, pitch, and distance from
+  (0, 0, −1), the middle of the movement's height. Its offset from that point is +Z turned by
+  pitch about X, then yaw about Y; "up" is +Y turned the same way, so it never lines up with the
+  view direction. The view (`OrbitingMTKView`, an `MTKView`) turns mouse drags into yaw and
+  pitch (0.01 rad a point) and scroll and pinch into zoom. `--view` picks the `dial` or `back`
+  preset.
 - Offscreen, `renderOffscreen(_:width:height:)` draws into a shared-memory texture, with a depth
   texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU error if there
   was one) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
@@ -66,7 +80,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 ## Files
 
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
-  `MovementScene.swift`, `RenderCommand.swift`
+  `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`
 - `Sources/Movement/WatchTime.swift`
@@ -88,18 +102,24 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   the same gray background as before, with no validation message (one-off, step 2).
 - Full screen, resizing, and a second window (File → New Window, then closing one) all worked,
   tried by hand (one-off, step 1).
+- `--render --view dial` and `--view back` at several times were looked at; `--view side` printed
+  the usage and exited with 2. Two window captures 1.5 s apart differed, and with Metal API
+  validation on the app printed only the validation banner (one-off, step 4a).
 
 ## Not checked
 
 - Frame rate: nothing measures it yet (step 8).
-- Argument parsing has no test: the App module has no test target.
+- Argument parsing and the orbit camera have no test: the App module has no test target.
+- Drag, scroll and pinch in the window: desktop-control tools can't drive the app while it is a
+  bare executable rather than a `.app`, so these are tried by hand.
 
 ## Known limits
 
 - Runs from `swift run`, not as a double-clickable `Lepine.app`. There is no icon or About
   window yet; the About window is planned for step 8.
 - Errors while drawing a window frame go only to the system log.
-- The camera is fixed; orbit and zoom come in step 4.
+- The camera always turns round the movement's center: there is no panning, so zooming in
+  closely shows only the middle.
 - Edges are jagged: no antialiasing until step 7d.
 - Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
   The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
@@ -124,9 +144,13 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   build (step 2).
 - **One scene for the window and `--render`** (`MovementScene`), so a still frame is a faithful
   check of what the window shows (step 2).
-- **Fixed camera from the back, tilted 35°,** so the train side and the wheels' thickness show;
-  30° field of view, 50 mm from a point near the middle of the train, (−2.5, −2.5, 0), so the
-  whole train fits (step 2; moved back for the train in step 3).
+- **Orbit camera round the movement's center, (0, 0, −1),** starting at the back tilted 35°, so
+  the train side and the wheels' thickness show; 30° field of view, 80 mm away, so the whole
+  Ø 36.6 mm movement (ETA) will fit. The dial preset looks straight on, as a watch is
+  photographed, so the time reads plainly (step 2; moved back in step 3; orbit in step 4a).
+- **Yaw and pitch, pitch stopped at ±90°,** so dragging up and down never flips the picture
+  over; zoom kept between 25 mm (the nearest part stays well in front of the 1 mm near plane)
+  and 250 mm (step 4a).
 - **No app bundle yet.** `swift run` is enough to work on it. When run without a
   bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so
