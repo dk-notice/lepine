@@ -150,12 +150,24 @@ bridge, pallet bridge and balance cock, with holes where the arbors pass. View �
 Result: a complete-looking movement. Tests: every arbor passes through a hole in each plate or
 bridge it crosses; frame parts keep clear of moving parts; overall size against ETA's.
 
-#### 6b — Jewels, screws and winding wheels
+#### 6b — Jewels and screws
 
-The 17 jewels, the screws (ETA's parts list: 3 barrel-bridge, 2 train-bridge, 1 balance-cock,
-2 pallet-bridge, plus ratchet, crown-wheel and click screws), the crown wheel, ratchet wheel and
-click on the barrel bridge, and the hairspring's stud and regulator pins on the balance cock (the
-spring's outer end ends in the air until then). Tests: 17 jewels, one on each pivot it carries.
+The 14 jewels the movement adds to the impulse pin and the two pallet stones (two each for the
+center, third, fourth, escape and pallet arbors; a hole jewel and a cap jewel at each end of the
+balance staff, in Incabloc-style shock settings), and the frame's screws (ETA's parts list:
+3 barrel-bridge, 2 train-bridge, 1 balance-cock, 2 pallet-bridge), in the bridges' screw sinks.
+All shown and hidden with View → Frame. Tests: 17 jewels, one on each pivot it carries; nothing
+that moves reaches into them.
+
+#### 6c — Winding works and regulator
+
+The crown wheel, ratchet wheel, click and click spring on the barrel bridge, with their screws
+(ratchet, crown-wheel, click), standing still (they turn only while winding, which isn't
+modeled); and the hairspring's stud and regulator pins on the balance cock, with the plates that
+carry them (the spring's outer end ends in the air until then). Tests: the crown and ratchet
+wheels' teeth interlock; the regulator pins clear the hairspring.
+
+Split from 6b (owner, 2026-12-05): too many parts for one session.
 
 ### 7 — Materials and lighting
 
