@@ -98,8 +98,8 @@ many small steps of a circle or an ogive are shaded smoothly.
   - The mesh is closed, with every edge used exactly once in each direction.
   - It has no NaN or infinite values, unit normals and no zero-area triangles.
   - Its volume equals the outline's area × thickness, which also shows the faces point outwards.
-  - The outer boundary has one tip per tooth, crosses the pitch circle exactly twice per tooth,
-    and reaches from the root circle to the tip circle.
+  - The outer boundary has one tip per tooth, crosses the pitch circle exactly twice per tooth
+    (all but the escape wheel's club teeth), and reaches from the root circle to the tip circle.
 - `WheelShapeTests` for single specs: the center wheel's addendum is within 0.01 modules of
   √3/2 × 1.41, the third pinion's within 0.05 of 1.05/2; the third pinion is solid (no holes).
 - `ExtrusionTests`:
@@ -140,4 +140,5 @@ many small steps of a circle or an ogive are shaded smoothly.
   the 2D construction in Double keeps triangulation's tests for "on a line" reliable (step 2).
 - **Crease angle 30°** between sharp and smooth side-wall shading (step 2).
 - **Pinions are the same `WheelSpec` with a form** (`.wheel` or `.pinion`), not a separate type:
-  only the tooth proportions and tip differ, and one outline walk serves both (step 3).
+  only the tooth proportions and tip differ, and one outline walk serves both (step 3). The
+  escape wheel's `.clubTooth` form is a third, with its own measured outline (`clubRim`) (step 5a).

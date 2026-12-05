@@ -99,8 +99,8 @@ between its banking pins in step with it. Motion is scripted from the time, not 
   a tooth a beat, eased across that window.
 - The escape wheel gets its real club teeth (step 3 drew it with ordinary teeth as a stand-in),
   and the train's instant jump at each beat becomes this eased step.
-- Hairspring generated each frame as a spiral that visibly tightens and opens with the balance
-  ("breathes").
+- Hairspring as a spiral that visibly tightens and opens with the balance ("breathes"); built
+  as shapes at startup, not each frame (see 5b).
 
 Sources for the model: ETA's technical documents for the 6497-1 and -2 and the research brief in
 `reference/research/`. Result: the watch ticking. Tests: beats per second, the escape wheel's
@@ -111,7 +111,7 @@ Split in two (owner, 2026-12-04): too much for one session.
 
 #### 5a — Escapement
 
-The timing model (balance angle, the ±22° window, the eased escape-wheel step, the fork's angle)
+The timing model (balance angle, the ±22° window, the escape-wheel step, found from the stones' shapes, the fork's angle)
 in Movement; the escape wheel's club teeth and the pallet fork with its two stones, measured from
 the CAD model. The balance itself is not drawn yet. Result: the fork flicking and the escape
 wheel stepping. Tests: as above, without the balance and hairspring.

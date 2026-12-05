@@ -54,8 +54,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
   it. For any `WatchTime` and camera it returns a `RenderScene`: the camera, and each part's
-  mesh, position and rotation (from Movement: `GoingTrain.axis(of:)`, and
-  `GoingTrain.angle(of:at:)` plus the part's `mountingAngle`) and color, plus the dial in the
+  mesh, position and rotation (from Movement: `Watch.axis(of:)`, and the
+  angle of one `Watch.pose(at:)` per frame plus the part's `mountingAngle`) and color, plus the dial in the
   style asked for, unturned. The window and `--render` use the
   same scene, so a still frame shows exactly what the window shows at that time.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
@@ -132,7 +132,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - Edges are jagged: no antialiasing until step 7d.
 - Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
   The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
-  minute, but enough to make a fast part (the balance, step 5) judder. Posing at the display's
+  minute, but enough to make a fast part (the balance, step 5b) judder. Posing at the display's
   presentation time belongs to step 8's smoothness work.
 
 ## Decisions

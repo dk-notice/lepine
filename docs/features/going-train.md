@@ -115,9 +115,9 @@ steel. For now the app shows brass as a darker gray than steel.
     teeth enter the outline of the gear it meshes with by 0.001 mm or more.
   - Meshing teeth reach into each other's gaps.
   - Parts on different arbors at overlapping heights are more than 0.02 mm apart, unless they
-    mesh.
+    mesh or are the pallet fork and the escape arbor (`EscapementClearanceTests` checks those).
 - `WheelShapeTests` builds every wheel and pinion of the train (closed mesh, volume, tooth count,
-  pitch circle).
+  pitch circle for all but the escape wheel).
 - Turning each driven gear half a tooth out of place, then a quarter of a tooth, made all four
   meshes fail the overlap test (one-off, step 3).
 - Stills at 10:08:30, 10:08:30.1, 10:08:30.2 and 10:08:45 were rendered and compared. The first
@@ -165,5 +165,6 @@ steel. For now the app shows brass as a darker gray than steel.
   the script kept so they can be re-checked (step 3).
 - **Barrel drum 7.35 mm in radius, not the model's 7.6.** The published 60-tooth third wheel is
   larger than the model's 84-tooth one and would touch the drum; 7.35 leaves about 0.13 mm (step 3).
-- **Angles from whole beats modulo each arbor's beats per turn,** not seconds × a rate, so they
-  stay exact over a day and the train steps rather than sweeps (step 3).
+- **Angles from the beat count modulo each arbor's beats per turn,** not seconds × a rate, so they
+  stay exact over a day and the train steps rather than sweeps (step 3). The count is fractional
+  only during each beat's 8.3 ms lift (step 5a).

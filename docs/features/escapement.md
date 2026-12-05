@@ -86,7 +86,8 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
   `FlatOverlap.swift`, `Watch.swift` (`Watch.pose(at:)`, `Watch.axis(of:)`)
 - `Sources/Geometry/WheelShape.swift` (club-tooth outline), `TrainPartShape.swift` (flat
   outlines)
-- `Sources/LepineApp/OrbitCamera.swift` (`--view back-flat`)
+- `Sources/LepineApp/OrbitCamera.swift` (the `back-flat` preset), `RenderCommand.swift`
+  (`--view back-flat`)
 - `Tests/MovementTests/EscapementTests.swift`, `Tests/GeometryTests/EscapementClearanceTests.swift`
 
 ## How it was checked
@@ -148,13 +149,13 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
   in the owner's sense (owner, 2026-12-04: scripted, not simulated) (step 5a).
 - **Stones reset from the CAD model's positions.** As modeled, the entry stone's locking face met
   a tooth after 9.8° of the wheel's turn instead of 12°, so the drop never landed on a locking
-  face, and no change of the bankings alone fixed it. The entry stone is moved 3.37° round the
-  escape axis (0.2 mm), the exit stone 0.93°, and the exit stone drawn 0.063 mm out of its arm,
+  face, and no small change of the bankings alone fixed it. The entry stone is moved 3.37° round the
+  escape axis (0.2 mm) and 0.006 mm along its length, the exit stone 0.93°, and the exit stone drawn 0.063 mm out of its arm,
   as a watchmaker sets stones in their slots. Then the steps are equal and lock-to-lock is half a
   tooth (step 5a).
 - **Bankings at 42.37° and 56.08°** (the lever's direction), fitted with the stones; the entry
-  banking was then trimmed 0.08° so the wheel arrives within 0.0001° of exactly half a tooth on
-  (step 5a).
+  banking was then trimmed 0.08° so the wheel arrives within 0.001° of exactly half a tooth on
+  (tested; 0.0001° in the fit) (step 5a).
 - **Each beat's motion ends on the beat,** not centered on it, so whole seconds stay exact and
   `beatCount(at:)` keeps its meaning (step 5a).
 - **The fork body is raised 0.08 mm** above the model's height to clear the escape wheel, which

@@ -45,7 +45,7 @@ Code terms:
   angle is computed from it.
 - **Arbor** (`Arbor`): one of the movement's axles (going train, motion works, and the pallet
   arbor, which rocks rather than turns), with everything fixed to it; a **train part** (`TrainPart`) is one piece on it (wheel, pinion,
-  arbor, drum, pipe, hand), with a **mounting angle** for a piece set at an angle on it (a hand).
+  arbor, drum, pipe, hand, a piece of the pallet fork), with a **mounting angle** for a piece set at an angle on it (a hand).
   `Watch` lists every part and every meshing.
 - **Hand** (`Hand`, `HandSpec`): one of the three hands, its arbor, measurements and the angle it
   points at, clockwise from 12 seen from the dial.

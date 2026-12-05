@@ -6,7 +6,7 @@ import simd
 
 /// The movement's parts placed as they are drawn: meshing teeth interlock without passing through
 /// each other, and no part touches a part of another arbor it doesn't mesh with. (The pallet fork
-/// against the escape wheel: `EscapementTests`.)
+/// against the escape wheel: `EscapementClearanceTests`.)
 @Suite struct TrainClearanceTests {
     /// A gear's outer boundary in a form that answers "how far out does it reach at this angle":
     /// the boundary is star-shaped round its axis (every ray from the axis crosses it once), so
@@ -110,7 +110,7 @@ import simd
 
     /// Parts on different arbors whose heights overlap stay apart by their outer radii, unless
     /// they are the two gears of a mesh, or the pallet fork and the escape arbor, whose parts reach
-    /// round each other (`EscapementTests` checks them by their true outlines). Parts on one axis
+    /// round each other (`EscapementClearanceTests` checks them by their true outlines). Parts on one axis
     /// (the hour wheel round the cannon pinion) must instead fit one inside the other's hole.
     @Test func unmeshedPartsDontTouch() {
         let parts = Watch.parts

@@ -19,7 +19,7 @@ import Foundation
 /// at the moment, rather than drawn as a curve: whatever the stones' shapes, the teeth can't pass
 /// through them.
 ///
-/// Terms (balance, lift angle, lock, impulse, drop, banking): `docs/how-it-works.md`.
+/// Terms (balance, lift angle, lock, impulse, drop, banking): `docs/features/escapement.md`.
 public enum Escapement {
     /// Either side of center, a healthy swing for a wound mainspring (270–300° in the research
     /// brief, `reference/research/`).

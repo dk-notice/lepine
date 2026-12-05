@@ -1,6 +1,6 @@
 /// One solid piece fixed to an arbor and turning with it: a wheel, a pinion, the barrel's drum,
 /// a pipe, a hand, a piece of the pallet fork, or the arbor itself. Placed by its
-/// arbor's axis (`GoingTrain.axis(of:)`), its height along that axis, and the angle it is fixed at
+/// arbor's axis (`Watch.axis(of:)`), its height along that axis, and the angle it is fixed at
 /// on the arbor.
 public struct TrainPart: Sendable {
     public enum Shape: Sendable, Equatable {

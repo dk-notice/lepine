@@ -32,7 +32,7 @@ Keeping it short without losing anything:
   lift is not yet matched to the impulse pin's radius.
 - Desktop-control tools can't drive the bare executable, so window input and menus are tried
   by hand.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5b, 6 and 7 will
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7
   each change them: show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
