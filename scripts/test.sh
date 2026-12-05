@@ -4,8 +4,10 @@
 #   scripts/test.sh                       all tests
 #   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh GoingTrainTests
 #   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
+#   scripts/test.sh --no-gpu [<filter>]   leave out the suites listed in scripts/gpu-tests.txt
+#                                         (CI on GitHub uses this: its Macs have no real GPU)
 #
-# Any argument is passed to `swift test --filter`, so it is a regular expression matched against
+# The filter argument is passed to `swift test --filter`, so it is a regular expression matched against
 # "<Module>.<Suite>/<test>()".
 #
 # Full output: build/test.log. Exit code 0 only when the build succeeded, at least one test ran,
@@ -28,16 +30,29 @@ if [ ! -f Package.swift ]; then
     exit 1
 fi
 
+no_gpu=
+if [ "$1" = --no-gpu ]; then
+    no_gpu=1
+    shift
+fi
+
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
 filter=$1
+set --
 if [ -n "$filter" ]; then
     set -- --filter "$filter"
-else
-    set --
+fi
+skipped=
+if [ -n "$no_gpu" ]; then
+    # One suite name per line; strip comments and blank lines.
+    for suite in $(sed -e 's/#.*//' scripts/gpu-tests.txt); do
+        set -- "$@" --skip "$suite"
+        skipped="$skipped $suite"
+    done
 fi
 # NO_COLOR keeps terminal color codes out of the log, so grep can read it.
 NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest "$@" >"$log" 2>&1
@@ -71,6 +86,7 @@ if [ "$failed_runs" -gt 0 ] || [ $status -ne 0 ]; then
 else
     echo "✔ $count tests in $(printf '%s\n' "$runs" | wc -l | tr -d ' ') runs: all passed."
 fi
+[ -n "$skipped" ] && echo "Left out (need a GPU, scripts/gpu-tests.txt):$skipped"
 if [ "$count" = 0 ]; then
     echo "No tests ran: counted as a failure."
     exit 1
