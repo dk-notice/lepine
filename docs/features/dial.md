@@ -114,11 +114,11 @@ in `Shaders.metal`), so the white dial isn't lit by the fill alone.
   (one-off, step 4b).
 - Dial-side renders at 10:08:30 (each style) and 12:00:00 (full) were looked at and read right.
   A window capture showed the ring dial from the back with nothing in the log (one-off, step 4b).
+- View → Dial switched between the three styles, and the choice was still set after quitting and
+  relaunching, tried by hand (one-off, step 4b).
 
 ## Not checked
 
-- The View → Dial menu: desktop-control tools can't drive the bare executable, so it is tried by
-  hand.
 - The reference images are this machine's (M4 Max). Another GPU may differ by more than the
   tolerance.
 - Glyph outlines at other fonts: `Lettering.group` assumes contours nest and never overlap, true

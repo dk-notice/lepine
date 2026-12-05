@@ -25,8 +25,8 @@ Keeping it short without losing anything:
   (ring by default, full or none: View → Dial or `--dial`); drag to orbit, scroll or pinch to
   zoom ([dial.md](docs/features/dial.md)). Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- The owner is to try View → Dial by hand: desktop-control tools can't drive the bare
-  executable, so window input and menus are tried by hand.
+- Desktop-control tools can't drive the bare executable, so window input and menus are tried
+  by hand.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7 will
   each change them: show the owner the new images before replacing the stored ones.
 
