@@ -50,7 +50,8 @@ center wheel, and 120/10 = 12 escape-wheel turns a minute: 12 × 15 teeth × 2 b
 **Motion.** `beatCount(at:)` is the whole number of beats since midnight on the dial (seconds × 6,
 rounded down). The escape wheel moves half a tooth per beat, so it turns once every 30 beats;
 each mesh up the train multiplies that by the driver's teeth over the driven gear's leaves
-(`beatsPerTurn(of:)`). Every count is a whole number, so an arbor's angle is
+(`beatsPerTurn(of:)`). The same rule carries on through the motion works, which `GoingTrain`
+also moves ([Motion works and hands](motion-works-and-hands.md)). Every count is a whole number, so an arbor's angle is
 2π × (beats mod beats-per-turn) / beats-per-turn: exact at any time of day, with nothing summed
 frame by frame. The direction reverses at each mesh. The center and fourth wheels turn
 counterclockwise seen from the back, so their hands turn clockwise on the dial.
@@ -76,9 +77,10 @@ from the dial towards the back (`CLAUDE.md`, "Units"). The center wheel's axis i
 **Shapes.** Wheels have ogival teeth with spokes; pinions have narrow leaves with rounded tips
 and are solid; the barrel's toothed end is a disc without spokes, its arbor hole filled by the
 barrel arbor. All are built by `WheelShape`
-([Wheel geometry](wheel-geometry.md)). Arbors and the barrel drum are plain extruded circles, each of one radius: the center arbor is
-0.6 mm all along (the model's is 0.75 on the dial side), and the drum has no lip (the model's is
-7.8 mm at its far end).
+([Wheel geometry](wheel-geometry.md)). Arbors and the barrel drum are plain extruded circles,
+each of one radius: the center arbor is 0.6 mm from z −1.41 up (the model's is 0.75 for a short
+way), then 0.375 mm on the dial side inside the cannon pinion, and the drum has no lip (the
+model's is 7.8 mm at its far end).
 Each part records its metal (`TrainPart.Metal`): wheels and barrel brass, pinions and arbors
 steel. For now the app shows brass as a darker gray than steel.
 

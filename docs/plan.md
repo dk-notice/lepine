@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 4a is in progress.
+**Status:** Part 1; step 4b is next.
 
 ## Finished steps
 
@@ -15,6 +15,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 1 | Skeleton: Swift package with four modules, Metal 4 window, `--render` to PNG, watch time |
 | 2 | One gear: renderer moved to Metal 3; ogival wheel teeth, outline triangulation and extrusion; shaded wheel turning once a minute; `--render --time` |
 | 3 | Going train: ETA 6497-2 (owner's choice) with published tooth counts and a layout measured from the CAD model (`scripts/measure-cad.py`); pinions and solid discs; angles stepping 6 times a second from the beat count; mesh and clearance tests |
+| 4a | Motion works measured from the CAD model (12/36, 10/40: 12:1); Breguet hour and minute hands and a small-seconds needle, 12 at the crown and seconds at 6; drag to orbit, scroll or pinch to zoom; `--render --view dial\|back` |
 
 ## Batch-end checks
 

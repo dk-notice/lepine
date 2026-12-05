@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 3 finished: going train)
+Updated: 2026-12-04 (step 4a finished: motion works, hands, orbit and zoom)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,14 +19,16 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Step 4 (Dial side and hands) is next: start it with
-  `/next-step`.
-- The app shows the going train, plain gray, stepping 6 times a second
-  ([going-train.md](docs/features/going-train.md)). Run: `swift build -c release`, then
-  `.build/release/Lepine`.
-- For step 4: the minute hand turns with the center arbor and the seconds hand with the fourth.
-  `GoingTrain.angle(of:at:) - phase(of:)` is 0 at the top of each hour (center) and minute
-  (fourth), so it is the hand's angle from 12 o'clock.
+- Part 1 (`docs/plan.md`), steps 1–8. Step 4 is split (owner, 2026-12-04): 4a is done; 4b
+  (dial and reference images) is next: start it with `/next-step`.
+- The app shows the going train, the motion works and three hands showing local time, plain gray;
+  drag to orbit, scroll or pinch to zoom
+  ([motion-works-and-hands.md](docs/features/motion-works-and-hands.md)). Run:
+  `swift build -c release`, then `.build/release/Lepine`.
+- For 4b: the dial must sit between the motion works (lowest z −2.3) and the seconds hand
+  (z −2.97 … −3.05), round the hour wheel pipe (radius 0.95) and the fourth arbor; dial looks to
+  choose from are in `docs/ideas.md`. Desktop-control tools can't drive the bare executable, so
+  window input is tried by hand.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -73,7 +75,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   owner's research brief, written into the plan 2026-12-04). Details: `docs/plan.md`, step 5.
 
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
-  only numbers are copied into the code (step 3).
+  only numbers are copied into the code (step 3; motion works added in step 4a).
+- Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the Lépine pocket-watch
+  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04).
+- When a fact is uncertain (a spec, a count), look it up online first and use it if a source is
+  convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
 
 ### Rules a step in any area can break
 
@@ -83,9 +89,12 @@ elsewhere, each with the test that guards it. -->
 - Meshes must be closed and face outwards: the renderer culls back faces, so an open or inverted
   mesh shows holes. Guarded by `WheelShapeTests` and `ExtrusionTests` (closed edges, positive
   volume).
-- Train parts must keep clear of each other and meshing teeth must interlock: moving an axis,
-  a height or a tooth count can break it. Guarded by `TrainClearanceTests` and
-  `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`.
+- Parts must keep clear of each other and meshing teeth must interlock (going train, motion
+  works, hands): moving an axis, a height or a tooth count can break it. Guarded by
+  `TrainClearanceTests` and `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`, which
+  go through `Watch.parts` and `Watch.meshings`: a new part or mesh must be added there.
+- A hand points at 12 only through its `mountingAngle` (a quarter turn less its arbor's phase):
+  guarded by `HandTests.handsAreMountedToPointAtTwelve`.
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only.
 
@@ -107,7 +116,9 @@ Ciechanowski's Mechanical Watch article.
 ## Open questions
 
 - Tooth counts come from one secondary source (horology-student.org). ETA's CT 6497-2
-  (`reference/eta/`) confirms the 21,600 A/h rate they give, but lists no tooth counts.
+  (`reference/eta/`) confirms the 21,600 A/h rate they give, but lists no tooth counts. The
+  motion works' counts come from the CAD model alone (no source found online; they give exactly
+  12:1).
 
 ## Known limits
 
@@ -126,6 +137,8 @@ Changes to how we work that aren't specific to this project, to copy back into
 - The template's `.gitignore` could include `.build/` (SwiftPM's default build folder).
 - `/next-step` could tell the owner to try the built app (`swift build -c release`, then the
   binary's path) rather than `swift run`, which makes them wait for a build (owner, 2026-12-04).
+- `CLAUDE.md` could say: when a fact is uncertain, look it up online first and use it if a source
+  is convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
 - The template's `.gitignore` could include a `reference/` folder for outside material that is
   measured from but not redistributed.
 

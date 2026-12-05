@@ -8,6 +8,7 @@ Needs Xcode 27 with its Metal toolchain (see the README's requirements). From th
 swift run Lepine                                         # build and open the window
 swift run Lepine --render frame.png                      # one frame to a PNG, no window
 swift run Lepine --render frame.png --size 640x400
+swift run Lepine --render frame.png --view dial          # from the dial side
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
@@ -57,11 +58,11 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways. `--render` takes `--size` and `--time HH:MM:SS` (from step 2); the camera is fixed and
-the window has no mouse input until step 4 adds orbit, zoom and camera options.
+Two ways. `--render` takes `--size`, `--time HH:MM:SS` and `--view dial|back`; the window turns
+by dragging and zooms by scrolling or pinching.
 
-1. **Still frames:** render PNGs with the app's `--render` command at chosen times and camera
-   angles, then look at them. This is the main check for anything visible: positions, hands
+1. **Still frames:** render PNGs with the app's `--render` command at chosen times, from the back
+   and the dial side, then look at them. This is the main check for anything visible: positions, hands
    showing the right time, materials. Use times that make mistakes obvious, such as 10:08:30
    (hands apart) and 12:00:00 (hands together).
 2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
@@ -69,7 +70,9 @@ the window has no mouse input until step 4 adds orbit, zoom and camera options.
    tests orbit and scrolling tests zoom. One window can be captured without desktop control:
    find its number with `CGWindowListCopyWindowInfo` (owner name "Lepine"), then
    `screencapture -x -o -l <number> build/window.png`. Sending keys with `osascript` is refused
-   unless the terminal has accessibility permission.
+   unless the terminal has accessibility permission. Desktop-control tools can't find the app
+   while it is a bare executable rather than a `.app`, so drag, scroll and pinch are tried by
+   hand for now.
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
 judged by eye on the running app. From step 8 the app measures its own frame timing.
