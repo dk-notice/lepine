@@ -10,7 +10,8 @@ organized enough that a fresh session can pick it up cleanly.
 
 Read `state.md` at the start of every session. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
-hold in every session, with or without it.
+hold in every session, with or without it. Small work (tweaks, small bugs) starts with
+`/light-step` instead: Claude reads, offers a menu, and the owner picks.
 
 ## How we work
 
@@ -24,13 +25,19 @@ hold in every session, with or without it.
 - **A step is done when** it works the way a user would use it (checked by Claude: `docs/howto.md`,
   "Checking it works"), the tests pass, it has had a review, and the docs are current (below).
   Then tell the owner what changed and what to try.
-- **Review before merging:** no human reviews the code, so run `/simplify` (messy or duplicated
-  code) or `/code-review` (bugs) on the step's changes and fix what's real.
-- Ideas in `docs/ideas.md` are not part of the plan. Don't build them unasked. If one fits the
-  current step well, suggest promoting it into the plan. A bug noticed in passing goes in
-  `docs/bugs.md`, a tiny change in `docs/tweaks.md`; neither is fixed mid-step unasked. A request
-  from the owner that belongs to a later planned step goes under that step in `docs/plan.md` as
-  "Owner asked (date), not yet agreed: …"; that step's proposal raises it.
+- **Review before merging:** no human reviews the code, so every step's changes get a review
+  (`/code-review` for bugs, `/simplify` for messy or duplicated code; which level: `/next-step`,
+  step 5) and what's real is fixed.
+- **Nothing outside the step gets built.** Ideas in `docs/ideas.md` are not part of the plan: don't
+  build them unasked; if one fits the current step well, suggest promoting it. A bug noticed in
+  passing goes in `docs/bugs.md`, a tiny change in `docs/tweaks.md`; neither is fixed mid-step
+  unasked. A request from the owner that belongs to a later planned step is not built now and
+  doesn't change that step yet: add one line under that step in `docs/plan.md`, "Owner asked
+  (date), not yet agreed: …", with what is still to settle; that step's proposal raises it.
+- **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`, never `-D`).
+  Claude pushes `main` only after a merge whose tests passed. Never force-push. If GitHub refuses
+  a push (secret scanning, say), stop and tell the owner; never bypass it. The merge commands
+  and their order: `/next-step`, step 5.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
 - Record the owner's decisions with a date ("owner, 2026-12-04") where they're kept, so a later
   session knows not to reopen them without a new reason.
@@ -80,12 +87,10 @@ Each may import only the modules above it in this table:
 - The docs are for a stranger reading on GitHub first, organized by feature; a fresh Claude
   session is the second reader. Update a doc in the same commit as the change that would make it
   wrong.
-- Which doc a step must update, and how: `docs/howto.md`, "Docs for a step".
-- Before merging: `scripts/check-docs.py`, then a separate agent fact-checks every changed doc
-  against the code. Name only tests that exist, and label guesses as guesses.
-- The reason for a choice goes in the "Decisions" section of its feature page, and is rewritten
-  when the choice changes. There are no per-step notes: the merge commit's message is the step's
-  record.
+- Which doc a step must update, how decisions are recorded, and the fact-check before merging:
+  `docs/howto.md`, "Docs for a step". There are no per-step notes: the merge commit's message is
+  the step's record.
+- Name only tests that exist, and label guesses as guesses.
 - Writing style: short, plain language, an example instead of a paragraph. Delete out-of-date text
   instead of adding caveats. No filler, no marketing tone.
 

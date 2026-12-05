@@ -215,12 +215,8 @@ How it works (keep this; adjust with the owner):
   and written here before they're built. Finish a batch, the owner uses the result for a while,
   then re-read the next batch's outline with them and adjust it. Step numbers carry on from
   Part 1.
-- **Step sizes:** features follow the usual step process (`CLAUDE.md`). Tiny tweaks (a default, a
-  label, a range) collect in `docs/tweaks.md` and are done together in one housekeeping session.
-  Bugs are listed in `docs/bugs.md`; each gets a short session of its own, with a test that would
-  have caught it.
-- **Cleanup:** every few steps, one session that only tidies (`/simplify` on one area at a time,
-  no features), so the code stays easy for the next session.
+- **Kinds of session:** feature steps, bugs and a cleanup every few steps run through
+  `/next-step` ("Kind of session"); tweaks and small bugs run through `/light-step`.
 - **Versions:** tag `main` at the end of each batch (`v1.1`, `v1.2`, …).
 - **End of a batch:** before tagging, the batch-end checks in `docs/howto.md`. What each found is
   noted under "Batch-end checks" above.
