@@ -17,8 +17,31 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
-- Exploded view: the parts drawn apart along the arbors, then put back together.
+- Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six
+  groups along the arbors (dial and hands, motion works, main plate, going train, bridges,
+  balance and escapement), with a slider or animation between assembled and exploded, and the
+  movement kept running so the train turns layer by layer. Moving along the arbors only keeps
+  meshing gears lined up. Which group a part is in belongs in Movement; the App applies the
+  spread. Needs a wider zoom range. Rejected: every part at its own height (a tall, unreadable
+  stack). Later: an assembly animation in ETA's assembly order. Pairs with the labeled mode
+  below; could make a Part 2 batch, "seeing how it works", with the slow-motion idea.
+- Better slow motion (discussed with the owner, 2026-12-05): View → Speed (1/10, 1/100) shows
+  each 8.3 ms lift as under a second, then a wait. First choice: pause, with arrow keys to step
+  a beat (1/6 s) forward or back, or a few ms through the lift. Then a speed slider from 1/1000
+  to ×60 or ×3600; fast-forward shows the hour and center wheels turn, the hands then snapping
+  back to real time. Rejected: slowing only during the lift (distorts the balance's swing).
+  A timeline to drag overlaps with stepping. All of it is the App's clock; Movement still only
+  takes a time. Small enough to be one step, perhaps late in Part 1 to help check the
+  escapement.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
+- A moving light (owner, 2026-12-05): a slow sweep, or a sunbeam through a window, dragging
+  highlights across the polished parts. Shows off step 7's materials best; do it right after
+  step 7.
+- An escapement close-up mode (owner, 2026-12-05): a camera preset on the fork, paused and
+  stepped (see the slow-motion idea), with each phase of a beat named on screen (unlocking,
+  impulse, drop, lock).
+- A cutaway (owner, 2026-12-05): a movable clipping plane slicing the plates and bridges, to
+  show pivots in their jewels and pinions under the bridges. Uses the existing geometry.
 - Customizing the watch through options (owner, 2026-12-04): a settings window for dial on/off
   and style, hand style, colors and finishes, perhaps saved presets. Grows more useful as parts
   are added; a step of its own.
