@@ -41,17 +41,35 @@ enum Triangulation {
         let candidates = loop.indices
             .filter { points[loop[$0]].x >= start.x }
             .sorted { simd_length_squared(points[loop[$0]] - start) < simd_length_squared(points[loop[$1]] - start) }
+        // An earlier bridge's end points are in the loop twice, each copy owning one side of that
+        // bridge. Only the copy whose corner opens towards the hole may be used; the other would
+        // fold the loop over itself.
         guard let p = candidates.first(where: { k in
             let end = points[loop[k]]
-            return !edges.contains { edge in
-                crossesProperly(start, end, points[edge.0], points[edge.1])
-            }
+            return cornerOpens(at: k, towards: start, loop, points)
+                && !edges.contains { edge in crossesProperly(start, end, points[edge.0], points[edge.1]) }
         }) else {
             preconditionFailure("Triangulation: no bridge from a hole to the outline")
         }
         // loop[...p], hole from m all the way round back to m, then loop[p...] again.
         let holeFromM = Array(hole[m...] + hole[...m])
         return Array(loop[...p]) + holeFromM + Array(loop[p...])
+    }
+
+    /// Whether the direction from loop point `k` to `target` points into the material at that
+    /// corner: counterclockwise from the outgoing edge round to the incoming one, the material
+    /// being on the left of the counterclockwise loop.
+    private static func cornerOpens(at k: Int, towards target: SIMD2<Double>, _ loop: [Int],
+                                    _ points: [SIMD2<Double>]) -> Bool {
+        let n = loop.count
+        let p = points[loop[k]]
+        let toPrevious = points[loop[(k + n - 1) % n]] - p, toNext = points[loop[(k + 1) % n]] - p
+        let d = target - p
+        if cross(toNext, toPrevious) > 0 {  // convex corner: the wedge between the two edges
+            return cross(toNext, d) > 0 && cross(d, toPrevious) > 0
+        }
+        // Reflex corner: everywhere except the outside wedge between the edges.
+        return !(cross(toPrevious, d) >= 0 && cross(d, toNext) >= 0)
     }
 
     private static func loopEdges(_ loop: [Int]) -> [(Int, Int)] {
@@ -67,10 +85,17 @@ enum Triangulation {
             let n = remaining.count
             k %= n
             let (i0, i1, i2) = (remaining[(k + n - 1) % n], remaining[k], remaining[(k + 1) % n])
-            if isEar(i0, i1, i2, remaining, points) || sinceLastEar > n {
-                // After a full lap without an ear (only possible with points in a straight line),
-                // cut the corner anyway rather than loop forever; the tests flag any sliver.
+            if isEar(i0, i1, i2, remaining, points) {
                 triangles.append(SIMD3(i0, i1, i2))
+                remaining.remove(at: k)
+                sinceLastEar = 0
+            } else if sinceLastEar > n {
+                // A full lap without an ear happens only with points in a straight line. Drop the
+                // corner that is closest to flat: its triangle is a sliver, never one that folds
+                // back over the shape. The tests flag any sliver.
+                k = remaining.indices.min { flatness($0, remaining, points) < flatness($1, remaining, points) }!
+                let m = remaining.count
+                triangles.append(SIMD3(remaining[(k + m - 1) % m], remaining[k], remaining[(k + 1) % m]))
                 remaining.remove(at: k)
                 sinceLastEar = 0
             } else {
@@ -80,6 +105,13 @@ enum Triangulation {
         }
         triangles.append(SIMD3(remaining[0], remaining[1], remaining[2]))
         return triangles
+    }
+
+    /// How far corner `k` is from a straight line: the size of its triangle's area.
+    private static func flatness(_ k: Int, _ loop: [Int], _ points: [SIMD2<Double>]) -> Double {
+        let n = loop.count
+        let (a, b, c) = (points[loop[(k + n - 1) % n]], points[loop[k]], points[loop[(k + 1) % n]])
+        return abs(cross(b - a, c - b))
     }
 
     private static func isEar(_ i0: Int, _ i1: Int, _ i2: Int, _ loop: [Int],

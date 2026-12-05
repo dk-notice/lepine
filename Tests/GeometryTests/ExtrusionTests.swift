@@ -27,6 +27,22 @@ import Testing
         }
     }
 
+    /// The second hole's nearest reachable point is where the first hole's bridge starts, a point
+    /// the merged loop visits twice; the bridge must use the copy that faces it.
+    /// Both sides are tried: the second hole below the first, and above it.
+    @Test(arguments: [false, true])
+    func holeBridgedToAnEarlierBridgeEnd(secondHoleAbove: Bool) {
+        let below: [SIMD2<Double>] = [[2, 3], [2, 4], [4.5, 4], [4.5, 3]]  // (4.5, 4) sees (5, 5) first
+        let above: [SIMD2<Double>] = [[2, 6], [2, 7], [4.5, 7], [4.5, 6]]  // (4.5, 6) sees (5, 5) first
+        let outline = Outline(
+            outer: [[0, 0], [10, 0], [10, 10], [0, 10]],
+            holes: [[[3, 4.6], [3, 5.4], [5, 5]],  // clockwise; rightmost point (5, 5)
+                    secondHoleAbove ? above : below])
+        let mesh = Extrusion.mesh(of: outline, thickness: 1)
+        #expect(MeshChecks.edgeProblems(mesh).isEmpty)
+        #expect(abs(MeshChecks.volume(mesh) - outline.area) < 1e-5)
+    }
+
     @Test func slabIsClosedAndHoldsAreaTimesThickness() {
         let mesh = Extrusion.mesh(of: squareWithHole, thickness: 0.5)
         #expect(MeshChecks.edgeProblems(mesh).isEmpty)

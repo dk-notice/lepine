@@ -37,7 +37,17 @@ public enum WheelShape {
         spec.pitchRadius - dedendum * spec.module
     }
 
+    /// Stops with a message if the spec's parts can't fit together, rather than building a mesh
+    /// of invalid numbers that would draw nothing.
     public static func outline(for spec: WheelSpec) -> Outline {
+        let rimInner = rootRadius(for: spec) - spec.rimWidth
+        precondition(spec.toothCount >= 3 && spec.spokeCount >= 1, "wheel: too few teeth or spokes")
+        precondition(spec.module > 0 && spec.thickness > 0 && spec.rimWidth > 0, "wheel: sizes must be positive")
+        precondition(spec.arborHoleDiameter > 0 && spec.arborHoleDiameter < spec.hubDiameter,
+                     "wheel: the arbor hole must fit inside the hub")
+        precondition(spec.spokeWidth > 0 && spec.spokeWidth < spec.hubDiameter,
+                     "wheel: spokes must be narrower than the hub")
+        precondition(spec.hubDiameter / 2 < rimInner, "wheel: the hub must fit inside the rim")
         var holes = (0..<spec.spokeCount).map { window(after: $0, spec) }
         holes.append(circle(radius: spec.arborHoleDiameter / 2).reversed())
         return Outline(outer: toothedRim(spec), holes: holes)

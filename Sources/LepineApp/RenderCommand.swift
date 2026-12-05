@@ -68,10 +68,17 @@ enum RenderCommand {
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.
     static func secondsSinceMidnight(_ text: String) -> Double? {
+        // Digits only (and one decimal point in the seconds): Int and Double alone would also
+        // accept "+5" and "1e1".
+        let isPlainNumber = { (part: Substring) in
+            !part.isEmpty && part.allSatisfy { $0.isASCII && ($0.isNumber || $0 == ".") }
+                && part.filter { $0 == "." }.count <= 1 && part.first != "."
+        }
         let parts = text.split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count == 3, let h = Int(parts[0]), let m = Int(parts[1]),
-              let s = Double(parts[2]), parts[2].first?.isNumber == true,
-              (0..<24).contains(h), (0..<60).contains(m), s >= 0, s < 60 else { return nil }
+        guard parts.count == 3, parts.allSatisfy(isPlainNumber),
+              !parts[0].contains("."), !parts[1].contains("."),
+              let h = Int(parts[0]), let m = Int(parts[1]), let s = Double(parts[2]),
+              (0..<24).contains(h), (0..<60).contains(m), s < 60 else { return nil }
         return Double(h * 3600 + m * 60) + s
     }
 }
