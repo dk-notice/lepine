@@ -20,7 +20,7 @@ import simd
         case .outline(let points): local = points
         case .hand(let spec): local = HandShape.outline(for: spec).outer
         }
-        let angle = Watch.angle(of: part.arbor, at: time) + part.mountingAngle
+        let angle = Watch.pose(at: time).angle(of: part.arbor) + part.mountingAngle
         let axis = Watch.axis(of: part.arbor)
         return local.map { axis + SIMD2($0.x * cos(angle) - $0.y * sin(angle), $0.x * sin(angle) + $0.y * cos(angle)) }
     }

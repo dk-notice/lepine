@@ -28,7 +28,8 @@ public struct TrainPart: Sendable {
     public var top: Double
     /// Added to the arbor's angle to turn the part's own frame into place. 0 for wheels and
     /// pinions, whose meshing is set by the arbor's phase; a hand uses it to point at 12 when
-    /// its arbor is at the top of its turn (`Hand.part`).
+    /// its arbor is at the top of its turn (`Hand.part`); the escape wheel, to rest its teeth on
+    /// the pallet stones (`Escapement.wheelMounting`).
     public var mountingAngle: Double
 
     public init(_ name: String, on arbor: Arbor, _ shape: Shape, _ metal: Metal,

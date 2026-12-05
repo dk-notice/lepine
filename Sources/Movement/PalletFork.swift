@@ -54,7 +54,9 @@ public enum PalletFork {
 
     /// The lever, from the hub to the horns, with the notch between them: 0.545 mm wide, from
     /// 3.667 to 4.389 mm out (measured); horn tips 0.629 mm either side of the center line
-    /// (measured); the lever about 0.4 mm wide along its length (measured near the hub).
+    /// (measured); the lever about 0.4 mm wide along its length (measured near the hub). Where
+    /// the head starts widening (3.2 and 3.55 mm out) and its 0.66 mm half-width are chosen by
+    /// eye to resemble the model.
     static let lever: [SIMD2<Double>] = [
         [0.3, -0.25], [3.2, -0.2], [3.55, -0.66], [4.389, -0.629], [4.389, -0.2725], [3.667, -0.2725],
         [3.667, 0.2725], [4.389, 0.2725], [4.389, 0.629], [3.55, 0.66], [3.2, 0.2], [0.3, 0.25],
@@ -72,7 +74,7 @@ public enum PalletFork {
         ].map(frame.point)
     }
 
-    /// A bar 0.4 mm wide from the hub to the back of the jaws holding `stone`.
+    /// A bar 0.4 mm wide (chosen) from the hub to the back of the jaws holding `stone`.
     static func arm(to stone: [SIMD2<Double>]) -> [SIMD2<Double>] {
         let frame = StoneFrame(stone)
         let end = frame.point([frame.length + 0.15, 0])

@@ -12,8 +12,25 @@ public enum Watch {
         arbor == .palletFork ? PalletFork.pivot : GoingTrain.axis(of: arbor)
     }
 
-    /// The arbor's angle at `time`: through the gear train, or the fork's rocking.
+    /// The arbor's angle at `time`: through the gear train, or the fork's rocking. For many
+    /// arbors at one moment, use `pose(at:)`: the escapement's work is done once there.
     public static func angle(of arbor: Arbor, at time: WatchTime) -> Double {
-        arbor == .palletFork ? Escapement.forkAngle(at: time) : GoingTrain.angle(of: arbor, at: time)
+        pose(at: time).angle(of: arbor)
+    }
+
+    /// Every arbor's angle at one moment. During a beat, finding where the escape wheel stands
+    /// takes a search against the stones (`Escapement`); a pose does it once for all the parts.
+    public struct Pose: Sendable {
+        /// `Escapement.trainBeats(at:)`
+        public var trainBeats: Double
+        public var forkAngle: Double
+
+        public func angle(of arbor: Arbor) -> Double {
+            arbor == .palletFork ? forkAngle : GoingTrain.angle(of: arbor, beats: trainBeats)
+        }
+    }
+
+    public static func pose(at time: WatchTime) -> Pose {
+        Pose(trainBeats: Escapement.trainBeats(at: time), forkAngle: Escapement.forkAngle(at: time))
     }
 }

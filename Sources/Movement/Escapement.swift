@@ -134,18 +134,26 @@ public enum Escapement {
             }
         }
         var free = advance, stuck = advance
+        // Neither search can run out while the stones are set as `EscapementTests` checks; if a
+        // change breaks that, debug builds stop here rather than draw teeth through stones.
         if blocked(advance) {
             let back = 0.05 * Double.pi / 180
             repeat {
                 free -= back
-                guard free > advance - halfTooth else { return advance }   // stuck: can't happen
+                guard free > advance - halfTooth else {
+                    assertionFailure("the escape wheel can't back out of a stone")
+                    return advance
+                }
             } while blocked(free)
         } else {
             let forward = 0.25 * Double.pi / 180
             repeat {
                 free = stuck
                 stuck += forward
-                guard stuck < advance + 2 * halfTooth else { return free }   // unstopped: can't happen
+                guard stuck < advance + 2 * halfTooth else {
+                    assertionFailure("no stone stops the escape wheel")
+                    return free
+                }
             } while !blocked(stuck)
         }
         for _ in 0..<32 {
@@ -155,17 +163,22 @@ public enum Escapement {
         return free
     }
 
-    /// Each tooth's tip (`ClubTooth.tip`, closed across its root) placed in the plate's frame,
-    /// with the wheel's own frame turned to `wheelAngle`. The stones never reach down into the
-    /// gullets, so the tips are all a stone can meet.
+    /// The tip (`ClubTooth.tip`, closed across its root) of each tooth on the fork's side of the
+    /// wheel, placed in the plate's frame, with the wheel's own frame turned to `wheelAngle`. The
+    /// stones never reach down into the gullets, nor more than 50° either side of the line from
+    /// the escape axis to the pallet arbor, so these are all a stone can meet; 90° leaves room.
     static func toothTips(wheelAngle: Double) -> [[SIMD2<Double>]] {
         guard case .clubTooth(let tooth) = GoingTrain.escapeWheel.form else {
             preconditionFailure("the escape wheel has club teeth")
         }
         let axis = GoingTrain.axis(of: .escape)
+        let towardsFork = PalletFork.pivot - axis
+        let forkSide = atan2(towardsFork.y, towardsFork.x)
         let count = GoingTrain.escapeWheel.toothCount
-        return (0..<count).map { k in
+        return (0..<count).compactMap { k in
             let toe = wheelAngle + 2 * .pi * Double(k) / Double(count)
+            let fromFork = remainder(toe - forkSide, 2 * .pi)
+            guard abs(fromFork) < .pi / 2 else { return nil }
             return tooth.tip.map { axis + $0.radius * SIMD2(cos(toe + $0.angle), sin(toe + $0.angle)) }
         }
     }

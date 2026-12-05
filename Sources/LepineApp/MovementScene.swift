@@ -43,9 +43,10 @@ final class MovementScene {
     }
 
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style) -> RenderScene {
+        let pose = Watch.pose(at: time)
         var items = parts.map { part, mesh in
             let axis = Watch.axis(of: part.arbor)
-            let angle = Float(Watch.angle(of: part.arbor, at: time) + part.mountingAngle)
+            let angle = Float(pose.angle(of: part.arbor) + part.mountingAngle)
             let center = SIMD3(Float(axis.x), Float(axis.y), Float((part.bottom + part.top) / 2))
             var transform = simd_float4x4(simd_quatf(angle: angle, axis: [0, 0, 1]))
             transform.columns.3 = SIMD4(center, 1)

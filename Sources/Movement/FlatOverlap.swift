@@ -1,9 +1,15 @@
+import simd
+
 /// Whether two flat shapes, each given by its corners in order round its boundary, overlap: an
 /// edge of one crosses an edge of the other, or one lies wholly inside the other. Used to find how
 /// far the escape wheel can turn before a tooth meets a pallet stone (`Escapement`). Touching
 /// edges count as overlapping or not by rounding; callers search for contact, so that is fine.
 enum FlatOverlap {
     static func overlap(_ a: [SIMD2<Double>], _ b: [SIMD2<Double>]) -> Bool {
+        // Most pairs (a tooth on the far side of the wheel) are nowhere near: their bounding
+        // boxes don't meet, which is quick to see.
+        let (aLow, aHigh) = bounds(a), (bLow, bHigh) = bounds(b)
+        if any(aHigh .< bLow) || any(bHigh .< aLow) { return false }
         for i in a.indices {
             let a0 = a[i], a1 = a[(i + 1) % a.count]
             for j in b.indices where segmentsCross(a0, a1, b[j], b[(j + 1) % b.count]) {
@@ -11,6 +17,10 @@ enum FlatOverlap {
             }
         }
         return contains(a, b[0]) || contains(b, a[0])
+    }
+
+    private static func bounds(_ shape: [SIMD2<Double>]) -> (SIMD2<Double>, SIMD2<Double>) {
+        shape.dropFirst().reduce((shape[0], shape[0])) { (simd_min($0.0, $1), simd_max($0.1, $1)) }
     }
 
     /// The two segments cross at a point inside both.
