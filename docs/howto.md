@@ -10,7 +10,7 @@ swift run Lepine --render frame.png                      # one frame to a PNG, n
 swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
-swift run Lepine --render frame.png --frame off          # without the plates and bridges
+swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30

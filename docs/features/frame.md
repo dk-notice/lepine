@@ -23,7 +23,7 @@ View → Frame shows or hides the plates and bridges, with everything set in the
 launches). With it off, the back shows the bare train as before. For still images:
 
 ```
-.build/release/Lepine --render back.png --frame off     # without the plates and bridges
+.build/release/Lepine --render back.png --frame off     # without the plates, bridges, jewels and screws
 ```
 
 `--frame` takes `on` (the default) or `off`, whatever the window's setting.
@@ -66,18 +66,19 @@ cannon pinion).
 
 **Jewels** (`Jewels`). A hole jewel is a ruby ring round its arbor, its hole the arbor's radius
 plus 0.02 mm, with a chamfered outer edge and a stepped **oil sink** in the face away from the
-wheel. The train's sit in the plate's holes below (Ø 1.2 mm, z −1.99 to −1.67) and the bridges'
+wheel. The third, fourth and escape jewels sit in the plate's holes below (Ø 1.2 mm, z −1.99
+to −1.67), the center's higher up (Ø 2.0, z −1.15 to −0.72), and the bridges'
 holes above (Ø 1.8 to 2.5 mm, about z 1.32 to 1.77), each top a little below the bridge's back;
 the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a plain disc.
 
-**Shock settings** (`ShockSettings`). Stepped steel rings in the plate's and the cock's 1.22 mm
+**Shock settings** (`ShockSettings`). Stepped steel rings in the plate's and the cock's radius 1.22 mm
 holes round the balance staff. Each holds a hole jewel the pivot passes through, a cap jewel
 just beyond the pivot's end and a lyre spring over it; the upper one has a rim 0.47 mm proud of
-the cock round a 1.13 mm cup. The lyre spring is a stand-in: an open ring with a bar across.
+the cock round a cup of radius 1.13 mm. The lyre spring is a stand-in: an open ring with a bar across.
 
 **Screws** (`Screws`). Only the head: a disc with a chamfered top edge and a slot cut across,
 sitting on the floor of its sink. Each screw names its bridge, and the bridge cuts the screw's
-sink (and its chamfer, drawn as one step) from `Screws.sinks(in:)`. Barrel-bridge heads are
+sink (and, for all but the pallet bridge's, its chamfer, drawn as one step) from `Screws.sinks(in:)`. Barrel-bridge heads are
 Ø 2.4 mm from z 0.8 to 1.8; train-wheel-bridge 1.0 to 1.6; the cock's 0.5 to 1.1; the pallet
 bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
 
@@ -152,9 +153,10 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
   round the balance.
 - Not drawn yet: the keyless works' recesses on the dial side, the winding stem's slot, the
   click's recess, steady pins, the screws' shanks and threaded holes, and the plate's edge lip.
-- Each arbor is one cylinder to its end, not a thin pivot, so the jewels' holes are as wide as
-  the arbors (0.155 to 0.62 mm), wider than the model's (0.075 to 0.325), and the arbors' ends
-  stand a little above the upper jewels.
+- Each train and pallet arbor (not the balance staff, which has pivots) is one cylinder to its
+  end, not a thin pivot, so their jewels' hole radii (0.155 to 0.62 mm) are wider than the
+  model's (0.075 to 0.325), and the arbors' ends stand a little above the upper jewels.
+- The screws' slot angles are chosen, not measured.
 - Oil sinks and chamfers are steps, not cones or curves; the lyre springs are stand-ins.
 - Corners where two shapes meet are rounded by about one grid step (0.02 mm).
 - Start-up builds the frame's meshes each launch (the whole app's render with `--render` takes

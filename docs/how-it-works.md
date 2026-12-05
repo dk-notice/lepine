@@ -77,7 +77,7 @@ Code terms:
 - **Wheel spec** (`WheelSpec`): a wheel's or pinion's measurements (teeth, module, thickness,
   spokes, rim,
   hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
-  slab, the way every wheel (and later every plate and bridge) is built.
+  slab, the way every wheel, plate and bridge is built.
 - **Pose** (`Watch.pose(at:)`): the angle of every moving part at one moment, the pallet fork's
   and the balance's included. Computed from the time, never accumulated frame by frame.
 - **Frame part** (`FramePart`): a plate, bridge, jewel, shock setting or screw, fixed, as a

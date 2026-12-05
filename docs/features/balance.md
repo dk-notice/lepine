@@ -125,8 +125,7 @@ clock.
 
 ## Known limits
 
-- No stud or regulator, and no balance cock until step 6: the hairspring's outer end ends in the
-  air.
+- No stud or regulator until step 6c: the hairspring's outer end ends in the air.
 - The hairspring's shape steps between 61 prebuilt shapes, 9.3° of the balance apart.
 - The balance's arms and rim are plain shapes; there are no timing screws or poising.
 - The impulse pin is an oval, not the model's D shape; the guard pin is a flat tongue, not a pin.
