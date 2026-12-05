@@ -7,19 +7,27 @@ import simd
 /// given watch time. It connects Movement (where each part is), Geometry (its shape) and the
 /// Renderer; the watch logic itself stays in Movement.
 ///
-/// Step 5b shows the going train, the motion works, the hands, the dial, the pallet fork, the
-/// balance and its hairspring, plain colors, without plates. The camera and the dial style come from outside: each window has its own
-/// camera (`OrbitCamera`), and the dial style is a setting.
+/// Step 6a shows the going train, the motion works, the hands, the dial, the pallet fork, the
+/// balance and its hairspring, and the frame (main plate and bridges), in plain colors. The
+/// camera, the dial style and whether the frame is shown come from outside: each window has its
+/// own camera (`OrbitCamera`); the dial and the frame are settings.
 final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
     private let dialPlates: [Dial.Style: MeshHandle]
     private let dialPrinting: MeshHandle
+    private let frameParts: [(part: FramePart, mesh: MeshHandle)]
     /// One per `Hairspring.shapeAngles`; each frame draws the one nearest the balance's angle.
     private let hairsprings: [MeshHandle]
 
     /// Flat stand-ins for enamel and its printing until step 7a: white and near black, linear RGB.
     static let dialColor: SIMD3<Float> = [0.80, 0.80, 0.78]
     static let printingColor: SIMD3<Float> = [0.02, 0.02, 0.025]
+    /// The plates and bridges, until step 7a: darker grays than the wheels' brass, so the wheels
+    /// stand out, and the main plate darker than the bridges, so the bridges' edges show without
+    /// shadows (step 7b).
+    static func color(of part: FramePart) -> SIMD3<Float> {
+        part.name == MainPlate.part.name ? [0.22, 0.22, 0.23] : [0.36, 0.36, 0.37]
+    }
 
     /// Plain gray metal, linear RGB: brass parts a little darker than steel ones, so wheels and
     /// pinions can be told apart, and the hands a mid steel-blue that reads against both the gray
@@ -42,10 +50,11 @@ final class MovementScene {
         }
         dialPlates = plates
         dialPrinting = try renderer.upload(DialShape.printingMesh())
+        frameParts = try Frame.parts.map { ($0, try renderer.upload(FramePartShape.mesh(for: $0))) }
         hairsprings = try Hairspring.shapeAngles.map { try renderer.upload(HairspringShape.mesh(balanceAngle: $0)) }
     }
 
-    func scene(at time: WatchTime, camera: Camera, dial: Dial.Style) -> RenderScene {
+    func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool) -> RenderScene {
         let pose = Watch.pose(at: time)
         var items = parts.map { part, mesh in
             let axis = Watch.axis(of: part.arbor)
@@ -66,6 +75,9 @@ final class MovementScene {
             items.append(DrawItem(mesh: dialPrinting,
                                   transform: Self.fixed(atHeight: (Dial.front + Dial.printingFront) / 2),
                                   baseColor: Self.printingColor))
+        }
+        if showsFrame {
+            items += frameParts.map { DrawItem(mesh: $0.mesh, transform: matrix_identity_float4x4, baseColor: Self.color(of: $0.part)) }
         }
         return RenderScene(camera: camera, items: items)
     }

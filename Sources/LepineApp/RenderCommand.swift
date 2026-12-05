@@ -3,12 +3,13 @@ import Movement
 import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
-/// [--dial ring|full|none]`: renders one frame offscreen and writes it as a PNG. The main way to
-/// check a visible change without a window (docs/howto.md). Without `--time` it shows the current
-/// local time; without `--view`, the back, as the window opens; without `--dial`, the ring dial
-/// (`Dial.defaultStyle`), whatever the window's setting.
+/// [--dial ring|full|none] [--frame on|off]`: renders one frame offscreen and writes it as a PNG.
+/// The main way to check a visible change without a window (docs/howto.md). Without `--time` it
+/// shows the current local time; without `--view`, the back, as the window opens; without
+/// `--dial`, the ring dial (`Dial.defaultStyle`), and without `--frame`, the plates and bridges,
+/// whatever the window's settings.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off]"
 
     struct Options: Equatable {
         var output: String
@@ -18,6 +19,7 @@ enum RenderCommand {
         var time: Double?
         var view: OrbitCamera
         var dial: Dial.Style
+        var showsFrame: Bool
     }
 
     /// Returns the process exit code.
@@ -32,7 +34,8 @@ enum RenderCommand {
             let time = options.time.map { WatchTime(secondsSinceMidnight: $0) }
                 ?? WatchTime(date: Date(), timeZone: .current)
             let image = try renderer.renderOffscreen(
-                scene.scene(at: time, camera: options.view.camera, dial: options.dial),
+                scene.scene(at: time, camera: options.view.camera, dial: options.dial,
+                            showsFrame: options.showsFrame),
                 width: options.width, height: options.height)
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
@@ -50,6 +53,7 @@ enum RenderCommand {
         var time: Double?
         var view = OrbitCamera.back
         var dial = Dial.defaultStyle
+        var showsFrame = true
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -75,12 +79,19 @@ enum RenderCommand {
             case "--dial":
                 guard let value = rest.popFirst(), let style = Dial.Style(rawValue: value) else { return nil }
                 dial = style
+            case "--frame":
+                switch rest.popFirst() {
+                case "on": showsFrame = true
+                case "off": showsFrame = false
+                default: return nil
+                }
             default:
                 return nil
             }
         }
         guard let output else { return nil }
-        return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial)
+        return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
+                       showsFrame: showsFrame)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.
