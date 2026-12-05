@@ -17,7 +17,8 @@ organized enough that a fresh session can pick it up cleanly.
 Read `state.md` at the start of every session. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
 hold in every session, with or without it. Small work (tweaks, small bugs) starts with
-`/light-step` instead: Claude reads, offers a menu, and the owner picks.
+`/light-step` instead: Claude reads, offers a menu, and the owner picks. A new project starts with
+`/start-project`.
 
 ## How we work
 
@@ -27,7 +28,14 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 - Keep commits small, so any bad change can be undone cleanly.
 - **Worktrees only for parallel work.** One session at a time works in the main checkout on a step
   branch. In parallel work, the orchestrating session gives each file-editing subagent its own
-  worktree and merges their branches. Read-only agents don't need one.
+  worktree and merges their branches. Read-only agents don't need one. While a step is in
+  progress the main checkout is on the step branch, so the owner shouldn't build or run the
+  project from it until the merge.
+- **Side sessions** (a `/btw` side chat or a fork beside a step session) don't edit `.claude/`,
+  `CLAUDE.md`, code or docs: they share the checkout, and `.claude/` edits are blocked there. They
+  send what they found or decided (ideas, bugs, tweaks, research, a workflow change, written out
+  exactly) to the step session with SendMessage, and the step session commits it. Don't ask the
+  owner which.
 - **A step is done when** it works the way a user would use it (checked by Claude: `docs/howto.md`,
   "Checking it works"), the tests pass, it has had a review, and the docs are current (below).
   Then tell the owner what changed and what to try.
@@ -39,11 +47,25 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   passing goes in `docs/bugs.md`, a tiny change in `docs/tweaks.md`; neither is fixed mid-step
   unasked. A request from the owner that belongs to a later planned step is not built now and
   doesn't change that step yet: add one line under that step in `docs/plan.md`, "Owner asked
-  (date), not yet agreed: …", with what is still to settle; that step's proposal raises it.
+  (date), not yet agreed: …", with what is still to settle; that step's proposal raises it, and
+  once agreed the line is rewritten into the step.
 - **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`, never `-D`).
   Claude pushes `main` only after a merge whose tests passed. Never force-push. If GitHub refuses
   a push (secret scanning, say), stop and tell the owner; never bypass it. The merge commands
   and their order: `/next-step`, step 5.
+- **Report only what happened.** Tell the owner which checks ran and which didn't; never report a
+  check that didn't run as passed. Never present partial or placeholder behavior as working, in
+  the app or in a report.
+- **Two tries, then stop.** If two different fixes for the same failing test or check haven't
+  worked, stop and tell the owner what fails and what was tried.
+- **Buttons for choices.** When the owner has to approve, choose, or pick what comes next, ask
+  with the question tool (clickable options) if the session has one: two to four options, the
+  recommended one first and marked "(Recommended)", each a short label with a one-line effect.
+  Ask in plain text only when there's no such tool or the answer is open-ended (a name, a
+  description). Don't hand the owner a prompt to copy unless it's meant for a different session.
+- **Look facts up; ask for decisions.** When a fact is uncertain (a spec, an API, a measurement),
+  look it up online first and use it if a source is convincing, saying where it came from. Ask the
+  owner only for decisions, or when sources conflict.
 - If a decision is needed that `state.md` doesn't settle, ask. Don't guess.
 - Record the owner's decisions with a date ("owner, 2026-12-04") where they're kept, so a later
   session knows not to reopen them without a new reason.
@@ -77,7 +99,13 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   `build/test.log`, and guards against the traps listed in its header.
 - A failed snapshot or reference comparison means "look at it", not "it's broken". Re-approve a
   stored reference only after showing the owner.
-- What is tested and what isn't: `docs/testing.md`.
+- **Never delete, weaken, skip or mark as expected-to-fail a test to make a check pass.** Removing
+  a test is a change of its own, agreed with the owner, that names each test removed.
+- How to write a good test: `docs/howto.md`, "Writing a test". What is tested and what isn't:
+  `docs/testing.md`.
+- **CI:** every push and pull request on GitHub runs `scripts/test.sh` and
+  `scripts/check-docs.py` (`.github/workflows/ci.yml`), on GitHub's machines. Its result is the
+  independent check that the tests pass. A red run on `main` is fixed before anything else.
 
 ## Where things are
 
@@ -117,6 +145,12 @@ steps 6d and 6e of `docs/plan.md`).
   frame by frame, so the time shown can't drift.
 - Outside material: see `ASSETS.md`. CAD models from GrabCAD stay in `reference/` (ignored by git)
   and are used only to take measurements; never commit them or files derived from their meshes.
+
+## Notes on the shared rules
+
+- **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
+  about CI, and `/next-step`'s CI check after a push, don't apply until step 6b-2 adds it. Say so
+  instead of reporting a CI run.
 
 ## Code style for this project
 

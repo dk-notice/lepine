@@ -24,8 +24,6 @@ Don't read code yet, except a quick look where you need it to judge an item's si
 
 ## 2. Come back with a menu, then stop
 
-Rename the session "Light: " plus a few words once the work is chosen.
-
 Offer what you found, in plain language, one line each: what it is, what the owner would notice
 after it's done, and its size. Group it:
 
@@ -45,11 +43,14 @@ also add something of their own: if it's small, take it; if not, say so and park
 
 Read the code the chosen items touch. Then, in one line per item, say exactly what will change.
 Mention anything that turned out bigger than it looked, and offer to drop it or move it to
-`/next-step`. **Wait for the owner's OK.**
+`/next-step`. If checking it works needs the owner's permission (`docs/howto.md`, "Checking it
+works"), ask for it in the same message. **Wait for the owner's OK.** Then rename the session
+"Light: " plus a few words (a session-title tool if there is one, as in `/next-step`, step 1).
 
 ## 4. Build
 
-- A new branch from `main`, named `light-<YYYY-MM-DD>`.
+- A new branch from `main` in the main checkout, named `light-<YYYY-MM-DD>` (add `-2` if that
+  name is taken).
 - Small commits. A bug fix starts with a test that fails before the fix (`docs/howto.md`,
   "Writing a test"); the test stays.
 - `scripts/test.sh` after each change; all must pass.
@@ -76,6 +77,7 @@ Mention anything that turned out bigger than it looked, and offer to drop it or 
 
 ## 6. Merge
 
-Exactly as in `/next-step`, step 5 (the merge, test and push bullets), with the merge message
-starting "Light: …" and listing what was done. Then tell the owner what changed and what to try,
-with the built app's command as in `/next-step`, step 5. Don't start anything else unasked.
+Exactly as in `/next-step`, step 5 (the merge, test, push and CI bullets), with the merge message
+starting "Light: …" and listing what was done. Then tell the owner what changed, what to try,
+and which checks ran and which didn't.
+Don't start anything else unasked.

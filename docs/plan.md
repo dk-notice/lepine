@@ -5,7 +5,8 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 6d done before 6c (owner, 2026-12-05); 6c is next, then 6e.
+**Status:** Part 1; step 6d done before 6c (owner, 2026-12-05); 6b-2 (CI) is next (owner,
+2026-12-05), then 6c, then 6e.
 
 ## Finished steps
 
@@ -160,6 +161,19 @@ balance staff, in Incabloc-style shock settings), and the frame's screws (ETA's 
 3 barrel-bridge, 2 train-bridge, 1 balance-cock, 2 pallet-bridge), in the bridges' screw sinks.
 All shown and hidden with View → Frame. Tests: 17 jewels, one on each pivot it carries; nothing
 that moves reaches into them.
+
+#### 6b-2 — CI on GitHub (owner, 2026-12-05; before 6c)
+
+GitHub builds Lepine and runs its checks on every push and pull request, so "the tests pass" has a
+witness besides the session. Add `.github/workflows/ci.yml` (the template's has the shape) on
+GitHub's `xcode-27` runner (macOS 27 with Xcode 27, Apple silicon). It runs `scripts/check-docs.py`,
+the build, and every test that doesn't need the GPU: GitHub's Macs are virtual, without a real
+GPU, so tests that render (at least `ReferenceImageTests`; the step lists the rest) are left out
+of the CI run by a written list, and still run on the Mac in every session. Then delete the "No CI
+yet" note from `CLAUDE.md`.
+
+The owner sees: a green check or red cross beside each commit and pull request on GitHub. Tested
+by a passing run, and by a test broken on purpose on a throwaway branch, which must turn it red.
 
 #### 6c — Winding works and regulator
 

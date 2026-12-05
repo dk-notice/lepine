@@ -73,7 +73,14 @@ build output outside `build/`.
 <!-- template:start writing-a-test -->
 - A test checks behavior a user would notice or a rule a later change could break silently. Name
   it as a sentence about that behavior.
+- A test earns its place by guarding something a plausible change could break and no other test
+  catches. Don't test what a reader can check by looking: wiring, constants, or a library's own
+  behavior.
+- Assert relations ("inside", "larger than", "changed", "unchanged after undo") rather than exact
+  values we chose, so changing a default doesn't break tests that aren't about it.
 - A bug fix comes with a test that fails before the fix.
+- Where the project can be driven without its interface (`CLAUDE.md`, "Architecture"), test
+  features through that route: it is the same path a user's action takes.
 <!-- template:end writing-a-test -->
 
 ## Checking it works
@@ -125,17 +132,23 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    mistake goes in the "Decisions" section of its feature page: the choice, the reason, the number
    or the rejected alternative, and the step number, in one to four lines. When a later step
    changes a decision, rewrite the entry; don't add a second one. Add a row to `docs/plan.md`'s
-   table of finished steps. What was built and how it was tested go in the merge commit's message
-   (start it "Step NN: …"). A count of things in the code ("51 settings") goes stale unseen: write
-   one only where a test or `scripts/check-docs.py` holds it, or say what to count.
+   table of finished steps (not for a `/light-step` session: it isn't a step). What was built and
+   how it was tested go in the merge commit's message (start it "Step NN: …"). A count of things
+   in the code ("51 settings") goes stale unseen: write one only where a test or
+   `scripts/check-docs.py` holds it, or say what to count. In the plan, name the thing, not the
+   number.
 6. **One-off checks** leave nothing in the repository: a fault planted to prove a test catches it,
-   a before/after comparison, a timing, a throwaway test. Give each one line under "How it was
-   checked" on the feature page, saying what was done and what happened, ending "(one-off, step
-   NN)"; the details go in the merge commit's message. Tell the fact-check agent to check only
-   that the tests and files such a line names exist.
+   a before/after comparison, a timing, a throwaway test. Each answers one question once. Give
+   each one line under "How it was checked" on the feature page, saying what was done and what
+   happened, ending "(one-off, step NN)"; the details go in the merge commit's message. Nobody can
+   re-check such a line, so keep it to what was seen, and tell the fact-check agent to check only
+   that the tests and files it names exist.
 7. **Fact-check:** run `scripts/check-docs.py`, then a separate agent reads every changed doc
-   against the code and lists what's wrong or missing; fix the real ones.
+   against the code and lists what's wrong or missing; fix the real ones. (In the project this
+   workflow came from, it found real errors in nearly every session.) A `/light-step` session skips
+   the agent when only `tweaks.md`, `bugs.md`, `ideas.md` or `plan.md` changed.
 8. **`state.md`:** rewrite it by the rules at its top.
+9. **This project's own items**, if any: "Project additions" below.
 
 ## Checking a cleanup
 
@@ -154,16 +167,24 @@ merge.
 For the owner, when a merged step turns out wrong and no session has the context. Every step is
 one merge commit on `main`, so it can be undone as a unit.
 
-- **Undo step 7:** find its merge with `git log --oneline --merges --grep "^Step 7:"`, then
+- **Undo step 7:** find its merge with `git log --oneline --merges --grep "^Step 7:"` (sessions
+  that aren't steps say "Bug: …", "Light: …" or "Template update: …"), then
   `git revert -m 1 <commit>`, run `scripts/test.sh`, and `git push`. This adds a new commit that
-  reverses the step; nothing is erased, so the undo can itself be undone the same way.
-- **Look at an earlier version:** `git checkout v1.1` (or any commit), try it, then
-  `git checkout main` to come back. Looking changes nothing.
+  reverses the step; nothing is erased.
+- **Undo the undo:** find the revert with `git log --oneline --grep "Revert"`, then
+  `git revert <that commit>` (no `-m 1`: it isn't a merge). Merging the old branch again does not
+  bring the step back.
+- **If the revert stops with a conflict,** a later step changed the same lines: run
+  `git revert --abort` and ask a Claude session to undo it by hand.
+- **Look at an earlier version:** commit or put aside any changes first, then `git checkout v1.1`
+  (or any commit), build and try it, then `git checkout main` and build again. Looking changes
+  nothing in git.
 - **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
   Only the owner does this; Claude never deletes an unmerged branch.
 - Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
 
-A later step that built on the undone one may break; the tests will say so.
+A later step that built on the undone one may break even when the revert goes through; the tests
+will say so.
 
 ## Batch-end checks
 
@@ -196,14 +217,22 @@ history, which catches faults that many step reviews pass.
    - real and bigger: propose a step to the owner, or park it in `docs/ideas.md` with the reason;
    - not taken: add it to "Not taken" in `docs/ideas.md` with the reason, so it isn't raised
      again. Points already on that list are dropped without a note.
+4. Say under "Batch-end checks" in `docs/plan.md` how many points came back and where each went.
 
 ### Trimming `state.md`
 
-One fresh agent reads `state.md` against `docs/plan.md`, the feature pages and the code, and
-*lists* (doesn't edit): lines about finished batches, lines that repeat another doc, and lines
-that are no longer true. Check each one against the rules at the top of `state.md`: a line that
-holds something written nowhere else gets a home before it's deleted; rule sections are never cut
-to save space. Then rewrite and note the result (lines before and after) under "Batch-end checks".
+`state.md` is read in full by every session, so it should hold only the current batch, pointers,
+and the rules a step must respect.
+
+1. One fresh agent reads `state.md` against `docs/plan.md`, the feature pages and the code, and
+   only *lists* (doesn't edit) three kinds of line: lines about finished batches, lines that repeat
+   another doc (naming the doc), and lines that are no longer true (saying what is true now).
+2. Check each one against the rules at the top of `state.md`. A line that holds something written
+   nowhere else gets a home first, then is deleted; a pointer-style line moves to "Where things
+   are". Rule sections ("Decisions that steer future work", "Owner decided") are never cut to save
+   space: a rule there changes only when it is no longer true, and the owner is told.
+3. Note under "Batch-end checks" in `docs/plan.md` the line count before and after, and where the
+   moved lines went.
 
 <!-- template:end procedures -->
 
