@@ -119,8 +119,7 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
    that the tests and files such a line names exist.
 7. **Fact-check:** run `scripts/check-docs.py`, then a separate agent reads every changed doc
    against the code and lists what's wrong or missing; fix the real ones.
-8. **`state.md`:** a current snapshot; rewrite, don't append. Decisions a later step must respect
-   stay there; how a feature behaves belongs on its page.
+8. **`state.md`:** rewrite it by the rules at its top.
 
 ## Checking a cleanup
 
@@ -133,6 +132,26 @@ change a result's last digit is left alone, even where the code repeats itself.
 Areas can be tidied in parallel, each on its own branch and worktree, if each owns one set of files
 and touches no other: a change that needs another area's files is written down and made after the
 merge.
+
+## Undoing a step
+
+For the owner, when a merged step turns out wrong and no session has the context. Every step is
+one merge commit on `main`, so it can be undone as a unit.
+
+- **Undo step 7:** find its merge with `git log --oneline --merges --grep "^Step 7:"`, then
+  `git revert -m 1 <commit>`, run `scripts/test.sh`, and `git push`. This adds a new commit that
+  reverses the step; nothing is erased, so the undo can itself be undone the same way.
+- **Look at an earlier version:** `git checkout <commit>` (a merge commit from the log above, or
+  a tag such as `v1.0` once one exists), rebuild with `swift build -c release`, try
+  `.build/release/Lepine`, then `git checkout main` and rebuild to come back. Looking changes
+  nothing.
+- **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
+  Only the owner does this; Claude never deletes an unmerged branch.
+- Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
+
+A later step that built on the undone one may break; the tests will say so. A
+`ReferenceImageTests` failure may instead be the known render flicker (`docs/bugs.md`): compare
+the images before deciding.
 
 ## Batch-end checks
 
