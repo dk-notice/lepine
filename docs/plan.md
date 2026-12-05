@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 4 is next.
+**Status:** Part 1; step 4a is in progress.
 
 ## Finished steps
 
@@ -62,11 +62,24 @@ turn; meshing wheels sit at the sum of their pitch radii apart; angles at chosen
 
 ### 4 — Dial side and hands
 
+Split in two (owner, 2026-12-04): five separate pieces were too many for one session.
+
+#### 4a — Motion works, hands, orbit and zoom
+
 The motion works (cannon pinion, minute wheel, hour wheel: the 12:1 gearing for the hour hand),
-dial, and hour, minute and small-seconds hands showing local time. Drag to orbit, scroll to zoom,
-so the watch can be turned between dial and back. Result: the real time on the dial. Tests:
-hand angles at chosen times including midnight, noon and a time-zone change; reference images of
-the dial at 10:08:30.
+measured from the CAD model, and hour, minute and small-seconds hands showing local time, in
+Breguet style (owner, 2026-12-04). 12 o'clock points towards the crown (+Y) and the small
+seconds sit at 6: the Lépine pocket-watch layout (owner, 2026-12-04). Drag to orbit, scroll to
+zoom, so the watch can be turned between dial and back; `--render --view dial|back`. Result:
+the real time shown by the hands. Tests: hand angles at chosen times including midnight, noon
+and a time-zone change; the hour wheel turns once in 12 hours; the motion works mesh without
+overlap; the hands sit at different heights.
+
+#### 4b — Dial and reference images
+
+The dial, with numerals, minute track and small-seconds subdial (looks to choose from:
+`docs/ideas.md`). Result: the real time on the dial. Tests: reference images of the dial at
+10:08:30.
 
 ### 5 — Escapement and balance
 
