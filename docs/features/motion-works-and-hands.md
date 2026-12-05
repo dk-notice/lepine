@@ -52,15 +52,16 @@ the pitch radii add up to the measured axis distance (5.1956 mm for both pairs):
 | Hour wheel | 40 | Center axis, loose | −2.2 … −1.9, pipe on to −3.55 |
 
 **Arbor motion.** The motion works are two more arbors (`Arbor.minuteWheel`, `.hourWheel`) and
-two more meshings (`MotionWorks.meshings`). `GoingTrain` works out every arbor's beats per turn
+two more meshings (`MotionWorks.meshings`). `GearTrain` works out every arbor's beats per turn
 and starting angle (phase) the same way for both: from the escape wheel (30 beats a turn) and
 the center arbor (phase 0), across each mesh in whichever direction it is reached. So the hour
 wheel turns once every 259,200 beats, exact over any time.
 
 **Hands.** Each hand is a part (`TrainPart`) on its arbor: the minute hand on the center arbor
 (it rides on the cannon pinion's pipe), the hour hand on the hour wheel, the seconds hand on the
-fourth arbor. A hand's outline points along +X; it is mounted a quarter turn on, less the
-arbor's phase (`TrainPart.mountingAngle`), so it points at 12 when its arbor is at the top of
+fourth arbor. A hand's outline points along +X; it is mounted a quarter turn on, plus the
+dial's angle (0 for the 6497: `Calibre.dialAngle`), less the arbor's phase
+(`TrainPart.mountingAngle`, `Hand.part(in:dialAngle:)`), so it points at 12 when its arbor is at the top of
 its turn. `Hand.angle(at:)` gives where it points, clockwise from 12 seen from the dial.
 
 **Shapes.** `HandShape` traces each hand's outline as one loop: round the hub (and tail), along
@@ -80,14 +81,14 @@ they read against both the gray parts and the dark background; real blued steel 
 
 ## Files
 
-- `Sources/Movement/MotionWorks.swift`, `Hand.swift`, `HandSpec.swift`, `Watch.swift`,
-  `Arbor.swift`; arbor motion in `GoingTrain.swift`
+- `Sources/Movement/MotionWorks.swift`, `Hand.swift`, `HandSpec.swift`, `Arbor.swift`; arbor
+  motion in `GearTrain.swift`; the parts and meshings put together in `ETA6497.swift`
 - `Sources/Geometry/HandShape.swift`, `TrainPartShape.swift`
 - `scripts/measure-cad.py` (motion-works section)
 - `Tests/MovementTests/HandTests.swift`, `Tests/MovementTests/MotionWorksTests.swift`,
   `Tests/GeometryTests/HandShapeTests.swift`; the motion works are also in `GoingTrainTests`,
   `TrainClearanceTests` and `WheelShapeTests`, which go through `Watch.parts` and
-  `Watch.meshings`
+  `Watch.meshings` (the 6497's: `Calibre.eta6497`)
 
 ## How it was checked
 
@@ -137,7 +138,8 @@ they read against both the gray parts and the dark background; real blued steel 
   the pipe or shrinking the hole fails it.
 - The minute and seconds hands have solid hubs: they sit over the ends of their pipe and arbor
   rather than fitting onto them.
-- A new part or meshing must be added to `Watch.parts` or `Watch.meshings` to be drawn and
+- A new part or meshing must be in its calibre's parts or meshings (for the 6497,
+  `GoingTrain`'s or `MotionWorks`' lists, put together in `ETA6497.swift`) to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
 - The hands are a flat blue, not blued steel (step 7c).

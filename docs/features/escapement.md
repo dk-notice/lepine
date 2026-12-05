@@ -48,7 +48,7 @@ on; then the tooth **drops** free and lands on the other stone. The locking face
 (**recoil**). A **club tooth** leans the way the wheel turns, with a widened tip: **heel**
 (leading corner), impulse face, **toe** (outermost point).
 
-**Timing** (`Escapement`). The balance's angle is 280° × sin(2π · 3 Hz · t), placed so that it
+**Timing** (`LeverEscapement`, with the 6497's numbers in `Escapement`). The balance's angle is 280° × sin(2π · 3 Hz · t), placed so that it
 passes center half a lift before each beat. A beat's motion therefore spans the 8.3 ms before the
 beat and ends exactly on it: at a whole second the seconds hand points exactly at it, and
 `GoingTrain.beatCount(at:)` (whole beats) is unchanged. During that lift the fork points at the
@@ -56,7 +56,7 @@ balance's impulse pin (`Balance.forkAngle(drivenAt:)`), which carries it from on
 other ([balance.md](balance.md)).
 
 **The wheel follows the stones.** The mainspring always pushes the escape wheel on, so it stands
-exactly as far forward as the stones allow. `Escapement.wheelAdvance` finds that from the shapes:
+exactly as far forward as the stones allow. `LeverEscapement.wheelAdvance(fromBeat:forkAngle:)` finds that from the shapes:
 it walks the fork from its banking to its present angle in half-degree steps, and at each step
 moves the wheel until a tooth meets a stone (forward in quarter-degree steps, back out of a stone
 in twentieths, then halving the gap 32 times). Overlap is a polygon test (`FlatOverlap`) between
@@ -83,10 +83,10 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
 
 ## Files
 
-- `Sources/Movement/Escapement.swift` (timing, the wheel against the stones),
-  `PalletFork.swift` (pivot, bankings, stones, fork shapes), `Balance.swift` (the fork driven by
-  the impulse pin), `ClubTooth.swift`,
-  `FlatOverlap.swift`, `Watch.swift` (`Watch.pose(at:)`, `Watch.axis(of:)`)
+- `Sources/Movement/LeverEscapement.swift` (timing, the fork driven by the impulse pin, the
+  wheel against the stones, for any calibre), `Escapement.swift` (the 6497's swing, lift angle
+  and locked toe angle), `PalletFork.swift` (pivot, bankings, stones, fork shapes),
+  `Balance.swift`, `ClubTooth.swift`, `FlatOverlap.swift`, `Calibre.swift` (`Calibre.pose(at:)`)
 - `Sources/Geometry/WheelShape.swift` (club-tooth outline), `TrainPartShape.swift` (flat
   outlines)
 - `Sources/LepineApp/OrbitCamera.swift` (the `back-flat` preset), `RenderCommand.swift`

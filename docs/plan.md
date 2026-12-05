@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 6d is being started before 6c (owner, 2026-12-05); then 6c and 6e.
+**Status:** Part 1; step 6d done before 6c (owner, 2026-12-05); 6c is next, then 6e.
 
 ## Finished steps
 
@@ -21,6 +21,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 5b | Balance and hairspring: 3-armed balance, staff, roller table and impulse pin, safety roller (measured from the CAD model) and the fork's guard pin; the fork driven by the pin (pin at 1.262 mm, fitted to the bankings), horns shaped to the pin's path; a breathing hairspring as 61 prebuilt shapes; slow motion (View → Speed) |
 | 6a | Frame: main plate (sinks, recesses, jewel holes), barrel, train-wheel and pallet bridges and the balance cock, drawn as slabs of measured circles, slots and polygons and traced by marching squares; View → Frame and `--frame on\|off` |
 | 6b | Jewels and screws: 14 ruby jewels with oil sinks (17 with the impulse pin and pallet stones), Incabloc-style shock settings with cap jewels and lyre springs, 8 slotted screws in sinks (6 chamfered); bridges written as outlines less cuts |
+| 6d | Calibre refactor, no visible change: `Calibre.eta6497` from the 6497's numbers; shared `GearTrain`, `LeverEscapement` and `HairspringLayout` rules; arbors as names each calibre lists; parts placed through a tree of frames (`Placement`); every earlier test unchanged and 31 renders byte-identical |
 
 ## Batch-end checks
 
@@ -173,12 +174,12 @@ Split from 6b (owner, 2026-12-05): too many parts for one session.
 #### 6d — Calibre refactor (no visible change)
 
 Lepine will show several movements in one app, picked from a menu, instead of one app per
-movement (owner, 2026-12-05; changes the fixed architecture, owner approved). Today the movement
-is the ETA 6497 by construction: Movement is written as enum namespaces with static members
-(`GoingTrain`, `Escapement`, `Balance`, `Frame`, `MotionWorks`, …), `Arbor` is a fixed list of the
-6497's arbors, and the App calls `Watch.parts` / `Watch.pose(at:)` directly. The core logic is
-already generic (ratio propagation, mesh phasing, escapement solving from stone shapes), and
-Geometry and Renderer don't know which movement they draw.
+movement (owner, 2026-12-05; changes the fixed architecture, owner approved). Before this step
+the movement was the ETA 6497 by construction: Movement was written as enum namespaces with
+static members (`GoingTrain`, `Escapement`, `Balance`, `Frame`, `MotionWorks`, …), `Arbor` was a
+fixed list of the 6497's arbors, and the App called `Watch.parts` / `Watch.pose(at:)` directly.
+The core logic was already generic (ratio propagation, mesh phasing, escapement solving from stone shapes), and
+Geometry and Renderer didn't know which movement they draw.
 
 - A calibre abstraction in Movement: whatever the App and tests actually need (parts, meshings,
   axes, pose at a time, frame parts, dial, beat rate, escapement parameters). The current code
@@ -205,6 +206,11 @@ different position relative to the crown.
   `--render`. The scene's meshes are rebuilt on a switch.
 - The test of 6d's design: the 6498 should need data, not changes to the shared engine. If it
   needs engine changes, the step's plan says what and why before making them.
+- Left by 6d: the tests still reach the 6497 through its pre-calibre names (`Watch`,
+  `GoingTrain`, `Escapement`, `Hairspring`, `Balance.forkAngle`/`impulsePin`, `Hand.part`,
+  `Arbor.allCases`, `HairspringShape.mesh(balanceAngle:)`); move them to run
+  against each calibre, then drop the names nothing uses. `Hand.arbor` names the 6497's arbors.
+  The 6498's dial is turned (crown at 3): give its calibre that `dialAngle`.
 
 ### 7 — Materials and lighting
 

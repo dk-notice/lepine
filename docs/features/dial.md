@@ -58,7 +58,8 @@ seconds hand's (3.6 mm) on the subdial's ticks.
 | Subdial printing | track at 3.75; ticks from 3.35, every fifth from 3.05; numerals 0.5 tall at radius 2.62 |
 
 The dial fits between the motion works (lowest face −2.3) and the seconds hand (its face
-nearest the dial at −2.97). It is fixed to the plate, so it has no arbor and the app draws it unturned.
+nearest the dial at −2.97). It is fixed to the plate, so it has no arbor; the app draws it in the calibre's dial frame,
+turned by its dial angle (0 for the 6497: [calibres.md](calibres.md)).
 
 **Seen from the dial, +X runs to the left.** The printing is laid out as a reader sees it
 (`u` right, `v` up towards 12), then mirrored into world coordinates (`Dial.worldPoint`: x = −u).
