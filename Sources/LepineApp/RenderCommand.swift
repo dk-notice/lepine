@@ -2,13 +2,13 @@ import Foundation
 import Movement
 import Renderer
 
-/// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back]
+/// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none]`: renders one frame offscreen and writes it as a PNG. The main way to
 /// check a visible change without a window (docs/howto.md). Without `--time` it shows the current
 /// local time; without `--view`, the back, as the window opens; without `--dial`, the ring dial
 /// (`Dial.defaultStyle`), whatever the window's setting.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back] [--dial ring|full|none]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none]"
 
     struct Options: Equatable {
         var output: String
@@ -69,6 +69,7 @@ enum RenderCommand {
                 switch rest.popFirst() {
                 case "dial": view = .dial
                 case "back": view = .back
+                case "back-flat": view = .backFlat
                 default: return nil
                 }
             case "--dial":

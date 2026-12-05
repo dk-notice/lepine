@@ -16,6 +16,9 @@ struct OrbitCamera: Equatable {
 
     /// Tilted 35°, as the back has been seen since step 2, so the wheels' thickness shows.
     static let back = OrbitCamera(yaw: 0, pitch: 35 * .pi / 180, distance: defaultDistance)
+    /// Straight at the back, untilted: for checking how flat parts sit against each other (the
+    /// escapement's stones and teeth) without perspective hiding the gaps.
+    static let backFlat = OrbitCamera(yaw: 0, pitch: 0, distance: defaultDistance)
     /// Straight at the dial, as a watch is photographed, so the time reads plainly.
     static let dial = OrbitCamera(yaw: .pi, pitch: 0, distance: defaultDistance)
 

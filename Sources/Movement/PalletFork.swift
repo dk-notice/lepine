@@ -28,8 +28,8 @@ public enum PalletFork {
 
     // MARK: - Stones
 
-    /// Corners counterclockwise, fork frame; the end nearer the escape wheel works the teeth.
-    /// Measured from the model, then moved 3.37° round the escape wheel's axis (0.2 mm) and
+    /// Corners counterclockwise, fork frame: first the two of the inner end, which works the teeth
+    /// (the locking corner first), then the two of the outer end, held in the arm. Measured from the model, then moved 3.37° round the escape wheel's axis (0.2 mm) and
     /// 0.006 mm along its length. As modeled, its locking face met the tooth after 9.8° of the
     /// wheel's turn, not 12°, so the drop never landed on a locking face; no small change of the
     /// fork's banking alone fixed that.
@@ -39,7 +39,7 @@ public enum PalletFork {
     /// As `entryStone`; moved 0.93° round the escape wheel and drawn 0.063 mm out of its arm,
     /// which makes the lock shallower and both swings equal.
     public static let exitStone: [SIMD2<Double>] = [
-        [-1.1678, -1.9172], [-0.2289, -2.8949], [0.0019, -2.6733], [-0.8642, -1.7713],
+        [-0.8642, -1.7713], [-1.1678, -1.9172], [-0.2289, -2.8949], [0.0019, -2.6733],
     ]
 
     /// Both stones placed in the plate's frame for a fork at `angle`.
@@ -59,15 +59,46 @@ public enum PalletFork {
         [0.3, -0.25], [3.2, -0.2], [3.55, -0.66], [4.389, -0.629], [4.389, -0.2725], [3.667, -0.2725],
         [3.667, 0.2725], [4.389, 0.2725], [4.389, 0.629], [3.55, 0.66], [3.2, 0.2], [0.3, 0.25],
     ]
-    /// The arm from the hub to the entry stone, covering its outer half; the inner half stands
-    /// out towards the escape wheel.
-    static let entryArm: [SIMD2<Double>] = [
-        [-0.28, 0.3], [0.28, 0.3], [0.62, 1.45], [0.55, 1.95], [-0.25, 1.95],
-    ]
-    /// The arm from the hub to the exit stone, as `entryArm`.
-    static let exitArm: [SIMD2<Double>] = [
-        [-0.25, -0.2], [-0.72, -2.3], [-0.15, -3.1], [0.3, -2.75], [0.28, -0.2],
-    ]
+    /// The jaws at the end of an arm: a slot gripping the stone's outer half, open towards the
+    /// escape wheel, with 0.13 mm of steel either side and 0.15 mm behind (proportions read off
+    /// the model's fork). Built from the stone's corners, so it follows the stone.
+    static func jaws(holding stone: [SIMD2<Double>]) -> [SIMD2<Double>] {
+        let frame = StoneFrame(stone)
+        let slotStart = frame.length * 0.45, back = frame.length + 0.15
+        let half = frame.halfWidth, outside = frame.halfWidth + 0.13
+        return [
+            [slotStart, -outside], [back, -outside], [back, outside], [slotStart, outside],
+            [slotStart, half], [frame.length, half], [frame.length, -half], [slotStart, -half],
+        ].map(frame.point)
+    }
+
+    /// A bar 0.4 mm wide from the hub to the back of the jaws holding `stone`.
+    static func arm(to stone: [SIMD2<Double>]) -> [SIMD2<Double>] {
+        let frame = StoneFrame(stone)
+        let end = frame.point([frame.length + 0.15, 0])
+        let across = 0.2 * SIMD2(-end.y, end.x) / (end * end).sum().squareRoot()
+        return [-across, end - across, end + across, across]
+    }
+
+    /// A stone's own frame: from the middle of its inner end, s along its length, t across it.
+    private struct StoneFrame {
+        var origin: SIMD2<Double>, along: SIMD2<Double>, across: SIMD2<Double>
+        var length: Double, halfWidth: Double
+
+        init(_ stone: [SIMD2<Double>]) {
+            let origin = (stone[0] + stone[1]) / 2
+            let toOuter = (stone[2] + stone[3]) / 2 - origin
+            let along = toOuter / (toOuter * toOuter).sum().squareRoot()
+            let across = SIMD2(-along.y, along.x)
+            self.origin = origin
+            self.along = along
+            self.across = across
+            length = stone.map { (($0 - origin) * along).sum() }.max()!
+            halfWidth = stone.map { abs((($0 - origin) * across).sum()) }.max()! + 0.005
+        }
+
+        func point(_ st: SIMD2<Double>) -> SIMD2<Double> { origin + st.x * along + st.y * across }
+    }
 
     /// The model's fork is 0.25 mm thick at z −1.30 … −1.05, which would cut 0.05 mm into the
     /// escape wheel (top at −1.25); here it is raised to clear it. The stones keep the model's
@@ -76,8 +107,10 @@ public enum PalletFork {
 
     public static let parts: [TrainPart] = [
         TrainPart("fork lever", on: .palletFork, .outline(lever), .steel, from: bodyBottom, to: bodyTop),
-        TrainPart("fork entry arm", on: .palletFork, .outline(entryArm), .steel, from: bodyBottom, to: bodyTop),
-        TrainPart("fork exit arm", on: .palletFork, .outline(exitArm), .steel, from: bodyBottom, to: bodyTop),
+        TrainPart("fork entry arm", on: .palletFork, .outline(arm(to: entryStone)), .steel, from: bodyBottom, to: bodyTop),
+        TrainPart("fork entry jaws", on: .palletFork, .outline(jaws(holding: entryStone)), .steel, from: bodyBottom, to: bodyTop),
+        TrainPart("fork exit arm", on: .palletFork, .outline(arm(to: exitStone)), .steel, from: bodyBottom, to: bodyTop),
+        TrainPart("fork exit jaws", on: .palletFork, .outline(jaws(holding: exitStone)), .steel, from: bodyBottom, to: bodyTop),
         TrainPart("fork hub", on: .palletFork, .round(radius: 0.6, holeRadius: 0), .steel, from: bodyBottom, to: bodyTop),
         // Measured: 0.12 mm pivots at the ends, 0.3 mm at most between; one radius here.
         TrainPart("pallet arbor", on: .palletFork, .round(radius: 0.2, holeRadius: 0), .steel, from: -2.3, to: -0.3),
