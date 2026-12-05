@@ -9,6 +9,7 @@ swift run Lepine                                         # build and open the wi
 swift run Lepine --render frame.png                      # one frame to a PNG, no window
 swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
+swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
@@ -40,17 +41,22 @@ build output outside `build/`.
 
 - Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Tests live in `Tests/<Module>Tests/`, one test target per module (`MovementTests`,
-  `GeometryTests`, `RendererTests`). The app module has no test target: it is checked by running
-  it ("Checking it works"). One `@Suite` per concept, named after it (`GoingTrainTests`,
+  `GeometryTests`, `RendererTests`, and `AppTests` for the App module, which reaches it with
+  `@testable import LepineApp`). The window itself is checked by running it ("Checking it
+  works"). One `@Suite` per concept, named after it (`GoingTrainTests`,
   `HandTests`).
 - Test functions are named as a sentence in lowerCamelCase: `centerWheelTurnsOncePerHour`.
 - Times in tests are fixed dates with an explicit time zone, never "now".
 - Angles are compared with a tolerance (say 1e-9 radians for kinematics), never with `==`,
   except to show two moments give the very same pose (same beat count, so the same
   computation): `GoingTrainTests.trainStandsStillBetweenBeats`.
-- Reference-image tests (from step 4b) render offscreen at a fixed time, camera and size, and
-  compare with a stored PNG within a tolerance; a mismatch writes the new image and a difference
-  image to `build/` for a person to look at.
+- Reference-image tests (`ReferenceImageTests`) render the app's scene offscreen at a fixed
+  time, camera and size, and compare with a stored PNG in `Tests/AppTests/References/`: a pixel
+  differs if a channel moves by more than 24, and at most 0.2% of pixels may differ. On a
+  mismatch, the new image and a difference image (white where they differ) go to
+  `build/reference-images/`. To approve a change: look at the new image, show it to the owner
+  (`CLAUDE.md`, "Testing"), then copy it over the stored one. A new case with no stored image
+  (or one of the wrong size) fails too, writing its first image there, with no difference image.
 
 - A test checks behavior a user would notice or a rule a later change could break silently. Name
   it as a sentence about that behavior.
@@ -58,7 +64,8 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways. `--render` takes `--size`, `--time HH:MM:SS` and `--view dial|back`; the window turns
+Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back` and
+`--dial ring|full|none`; the window turns
 by dragging and zooms by scrolling or pinching.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times, from the back

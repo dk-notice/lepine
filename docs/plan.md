@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 4b is next.
+**Status:** Part 1; step 5 is next.
 
 ## Finished steps
 
@@ -16,6 +16,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 2 | One gear: renderer moved to Metal 3; ogival wheel teeth, outline triangulation and extrusion; shaded wheel turning once a minute; `--render --time` |
 | 3 | Going train: ETA 6497-2 (owner's choice) with published tooth counts and a layout measured from the CAD model (`scripts/measure-cad.py`); pinions and solid discs; angles stepping 6 times a second from the beat count; mesh and clearance tests |
 | 4a | Motion works measured from the CAD model (12/36, 10/40: 12:1); Breguet hour and minute hands and a small-seconds needle, 12 at the crown and seconds at 6; drag to orbit, scroll or pinch to zoom; `--render --view dial\|back` |
+| 4b | Dial: ring (open center, default), full or none, by View → Dial or `--dial`; Roman numerals from Times New Roman outlines, railway track, small-seconds subdial; a mirrored dial-side light; App test target with reference images at 10:08:30 |
 
 ## Batch-end checks
 
@@ -80,12 +81,11 @@ overlap; the hands sit at different heights.
 
 The dial, with numerals, minute track and small-seconds subdial (looks to choose from:
 `docs/ideas.md`). Result: the real time on the dial. Tests: reference images of the dial at
-10:08:30.
+10:08:30 (dial side in each style, and the back).
 
-Owner asked (2026-12-04), not yet agreed: an opaque dial shouldn't hide the modeled motion
-works; the dial should be optional or let them show (on/off, skeleton, or see-through). Still to
-settle: which of these, and how it's switched (menu item, `--render` option) until a settings
-window exists.
+Agreed (owner, 2026-12-04): three styles, ring (open center, the default), full and none,
+switched by View → Dial and `--dial`; white, Roman numerals, railway track. A see-through dial
+waits for transparency in step 7.
 
 ### 5 — Escapement and balance
 

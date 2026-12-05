@@ -19,8 +19,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   their jewels and the frame doesn't overlap the train.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
-- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4b,
-  reference images at fixed times and camera angles, compared within a tolerance.
+- **Rendering** (Renderer, from step 1): offscreen frames have the expected size.
+- **Reference images** (App, from step 4b): the whole scene at fixed times and camera angles,
+  compared with stored images within a tolerance (`docs/howto.md`, "Writing a test").
 
 ## What each area's tests cover
 
@@ -40,13 +41,20 @@ Planned, by the step that adds them (`docs/plan.md`):
   parts on one axis fit inside each other's holes. `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
   its ring and hub holes there.
+  `DialShapeTests`: the ring and full plates are closed and hold their volume, every printing
+  piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
+  numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
+  the font is installed, cap height, centering, holes in "10" and "8".
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
   point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
-- **App:** no test target; the window, the orbit camera and `--render` are checked by running
-  them ([app-and-render.md](features/app-and-render.md)).
+- **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
+  and from the back, against `Tests/AppTests/References/`. `RenderCommandTests`: `--dial`
+  parsing. The window, the menu, the orbit camera and the rest of `--render`'s options are
+  checked by running them ([app-and-render.md](features/app-and-render.md)).
+  The stored images are this machine's; another GPU may need them re-made.
 
 ## Opt-in tests
 

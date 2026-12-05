@@ -12,8 +12,9 @@ Every part is generated from code; no CAD files are included.
 
 **Status:** early. The app shows the going train (barrel, center, third, fourth and escape
 wheels with their pinions), each turning at its true rate with the clock and stepping 6 times a
-second, and on the dial side the motion works and three hands showing local time. Drag to turn
-it, scroll or pinch to zoom. The dial and the rest of the movement come in later steps. Progress is tracked in the [build plan](docs/plan.md).
+second, and on the dial side the motion works, three hands showing local time and a white dial
+with Roman numerals: an open chapter ring, a full dial or none (View → Dial). Drag to turn it,
+scroll or pinch to zoom. The escapement, plates and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -31,6 +32,7 @@ swift run Lepine --render frame.png               # write one 1280x800 frame to 
 swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of day
 swift run Lepine --render frame.png --view dial         # from the dial side
+swift run Lepine --render frame.png --dial full         # dial: ring (default), full or none
 ```
 
 The first run builds the app, which takes a minute. See
