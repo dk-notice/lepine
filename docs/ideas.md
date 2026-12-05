@@ -20,6 +20,9 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Exploded view: the parts drawn apart along the arbors, then put back together.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
 - A slow-motion control for the escapement.
+- Customizing the watch through options (owner, 2026-12-04): a settings window for dial on/off
+  and style, hand style, colors and finishes, perhaps saved presets. Grows more useful as parts
+  are added; a step of its own.
 - Dial looks to choose from (the dial itself is step 4b): white or cream enamel, silver or
   black; Roman, Arabic or Breguet-style numerals; a railway minute track; a sunk small-seconds
   subdial. Could become a setting to switch between, or just a choice made in 4b.

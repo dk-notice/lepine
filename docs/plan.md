@@ -82,6 +82,11 @@ The dial, with numerals, minute track and small-seconds subdial (looks to choose
 `docs/ideas.md`). Result: the real time on the dial. Tests: reference images of the dial at
 10:08:30.
 
+Owner asked (2026-12-04), not yet agreed: an opaque dial shouldn't hide the modeled motion
+works; the dial should be optional or let them show (on/off, skeleton, or see-through). Still to
+settle: which of these, and how it's switched (menu item, `--render` option) until a settings
+window exists.
+
 ### 5 — Escapement and balance
 
 Pallet fork, balance wheel and hairspring. The escape wheel steps forward on each beat, 21,600
