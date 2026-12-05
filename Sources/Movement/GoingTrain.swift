@@ -5,11 +5,12 @@ import Foundation
 /// they are driven from the center arbor.
 ///
 /// **Motion.** The train doesn't sweep: the escapement holds it still and releases it once per
-/// beat, 6 times a second. So every angle comes from the number of whole beats since midnight,
-/// through the gear ratios, never from frame-to-frame steps (CLAUDE.md, "Architecture"). Each
-/// arbor turns once every `beatsPerTurn(of:)` beats, a whole number, so its angle is exact at any
-/// time of day: the fourth wheel (small seconds) every 360 beats, 1° a beat; the center wheel
-/// (minutes) every 21,600, once an hour.
+/// beat, 6 times a second, for about 8 ms (`Escapement`). So every angle comes from the number of
+/// beats since midnight (`Escapement.trainBeats(at:)`, fractional during a beat), through the gear
+/// ratios, never from frame-to-frame steps (CLAUDE.md, "Architecture"). Each arbor turns once
+/// every `beatsPerTurn(of:)` beats, a whole number, so its angle is exact at any time of day: the
+/// fourth wheel (small seconds) every 360 beats, 1° a beat; the center wheel (minutes) every
+/// 21,600, once an hour.
 ///
 /// **Sources.** Tooth counts: the 6497 in ETA's training tool, as listed by horology-student.org
 /// ("Unitas/ETA 6497"). They give 21,600 beats an hour, the 6497-2's rate. Positions and sizes:
@@ -56,18 +57,23 @@ public enum GoingTrain {
                                        hubDiameter: 3.016, arborHoleDiameter: 0.56)
     /// 10 leaves (published).
     static let escapePinion = WheelSpec.pinion(leaves: 10, module: 0.0725, thickness: 0.98)
-    /// 15 teeth (published). A stand-in: the real escape wheel has club teeth (a hooked tip) to
-    /// work with the pallet fork, which step 5 adds. Until then it gets ordinary teeth, with a
-    /// module chosen so their tips (3.13 mm) stay inside the measured 3.25 mm.
-    static let escapeWheel = WheelSpec(toothCount: 15, module: 0.36, thickness: 0.1,
+    /// 15 club teeth (published count, measured profile: `ClubTooth`), tips 3.25 mm out. It works
+    /// the pallet stones rather than meshing with a gear, so its module is unused; 0.36 is kept
+    /// from the stand-in with ordinary teeth it had before step 5a.
+    static let escapeWheel = WheelSpec(form: .clubTooth(.eta6497), toothCount: 15, module: 0.36, thickness: 0.1,
                                        spokeCount: 4, spokeWidth: 0.294, rimWidth: 0.25,
                                        hubDiameter: 1.4, arborHoleDiameter: 0.27)
 
     // MARK: - Layout
 
-    /// Where each arbor's axis crosses the plate (measured).
+    /// The arbors of the going train and the motion works: all but the pallet fork, which rocks
+    /// rather than turns (`Escapement`).
+    public static let arbors = Arbor.allCases.filter { $0 != .palletFork }
+
+    /// Where each arbor's axis crosses the plate (measured). The fork's: `Watch.axis(of:)`.
     public static func axis(of arbor: Arbor) -> SIMD2<Double> {
         switch arbor {
+        case .palletFork: preconditionFailure("not part of the going train: use Watch.axis(of:)")
         case .barrel: [-8.4, 4.5]
         case .center: [0, 0]
         case .third: [-2.6623, -6.0741]
@@ -105,7 +111,8 @@ public enum GoingTrain {
         TrainPart("fourth arbor", on: .fourth, .round(radius: 0.28, holeRadius: 0), .steel, from: -2.99, to: 1.76),
 
         TrainPart("escape pinion", on: .escape, .toothed(escapePinion), .steel, from: -0.27, to: 0.71),
-        TrainPart("escape wheel", on: .escape, .toothed(escapeWheel), .brass, from: -1.35, to: -1.25),
+        TrainPart("escape wheel", on: .escape, .toothed(escapeWheel), .brass, from: -1.35, to: -1.25,
+                  mountingAngle: Escapement.wheelMounting),
         TrainPart("escape arbor", on: .escape, .round(radius: 0.135, holeRadius: 0), .steel, from: -2.1, to: 1.92),
     ]
 
@@ -125,19 +132,20 @@ public enum GoingTrain {
 
     // MARK: - Motion
 
-    /// Whole beats since midnight on the dial: the train moves only at each beat. (Within each
-    /// beat the real train moves for a few milliseconds; step 5 adds that.)
+    /// Whole beats since midnight on the dial: the train is locked between beats, and each beat's
+    /// motion (`Escapement`) ends on the beat.
     public static func beatCount(at time: WatchTime) -> Double {
         (time.secondsSinceMidnight * beatsPerSecond).rounded(.down)
     }
 
-    /// The arbor's angle at `time`.
+    /// The arbor's angle at `time`, moving during each beat as the escapement lets it.
     public static func angle(of arbor: Arbor, at time: WatchTime) -> Double {
-        angle(of: arbor, beats: beatCount(at: time))
+        angle(of: arbor, beats: Escapement.trainBeats(at: time))
     }
 
-    /// The arbor's angle after any number of beats, including fractions (for checking the
-    /// teeth mesh in between beats). At 0 beats every arbor is at its `phase(of:)`.
+    /// The arbor's angle after any number of beats, including fractions (the escapement's
+    /// motion during a beat, and checking that the teeth mesh). At 0 beats every arbor is at its
+    /// `phase(of:)`.
     public static func angle(of arbor: Arbor, beats: Double) -> Double {
         let period = Double(beatsPerTurn(of: arbor))
         let turns = beats.truncatingRemainder(dividingBy: period) / period
@@ -171,6 +179,7 @@ public enum GoingTrain {
         switch arbor {
         case .center, .fourth, .hourWheel: true
         case .barrel, .third, .escape, .minuteWheel: false
+        case .palletFork: preconditionFailure("the pallet fork rocks: Escapement.forkAngle(at:)")
         }
     }
 
@@ -194,7 +203,7 @@ public enum GoingTrain {
                                          driver: (Meshing, Value) -> Value,
                                          driven: (Meshing, Value) -> Value) -> [Arbor: Value] {
         var known: [Arbor: Value] = [start: value]
-        while known.count < Arbor.allCases.count {
+        while known.count < arbors.count {
             let before = known.count
             for m in Watch.meshings {
                 if let v = known[m.driver], known[m.driven] == nil { known[m.driven] = driven(m, v) }

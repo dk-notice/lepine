@@ -49,7 +49,7 @@ import simd
         var crossing: [String] = []
         for part in Watch.parts where part.bottom < Dial.back && part.top > Dial.printingFront {
             crossing.append(part.name)
-            let axis = GoingTrain.axis(of: part.arbor)
+            let axis = Watch.axis(of: part.arbor)
             let radius = TrainPartShape.outerRadius(of: part) + clearance
             let points = [axis] + Outline.circle(radius: radius, maxStep: 0.01).map { axis + $0 }
             let blocked = points.filter { Self.isMaterial($0, plate) }

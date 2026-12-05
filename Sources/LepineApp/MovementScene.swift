@@ -7,8 +7,8 @@ import simd
 /// given watch time. It connects Movement (where each part is), Geometry (its shape) and the
 /// Renderer; the watch logic itself stays in Movement.
 ///
-/// Step 4b shows the going train, the motion works, the hands and the dial, plain colors,
-/// without plates. The camera and the dial style come from outside: each window has its own
+/// Step 5a shows the going train, the motion works, the hands, the dial and the pallet fork,
+/// plain colors, without plates. The camera and the dial style come from outside: each window has its own
 /// camera (`OrbitCamera`), and the dial style is a setting.
 final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
@@ -21,13 +21,14 @@ final class MovementScene {
 
     /// Plain gray metal, linear RGB: brass parts a little darker than steel ones, so wheels and
     /// pinions can be told apart, and the hands a mid steel-blue that reads against both the gray
-    /// parts and the dark background. Real materials
-    /// come in step 7a.
+    /// parts and the dark background, and the pallet stones a deep red. Real materials come in
+    /// step 7a.
     static func color(of metal: TrainPart.Metal) -> SIMD3<Float> {
         switch metal {
         case .brass: [0.50, 0.50, 0.51]
         case .steel: [0.68, 0.68, 0.70]
         case .bluedSteel: [0.18, 0.38, 0.95]
+        case .ruby: [0.55, 0.03, 0.06]
         }
     }
 
@@ -43,8 +44,8 @@ final class MovementScene {
 
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style) -> RenderScene {
         var items = parts.map { part, mesh in
-            let axis = GoingTrain.axis(of: part.arbor)
-            let angle = Float(GoingTrain.angle(of: part.arbor, at: time) + part.mountingAngle)
+            let axis = Watch.axis(of: part.arbor)
+            let angle = Float(Watch.angle(of: part.arbor, at: time) + part.mountingAngle)
             let center = SIMD3(Float(axis.x), Float(axis.y), Float((part.bottom + part.top) / 2))
             var transform = simd_float4x4(simd_quatf(angle: angle, axis: [0, 0, 1]))
             transform.columns.3 = SIMD4(center, 1)

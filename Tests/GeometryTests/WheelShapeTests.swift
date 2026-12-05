@@ -43,15 +43,19 @@ private let trainGears: [WheelSpec] = Watch.parts.compactMap {
         #expect(tips.count == spec.toothCount)
     }
 
-    /// Each tooth crosses the pitch circle (radius module × teeth / 2) once on each flank; the
-    /// teeth reach from the root circle to the tips.
-    @Test(arguments: trainGears)
+    /// Each tooth crosses the pitch circle (radius module × teeth / 2) once on each flank. (Not
+    /// the escape wheel's club teeth, which mesh with no gear.)
+    @Test(arguments: trainGears.filter { if case .clubTooth = $0.form { false } else { true } })
     func teethSitOnThePitchCircle(spec: WheelSpec) {
         let outer = WheelShape.outline(for: spec).outer
         let onPitchCircle = outer.filter { abs(simd_length($0) - spec.pitchRadius) < 1e-9 }
         #expect(onPitchCircle.count == 2 * spec.toothCount)
+    }
 
-        let radii = outer.map { simd_length($0) }
+    /// The outer boundary reaches from the root circle to the tips and no further.
+    @Test(arguments: trainGears)
+    func teethReachFromRootToTip(spec: WheelSpec) {
+        let radii = WheelShape.outline(for: spec).outer.map { simd_length($0) }
         #expect(abs(radii.min()! - WheelShape.rootRadius(for: spec)) < 1e-9)
         #expect(abs(radii.max()! - WheelShape.tipRadius(for: spec)) < 1e-9)
     }

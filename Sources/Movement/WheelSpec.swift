@@ -7,9 +7,11 @@
 public struct WheelSpec: Sendable, Equatable {
     /// Wheels and pinions have differently shaped teeth (`WheelShape`): a wheel's are wide with
     /// pointed tips, a pinion's leaves narrow with rounded ones, so a wheel's tooth fits between
-    /// two leaves.
+    /// two leaves. The escape wheel's club teeth work with the pallet stones instead of meshing
+    /// with a gear; their profile is measured, so `module` doesn't shape them.
     public enum Form: Sendable, Equatable {
         case wheel, pinion
+        case clubTooth(ClubTooth)
     }
 
     public var form: Form
