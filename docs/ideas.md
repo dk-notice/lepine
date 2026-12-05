@@ -1,10 +1,11 @@
 # Parked ideas
 
+<!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
-(`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in
-[tweaks.md](tweaks.md), not here.
+(`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
 Ideas promoted into the plan are marked **Planned: step N**; built ideas are deleted from here
 (the feature page says what was built).
+<!-- template:end intro -->
 
 ## The watch
 

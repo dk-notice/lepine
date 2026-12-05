@@ -3,9 +3,9 @@
 Updated: 2026-12-05 (step 6d finished: calibre refactor)
 Last workflow retro: 2026-12-05
 
+<!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
-belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` (git and worktrees
-included) and `docs/plan.md`.
+belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
 Don't repeat those here: point to them.
 
 Keeping it short without losing anything:
@@ -18,12 +18,13 @@ Keeping it short without losing anything:
   page, `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Batch-end
   checks").
+<!-- template:end state-rules -->
 
 ## Now
 
 - Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b and 6d are done (6d before 6c, owner,
-  2026-12-05); 6c (winding wheels, click, the hairspring's stud and regulator pins) is next:
-  start it with `/next-step`; then 6e (the ETA 6498 and a Movement menu). Step 6 was split into
+  2026-12-05); 6b-2 (CI on GitHub, owner 2026-12-05) is next: start it with `/next-step`; then 6c
+  (winding wheels, click, the hairspring's stud and regulator pins); then 6e (the ETA 6498 and a Movement menu). Step 6 was split into
   6a, 6b and 6c, and 6d and 6e added (owner, 2026-12-05).
 - The movement is now `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)): 6c's new parts
   go in the 6497's lists (`GoingTrain`, `Frame`, …, put together in `ETA6497.swift`); the older
@@ -194,23 +195,6 @@ Each feature page lists its own; none yet that cuts across features.
 
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
-
-- `/start-project` could tell the owner that `.claude/`, `.git` and `.gitignore` are hidden in
-  Finder, so moving the visible files by hand leaves them behind.
-- `scripts/test.sh`: SwiftPM (Swift 6.4) runs each test target as its own run with its own
-  summary line; the template's script reported only the last one. Sum every run's line (fixed
-  here in step 1).
-- The template's `.gitignore` could include `.build/` (SwiftPM's default build folder).
-- `/next-step` could tell the owner to try the built app (`swift build -c release`, then the
-  binary's path) rather than `swift run`, which makes them wait for a build (owner, 2026-12-04).
-- `CLAUDE.md` could say: when a fact is uncertain, look it up online first and use it if a source
-  is convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
-- The template's `.gitignore` could include a `reference/` folder for outside material that is
-  measured from but not redistributed.
-- `docs/howto.md`, "Undoing a step": the merge search should be anchored,
-  `--grep "^Step 7:"`; a bare `"Step 7"` also matches 70–79 and sub-steps.
-- `/next-step` step 5 still says "`medium` for housekeeping", but housekeeping now goes to
-  `/light-step`: say "(`/light-step` uses `medium`)" instead.
 
 ## Where things are
 

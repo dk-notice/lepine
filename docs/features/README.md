@@ -1,5 +1,6 @@
 # Features
 
+<!-- template:start intro -->
 One page per feature. Every page has the same sections (copy [_template.md](_template.md)):
 
 - **What it does**, with a picture or an example where one helps
@@ -13,6 +14,7 @@ One page per feature. Every page has the same sections (copy [_template.md](_tem
   step that made it
 
 For the terms and how the code is laid out, see [how-it-works.md](../how-it-works.md).
+<!-- template:end intro -->
 
 ## The pages
 
