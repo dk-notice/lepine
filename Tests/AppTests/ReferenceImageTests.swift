@@ -13,7 +13,10 @@ import Renderer
 /// A mismatch means "look at it", not "it's broken" (CLAUDE.md, "Testing"). The new image and a
 /// difference image go to build/reference-images/; replace the stored one only after showing the
 /// owner (docs/howto.md, "Writing a test").
-@Suite(.serialized) struct ReferenceImageTests {
+///
+/// On the main actor so every case can share one scene: building it (every mesh) is most of the
+/// time, and the renderer and scene aren't `Sendable`.
+@MainActor @Suite(.serialized) struct ReferenceImageTests {
     struct Case: CustomTestStringConvertible, Sendable {
         let name: String
         let view: OrbitCamera
@@ -22,7 +25,7 @@ import Renderer
         var testDescription: String { name }
     }
 
-    static let cases = [
+    nonisolated static let cases = [
         Case(name: "dial-ring", view: .dial, dial: .ring),
         Case(name: "dial-full", view: .dial, dial: .full),
         Case(name: "dial-none", view: .dial, dial: .none),
@@ -46,10 +49,15 @@ import Renderer
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("build/reference-images")
 
+    /// Built on first use and kept for every case; a failure to build fails each case.
+    static let shared = Result {
+        let renderer = try FrameRenderer()
+        return (renderer: renderer, scene: try MovementScene(renderer: renderer))
+    }
+
     @Test(arguments: cases)
     func sceneMatchesItsReferenceImage(_ testCase: Case) throws {
-        let renderer = try FrameRenderer()
-        let scene = try MovementScene(renderer: renderer)
+        let (renderer, scene) = try Self.shared.get()
         let image = try renderer.renderOffscreen(
             scene.scene(at: Self.time, camera: testCase.view.camera, dial: testCase.dial,
                         showsFrame: testCase.showsFrame),

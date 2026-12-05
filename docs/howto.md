@@ -29,8 +29,8 @@ scripts/test.sh GoingTrainTests                                # one suite
 scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
 ```
 
-A full run takes about 3 minutes (the reference images most of it), longer than a tool call's
-2-minute limit: run it in the background and wait to be told it finished.
+A full run takes about 80 seconds after the build, close to a tool call's 2-minute limit: run it
+in the background and wait to be told it finished.
 
 The argument is passed to `swift test --filter`, a regular expression matched against
 `<Module>.<Suite>/<test>()`. On screen: each failed expectation and the summary line. Full output
