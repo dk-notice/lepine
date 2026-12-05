@@ -2,8 +2,8 @@
 # (.github/workflows/ci.yml), because GitHub's Macs are virtual machines without the owner's GPU.
 # Every session on a real Mac still runs them: plain `scripts/test.sh` runs everything.
 #
-# One suite name per line; `#` starts a comment. Each name is passed to `swift test --skip`, a
-# regular expression matched against "<Module>.<Suite>/<test>()".
+# One suite name per line; `#` starts a comment. Each is passed to `swift test --skip` as
+# "\.<Suite>/", a regular expression matched against "<Module>.<Suite>/<test>()".
 
 ReferenceImageTests   # whole-scene images compared with PNGs rendered on the owner's M4 Max
 OffscreenImageTests   # draws offscreen through Metal
