@@ -1,0 +1,53 @@
+# CI: runs the project's checks on GitHub's machines for every push to main and every pull
+# request, so "the tests pass" doesn't rest on a Claude session's word (CLAUDE.md, "Testing").
+# GitHub's Macs are virtual machines without a real GPU, so the suites listed in
+# scripts/gpu-tests.txt are left out here; every session still runs them on a real Mac.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push to a pull request replaces its older run; every commit on main keeps its own.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    # macOS 27 with Xcode 27 on Apple silicon (GitHub changelog, 2026-10-16).
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Since Xcode 26 the Metal compiler is a separate download; SwiftPM needs it to build
+      # Sources/Renderer/Shaders.metal. Fetch it only if the runner image lacks it.
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          if ! xcrun metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun metal --version
+
+      - name: Tests
+        run: scripts/test.sh --no-gpu
+
+      - name: Doc checks
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-docs.py
+
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: build/test.log
+          if-no-files-found: ignore

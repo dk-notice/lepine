@@ -44,6 +44,10 @@ Traps it guards against (details in the script's header): running from the wrong
 that matches nothing being reported as success, mixed XCTest and Swift Testing summaries, and
 build output outside `build/`.
 
+`scripts/test.sh --no-gpu` leaves out the suites listed in `scripts/gpu-tests.txt` (they need a
+real GPU). CI uses it; on the Mac, run plain `scripts/test.sh`. A new suite that renders through
+Metal goes on that list. CI itself: [testing.md](testing.md#ci-on-github).
+
 ## Writing a test
 
 - Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.

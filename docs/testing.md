@@ -7,6 +7,32 @@ forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Wri
 
 SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
+`scripts/test.sh --no-gpu` skips the suites in `scripts/gpu-tests.txt` and names them in its
+summary.
+
+## CI on GitHub
+
+Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub's
+`xcode-27` runner (macOS 27, Xcode 27, Apple silicon). It installs the Metal compiler if the
+runner lacks it, runs `scripts/test.sh --no-gpu` and `scripts/check-docs.py`, and keeps
+`build/test.log` as a download when a run fails. It can also be started by hand on any branch:
+`gh workflow run ci.yml --ref <branch>`. Results: the check mark beside each commit, the README's
+badge, or `gh run list`.
+
+Not covered by CI: the suites in `scripts/gpu-tests.txt` (now `ReferenceImageTests` and
+`OffscreenImageTests`). Sessions run them on the Mac before every merge.
+
+How it was checked:
+- On the Mac, `scripts/test.sh --no-gpu` ran 97 tests and plain `scripts/test.sh` 101; the log of
+  the first shows both GPU suites empty, and `--no-gpu OffscreenImageTests` fails as "no tests
+  ran" (one-off, step 6b-2).
+
+Decisions:
+- GPU suites are skipped by a written list, not by detecting a GPU at run time: a test that
+  silently skips itself on the Mac would hide a broken renderer (step 6b-2).
+- `ReferenceImageTests` stays off CI even if the runner can render: its stored images are exact
+  to one Mac's GPU (step 6b-2).
+
 ## Kinds of test
 
 Planned, by the step that adds them (`docs/plan.md`):

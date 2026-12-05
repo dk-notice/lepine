@@ -4,9 +4,11 @@
 #   scripts/test.sh                       all tests
 #   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh GoingTrainTests
 #   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
+#   scripts/test.sh --no-gpu [<filter>]   leave out the suites listed in scripts/gpu-tests.txt
+#                                         (CI on GitHub uses this: its Macs have no real GPU)
 #
-# Any argument is passed to `swift test --filter`, so it is a regular expression matched against
-# "<Module>.<Suite>/<test>()".
+# The filter argument is passed to `swift test --filter`, so it is a regular expression matched
+# against "<Module>.<Suite>/<test>()".
 #
 # Full output: build/test.log. Exit code 0 only when the build succeeded, at least one test ran,
 # and every test passed.
@@ -28,16 +30,36 @@ if [ ! -f Package.swift ]; then
     exit 1
 fi
 
+no_gpu=
+if [ "$1" = --no-gpu ]; then
+    no_gpu=1
+    shift
+fi
+
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
 filter=$1
+set --
 if [ -n "$filter" ]; then
     set -- --filter "$filter"
-else
-    set --
+fi
+skipped=
+if [ -n "$no_gpu" ]; then
+    if [ ! -f scripts/gpu-tests.txt ]; then
+        echo "--no-gpu needs scripts/gpu-tests.txt, which is missing." >&2
+        exit 2
+    fi
+    # One suite name per line; strip comments and blank lines. Globbing off, so a name is never
+    # matched against files. Anchored as ".<Suite>/" so a longer suite name isn't skipped too.
+    set -f
+    for suite in $(sed -e 's/#.*//' scripts/gpu-tests.txt); do
+        set -- "$@" --skip "\\.$suite/"
+        skipped="$skipped $suite"
+    done
+    set +f
 fi
 # NO_COLOR keeps terminal color codes out of the log, so grep can read it.
 NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest "$@" >"$log" 2>&1
@@ -53,6 +75,7 @@ runs=$(grep -E 'Test run with [0-9]+ tests?' "$log")
 if [ -z "$runs" ]; then
     if grep -q 'No matching test cases were run' "$log"; then
         echo "No tests matched '$filter': counted as a failure."
+        [ -n "$skipped" ] && echo "(--no-gpu left out:$skipped)"
     else
         echo "Build failed. Errors:"
         # Compiler errors start with a file path; package errors with "error:".
@@ -71,6 +94,7 @@ if [ "$failed_runs" -gt 0 ] || [ $status -ne 0 ]; then
 else
     echo "✔ $count tests in $(printf '%s\n' "$runs" | wc -l | tr -d ' ') runs: all passed."
 fi
+[ -n "$skipped" ] && echo "Left out (need a GPU, scripts/gpu-tests.txt):$skipped"
 if [ "$count" = 0 ]; then
     echo "No tests ran: counted as a failure."
     exit 1
