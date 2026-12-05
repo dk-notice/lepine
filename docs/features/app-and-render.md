@@ -27,7 +27,7 @@ swift run Lepine --render frame.png --view dial              # from the dial sid
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
 straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and 250 mm from
-the movement's center. Each window keeps its own view. Closing a window quits the app. If Metal can't start (for
+the movement's center. Each window keeps its own view. Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are

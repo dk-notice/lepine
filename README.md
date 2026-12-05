@@ -49,7 +49,8 @@ Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 
 - Movement layout and dimensions measured from Steen Winther's ETA 6497-1 model on GrabCAD, and
   a second ETA 6497 model on GrabCAD ([ASSETS.md](ASSETS.md)).
-- Motion-works tooth counts measured from the same GrabCAD model.
+- Motion-works tooth counts measured from the same GrabCAD model and confirmed by a
+  [diagram on Watch Repair Talk](https://www.watchrepairtalk.com/topic/29282-diagram-for-6497-motion-works/).
 - Gear-train tooth counts from horology-student.org's page on the
   [Unitas/ETA 6497](http://horology-student.org/movements/modern-eta-and-clones/unitas-eta-6497-6498/).
 - Inspired by glclock and by Bartosz Ciechanowski's

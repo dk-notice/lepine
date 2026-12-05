@@ -10,7 +10,7 @@ with it: the seconds hand by 1°, the minute and hour hands by tiny amounts.
 ![The hands at 10:08:30, seen from the dial side; no dial yet](../images/hands-dial.png)
 
 12 o'clock points towards the crown (+Y) and the small seconds sit at 6, round the fourth arbor:
-the Lépine pocket-watch layout. The dial itself comes in step 4b, so for now the motion works
+the open-face pocket-watch layout. The dial itself comes in step 4b, so for now the motion works
 and the going train show behind the hands.
 
 ## How to use it
@@ -38,8 +38,9 @@ once an hour. Its 12 leaves drive the 36-tooth minute wheel, which turns on a st
 plate. The minute wheel's 10-leaf pinion drives the 40-tooth hour wheel, which turns loose round
 the cannon pinion: 36/12 × 40/10 = 12 turns of the minute hand per turn of the hour hand. Every
 count, position and height was measured from the GrabCAD model with `scripts/measure-cad.py`
-(its motion-works section, the last lines it prints). No published counts were found, and the
-model's give 12:1 exactly. As in the going train, each meshing pair shares one module, set so
+(its motion-works section, the last lines it prints). The counts agree with a diagram of the
+6497 motion works posted on [Watch Repair Talk](https://www.watchrepairtalk.com/topic/29282-diagram-for-6497-motion-works/) (April 2024), which gives 12/36/10/40
+and 12:1. ETA's documents and horology-student.org give none. As in the going train, each meshing pair shares one module, set so
 the pitch radii add up to the measured axis distance (5.1956 mm for both pairs): 0.21648 and
 0.20782.
 
@@ -95,7 +96,8 @@ parts; real blued steel comes in step 7c.
   - Hands at 10:08:30, 3:00 and 18:45 are right.
   - Reading one moment in UTC and in Asia/Kolkata (5½ hours apart) moves the hour hand 5½
     hours and the minute hand half a turn, and leaves the seconds hand alone.
-  - The minute hand is more than 0.2 mm above the hour hand.
+  - The minute hand sits more than 0.2 mm further out from the plate than the hour hand (0.31
+    mm), so they pass without touching.
   - Each hand is mounted to point at 12.
 - `MotionWorksTests`:
   - The hour wheel turns once in 12 hours, the minute wheel once in 3 hours, the other way.
@@ -118,8 +120,7 @@ parts; real blued steel comes in step 7c.
 
 ## Not checked
 
-- The motion-works counts come from the CAD model alone. They give exactly 12:1, but no ETA
-  source was found to confirm them.
+- The motion-works counts rest on the CAD model and one forum diagram, not on an ETA document.
 - Hand sizes and shapes are chosen, not measured: the model has no hands.
 - The clearance test treats a hand as a circle of its full length. Nothing else sits at the
   hands' heights yet; in step 4b the dial will.
@@ -129,19 +130,28 @@ parts; real blued steel comes in step 7c.
 - The minute wheel's windows are straight spokes (1.6 mm wide, chosen); the model's are rounded.
 - The minute wheel has no stud drawn, and its hub is solid.
 - The pipes have one radius each, where the model's step a little along their length; the hour
-  wheel's 1.5 mm hole and its pipe's 0.75 mm bore are chosen to clear the cannon pinion's pipe.
+  wheel's hole and its pipe's bore (both 1.5 mm across) are chosen to clear the cannon pinion's
+  pipe (1.13 mm across).
+- The hour hand's hole (radius 0.6) clears the cannon pinion's pipe (radius 0.565) by only
+  0.035 mm, just over the 0.02 mm `TrainClearanceTests.unmeshedPartsDontTouch` requires: widening
+  the pipe or shrinking the hole fails it.
+- The minute and seconds hands have solid hubs: they sit over the ends of their pipe and arbor
+  rather than fitting onto them.
+- A new part or meshing must be added to `Watch.parts` or `Watch.meshings` to be drawn and
+  covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
 - The hands are dark gray, not blued (step 7c).
 
 ## Decisions
 
-- **12 at the crown, small seconds at 6:** the Lépine pocket-watch layout, which the model's
-  winding stem (+Y) and fourth wheel (−Y) already follow. The research brief's "seconds at 9" is
-  the wristwatch layout (owner, 2026-12-04; step 4a).
+- **12 at the crown, small seconds at 6:** the open-face pocket-watch layout. The model's
+  winding stem (+Y) and fourth wheel (−Y) already sit that way. Most 6497s in wristwatches are
+  shown crown at 3, seconds at 9; both put the seconds opposite the crown, so both are Lépine,
+  and crown at 12 suits a pocket watch (owner, 2026-12-04, reconfirmed; step 4a).
 - **Breguet hands** for the hour and minute; a plain needle for the seconds (owner, 2026-12-04;
   step 4a).
-- **Motion-works counts from the CAD model** (12/36, 10/40), since none are published and the
-  model's give 12:1 exactly (step 4a).
+- **Motion-works counts from the CAD model** (12/36, 10/40), confirmed by the Watch Repair Talk
+  diagram; ETA publishes none (step 4a).
 - **Motion works as arbors and meshings like the going train's,** with beats per turn and phase
   propagated across every mesh. One mechanism drives every part from the beat count, and the
   mesh and clearance tests cover the motion works for free (step 4a).

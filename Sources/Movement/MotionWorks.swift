@@ -5,8 +5,9 @@
 ///
 /// **Sources.** Everything measured from Steen Winther's GrabCAD model of the 6497-1 (positions,
 /// heights, tooth counts, sizes), with `scripts/measure-cad.py` (its motion-works section, the
-/// last lines it prints). No published counts were found; the model's give exactly 12:1:
-/// 36/12 × 40/10 = 12. Each meshing pair's module is set so its pitch radii add up to the
+/// last lines it prints). The counts, 36/12 × 40/10 = 12, agree with Stirky's diagram of the
+/// 6497 motion works on Watch Repair Talk ("Diagram for 6497 motion works", April 2024); ETA's
+/// documents give none. Each meshing pair's module is set so its pitch radii add up to the
 /// measured axis distance, 5.1956 mm.
 public enum MotionWorks {
     /// 12 leaves, the cannon pinion's toothed foot (measured).
@@ -26,8 +27,8 @@ public enum MotionWorks {
 
     /// Every part, with its height (measured). Under the main plate, so all below z 0. The
     /// pipes are simplified to one outer radius each (the model's steps a little along their
-    /// length: cannon pinion 0.53–0.70, hour wheel 0.95–1.0); the hour wheel pipe's 0.75 bore
-    /// is chosen like the hour wheel's hole.
+    /// length: cannon pinion 0.53–0.70, hour wheel 0.95–1.0); the hour wheel pipe's bore
+    /// (radius 0.75, 1.5 across) is chosen like the hour wheel's hole.
     public static let parts: [TrainPart] = [
         TrainPart("cannon pinion", on: .center, .toothed(cannonPinion), .steel, from: -1.9, to: -1.41),
         TrainPart("cannon pinion pipe", on: .center, .round(radius: 0.565, holeRadius: 0), .steel, from: -3.93, to: -1.9),

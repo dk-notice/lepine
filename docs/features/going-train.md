@@ -78,8 +78,8 @@ from the dial towards the back (`CLAUDE.md`, "Units"). The center wheel's axis i
 and are solid; the barrel's toothed end is a disc without spokes, its arbor hole filled by the
 barrel arbor. All are built by `WheelShape`
 ([Wheel geometry](wheel-geometry.md)). Arbors and the barrel drum are plain extruded circles,
-each of one radius: the center arbor is 0.6 mm from z −1.41 up (the model's is 0.75 for a short
-way), then 0.375 mm on the dial side inside the cannon pinion, and the drum has no lip (the
+each of one radius. The center arbor is two of them: radius 0.6 mm from z −1.41 up (the model's
+is 0.75 for a short way), and radius 0.375 mm below that, inside the cannon pinion; and the drum has no lip (the
 model's is 7.8 mm at its far end).
 Each part records its metal (`TrainPart.Metal`): wheels and barrel brass, pinions and arbors
 steel. For now the app shows brass as a darker gray than steel.

@@ -70,7 +70,7 @@ Split in two (owner, 2026-12-04): five separate pieces were too many for one ses
 The motion works (cannon pinion, minute wheel, hour wheel: the 12:1 gearing for the hour hand),
 measured from the CAD model, and hour, minute and small-seconds hands showing local time, in
 Breguet style (owner, 2026-12-04). 12 o'clock points towards the crown (+Y) and the small
-seconds sit at 6: the Lépine pocket-watch layout (owner, 2026-12-04). Drag to orbit, scroll to
+seconds sit at 6: the open-face pocket-watch layout (owner, 2026-12-04). Drag to orbit, scroll to
 zoom, so the watch can be turned between dial and back; `--render --view dial|back`. Result:
 the real time shown by the hands. Tests: hand angles at chosen times including midnight, noon
 and a time-zone change; the hour wheel turns once in 12 hours; the motion works mesh without

@@ -4,12 +4,12 @@ import Foundation
 /// it shows exactly what the gear train says: nothing here reads a clock or sums time.
 ///
 /// **Dial layout.** 12 o'clock points towards the crown, +Y, and the small seconds sit at 6,
-/// round the fourth arbor at (0, −10.25): the Lépine pocket-watch layout (owner, 2026-12-04).
+/// round the fourth arbor at (0, −10.25): the open-face pocket-watch layout (owner, 2026-12-04).
 ///
 /// **Heights.** The hands are on the dial side, below the motion works. Each sits at the end of
 /// the pipe or arbor that carries it, measured from the GrabCAD model: the hour wheel's pipe ends
-/// at z −3.55, the cannon pinion's at −3.93, the fourth arbor at −2.99. The hour hand is 0.31 mm
-/// above the minute hand, so they pass without touching.
+/// at z −3.55, the cannon pinion's at −3.93, the fourth arbor at −2.99. The minute hand sits 0.31 mm
+/// further out from the plate than the hour hand, so they pass without touching.
 ///
 /// **Sizes** are chosen, not measured (the model has no hands), for a dial about the
 /// movement's Ø 36.6 mm: the minute hand reaches 16 mm, the hour hand 11 mm, about two thirds of

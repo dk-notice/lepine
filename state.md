@@ -76,7 +76,7 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
-- Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the Lépine pocket-watch
+- Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
   layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04).
 - When a fact is uncertain (a spec, a count), look it up online first and use it if a source is
   convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
@@ -117,8 +117,7 @@ Ciechanowski's Mechanical Watch article.
 
 - Tooth counts come from one secondary source (horology-student.org). ETA's CT 6497-2
   (`reference/eta/`) confirms the 21,600 A/h rate they give, but lists no tooth counts. The
-  motion works' counts come from the CAD model alone (no source found online; they give exactly
-  12:1).
+  motion works' counts are the CAD model's, confirmed by one forum diagram (Watch Repair Talk).
 
 ## Known limits
 

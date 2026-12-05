@@ -19,7 +19,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   their jewels and the frame doesn't overlap the train.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
-- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4,
+- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4b,
   reference images at fixed times and camera angles, compared within a tolerance.
 
 ## What each area's tests cover

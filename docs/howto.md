@@ -48,7 +48,7 @@ build output outside `build/`.
 - Angles are compared with a tolerance (say 1e-9 radians for kinematics), never with `==`,
   except to show two moments give the very same pose (same beat count, so the same
   computation): `GoingTrainTests.trainStandsStillBetweenBeats`.
-- Reference-image tests (from step 4) render offscreen at a fixed time, camera and size, and
+- Reference-image tests (from step 4b) render offscreen at a fixed time, camera and size, and
   compare with a stored PNG within a tolerance; a mismatch writes the new image and a difference
   image to `build/` for a person to look at.
 
