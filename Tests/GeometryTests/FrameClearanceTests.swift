@@ -106,7 +106,7 @@ import simd
 
     /// ETA's CT 6497-2: Ø 36.60 mm, 4.50 mm high. The plate is drawn at ETA's diameter. The frame
     /// as measured from the CAD model is 4.21 mm from the plate's dial side to the bridges'
-    /// backs; the jewels and shock setting still to come (step 6b) stand above that. It may come
+    /// backs, which the jewels, settings and screws stay within. It may come
     /// within 0.3 mm of ETA's height but never exceed it.
     @Test func frameMatchesETAsSize() {
         #expect(abs(2 * MainPlate.radius - 36.60) < 1e-9)

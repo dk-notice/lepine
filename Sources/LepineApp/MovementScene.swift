@@ -7,8 +7,9 @@ import simd
 /// given watch time. It connects Movement (where each part is), Geometry (its shape) and the
 /// Renderer; the watch logic itself stays in Movement.
 ///
-/// Step 6a shows the going train, the motion works, the hands, the dial, the pallet fork, the
-/// balance and its hairspring, and the frame (main plate and bridges), in plain colors. The
+/// Step 6b shows the going train, the motion works, the hands, the dial, the pallet fork, the
+/// balance and its hairspring, and the frame (main plate and bridges, with their jewels, shock
+/// settings and screws), in plain colors. The
 /// camera, the dial style and whether the frame is shown come from outside: each window has its
 /// own camera (`OrbitCamera`); the dial and the frame are settings.
 final class MovementScene {
@@ -39,6 +40,12 @@ final class MovementScene {
         case .bluedSteel: [0.18, 0.38, 0.95]
         case .ruby: [0.55, 0.03, 0.06]
         }
+    }
+
+    /// The main plate and the bridges in their grays; jewels, settings and screws by their metal.
+    static func color(of part: FramePart) -> SIMD3<Float> {
+        guard part.metal == .brass else { return color(of: part.metal) }
+        return part.name == MainPlate.part.name ? plateColor : bridgeColor
     }
 
     init(renderer: FrameRenderer) throws {
@@ -76,9 +83,8 @@ final class MovementScene {
                                   baseColor: Self.printingColor))
         }
         if showsFrame {
-            // `Frame.parts` lists the main plate first.
-            items += frameParts.enumerated().map { k, frame in
-                DrawItem(mesh: frame, transform: matrix_identity_float4x4, baseColor: k == 0 ? Self.plateColor : Self.bridgeColor)
+            items += zip(Frame.parts, frameParts).map { part, mesh in
+                DrawItem(mesh: mesh, transform: matrix_identity_float4x4, baseColor: Self.color(of: part))
             }
         }
         return RenderScene(camera: camera, items: items)

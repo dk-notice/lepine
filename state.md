@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 6a finished: plates and bridges)
+Updated: 2026-12-05 (step 6b finished: jewels and screws)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,22 +19,29 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6a are done; step 6b (jewels, screws, winding
-  wheels, the hairspring's stud and regulator pins) is next: start it with `/next-step`.
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b are done; step 6c (winding wheels, click,
+  the hairspring's stud and regulator pins) is next: start it with `/next-step`. Step 6 was
+  split into 6a, 6b and 6c (owner, 2026-12-05).
 - The app shows the going train, the balance with its breathing hairspring driving the pallet
   fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
   time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
-  and bridges ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them); drag to orbit,
+  and bridges with their jewels, shock settings and screws ([frame.md](docs/features/frame.md);
+  View → Frame or `--frame off` hides them); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- For step 6b: the hairspring's stud sits 3.96 mm from the balance's axis at −61.6° and the
+- For step 6c: the hairspring's stud sits 3.96 mm from the balance's axis at −61.6° and the
   regulator pins at −121.9° (`Hairspring`); the balance cock's boss is 2.12 mm round, so the stud
-  needs a carrier reaching out from it. The barrel bridge already has the ratchet (7.3 mm, floor
-  1.2) and crown wheel (4.6 mm, floor 1.05) recesses.
+  needs a carrier reaching out from it, round the upper shock setting's 2.0 mm rim (z 1.25 to
+  1.72). The barrel bridge already has the ratchet (7.3 mm, floor 1.2) and crown wheel (4.6 mm,
+  floor 1.05) recesses; the click needs a recess. In the CAD model (`scripts/measure-cad.py`
+  reads it; parts by index in its VRML export): ratchet wheel 4, crown wheel 25 with core 60
+  and screw 32, ratchet screw 75, click 24, click spring 64, click screw 46, stud 41, regulator
+  pins 40, their carriers 42, 43 and 44. The ratchet and crown wheels stand still (they turn only
+  while winding), so not on the `.barrel` arbor, whose drum turns.
 - Desktop-control tools can't drive the bare executable, so window input and menus (View →
   Speed included) are tried by hand.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 6b and 7 each
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 6c and 7 each
   change them: show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -131,6 +138,11 @@ elsewhere, each with the test that guards it. -->
 - A moving part added, moved or resized must clear the plates and bridges: guarded by
   `FrameClearanceTests` (turning parts as the discs they sweep, the fork by its outlines). A
   moving part that isn't a `TrainPart` (as the hairspring) must be added to that test by hand.
+- A fixed part goes in `Frame.parts`, so it shows and hides with View → Frame and the clearance
+  tests see it; an arbor moved or thickened must still fit its jewels' holes. Guarded by
+  `FrameFittingTests` (jewels on each pivot, fittings in empty holes, screws on their bridges).
+  A screw's `bridge` must name its bridge's `FramePart` exactly
+  (`screwHeadsRestOnTheirBridges`).
 - Draw a frame from one `Watch.pose(at:)`: asking each part's angle separately repeats the
   escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
   timing comes in step 8).

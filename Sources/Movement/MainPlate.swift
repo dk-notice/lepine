@@ -3,7 +3,7 @@ import Foundation
 /// The main plate: the round brass base every other part is mounted on. The bridges sit on its
 /// back face (z 0); the motion works and the dial are on its dial side. Its back face is cut
 /// down in **sinks**, pockets the wheels turn in, and its dial side has **recesses** for the
-/// motion works; each arbor passes through a hole where its jewel will be set (step 6b).
+/// motion works; each arbor passes through a hole where its jewel is set (`Jewels`).
 ///
 /// **How it's built.** A stack of slabs (`FramePart`), one between each pair of heights where a
 /// sink's floor or a recess's ceiling lies. Each slab is the plate's disc less the through holes,

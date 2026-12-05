@@ -35,7 +35,15 @@ Watch parts, in the order power flows through them:
 - **Plates and bridges:** the frame. The **main plate** is the base; **bridges** and the
   **balance cock** are screwed onto it and hold the other end of each arbor. The **pallet
   bridge** sits under the balance and holds the pallet arbor. A **sink** is a pocket cut into
-  the plate for a wheel; a **relief**, a bridge's underside cut away over one.
+  the plate for a wheel; a **relief**, a bridge's underside cut away over one; a **screw sink**,
+  the round pocket a screw's head sits in.
+- **Jewels:** synthetic rubies the pivots turn in, hard and smooth so neither wears. A **hole
+  jewel** is a ring the pivot passes through, with an **oil sink**, a cup holding a drop of oil;
+  a **cap jewel** is a disc beyond it that takes the pivot's end. The 6497 has 17 jewels,
+  counting the impulse pin and the pallet stones.
+- **Shock setting** (Incabloc on the 6497-2): the steel setting at each end of the balance staff
+  holding its hole and cap jewels, kept in by a **lyre spring**, so a knock moves the jewels
+  instead of breaking the staff's thin pivots.
 - **Winding wheels:** the crown wheel and ratchet wheel that wind the mainspring from the crown.
 - **Dial**, **chapter ring** and **subdial:** the dial carries the printing the time is read
   from; a chapter ring is a dial that is only its outer band, carrying the numerals; the
@@ -69,11 +77,12 @@ Code terms:
 - **Wheel spec** (`WheelSpec`): a wheel's or pinion's measurements (teeth, module, thickness,
   spokes, rim,
   hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
-  slab, the way every wheel (and later every plate and bridge) is built.
+  slab, the way every wheel, plate and bridge is built.
 - **Pose** (`Watch.pose(at:)`): the angle of every moving part at one moment, the pallet fork's
   and the balance's included. Computed from the time, never accumulated frame by frame.
-- **Frame part** (`FramePart`): a plate or bridge, fixed, as a stack of **slabs**: each a flat
-  region between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
+- **Frame part** (`FramePart`): a plate, bridge, jewel, shock setting or screw, fixed, as a
+  stack of **slabs**: each a flat region between two heights, often found from an outline less
+  its **cuts** (`FramePart.Cut`), regions removed between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
   overlapped and cut, with a signed distance (negative inside); Geometry traces it into
   outlines by marching squares (`RegionContour`).
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
@@ -88,7 +97,7 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions) |
+| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |

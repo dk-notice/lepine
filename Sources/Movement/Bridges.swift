@@ -5,8 +5,10 @@ import Foundation
 /// third, fourth and escape arbors; the **balance cock**, a single arm fixed at one end, the
 /// balance staff; and the **pallet bridge**, under the balance, the pallet arbor. Each is a stack
 /// of slabs (`FramePart`): where a wheel passes under a bridge, the bridge's underside is cut
-/// away (a **relief**); where a wheel will sit on top (the ratchet and crown wheels, step 6b), its
-/// top is cut down (a **recess**).
+/// away (a **relief**); where a wheel will sit on top (the ratchet and crown wheels, step 6c), its
+/// top is cut down (a **recess**). Each is drawn as its outline less its cuts (`FramePart.Cut`):
+/// the holes, the reliefs and recesses, the screws' sinks (`Screws`) and the chamfers round the
+/// jewels' holes.
 ///
 /// **Sources.** Measured from the GrabCAD model (parts 65, 21, 33 and 58 of its VRML export) on
 /// height maps sampled every 0.1 mm: a few corners of each outline, the rim they follow, heights
@@ -24,6 +26,12 @@ public enum Bridges {
     /// Over the center wheel (6.04 mm, up to 1.13): both the barrel and train-wheel bridges are
     /// cut away underneath, up to 1.3 (measured: 1.30 and 1.31).
     static let centerWheelRelief = FlatRegion.disc(axis(.center), 6.25)
+
+    /// The chamfer round the top of an upper jewel's hole, drawn as one step 0.15 mm wider and
+    /// deep (measured: 0.15 at the escape jewel's hole).
+    static func jewelChamfer(_ arbor: Arbor, hole: Double, top: Double) -> FramePart.Cut {
+        FramePart.Cut(.disc(axis(arbor), hole + 0.15), from: top - 0.15, to: top)
+    }
 
     // MARK: - Barrel bridge
 
@@ -46,18 +54,14 @@ public enum Bridges {
     /// hole is 1.1 for its thinner arbor) and the center arbor's jewel (1.25, measured).
     static let barrelBridgeHoles = FlatRegion.union([.disc(axis(.barrel), 1.22), .disc(axis(.center), 1.25)])
 
-    public static let barrelBridge: FramePart = {
-        func slab(cutting cuts: [FlatRegion], from bottom: Double, to top: Double) -> FramePart.Slab {
-            FramePart.Slab(.subtracting(barrelBridgeOutline, .union([barrelBridgeHoles] + cuts)), from: bottom, to: top)
-        }
-        return FramePart("barrel bridge", [
-            slab(cutting: [barrelRelief, centerWheelRelief], from: 0, to: 0.55),
-            slab(cutting: [centerWheelRelief], from: 0.55, to: 1.05),
-            slab(cutting: [centerWheelRelief, crownWheelRecess], from: 1.05, to: 1.2),
-            slab(cutting: [centerWheelRelief, crownWheelRecess, ratchetRecess], from: 1.2, to: 1.3),
-            slab(cutting: [crownWheelRecess, ratchetRecess], from: 1.3, to: top),
-        ])
-    }()
+    public static let barrelBridge = FramePart("barrel bridge", outline: barrelBridgeOutline, from: 0, to: top, cutting: [
+        FramePart.Cut(barrelBridgeHoles, from: 0, to: top),
+        FramePart.Cut(barrelRelief, from: 0, to: 0.55),
+        FramePart.Cut(centerWheelRelief, from: 0, to: 1.3),
+        FramePart.Cut(crownWheelRecess, from: 1.05, to: top),
+        FramePart.Cut(ratchetRecess, from: 1.2, to: top),
+        jewelChamfer(.center, hole: 1.25, top: top),
+    ] + Screws.sinks(in: "barrel bridge"))
 
     // MARK: - Train-wheel bridge
 
@@ -78,22 +82,23 @@ public enum Bridges {
     ])
 
     public static let trainWheelBridge: FramePart = {
-        let outline = FlatRegion.subtracting(trainWheelBridgeOutline, trainWheelBridgeHoles)
-        return FramePart("train-wheel bridge", [
+        let top = 1.96
+        return FramePart("train-wheel bridge", outline: trainWheelBridgeOutline, from: 0, to: top, cutting: [
+            FramePart.Cut(trainWheelBridgeHoles, from: 0, to: top),
+            FramePart.Cut(centerWheelRelief, from: 0, to: 1.31),
             // Over the fourth wheel (4.42 mm, up to 0.15) and the balance's rim (6.67 mm, up to
             // 0.05), which the bridge's edge passes 6.4 mm from: drawn from this model's parts.
-            FramePart.Slab(.subtracting(outline, .union([
-                centerWheelRelief, .disc(axis(.fourth), 4.6), .disc(axis(.balance), 6.9),
-            ])), from: 0, to: 0.3),
-            FramePart.Slab(.subtracting(outline, centerWheelRelief), from: 0.3, to: 1.31),
-            FramePart.Slab(outline, from: 1.31, to: 1.96),
-        ])
+            FramePart.Cut(.union([.disc(axis(.fourth), 4.6), .disc(axis(.balance), 6.9)]), from: 0, to: 0.3),
+            jewelChamfer(.third, hole: 1.0, top: top),
+            jewelChamfer(.fourth, hole: 1.0, top: top),
+            jewelChamfer(.escape, hole: 0.9, top: top),
+        ] + Screws.sinks(in: "train-wheel bridge"))
     }()
 
     // MARK: - Balance cock
 
     /// An arm from a foot screwed to the plate near the rim, ending in a round boss over the
-    /// balance (radius 2.12 mm) that will hold its shock setting (step 6b). Corners measured.
+    /// balance (radius 2.12 mm) that holds its shock setting (`ShockSettings`). Corners measured.
     static let balanceCockOutline = FlatRegion.intersection([rim, .union([
         .polygon([[9.0, -1.67], [12.0, 5.0], [12.0, 9.0], [14.0, 11.3], [22, 11.3], [22, -0.5],
                   [15.7, -0.7], [12.5, -4.5]]),
@@ -103,14 +108,10 @@ public enum Bridges {
     /// Where the cock stands on the plate: all but what lies over the balance's shelf (7.42 mm,
     /// `MainPlate`), whose rim rises just above the plate (to 0.05). Over the balance, the arm's
     /// underside is at 0.75, above the hairspring (0.55); its top at 1.25 (measured).
-    public static let balanceCock: FramePart = {
-        let hole = FlatRegion.disc(axis(.balance), 1.22)   // the shock setting's seat (measured)
-        let outline = FlatRegion.subtracting(balanceCockOutline, hole)
-        return FramePart("balance cock", [
-            FramePart.Slab(.subtracting(outline, .disc(axis(.balance), 7.42)), from: 0, to: 0.75),
-            FramePart.Slab(outline, from: 0.75, to: 1.25),
-        ])
-    }()
+    public static let balanceCock = FramePart("balance cock", outline: balanceCockOutline, from: 0, to: 1.25, cutting: [
+        FramePart.Cut(.disc(axis(.balance), 1.22), from: 0, to: 1.25),   // the shock setting's seat (measured)
+        FramePart.Cut(.disc(axis(.balance), 7.42), from: 0, to: 0.75),
+    ] + Screws.sinks(in: "balance cock"))
 
     // MARK: - Pallet bridge
 
@@ -125,12 +126,11 @@ public enum Bridges {
             .slot(from: balance, to: balance + SIMD2(2.9, 0.4), radius: 1.85),
             .disc(pivot, 0.5),
         ])
-        let body = FlatRegion.subtracting(outline, holes)
-        return FramePart("pallet bridge", [
+        return FramePart("pallet bridge", outline: outline, from: -1.0, to: -0.4, cutting: [
+            FramePart.Cut(holes, from: -1.0, to: -0.4),
             // The fork's lever (up to −0.97) passes under it: the underside is cut away over the
             // fork's pocket, up to −0.8 (measured).
-            FramePart.Slab(.subtracting(body, MainPlate.forkPocket), from: -1.0, to: -0.8),
-            FramePart.Slab(body, from: -0.8, to: -0.4),
-        ])
+            FramePart.Cut(MainPlate.forkPocket, from: -1.0, to: -0.8),
+        ] + Screws.sinks(in: "pallet bridge"))
     }()
 }

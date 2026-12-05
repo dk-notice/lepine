@@ -1,4 +1,4 @@
-# Frame: plates and bridges
+# Frame: plates, bridges, jewels and screws
 
 ## What it does
 
@@ -8,18 +8,22 @@ balance, the **pallet bridge**. From the back they cover most of the going train
 6497; the escapement, the balance and the wheels' edges show through the gaps, the holes and the
 barrel bridge's window. From the dial side the plate sits behind the motion works.
 
-Plain gray for now, the plate darker than the bridges so their edges show: real materials come
-in step 7. Jewels, screws and the winding wheels come in step 6b; until then each arbor's end
-shows in an empty hole, and the ratchet and crown wheels' recesses in the barrel bridge are
-empty.
+Set in them: the **jewels** each arbor turns in (14 rubies, which with the impulse pin and the
+two pallet stones make ETA's 17), the balance's two **shock settings** with their cap jewels and
+lyre springs, and the eight **screws** that hold the bridges down, each head in a **screw sink**.
+
+Plain gray for now, the plate darker than the bridges so their edges show, the screws and
+settings lighter steel and the jewels deep red: real materials come in step 7. The winding
+wheels, the click and the hairspring's stud and regulator come in step 6c; until then the
+ratchet and crown wheels' recesses in the barrel bridge are empty.
 
 ## How to use it
 
-View → Frame shows or hides the plates and bridges in every window (on by default, kept between
+View → Frame shows or hides the plates and bridges, with everything set in them, in every window (on by default, kept between
 launches). With it off, the back shows the bare train as before. For still images:
 
 ```
-.build/release/Lepine --render back.png --frame off     # without the plates and bridges
+.build/release/Lepine --render back.png --frame off     # without the plates, bridges, jewels and screws
 ```
 
 `--frame` takes `on` (the default) or `off`, whatever the window's setting.
@@ -32,6 +36,14 @@ away where a wheel passes) and **recesses** (its top cut down for the ratchet an
 are where one slab's region is smaller than the next. For example, the main plate has slabs
 between z −2.25, −1.75, −1.65, −1.35, −1.0, −0.67, −0.5 and 0; the barrel's deep sink
 (radius 8.17 mm round its axis, floor −1.65) is cut out of every slab from −1.65 up.
+
+A bridge is written as its outline less its **cuts** (`FramePart.Cut`): each a region removed
+between two heights (a hole, a relief, a recess, a screw sink, the chamfer round a jewel's
+hole). The slabs are found from them: one between each pair of heights where a cut starts or
+ends, each the outline less every cut spanning it. For example, the train-wheel bridge is its
+wedge less the jewel holes (0 to 1.96), the center-wheel relief (0 to 1.31), the fourth wheel's
+and the balance's (0 to 0.3), a 0.15 mm chamfer round each jewel hole and its two screw sinks
+(from 1.0 up, chamfered from 1.78).
 
 **Regions.** A region (`FlatRegion`) is circles and polygons joined, overlapped and cut, so a
 bridge is a few measured corners and radii, not a traced outline. It answers "is this point
@@ -52,22 +64,54 @@ cut away over the fork's lever. Every arbor that turns in jewels passes through 
 plate below and a bridge above (the minute wheel turns on a stud, the hour wheel round the
 cannon pinion).
 
+**Jewels** (`Jewels`). A hole jewel is a ruby ring round its arbor, its hole the arbor's radius
+plus 0.02 mm, with a chamfered outer edge and a stepped **oil sink** in the face away from the
+wheel. The third, fourth and escape jewels sit in the plate's holes below (Ø 1.2 mm, z −1.99
+to −1.67), the center's higher up (Ø 2.0, z −1.15 to −0.72), and the bridges'
+holes above (Ø 1.8 to 2.5 mm, about z 1.32 to 1.77), each top a little below the bridge's back;
+the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a plain disc.
+
+**Shock settings** (`ShockSettings`). Stepped steel rings in the plate's and the cock's radius 1.22 mm
+holes round the balance staff. Each holds a hole jewel the pivot passes through, a cap jewel
+just beyond the pivot's end and a lyre spring over it; the upper one has a rim 0.47 mm proud of
+the cock round a cup of radius 1.13 mm. The lyre spring is a stand-in: an open ring with a bar across.
+
+**Screws** (`Screws`). Only the head: a disc with a chamfered top edge and a slot cut across,
+sitting on the floor of its sink. Each screw names its bridge, and the bridge cuts the screw's
+sink (and, for all but the pallet bridge's, its chamfer, drawn as one step) from `Screws.sinks(in:)`. Barrel-bridge heads are
+Ø 2.4 mm from z 0.8 to 1.8; train-wheel-bridge 1.0 to 1.6; the cock's 0.5 to 1.1; the pallet
+bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
+
 ## Files
 
 - `Sources/Movement/FlatRegion.swift`: regions and their signed distance.
-- `Sources/Movement/FramePart.swift`: a part as slabs.
+- `Sources/Movement/FramePart.swift`: a part as slabs, or as an outline less cuts.
 - `Sources/Movement/MainPlate.swift`: the plate's holes, sinks and recesses.
 - `Sources/Movement/Bridges.swift`: the four bridges' outlines, holes, reliefs and recesses.
-- `Sources/Movement/Frame.swift`: the list of frame parts and their height range.
+- `Sources/Movement/Jewels.swift`, `ShockSettings.swift`, `Screws.swift`: what is set in the
+  plates and bridges.
+- `Sources/Movement/Frame.swift`: the list of frame parts (plates and bridges, then the
+  fittings) and their height range.
 - `Sources/Geometry/RegionContour.swift`: marching squares, thinning, holes.
 - `Sources/Geometry/FramePartShape.swift`: slabs to meshes.
 - `Sources/LepineApp/MovementScene.swift` (drawing, colors), `LepineApp.swift` (View → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
-- `Tests/GeometryTests/FrameClearanceTests.swift`; `FlatOutlines.swift` (`filled`, points
+- `Tests/MovementTests/FrameFittingTests.swift`; `Tests/GeometryTests/FrameClearanceTests.swift`; `FlatOutlines.swift` (`filled`, points
   covering a flat shape); `Tests/AppTests/ReferenceImageTests.swift` with
   `References/back-ring-no-frame.png`; `Tests/AppTests/RenderCommandTests.swift`.
 
 ## How it was checked
+
+- `FrameFittingTests.movementHasSeventeenJewels`: 14 jewels in the frame, plus the impulse pin
+  and the two pallet stones, the only ruby train parts.
+- `FrameFittingTests.arborTurnsInAJewelAtEachEnd`: each of the center, third, fourth, escape,
+  pallet and balance arbors has one hole jewel below its wheels and one above, the arbor passing
+  through each and 0.01 mm clear of its hole; the balance's cap jewels are beyond the pivots'
+  ends and within 0.1 mm of their hole jewels.
+- `FrameFittingTests.fittingsSitInEmptyHoles`: no plate, bridge or other fitting reaches into
+  a jewel, setting, spring or screw head (a 0.02 mm grid, 0.005 mm inside each).
+- `FrameFittingTests.screwHeadsRestOnTheirBridges`: each screw's bridge has a face at the head's
+  underside, with material under it.
 
 - `FrameClearanceTests.turningPartsClearTheFrame`: every turning part, as the disc it sweeps
   (the balance included), and the hairspring keep 0.01 mm clear of every slab at their heights.
@@ -79,17 +123,27 @@ cannon pinion).
   a height within 0.3 mm of ETA's 4.50 without exceeding it.
 - `FrameClearanceTests.framePartIsAClosedSolidThatFollowsItsShape`: every slab of every part is
   closed and faces outwards, and every outline point lies within 0.01 mm of its region's edge.
-- `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame;
+- `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame with its jewels,
+  settings and screws (approved by the owner, step 6b);
   `back-ring-no-frame` is the image stored before the frame existed, so frame-off draws
   exactly the old scene. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
 - Back, flat-back and dial-side renders at 10:08:30 looked at beside the CAD model's renders.
 - The third wheel's sink shrunk from 4.75 to 4.4 mm: `turningPartsClearTheFrame` failed,
   naming the third wheel and the plate's slabs (one-off, step 6a).
+- The third arbor's upper jewel hole narrowed to 0.285 mm and the balance cock's screw sink
+  removed: `arborTurnsInAJewelAtEachEnd`, `fittingsSitInEmptyHoles` and
+  `screwHeadsRestOnTheirBridges` failed, naming them (one-off, step 6b).
+- Back and dial-side renders at 10:08:30, at 1280 × 800 and cropped from 3200 × 2000 round the
+  balance and the train-wheel bridge, looked at: jewels, oil sinks, settings, slots and sinks
+  where expected. Rendering with the frame off still gives the stored image byte for byte
+  (one-off, step 6b).
 
 ## Not checked
 
-- Frame parts against each other (a bridge against the plate): they touch at faces by design,
-  and nothing checks they don't overlap elsewhere.
+- Plates and bridges against each other (a bridge against the plate): they touch at faces by
+  design, and nothing checks they don't overlap elsewhere. Fittings are checked against
+  everything (`fittingsSitInEmptyHoles`).
+- Jewel and screw sizes against the CAD model: compared by eye only.
 - How closely the drawn outlines follow the CAD model's: compared by eye only.
 - View → Frame in the window: tried by hand.
 
@@ -99,7 +153,12 @@ cannon pinion).
   places at several depths (each is drawn at its deepest). Hidden under the bridges except
   round the balance.
 - Not drawn yet: the keyless works' recesses on the dial side, the winding stem's slot, the
-  click's recess, steady pins, screw holes and the plate's edge lip.
+  click's recess, steady pins, the screws' shanks and threaded holes, and the plate's edge lip.
+- Each train and pallet arbor (not the balance staff, which has pivots) is one cylinder to its
+  end, not a thin pivot, so their jewels' hole radii (0.155 to 0.62 mm) are wider than the
+  model's (0.075 to 0.325), and the arbors' ends stand a little above the upper jewels.
+- The screws' slot angles are chosen, not measured.
+- Oil sinks and chamfers are steps, not cones or curves; the lyre springs are stand-ins.
 - Corners where two shapes meet are rounded by about one grid step (0.02 mm).
 - Start-up builds the frame's meshes each launch (the whole app's render with `--render` takes
   about 1 s).
@@ -117,5 +176,16 @@ cannon pinion).
   bridge's bearing 1.22 mm (arbor 1.2), the fork pocket shaped to this fork (step 6a).
 - **Diameter from ETA (36.60 mm)**, not the model's 36.4 / 37.2 mm; height as the model's
   (4.21 mm from plate to bridges), checked within 0.3 mm of ETA's 4.50 (step 6a).
+- **Jewels, settings and screws are frame parts**, slabs like the bridges, not train parts:
+  they don't move, they show and hide with View → Frame (so frame-off still draws exactly the
+  old scene), and the frame's clearance tests check them against every moving part (step 6b).
+- **Bridges written as an outline less cuts**, so adding a screw sink or a chamfer is one line,
+  not a re-cut of every slab; cut heights are rounded to 1e-6 mm so two meant to meet don't
+  leave a sliver slab (step 6b).
+- **Jewel holes fitted to this model's arbors** (arbor radius + 0.02 mm), and the lower cap
+  jewel stopped at the pivot's end (−2.05) where the model's reaches 0.05 mm into it (step 6b).
+- **The balance's shock settings drawn**, though the plan didn't list them: the 6497-2 has
+  Incabloc, and the balance's jewels need something to sit in (step 6b, owner 2026-12-05).
+- **Screws: heads only**; the shank would sit hidden inside the bridge and plate (step 6b).
 - **View → Frame, on by default**, because the bridges hide most of the train from the back
   (owner, 2026-12-05).

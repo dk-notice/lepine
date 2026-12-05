@@ -16,7 +16,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   fixed times and time zones, beats per second. Exact, fast, no GPU.
 - **Layout** (Movement and Geometry): from step 3, meshing wheels sit the sum of their pitch radii
   apart, their teeth don't overlap, and other parts keep clear; from step 6, arbors line up with
-  their holes in the plate and bridges and the frame doesn't overlap moving parts.
+  their holes in the plate and bridges and the frame doesn't overlap moving parts; from step 6b,
+  each jeweled arbor turns in a jewel at each end and the jewels, settings and screws sit in
+  empty holes.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
 - **Rendering** (Renderer, from step 1): offscreen frames have the expected size.
@@ -39,7 +41,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   bankings by beat, recoil and overshoot within bounds. `BalanceTests`: the impulse pin puts the
   fork on each banking at ±22° and sits in the notch through the lift; the hairspring held at
   the collet and the stud, its coils breathing without touching, the nearest of its shapes
-  chosen.
+  chosen. `FrameFittingTests`: 17 jewels (14 in the frame, the impulse pin and two pallet
+  stones), a hole jewel below and above each jeweled arbor with the arbor clear of its hole, the
+  balance's cap jewels just beyond its pivots, no plate, bridge or fitting reaching into a
+  jewel, setting or screw, each screw head resting on its bridge.
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
   reaches from its root circle to its tips; all but the escape wheel's club teeth sit on their
@@ -60,7 +65,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
   the font is installed, cap height, centering, holes in "10" and "8".
   `FrameClearanceTests`: every turning part (as the disc it sweeps) and the hairspring clear the
-  plate and bridges, the fork clears them across its swing by true outlines, each arbor turning
+  plate, bridges, jewels, settings and screws, the fork clears them across its swing by true outlines, each arbor turning
   in jewels has a hole in a slab below and one above, the frame's diameter and height against
   ETA's, and every slab is a closed solid following its region.
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
