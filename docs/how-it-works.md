@@ -33,7 +33,9 @@ Watch parts, in the order power flows through them:
 - **Breguet hand:** a slim hand with a hollow ring (the "moon") near its tip, then a short spear
   to the point. The hour and minute hands here are Breguet hands.
 - **Plates and bridges:** the frame. The **main plate** is the base; **bridges** and the
-  **balance cock** are screwed onto it and hold the other end of each arbor.
+  **balance cock** are screwed onto it and hold the other end of each arbor. The **pallet
+  bridge** sits under the balance and holds the pallet arbor. A **sink** is a pocket cut into
+  the plate for a wheel; a **relief**, a bridge's underside cut away over one.
 - **Winding wheels:** the crown wheel and ratchet wheel that wind the mainspring from the crown.
 - **Dial**, **chapter ring** and **subdial:** the dial carries the printing the time is read
   from; a chapter ring is a dial that is only its outer band, carrying the numerals; the
@@ -70,6 +72,10 @@ Code terms:
   slab, the way every wheel (and later every plate and bridge) is built.
 - **Pose** (`Watch.pose(at:)`): the angle of every moving part at one moment, the pallet fork's
   and the balance's included. Computed from the time, never accumulated frame by frame.
+- **Frame part** (`FramePart`): a plate or bridge, fixed, as a stack of **slabs**: each a flat
+  region between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
+  overlapped and cut, with a signed distance (negative inside); Geometry traces it into
+  outlines by marching squares (`RegionContour`).
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
 - **Pitch circle:** the circle on which two meshing wheels touch; their centers sit the sum of
   their pitch radii apart. **Addendum** and **dedendum:** how far a tooth reaches above and below
@@ -82,10 +88,10 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout |
-| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring and dial shapes, text outlines |
+| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions) |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, View → Dial and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
+| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model) |
 | `docs/` | Plan, feature pages, how-tos |

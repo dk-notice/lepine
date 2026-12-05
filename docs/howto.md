@@ -10,6 +10,7 @@ swift run Lepine --render frame.png                      # one frame to a PNG, n
 swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
+swift run Lepine --render frame.png --frame off          # without the plates and bridges
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
@@ -64,8 +65,9 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat` and
-`--dial ring|full|none`; the window turns
+Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
+`--dial ring|full|none` and `--frame on|off` (`off` shows the train the bridges cover); the
+window turns
 by dragging and zooms by scrolling or pinching.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times, from the back

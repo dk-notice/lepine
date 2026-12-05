@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 5b finished: balance and hairspring)
+Updated: 2026-12-05 (step 6a finished: plates and bridges)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,21 +19,23 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–5b are done; step 6 (frame: plates, bridges,
-  balance cock, jewels, winding wheels) is next: start it with `/next-step`.
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6a are done; step 6b (jewels, screws, winding
+  wheels, the hairspring's stud and regulator pins) is next: start it with `/next-step`.
 - The app shows the going train, the balance with its breathing hairspring driving the pallet
   fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
-  time and a dial (ring by default, full or none: View → Dial or `--dial`); drag to orbit,
+  time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
+  and bridges ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- For step 6's proposal: the plan lists the balance cock but not the hairspring's stud (3.96 mm
-  from the balance's axis at −61.6°) or regulator pins (−121.9°); the hairspring's outer end now
-  ends in the air, so raise adding them.
+- For step 6b: the hairspring's stud sits 3.96 mm from the balance's axis at −61.6° and the
+  regulator pins at −121.9° (`Hairspring`); the balance cock's boss is 2.12 mm round, so the stud
+  needs a carrier reaching out from it. The barrel bridge already has the ratchet (7.3 mm, floor
+  1.2) and crown wheel (4.6 mm, floor 1.05) recesses.
 - Desktop-control tools can't drive the bare executable, so window input and menus (View →
   Speed included) are tried by hand.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7
-  each change them: show the owner the new images before replacing the stored ones.
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 6b and 7 each
+  change them: show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -126,6 +128,9 @@ elsewhere, each with the test that guards it. -->
 - A new part on another arbor at the hairspring's heights (z 0.3 … 0.55) must keep clear of it:
   it isn't a `TrainPart`, so `TrainClearanceTests` doesn't see it. Guarded by
   `BalanceClearanceTests.nothingReachesIntoTheHairspring`.
+- A moving part added, moved or resized must clear the plates and bridges: guarded by
+  `FrameClearanceTests` (turning parts as the discs they sweep, the fork by its outlines). A
+  moving part that isn't a `TrainPart` (as the hairspring) must be added to that test by hand.
 - Draw a frame from one `Watch.pose(at:)`: asking each part's angle separately repeats the
   escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
   timing comes in step 8).

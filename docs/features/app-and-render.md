@@ -9,9 +9,10 @@ from the back or the dial side, and saves it as a PNG.
 
 For now the movement is the going train ([Going train](going-train.md)), the escapement
 ([Escapement](escapement.md)) and balance ([Balance and hairspring](balance.md)), with the motion
-works and hands ([Motion works and hands](motion-works-and-hands.md)) and the dial ([Dial](dial.md)),
-plain gray with brass parts darker than steel ones, the hands blue and the dial white, on a dark
-gray background, sRGB (30, 30, 32).
+works and hands ([Motion works and hands](motion-works-and-hands.md)), the dial ([Dial](dial.md))
+and the plates and bridges ([Frame](frame.md)), plain gray with brass parts darker than steel
+ones, the plates and bridges darker still, the hands blue and the dial white, on a dark gray
+background, sRGB (30, 30, 32).
 
 ![The going train at 10:08:30](../images/going-train.png)
 
@@ -25,13 +26,15 @@ swift run Lepine --render frame.png --time 10:08:30          # at a chosen time 
 swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a second too
 swift run Lepine --render frame.png --view dial              # from the dial side (default: back)
 swift run Lepine --render frame.png --dial full              # ring (default), full or none
+swift run Lepine --render frame.png --frame off              # without the plates and bridges
 ```
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
 straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and 250 mm from
 the movement's center. Each window keeps its own view. View → Dial picks the dial for every
-window ([Dial](dial.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
+window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
+View → Speed slows every window to 1/10 or 1/100 of real time, or back
 ([Balance and hairspring](balance.md)), and always starts at Real Time. Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
@@ -39,13 +42,14 @@ example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and th
 ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
 back, tilted 35°, as the window opens) or `back-flat` (straight at the back, for judging how flat
 parts sit against each other, such as the escapement's stones and teeth). `--dial` takes `ring`, `full` or `none` (default
-`ring`, whatever the window's setting). `--time` takes hours, minutes
+`ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`. `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
 unknown or extra argument, a missing file name, a file name starting with `--`, a bad `--size` or
 a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other than `dial`,
-`back` or `back-flat`, or a `--dial` other than `ring`, `full` or `none` prints the usage and exits with 2. If
+`back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, or a `--frame` other
+than `on` or `off` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -102,7 +106,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
   lit in the middle of the frame while the corners stay background.
 - `ReferenceImageTests`: the whole scene, built by `MovementScene`, matches stored images
-  ([Dial](dial.md)). `RenderCommandTests`: `--dial` and `--view` parsing.
+  ([Dial](dial.md), [Frame](frame.md)). `RenderCommandTests`: `--dial`, `--view` and `--frame`
+  parsing.
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -121,7 +126,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 ## Not checked
 
 - Frame rate: nothing measures it yet (step 8).
-- Argument parsing other than `--dial`, and the orbit camera, have no test.
+- Argument parsing other than `--dial`, `--view` and `--frame`, and the orbit camera, have no
+  test.
 - Drag, scroll and pinch in the window: desktop-control tools can't drive the app while it is a
   bare executable rather than a `.app`, so these are tried by hand.
 

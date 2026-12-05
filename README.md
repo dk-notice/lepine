@@ -15,8 +15,9 @@ wheels with their pinions), each turning at its true rate with the clock; the ba
 with a breathing hairspring, its impulse pin flicking the pallet fork, which lets the escape
 wheel forward half a tooth 6 times a second; on the dial side the motion works, three hands
 showing local time and a white dial with Roman numerals: an open chapter ring, a full dial or
-none (View → Dial). Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or
-1/100 to watch the escapement. Plates and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
+none (View → Dial); the main plate and bridges, which View → Frame hides to show the bare train.
+Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
+escapement. Jewels, screws, winding wheels and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -35,6 +36,7 @@ swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of day
 swift run Lepine --render frame.png --view dial         # from the dial side
 swift run Lepine --render frame.png --dial full         # dial: ring (default), full or none
+swift run Lepine --render frame.png --frame off         # without the plates and bridges
 ```
 
 The first run builds the app, which takes a minute. See

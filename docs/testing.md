@@ -16,7 +16,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   fixed times and time zones, beats per second. Exact, fast, no GPU.
 - **Layout** (Movement and Geometry): from step 3, meshing wheels sit the sum of their pitch radii
   apart, their teeth don't overlap, and other parts keep clear; from step 6, arbors line up with
-  their jewels and the frame doesn't overlap the train.
+  their holes in the plate and bridges and the frame doesn't overlap moving parts.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
 - **Rendering** (Renderer, from step 1): offscreen frames have the expected size.
@@ -49,7 +49,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   whole swing no part of the balance cuts into the fork (true outlines), the guard pin stands
   close to the safety roller at each banking, nothing else reaches into the hairspring, and the
   balance's pieces and the hairspring are closed solids. `FlatOutlines.swift` holds the outline
-  checks both clearance suites share. `TrainClearanceTests`: meshing teeth never overlap while turning and
+  checks the clearance suites share. `TrainClearanceTests`: meshing teeth never overlap while turning and
   do reach into each other's gaps; parts of different arbors that don't mesh stay apart, and
   parts on one axis fit inside each other's holes (the fork against the escape arbor and the
   balance is left to `EscapementClearanceTests` and `BalanceClearanceTests`). `HandShapeTests`: each hand's mesh is closed
@@ -59,14 +59,18 @@ Planned, by the step that adds them (`docs/plan.md`):
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
   the font is installed, cap height, centering, holes in "10" and "8".
+  `FrameClearanceTests`: every turning part (as the disc it sweeps) and the hairspring clear the
+  plate and bridges, the fork clears them across its swing by true outlines, each arbor turning
+  in jewels has a hole in a slab below and one above, the frame's diameter and height against
+  ETA's, and every slab is a closed solid following its region.
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
   point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
-  and from the back, against `Tests/AppTests/References/`. `RenderCommandTests`: `--dial`
-  and `--view` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
+  and from the back with and without the frame, against `Tests/AppTests/References/`.
+  `RenderCommandTests`: `--dial`, `--view` and `--frame` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. The window, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
