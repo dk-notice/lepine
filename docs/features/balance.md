@@ -95,7 +95,7 @@ clock.
     bottom and the horns' tips.
   - At each of the 61 shapes the hairspring's inner end has turned by the balance's angle and its
     outer end hasn't moved.
-  - Wound tightest, the coils are more than 0.15 mm apart; most open, the spacing is more than 10%
+  - Wound tightest, the gap between neighboring coils' edges is more than 0.15 mm; most open, the spacing is more than 10%
     wider than wound tightest.
   - `shapeIndex(for:)` picks the nearest shape across the whole swing.
 - `BalanceClearanceTests`:
@@ -125,7 +125,8 @@ clock.
 
 ## Known limits
 
-- No balance cock, stud or regulator yet (step 6): the hairspring's outer end ends in the air.
+- No stud or regulator, and no balance cock until step 6: the hairspring's outer end ends in the
+  air.
 - The hairspring's shape steps between 61 prebuilt shapes, 9.3° of the balance apart.
 - The balance's arms and rim are plain shapes; there are no timing screws or poising.
 - The impulse pin is an oval, not the model's D shape; the guard pin is a flat tongue, not a pin.

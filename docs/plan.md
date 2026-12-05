@@ -18,7 +18,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 4a | Motion works measured from the CAD model (12/36, 10/40: 12:1); Breguet hour and minute hands and a small-seconds needle, 12 at the crown and seconds at 6; drag to orbit, scroll or pinch to zoom; `--render --view dial\|back` |
 | 4b | Dial: ring (open center, default), full or none, by View → Dial or `--dial`; Roman numerals from Times New Roman outlines, railway track, small-seconds subdial; a mirrored dial-side light; App test target with reference images at 10:08:30 |
 | 5a | Escapement: club-toothed escape wheel and pallet fork with ruby stones; each beat's 8.3 ms lift timed from the balance's swing, the fork blended across, the wheel standing as far on as the stones allow (found from their shapes); stones reset from the CAD model for exact half-tooth steps; `--view back-flat` |
-| 5b | Balance and hairspring: 3-armed balance, staff, roller table and impulse pin, safety roller and the fork's guard pin, measured from the CAD model; the fork driven by the pin (pin at 1.262 mm, fitted to the bankings), horns shaped to the pin's path; a breathing hairspring as 61 prebuilt shapes; slow motion (View → Speed) |
+| 5b | Balance and hairspring: 3-armed balance, staff, roller table and impulse pin, safety roller (measured from the CAD model) and the fork's guard pin; the fork driven by the pin (pin at 1.262 mm, fitted to the bankings), horns shaped to the pin's path; a breathing hairspring as 61 prebuilt shapes; slow motion (View → Speed) |
 
 ## Batch-end checks
 

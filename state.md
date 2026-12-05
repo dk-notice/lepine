@@ -27,8 +27,9 @@ Keeping it short without losing anything:
   time and a dial (ring by default, full or none: View → Dial or `--dial`); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- For step 6: the balance cock should carry the hairspring's stud (3.96 mm from the balance's
-  axis at −61.6°) and regulator pins (−121.9°); the hairspring's outer end now ends in the air.
+- For step 6's proposal: the plan lists the balance cock but not the hairspring's stud (3.96 mm
+  from the balance's axis at −61.6°) or regulator pins (−121.9°); the hairspring's outer end now
+  ends in the air, so raise adding them.
 - Desktop-control tools can't drive the bare executable, so window input and menus (View →
   Speed included) are tried by hand.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7

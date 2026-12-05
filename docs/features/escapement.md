@@ -74,7 +74,7 @@ that after beat 0 a heel rests on the exit stone's locking face.
 escape wheel: foot, heel, toe, lip, back top, back foot and the gullet's deepest point; the
 gullet is one circular arc (`WheelShape`). The fork (`PalletFork`) is drawn from a few
 dimensions, not traced: the lever with its notch (0.545 mm wide) and horns (their inner edges
-shaped to the impulse pin's path, [balance.md](balance.md)), a guard pin under the notch, a hub,
+shaped to the impulse pin's path, [balance.md](balance.md)), a guard pin under the lever's end, a hub,
 and for each
 stone a 0.4 mm arm ending in jaws that grip the stone's outer half. The jaws are built from the
 stone's corners, so they follow it. Lever and arms are steel at z −1.22 … −0.97; the stones are
