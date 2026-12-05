@@ -44,7 +44,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   chosen. `FrameFittingTests`: 17 jewels (14 in the frame, the impulse pin and two pallet
   stones), a hole jewel below and above each jeweled arbor with the arbor clear of its hole, the
   balance's cap jewels just beyond its pivots, no plate, bridge or fitting reaching into a
-  jewel, setting or screw, each screw head resting on its bridge.
+  jewel, setting or screw, each screw head resting on its bridge. `CalibreTests`: the 6497's
+  parts placed through the tree of frames where its arbors put them, the pose following the
+  train and escapement, every arbor with a frame, a child frame carried round by a turning
+  parent, a tilted frame turning about its own axis. The other Movement suites still test the
+  6497 through its pre-calibre names (`Watch`, `GoingTrain`, …).
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
   reaches from its root circle to its tips; all but the escape wheel's club teeth sit on their

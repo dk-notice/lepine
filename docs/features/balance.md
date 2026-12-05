@@ -78,8 +78,9 @@ clock.
 ## Files
 
 - `Sources/Movement/Balance.swift` (axis, rest angle, impulse pin, the fork driven by the pin,
-  the balance's parts), `Hairspring.swift`, `Escapement.swift` (`forkAngle(during:)`),
-  `PalletFork.swift` (horns, guard pin), `Watch.swift` (`Pose.balanceAngle`), `Arbor.swift`
+  the balance's parts), `Hairspring.swift` (the 6497's numbers), `HairspringLayout.swift` (the
+  spiral and its shapes), `LeverEscapement.swift` (the swing, `forkAngle(drivenAt:)`),
+  `PalletFork.swift` (horns, guard pin), `Calibre.swift` (`Pose.balanceAngle`), `Arbor.swift`
 - `Sources/Geometry/HairspringShape.swift`
 - `Sources/LepineApp/WatchClock.swift`, `LepineApp.swift` (View → Speed), `MovementView.swift`,
   `MovementScene.swift` (draws the nearest hairspring)

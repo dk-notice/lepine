@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (several movements in one app decided; steps 6d and 6e added; 6d next)
+Updated: 2026-12-05 (step 6d finished: calibre refactor)
 Last workflow retro: 2026-12-05
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -21,11 +21,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b are done. Step 6d (calibre refactor, no
-  visible change) is being started first (owner, 2026-12-05); 6c (winding wheels, click, the
-  hairspring's stud and regulator pins) is still to build, then 6e (the ETA 6498 and a Movement
-  menu). Step 6 was split into 6a, 6b and 6c (owner, 2026-12-05); 6d and 6e added (owner,
-  2026-12-05).
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b and 6d are done (6d before 6c, owner,
+  2026-12-05); 6c (winding wheels, click, the hairspring's stud and regulator pins) is next:
+  start it with `/next-step`; then 6e (the ETA 6498 and a Movement menu). Step 6 was split into
+  6a, 6b and 6c, and 6d and 6e added (owner, 2026-12-05).
+- The movement is now `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)): 6c's new parts
+  go in the 6497's lists (`GoingTrain`, `Frame`, …, put together in `ETA6497.swift`); the older
+  names (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497.
 - The app shows the going train, the balance with its breathing hairspring driving the pallet
   fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
@@ -122,8 +124,9 @@ elsewhere, each with the test that guards it. -->
 - Parts must keep clear of each other and meshing teeth must interlock (going train, motion
   works, hands): moving an axis, a height or a tooth count can break it. Guarded by
   `TrainClearanceTests` and `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`, which
-  go through `Watch.parts` and `Watch.meshings`: a new part or mesh must be added there.
-- A hand points at 12 only through its `mountingAngle` (a quarter turn less its arbor's phase):
+  go through `Watch.parts` and `Watch.meshings` (the 6497's calibre): a new part or mesh must be
+  in its calibre's lists.
+- A hand points at 12 only through its `mountingAngle` (a quarter turn plus the dial's angle, less its arbor's phase):
   guarded by `HandTests.handsAreMountedToPointAtTwelve`.
 - The escape wheel's lock depends on the stones' corners, the bankings, `ClubTooth.eta6497`,
   `Escapement.lockedToeAngle` and the escape arbor's phase: changing any of them can make the
@@ -144,9 +147,16 @@ elsewhere, each with the test that guards it. -->
   `FrameFittingTests` (jewels on each pivot, fittings in empty holes, screws on their bridges).
   A screw's `bridge` must name its bridge's `FramePart` exactly
   (`screwHeadsRestOnTheirBridges`).
-- Draw a frame from one `Watch.pose(at:)`: asking each part's angle separately repeats the
+- Draw a frame from one `Calibre.pose(at:)`: asking each part's angle separately repeats the
   escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
   timing comes in step 8).
+- A calibre checks its own data when built (`Calibre.init`; the list is in
+  [calibres.md](docs/features/calibres.md)): frames, arbors, parts, the hairspring's frame with
+  the balance's, the dial and hands turned by `dialAngle`. A broken calibre stops the
+  app at start-up with a message. `CalibreTests` covers the 6497's placement.
+- `MovementScene` does each part's own turn in single precision, as before the frame tree; doing
+  it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
+  tolerate such changes.
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.

@@ -25,4 +25,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Escapement](escapement.md) | The club-toothed escape wheel and pallet fork, the beat's timing from the balance's swing, the wheel stopped by the stones |
 | [Balance and hairspring](balance.md) | The balance, its rollers and impulse pin driving the fork, the breathing hairspring, slow motion (View → Speed) |
 | [Dial](dial.md) | The ring, full or no dial, its printing from glyph outlines, View → Dial and `--dial` |
+| [Calibres](calibres.md) | Several movements in one app: what a calibre holds, the shared gear-train and escapement rules, the tree of frames parts are placed in |
 | [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; View → Frame and `--frame` |

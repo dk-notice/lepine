@@ -3,7 +3,7 @@ import Movement
 import simd
 
 /// The hairspring's mesh for one balance angle: a thin strip swept along the spring's centerline
-/// (`Hairspring.centerline(balanceAngle:)`), in the plate's frame round the balance's axis, its
+/// (`HairspringLayout.centerline(balanceAngle:)`), in the hairspring's frame round the balance's axis, its
 /// faces at ±height/2.
 ///
 /// Built directly as a strip rather than through `Extrusion`: as one outline the spiral would be
@@ -11,9 +11,14 @@ import simd
 /// of that, for each of the 61 shapes. Along a strip the triangles are simply the quads between
 /// its two edges.
 public enum HairspringShape {
+    public static func mesh(_ layout: HairspringLayout, balanceAngle: Double) -> Mesh {
+        mesh(along: layout.centerline(balanceAngle: balanceAngle), width: layout.width,
+             height: layout.top - layout.bottom)
+    }
+
+    /// The ETA 6497's (`Calibre.eta6497.hairspring`).
     public static func mesh(balanceAngle: Double) -> Mesh {
-        mesh(along: Hairspring.centerline(balanceAngle: balanceAngle), width: Hairspring.width,
-             height: Hairspring.top - Hairspring.bottom)
+        mesh(Calibre.eta6497.hairspring, balanceAngle: balanceAngle)
     }
 
     static func mesh(along centerline: [SIMD2<Double>], width: Double, height: Double) -> Mesh {

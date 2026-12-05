@@ -1,7 +1,7 @@
 import Foundation
 
 /// The balance: the wheel that swings back and forth on its staff, timing the watch, and the
-/// rollers under it that work the pallet fork. Its angle comes from `Escapement.balanceAngle(at:)`;
+/// rollers under it that work the pallet fork. Its angle comes from `LeverEscapement.balanceAngle(at:)`;
 /// the hairspring that swings it back is `Hairspring`.
 ///
 /// **Rollers.** The **roller table** carries the **impulse pin**, a ruby that hangs down into the
@@ -34,19 +34,11 @@ public enum Balance {
     public static let impulsePinRadius = 1.26220
 
     /// Where the impulse pin's center is, in the plate's frame, with the balance swung `angle`
-    /// from rest (counterclockwise seen from the back).
-    public static func impulsePin(at angle: Double) -> SIMD2<Double> {
-        let a = restAngle + angle
-        return axis + impulsePinRadius * SIMD2(cos(a), sin(a))
-    }
+    /// from rest (counterclockwise seen from the back): `LeverEscapement.impulsePin(at:)`.
+    public static func impulsePin(at angle: Double) -> SIMD2<Double> { ETA6497.escapement.impulsePin(at: angle) }
 
-    /// The fork's angle while the impulse pin drives it: the notch's center line runs through
-    /// the pin's center, so the fork points from its arbor at the pin. Meaningful within ±22° of
-    /// rest, where it runs from the entry banking (−22°) to the exit banking (+22°).
-    public static func forkAngle(drivenAt angle: Double) -> Double {
-        let toPin = impulsePin(at: angle) - PalletFork.pivot
-        return atan2(toPin.y, toPin.x)
-    }
+    /// The fork's angle while the impulse pin drives it: `LeverEscapement.forkAngle(drivenAt:)`.
+    public static func forkAngle(drivenAt angle: Double) -> Double { ETA6497.escapement.forkAngle(drivenAt: angle) }
 
     // MARK: - Parts
 

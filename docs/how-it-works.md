@@ -56,10 +56,17 @@ Code terms:
 
 - **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
   angle is computed from it.
-- **Arbor** (`Arbor`): one of the movement's axles (going train, motion works, the pallet
+- **Calibre** (`Calibre`): one movement design (the ETA 6497: `Calibre.eta6497`), as data:
+  its arbors, parts, meshings, escapement, hairspring, frame parts and tree of frames. Shared
+  rules move any calibre: `GearTrain` (ratios, directions, phases), `LeverEscapement` (the
+  beat, the fork, the escape wheel against the stones), `HairspringLayout`.
+  [calibres.md](features/calibres.md).
+- **Arbor** (`Arbor`): one of a calibre's axles, by name (going train, motion works, the pallet
   arbor, which rocks rather than turns, and the balance staff, which swings), with everything fixed to it; a **train part** (`TrainPart`) is one piece on it (wheel, pinion,
   arbor, drum, pipe, hand, a piece of the pallet fork or the balance), with a **mounting angle** for a piece set at an angle on it (a hand).
-  `Watch` lists every part and every meshing.
+- **Placement** (`Placement`): one frame of a calibre's tree of frames, placed in a parent
+  frame, fixed or turning with an arbor; each part is given in its arbor's frame. The root is
+  the main plate's frame. `Watch` is the 6497 under its pre-calibre names.
 - **Hand** (`Hand`, `HandSpec`): one of the three hands, its arbor, measurements and the angle it
   points at, clockwise from 12 seen from the dial.
 - **Dial style** (`Dial.Style`): ring, full or none. `Dial` holds the dial's sizes and layout;
@@ -69,7 +76,7 @@ Code terms:
 - **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
   distance, changed by dragging and zooming.
 - **Beat count:** whole beats since midnight on the dial. **Train beats**
-  (`Escapement.trainBeats(at:)`) adds the fraction the escape wheel has moved during a beat;
+  (`LeverEscapement.trainBeats(at:)`) adds the fraction the escape wheel has moved during a beat;
   every train angle is computed from it.
 - **Lift:** the 8.3 ms of each beat while the balance is within ±22° of center and the
   escapement moves; it ends on the beat.
@@ -78,8 +85,8 @@ Code terms:
   spokes, rim,
   hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
   slab, the way every wheel, plate and bridge is built.
-- **Pose** (`Watch.pose(at:)`): the angle of every moving part at one moment, the pallet fork's
-  and the balance's included. Computed from the time, never accumulated frame by frame.
+- **Pose** (`Calibre.pose(at:)`): the angle of every arbor at one moment, the pallet fork's
+  and the balance's included; with the tree of frames it places every part. Computed from the time, never accumulated frame by frame.
 - **Frame part** (`FramePart`): a plate, bridge, jewel, shock setting or screw, fixed, as a
   stack of **slabs**: each a flat region between two heights, often found from an outline less
   its **cuts** (`FramePart.Cut`), regions removed between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
@@ -97,7 +104,7 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
+| `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
@@ -112,7 +119,7 @@ Code terms:
 Data flows one way, once per frame:
 
 1. **App** reads the clock and the camera input.
-2. **Movement** turns the time into a pose for every part.
+2. **Movement** turns the time into a pose for every part of the calibre shown.
 3. **Geometry** has already built every part's mesh once at start-up, from Movement's specs.
 4. **Renderer** draws each mesh with its part's transform from the pose and its material.
 

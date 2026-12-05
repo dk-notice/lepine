@@ -19,7 +19,7 @@ import Movement
 let time = WatchTime(secondsSinceMidnight: 10 * 3600 + 8 * 60 + 30)
 GoingTrain.angle(of: .fourth, at: time)     // radians, counterclockwise seen from the back
 GoingTrain.beatCount(at: time)              // 219,060 whole beats since midnight
-GoingTrain.arbors                           // the geared arbors: all but the pallet fork
+GoingTrain.arbors                           // the geared arbors: all but the pallet fork and balance
 GoingTrain.beatsPerTurn(of: .center)        // 21,600: once an hour
 GoingTrain.angle(of: .escape, beats: 10.5)  // any beat count, fractions too (during a beat)
 GoingTrain.axis(of: .third)                 // [-2.6623, -6.0741] mm
@@ -51,8 +51,8 @@ center wheel, and 120/10 = 12 escape-wheel turns a minute: 12 × 15 teeth × 2 b
 rounded down). `angle(of:at:)` uses `Escapement.trainBeats(at:)`, the same number while the
 train is locked and a fraction more during a beat. The escape wheel moves half a tooth per beat, so it turns once every 30 beats;
 each mesh up the train multiplies that by the driver's teeth over the driven gear's leaves
-(`beatsPerTurn(of:)`). The same rule carries on through the motion works, which `GoingTrain`
-also moves ([Motion works and hands](motion-works-and-hands.md)). Every count is a whole number, so an arbor's angle is
+(`beatsPerTurn(of:)`). These rules are `GearTrain`'s, the same for any calibre; `GoingTrain`
+holds the 6497's numbers and reaches them. The same rule carries on through the motion works ([Motion works and hands](motion-works-and-hands.md)). Every count is a whole number, so an arbor's angle is
 2π × (beats mod beats-per-turn) / beats-per-turn: exact at any time of day, with nothing summed
 frame by frame. The direction reverses at each mesh. The center and fourth wheels turn
 counterclockwise seen from the back, so their hands turn clockwise on the dial.
@@ -87,7 +87,8 @@ steel. For now the app shows brass as a darker gray than steel.
 
 ## Files
 
-- `Sources/Movement/GoingTrain.swift` (counts, layout, motion), `TrainPart.swift`, `Arbor.swift`,
+- `Sources/Movement/GoingTrain.swift` (the 6497's counts and layout), `GearTrain.swift` (ratios,
+  directions, phases and angles, for any calibre), `TrainPart.swift`, `Arbor.swift`,
   `WheelSpec.swift`
 - `Sources/Geometry/TrainPartShape.swift`, `WheelShape.swift`, `Outline.swift`
   (`Outline.circle(radius:maxStep:)`)
@@ -143,7 +144,7 @@ steel. For now the app shows brass as a darker gray than steel.
 ## Known limits
 
 - Changing a tooth count so that an arbor's beats per turn isn't a whole number stops the program
-  (`beatsPerTurn(of:)`).
+  (`GearTrain.init`, when the train is built).
 - The barrel turns once in 5 hours, which doesn't divide a day, so it jumps by a fifth of a turn
   at midnight. Every other arbor turns a whole number of times a day.
 - The barrel arbor isn't a separate part in the model; its size and length are a guess until

@@ -59,10 +59,12 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `LepineMain` checks the command line. With `--render` it runs `RenderCommand`; otherwise it
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
-  it. For any `WatchTime` and camera it returns a `RenderScene`: the camera, and each part's
-  mesh, position and rotation (from Movement: `Watch.axis(of:)`, and the
-  angle of one `Watch.pose(at:)` per frame plus the part's `mountingAngle`) and color, plus the
-  hairspring's mesh nearest the balance's angle and the dial in the style asked for, unturned. The window and `--render` use the
+  it, for one calibre (the 6497 unless another is given). For any `WatchTime` and camera it
+  returns a `RenderScene`: the camera, and each part's mesh, placement and color, plus the
+  hairspring's mesh nearest the balance's angle and the dial in the style asked for. Each is
+  placed through the calibre's tree of frames from one `Calibre.pose(at:)` per frame; the
+  part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so
+  pictures match the ones from before the tree ([calibres.md](calibres.md)). The window and `--render` use the
   same scene, so a still frame shows exactly what the window shows at that time.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
