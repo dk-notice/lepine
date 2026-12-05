@@ -15,7 +15,7 @@ final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
     private let dialPlates: [Dial.Style: MeshHandle]
     private let dialPrinting: MeshHandle
-    private let frameParts: [(part: FramePart, mesh: MeshHandle)]
+    private let frameParts: [MeshHandle]
     /// One per `Hairspring.shapeAngles`; each frame draws the one nearest the balance's angle.
     private let hairsprings: [MeshHandle]
 
@@ -25,9 +25,8 @@ final class MovementScene {
     /// The plates and bridges, until step 7a: darker grays than the wheels' brass, so the wheels
     /// stand out, and the main plate darker than the bridges, so the bridges' edges show without
     /// shadows (step 7b).
-    static func color(of part: FramePart) -> SIMD3<Float> {
-        part.name == MainPlate.part.name ? [0.22, 0.22, 0.23] : [0.36, 0.36, 0.37]
-    }
+    static let plateColor: SIMD3<Float> = [0.22, 0.22, 0.23]
+    static let bridgeColor: SIMD3<Float> = [0.36, 0.36, 0.37]
 
     /// Plain gray metal, linear RGB: brass parts a little darker than steel ones, so wheels and
     /// pinions can be told apart, and the hands a mid steel-blue that reads against both the gray
@@ -50,7 +49,7 @@ final class MovementScene {
         }
         dialPlates = plates
         dialPrinting = try renderer.upload(DialShape.printingMesh())
-        frameParts = try Frame.parts.map { ($0, try renderer.upload(FramePartShape.mesh(for: $0))) }
+        frameParts = try Frame.parts.map { try renderer.upload(FramePartShape.mesh(for: $0)) }
         hairsprings = try Hairspring.shapeAngles.map { try renderer.upload(HairspringShape.mesh(balanceAngle: $0)) }
     }
 
@@ -77,7 +76,10 @@ final class MovementScene {
                                   baseColor: Self.printingColor))
         }
         if showsFrame {
-            items += frameParts.map { DrawItem(mesh: $0.mesh, transform: matrix_identity_float4x4, baseColor: Self.color(of: $0.part)) }
+            // `Frame.parts` lists the main plate first.
+            items += frameParts.enumerated().map { k, frame in
+                DrawItem(mesh: frame, transform: matrix_identity_float4x4, baseColor: k == 0 ? Self.plateColor : Self.bridgeColor)
+            }
         }
         return RenderScene(camera: camera, items: items)
     }

@@ -57,8 +57,8 @@ import simd
     }
 
     /// The pallet fork rocks rather than turns: its pieces, by their true outlines, at angles from
-    /// a little beyond one banking to a little beyond the other, clear the frame. (Its arbor and
-    /// hub are round, so they count as discs.)
+    /// a little beyond one banking to a little beyond the other, clear the frame by 0.01 mm.
+    /// (Its arbor and hub are round: their circles.)
     @Test func palletForkClearsTheFrameAcrossItsSwing() {
         let margin = 1.0 * Double.pi / 180
         let angles = stride(from: PalletFork.exitLockedAngle - margin, through: PalletFork.entryLockedAngle + margin,
@@ -69,7 +69,7 @@ import simd
             case .outline(let corners):
                 local = FlatOutlines.filled(corners, spacing: 0.02)
             case .round(let radius, _):
-                local = discPoints([0, 0], radius: radius)
+                local = FlatOutlines.filled(Outline.circle(radius: radius, maxStep: 0.05), spacing: 0.02)
             default:
                 Issue.record("\(part.name): a fork part of an unexpected shape")
                 continue

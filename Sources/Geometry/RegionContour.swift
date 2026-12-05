@@ -26,9 +26,9 @@ public enum RegionContour {
         // Each hole belongs to the smallest outer boundary around it.
         for hole in loops where Outline.signedArea(hole) < 0 {
             let owners = outers.indices.filter { encloses(outers[$0].outer, hole[0]) }
-            guard let owner = owners.min(by: { Outline.signedArea(outers[$0].outer) < Outline.signedArea(outers[$1].outer) })
-            else { continue }
-            outers[owner].holes.append(hole)
+            let owner = owners.min { Outline.signedArea(outers[$0].outer) < Outline.signedArea(outers[$1].outer) }
+            precondition(owner != nil, "a hole with no outer boundary round it")
+            outers[owner!].holes.append(hole)
         }
         return outers
     }
@@ -73,7 +73,8 @@ public enum RegionContour {
                 if abs(region.distance(to: center)) > halfDiagonal { continue }
                 for j in bj..<min(bj + block, ny) {
                     for i in bi..<min(bi + block, nx) {
-                        for (from, to) in segments(i, j, value, cross) { next[from] = to }
+                        let center = { region.distance(to: point(i, j) + step / 2) }
+                        for (from, to) in segments(i, j, value, center, cross) { next[from] = to }
                     }
                 }
             }
@@ -88,6 +89,7 @@ public enum RegionContour {
                 loop.append(crossing[key]!)
                 key = following
             }
+            precondition(key == start, "a boundary that doesn't close")
             if loop.count >= 3 { loops.append(loop) }
         }
         return loops
@@ -95,7 +97,7 @@ public enum RegionContour {
 
     /// The segments in cell (i, j), each from one edge crossing to another, inside on the left.
     /// Corners are numbered counterclockwise from the lower left; edges likewise from the bottom.
-    private static func segments(_ i: Int, _ j: Int, _ value: (Int, Int) -> Double,
+    private static func segments(_ i: Int, _ j: Int, _ value: (Int, Int) -> Double, _ center: () -> Double,
                                  _ cross: (Int, Int, Int) -> Int) -> [(Int, Int)] {
         let corner = [value(i, j), value(i + 1, j), value(i + 1, j + 1), value(i, j + 1)]
         let inside = corner.map { $0 < 0 }
@@ -118,11 +120,11 @@ public enum RegionContour {
         if exits.count == 1 {
             return [(edge(exits[0]), edge(entries[0]))]
         }
-        // A saddle (only opposite corners inside): the cell's center decides. Inside, the two
+        // A saddle (only opposite corners inside): the region at the cell's center decides. Inside, the two
         // inside corners are joined through it and each segment cuts off an outside corner
         // (exit k to entry k+1); outside, each segment cuts off an inside corner (exit k to entry
         // k−1).
-        let centerInside = corner.reduce(0, +) / 4 < 0
+        let centerInside = center() < 0
         return exits.map { exit in
             (edge(exit), edge((exit + (centerInside ? 1 : 3)) % 4))
         }

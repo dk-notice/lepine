@@ -2,6 +2,7 @@
 /// app draws when View → Frame is on, and what the frame's clearance tests check against every
 /// moving part.
 public enum Frame {
+    /// The main plate first, then the bridges.
     public static let parts: [FramePart] = [
         MainPlate.part, Bridges.barrelBridge, Bridges.trainWheelBridge, Bridges.palletBridge, Bridges.balanceCock,
     ]
