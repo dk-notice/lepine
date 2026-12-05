@@ -17,6 +17,9 @@ swift build -c release                                   # an optimized build, r
 ```
 
 `swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
+For the owner to try a change: after the merge, on `main`, `swift build -c release`, then give the
+command that runs the built app (`.build/release/Lepine …` with its full path), not `swift run`,
+which makes them wait for a build (owner, 2026-12-04).
 The app is a plain executable, not a `.app` bundle. `--render` doesn't create folders.
 
 ## Tests
@@ -66,9 +69,12 @@ build output outside `build/`.
   `scripts/compare-images.swift`); show those to the owner, then copy them into
   `References/`. Its list of cases must match `ReferenceImageTests.cases`.
 
+
+<!-- template:start writing-a-test -->
 - A test checks behavior a user would notice or a rule a later change could break silently. Name
   it as a sentence about that behavior.
 - A bug fix comes with a test that fails before the fix.
+<!-- template:end writing-a-test -->
 
 ## Checking it works
 
@@ -92,6 +98,16 @@ by dragging and zooms by scrolling or pinching.
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
 judged by eye on the running app. From step 8 the app measures its own frame timing.
+
+## Reading by kind of step
+
+<!-- This project's own list, read by /next-step on top of its general one: a kind of step and the
+sections it should read first. Empty is fine. -->
+
+<!-- template:start procedures -->
+<!-- Shared by every project made from the template; /update-from-template replaces it. This
+project's own steps for any procedure below go under "Project additions" at the end of this file;
+a session doing a procedure reads both. -->
 
 ## Docs for a step
 
@@ -141,10 +157,8 @@ one merge commit on `main`, so it can be undone as a unit.
 - **Undo step 7:** find its merge with `git log --oneline --merges --grep "^Step 7:"`, then
   `git revert -m 1 <commit>`, run `scripts/test.sh`, and `git push`. This adds a new commit that
   reverses the step; nothing is erased, so the undo can itself be undone the same way.
-- **Look at an earlier version:** `git checkout <commit>` (a merge commit from the log above, or
-  a tag such as `v1.0` once one exists), rebuild with `swift build -c release`, try
-  `.build/release/Lepine`, then `git checkout main` and rebuild to come back. Looking changes
-  nothing.
+- **Look at an earlier version:** `git checkout v1.1` (or any commit), try it, then
+  `git checkout main` to come back. Looking changes nothing.
 - **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
   Only the owner does this; Claude never deletes an unmerged branch.
 - Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
@@ -191,6 +205,8 @@ that are no longer true. Check each one against the rules at the top of `state.m
 holds something written nowhere else gets a home before it's deleted; rule sections are never cut
 to save space. Then rewrite and note the result (lines before and after) under "Batch-end checks".
 
+<!-- template:end procedures -->
+
 ### Project-specific checks
 
 - **Metal validation:** run the app and the tests with Metal API validation on
@@ -198,3 +214,13 @@ to save space. Then rewrite and note the result (lines before and after) under "
 - **Assets:** nothing under `reference/` or derived from a CAD mesh is tracked by git
   (`git ls-files reference` prints nothing, and `git ls-files` shows no `.STEP`, `.STL`, `.SLDPRT`,
   `.3dm` or `.wrl` files), and `ASSETS.md` lists every outside source used so far.
+
+## Project additions
+
+Lepine's own steps for the shared procedures above.
+
+### Undoing a step
+
+- To look at an earlier version: `git checkout <commit>` (a merge commit from the log, or a tag
+  such as `v1.0` once one exists), rebuild with `swift build -c release`, try
+  `.build/release/Lepine`, then `git checkout main` and rebuild to come back.

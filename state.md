@@ -3,6 +3,7 @@
 Updated: 2026-12-05 (step 6d finished: calibre refactor)
 Last workflow retro: 2026-12-05
 
+<!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` (git and worktrees
 included) and `docs/plan.md`.
@@ -18,6 +19,7 @@ Keeping it short without losing anything:
   page, `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Batch-end
   checks").
+<!-- template:end state-rules -->
 
 ## Now
 
