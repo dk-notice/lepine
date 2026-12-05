@@ -75,8 +75,8 @@ with a short tail.
 | Minute | 16 | 12.4, 0.95 / 0.6 | −3.98 … −3.88 |
 | Seconds | 3.6 (tail 1) | none | −3.05 … −2.97 |
 
-Hands are drawn near black (`TrainPart.Metal.bluedSteel`) so the time reads against the gray
-parts; real blued steel comes in step 7c.
+Hands are drawn a plain mid blue (`TrainPart.Metal.bluedSteel`, linear RGB 0.18, 0.38, 0.95), so
+they read against both the gray parts and the dark background; real blued steel comes in step 7c.
 
 ## Files
 
@@ -140,7 +140,7 @@ parts; real blued steel comes in step 7c.
 - A new part or meshing must be added to `Watch.parts` or `Watch.meshings` to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
-- The hands are dark gray, not blued (step 7c).
+- The hands are a flat blue, not blued steel (step 7c).
 
 ## Decisions
 
@@ -157,4 +157,6 @@ parts; real blued steel comes in step 7c.
   mesh and clearance tests cover the motion works for free (step 4a).
 - **A hand is a part on its arbor with a mounting angle,** not a separately posed object, so the
   app draws every part with one rule: arbor angle + mounting angle (step 4a).
+- **Hands a light flat blue until step 7c:** first drawn near black, they vanished against the
+  dark background wherever they reached past the gears (owner, 2026-12-04; step 4a).
 - **Hand outlines traced as one loop,** because `Outline` has no union of shapes (step 4a).
