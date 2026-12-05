@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 6b finished: jewels and screws)
+Updated: 2026-12-05 (step 6b finished: jewels and screws; template PR #1 brought in: `/light-step`)
 Last workflow retro: 2026-12-05
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -190,6 +190,10 @@ Changes to how we work that aren't specific to this project, to copy back into
   is convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
 - The template's `.gitignore` could include a `reference/` folder for outside material that is
   measured from but not redistributed.
+- `docs/howto.md`, "Undoing a step": the merge search should be anchored,
+  `--grep "^Step 7:"`; a bare `"Step 7"` also matches 70–79 and sub-steps.
+- `/next-step` step 5 still says "`medium` for housekeeping", but housekeeping now goes to
+  `/light-step`: say "(`/light-step` uses `medium`)" instead.
 
 ## Where things are
 
