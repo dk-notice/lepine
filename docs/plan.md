@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 5 is next.
+**Status:** Part 1; step 5b is next.
 
 ## Finished steps
 
@@ -17,6 +17,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 3 | Going train: ETA 6497-2 (owner's choice) with published tooth counts and a layout measured from the CAD model (`scripts/measure-cad.py`); pinions and solid discs; angles stepping 6 times a second from the beat count; mesh and clearance tests |
 | 4a | Motion works measured from the CAD model (12/36, 10/40: 12:1); Breguet hour and minute hands and a small-seconds needle, 12 at the crown and seconds at 6; drag to orbit, scroll or pinch to zoom; `--render --view dial\|back` |
 | 4b | Dial: ring (open center, default), full or none, by View → Dial or `--dial`; Roman numerals from Times New Roman outlines, railway track, small-seconds subdial; a mirrored dial-side light; App test target with reference images at 10:08:30 |
+| 5a | Escapement: club-toothed escape wheel and pallet fork with ruby stones; each beat's 8.3 ms lift timed from the balance's swing, the fork blended across, the wheel standing as far on as the stones allow (found from their shapes); stones reset from the CAD model for exact half-tooth steps; `--view back-flat` |
 
 ## Batch-end checks
 
@@ -98,13 +99,33 @@ between its banking pins in step with it. Motion is scripted from the time, not 
   a tooth a beat, eased across that window.
 - The escape wheel gets its real club teeth (step 3 drew it with ordinary teeth as a stand-in),
   and the train's instant jump at each beat becomes this eased step.
-- Hairspring generated each frame as a spiral that visibly tightens and opens with the balance
-  ("breathes").
+- Hairspring as a spiral that visibly tightens and opens with the balance ("breathes"); built
+  as shapes at startup, not each frame (see 5b).
 
 Sources for the model: ETA's technical documents for the 6497-1 and -2 and the research brief in
 `reference/research/`. Result: the watch ticking. Tests: beats per second, the escape wheel's
 steps keep pace with the train, the fork and escape wheel are never drawn overlapping (checked at
 many moments of one beat).
+
+Split in two (owner, 2026-12-04): too much for one session.
+
+#### 5a — Escapement
+
+The timing model (balance angle, the ±22° window, the escape-wheel step, found from the stones' shapes, the fork's angle)
+in Movement; the escape wheel's club teeth and the pallet fork with its two stones, measured from
+the CAD model. The balance itself is not drawn yet. Result: the fork flicking and the escape
+wheel stepping. Tests: as above, without the balance and hairspring.
+
+#### 5b — Balance and hairspring
+
+The balance wheel with its roller and impulse pin, swinging with 5a's timing; the hairspring that
+breathes, as about 60 spiral shapes built at startup with the nearest one shown each frame
+(meshes are built once: `CLAUDE.md`, "Architecture"; owner, 2026-12-04). Result: the watch
+ticking. Tests: the impulse pin sits in the fork's notch during the window.
+
+Proposed (2026-12-04), not yet agreed: a slow-motion choice (View menu: 1×, 1/10, 1/100) from
+`docs/ideas.md`, since the escapement's motion lasts about 8 ms a beat and can't be seen at real
+speed.
 
 ### 6 — Frame
 

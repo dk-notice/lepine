@@ -64,7 +64,7 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back` and
+Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat` and
 `--dial ring|full|none`; the window turns
 by dragging and zooms by scrolling or pinching.
 

@@ -1,6 +1,6 @@
 /// One solid piece fixed to an arbor and turning with it: a wheel, a pinion, the barrel's drum,
-/// a pipe, a hand, or the arbor itself (going train, motion works and hands alike). Placed by its
-/// arbor's axis (`GoingTrain.axis(of:)`), its height along that axis, and the angle it is fixed at
+/// a pipe, a hand, a piece of the pallet fork, or the arbor itself. Placed by its
+/// arbor's axis (`Watch.axis(of:)`), its height along that axis, and the angle it is fixed at
 /// on the arbor.
 public struct TrainPart: Sendable {
     public enum Shape: Sendable, Equatable {
@@ -8,12 +8,15 @@ public struct TrainPart: Sendable {
         /// A plain disc or cylinder, with an optional hole (radius 0 for none).
         case round(radius: Double, holeRadius: Double)
         case hand(HandSpec)
+        /// Any flat shape: its corners counterclockwise round its boundary, in the part's own
+        /// frame (the arbor's axis at the origin). The pallet fork's lever, arms and stones.
+        case outline([SIMD2<Double>])
     }
 
-    /// Wheels and the barrel are brass (gilded on the 6497); pinions and arbors are steel; the
-    /// hands are blued steel.
+    /// Wheels and the barrel are brass (gilded on the 6497); pinions, arbors and the pallet fork
+    /// are steel; the hands are blued steel; the pallet stones are synthetic ruby.
     public enum Metal: Sendable {
-        case brass, steel, bluedSteel
+        case brass, steel, bluedSteel, ruby
     }
 
     public var name: String
@@ -25,7 +28,8 @@ public struct TrainPart: Sendable {
     public var top: Double
     /// Added to the arbor's angle to turn the part's own frame into place. 0 for wheels and
     /// pinions, whose meshing is set by the arbor's phase; a hand uses it to point at 12 when
-    /// its arbor is at the top of its turn (`Hand.part`).
+    /// its arbor is at the top of its turn (`Hand.part`); the escape wheel, to rest its teeth on
+    /// the pallet stones (`Escapement.wheelMounting`).
     public var mountingAngle: Double
 
     public init(_ name: String, on arbor: Arbor, _ shape: Shape, _ metal: Metal,

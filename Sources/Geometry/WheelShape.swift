@@ -9,7 +9,8 @@ import simd
 /// circle the flanks run straight towards the center; above it a wheel's tooth is an ogive (a
 /// pointed arch of two circular arcs) and a pinion's leaf a half circle. This is the shape the
 /// Swiss watch-industry standard NIHS 20-02 describes; the proportions below are a close
-/// approximation of it, not taken from the standard's tables.
+/// approximation of it, not taken from the standard's tables. The escape wheel's club teeth are
+/// drawn from their measured profile instead (`ClubTooth`).
 public enum WheelShape {
     /// Tooth thickness at the pitch circle, in modules (the rest of each pitch, π modules, is
     /// gap). Approximately NIHS 20-02: wide wheel teeth, narrow pinion leaves, so that a wheel's
@@ -18,6 +19,7 @@ public enum WheelShape {
         switch form {
         case .wheel: 1.41
         case .pinion: 1.05
+        case .clubTooth: preconditionFailure("club teeth have a measured profile")
         }
     }
     /// Depth of the tooth below the pitch circle, in modules; deep enough to clear the tip of a
@@ -37,6 +39,7 @@ public enum WheelShape {
     /// between the pitch points (an equilateral "Gothic" arch). A pinion's half circle rises half
     /// the chord thickness above it.
     public static func addendum(for spec: WheelSpec) -> Double {
+        if case .clubTooth(let tooth) = spec.form { return tooth.toe.radius - spec.pitchRadius }
         let halfAngle = halfToothAngle(spec)
         let rise = spec.form == .wheel ? 3.0.squareRoot() : 1
         return spec.pitchRadius * (cos(halfAngle) + rise * sin(halfAngle)) - spec.pitchRadius
@@ -47,7 +50,8 @@ public enum WheelShape {
     }
 
     public static func rootRadius(for spec: WheelSpec) -> Double {
-        spec.pitchRadius - dedendum * spec.module
+        if case .clubTooth(let tooth) = spec.form { return tooth.gulletBottom.radius }
+        return spec.pitchRadius - dedendum * spec.module
     }
 
     /// Stops with a message if the spec's parts can't fit together, rather than building a mesh
@@ -71,7 +75,9 @@ public enum WheelShape {
         if spec.arborHoleDiameter > 0 {
             holes.append(Outline.circle(radius: spec.arborHoleDiameter / 2, maxStep: maxArcStep).reversed())
         }
-        return Outline(outer: toothedRim(spec), holes: holes)
+        let rim: [SIMD2<Double>]
+        if case .clubTooth(let tooth) = spec.form { rim = clubRim(tooth, count: spec.toothCount) } else { rim = toothedRim(spec) }
+        return Outline(outer: rim, holes: holes)
     }
 
     /// Half the tooth's angular width at the pitch circle.
@@ -101,6 +107,38 @@ public enum WheelShape {
         return (0..<spec.toothCount).flatMap { k in
             toothAndGap.map { rotate($0, by: pitchAngle * Double(k)) }
         }
+    }
+
+    /// The escape wheel's outer boundary, counterclockwise: for each tooth its measured tip (foot,
+    /// heel, toe, lip, back top, back foot), then the gullet, one circular arc through its deepest
+    /// point to the next tooth's foot. Tooth 0's toe points along +X.
+    private static func clubRim(_ tooth: ClubTooth, count: Int) -> [SIMD2<Double>] {
+        let pitchAngle = 2 * Double.pi / Double(count)
+        let place = { (p: ClubTooth.Point, turn: Double) in polar(p.radius, p.angle + turn) }
+        return (0..<count).flatMap { k -> [SIMD2<Double>] in
+            let turn = pitchAngle * Double(k)
+            let tip = tooth.tip.map { place($0, turn) }
+            let gullet = arc(through: place(tooth.backFoot, turn), place(tooth.gulletBottom, turn),
+                             place(tooth.foot, turn + pitchAngle))
+            return tip + gullet
+        }
+    }
+
+    /// Points strictly between `start` and `end` on the circle through all three points, on the
+    /// side that passes `middle` (which is included).
+    private static func arc(through start: SIMD2<Double>, _ middle: SIMD2<Double>,
+                            _ end: SIMD2<Double>) -> [SIMD2<Double>] {
+        // The center is where the perpendicular bisectors of start–middle and middle–end meet.
+        let a = middle - start, b = end - middle
+        let ma = (start + middle) / 2, mb = (middle + end) / 2
+        let t = simd_dot(mb - ma, b) / simd_dot(SIMD2(-a.y, a.x), b)
+        let center = ma + t * SIMD2(-a.y, a.x)
+        let radius = simd_distance(center, start)
+        let angleOf = { (p: SIMD2<Double>) in atan2(p.y - center.y, p.x - center.x) }
+        let counterclockwise = (a.x * b.y - a.y * b.x) > 0
+        let first = arc(radius, from: angleOf(start), to: angleOf(middle), counterclockwise: counterclockwise)
+        let second = arc(radius, from: angleOf(middle), to: angleOf(end), counterclockwise: counterclockwise)
+        return first.map { center + $0 } + [middle] + second.map { center + $0 }
     }
 
     /// A wheel tooth's pointed tip, from pR to pL inclusive: each side an arc centered on the

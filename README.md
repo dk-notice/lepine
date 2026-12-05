@@ -11,10 +11,10 @@ layout it sits at a right angle to it).
 Every part is generated from code; no CAD files are included.
 
 **Status:** early. The app shows the going train (barrel, center, third, fourth and escape
-wheels with their pinions), each turning at its true rate with the clock and stepping 6 times a
-second, and on the dial side the motion works, three hands showing local time and a white dial
+wheels with their pinions), each turning at its true rate with the clock, and the pallet fork,
+which lets the escape wheel forward half a tooth 6 times a second; on the dial side the motion works, three hands showing local time and a white dial
 with Roman numerals: an open chapter ring, a full dial or none (View → Dial). Drag to turn it,
-scroll or pinch to zoom. The escapement, plates and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
+scroll or pinch to zoom. The balance, plates and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 

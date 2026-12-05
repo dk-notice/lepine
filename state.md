@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 4b finished: dial and reference images)
+Updated: 2026-12-04 (step 5a finished: escapement)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,15 +19,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–4 are done; step 5 (escapement and balance) is
-  next: start it with `/next-step`.
-- The app shows the going train, the motion works, three hands showing local time and a dial
-  (ring by default, full or none: View → Dial or `--dial`); drag to orbit, scroll or pinch to
-  zoom ([dial.md](docs/features/dial.md)). Run: `swift build -c release`, then
-  `.build/release/Lepine`.
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–5a are done; step 5b (balance and hairspring)
+  is next: start it with `/next-step`. Its proposal should raise the slow-motion option noted
+  under 5b in `docs/plan.md`.
+- The app shows the going train, the pallet fork stepping the escape wheel at each beat
+  ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
+  time and a dial (ring by default, full or none: View → Dial or `--dial`); drag to orbit,
+  scroll or pinch to zoom. Run: `swift build -c release`, then `.build/release/Lepine`.
+- For 5b: the balance's angle (`Escapement.balanceAngle(at:)`) and the fork's timing already
+  exist; the balance must turn the way the fork moves (counterclockwise from the back before
+  even beats, while the fork swings clockwise to the exit banking). The fork's swing across the
+  lift is not yet matched to the impulse pin's radius.
 - Desktop-control tools can't drive the bare executable, so window input and menus are tried
   by hand.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7 will
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7
   each change them: show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -74,6 +79,12 @@ Only what a step in any area must respect, one line each, with who decided and w
   the balance's center (half the 44° lift angle, the same for the -1 and the -2 per ETA) (from the
   owner's research brief, written into the plan 2026-12-04). Details: `docs/plan.md`, step 5.
 
+- The escape wheel stands as far on as the pallet stones allow, found from their shapes for the
+  moment's fork angle (still a function of the time alone). The stones are set differently from
+  the CAD model so each beat is exactly half a tooth (step 5a; reasons in
+  [escapement.md](docs/features/escapement.md)).
+- Each beat's motion takes the 8.3 ms before the beat and ends on it, so whole seconds stay exact
+  (step 5a).
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
@@ -99,6 +110,13 @@ elsewhere, each with the test that guards it. -->
   go through `Watch.parts` and `Watch.meshings`: a new part or mesh must be added there.
 - A hand points at 12 only through its `mountingAngle` (a quarter turn less its arbor's phase):
   guarded by `HandTests.handsAreMountedToPointAtTwelve`.
+- The escape wheel's lock depends on the stones' corners, the bankings, `ClubTooth.eta6497`,
+  `Escapement.lockedToeAngle` and the escape arbor's phase: changing any of them can make the
+  wheel rest off a locking face or cut a stone. Guarded by
+  `EscapementTests.wheelRestsOnALockingFaceAtEachBanking` and `EscapementClearanceTests`.
+- Draw a frame from one `Watch.pose(at:)`: asking each part's angle separately repeats the
+  escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
+  timing comes in step 8).
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.

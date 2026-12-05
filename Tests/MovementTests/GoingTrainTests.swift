@@ -49,11 +49,12 @@ import Testing
         #expect(abs((after - before) - 2 * .pi / 360) < 1e-12)
     }
 
-    /// Between beats the escapement holds the train: nothing moves until the next beat.
+    /// Between beats the escapement holds the train: nothing moves until the next beat, whose
+    /// motion takes the last 8.3 ms before it (30.158 … 30.167 here).
     @Test func trainStandsStillBetweenBeats() {
-        for arbor in Arbor.allCases {
+        for arbor in GoingTrain.arbors {
             let early = GoingTrain.angle(of: arbor, at: time(10, 8, 30.01))
-            let late = GoingTrain.angle(of: arbor, at: time(10, 8, 30.16))
+            let late = GoingTrain.angle(of: arbor, at: time(10, 8, 30.15))
             let next = GoingTrain.angle(of: arbor, at: time(10, 8, 30.17))
             #expect(early == late, "\(arbor) moved within a beat")
             #expect(late != next, "\(arbor) didn't move at the beat")
@@ -102,7 +103,7 @@ import Testing
     /// midnight. (The barrel, once in 5 hours, does: a known limit.)
     @Test func dayIsAWholeNumberOfTurns() {
         let beatsPerDay = Int(WatchTime.secondsPerDay * GoingTrain.beatsPerSecond)
-        for arbor in Arbor.allCases where arbor != .barrel {
+        for arbor in GoingTrain.arbors where arbor != .barrel {
             #expect(beatsPerDay % GoingTrain.beatsPerTurn(of: arbor) == 0, "\(arbor)")
         }
     }
@@ -116,7 +117,7 @@ import Testing
                 #expect(abs(spec.thickness - part.thickness) < 1e-9, "\(part.name)")
             case .hand(let spec):
                 #expect(abs(spec.thickness - part.thickness) < 1e-9, "\(part.name)")
-            case .round:
+            case .round, .outline:
                 break
             }
         }

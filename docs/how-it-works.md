@@ -16,7 +16,10 @@ Watch parts, in the order power flows through them:
   carries the minute hand; the friction is what lets the hands be set without stopping the train.
 - **Fourth wheel:** turns once a minute; carries the small-seconds hand.
 - **Escapement:** the escape wheel and **pallet fork**, which let the train advance in small steps,
-  one per beat of the balance (one escape-wheel tooth for every two beats).
+  one per beat of the balance (one escape-wheel tooth for every two beats). The fork rocks between
+  two **bankings**; its two ruby **pallet stones** (entry and exit) take turns locking the escape
+  wheel's **club teeth**. Lock, impulse, drop, draw and recoil:
+  [escapement.md](features/escapement.md).
 - **Balance wheel and hairspring:** the oscillator that keeps time, swinging back and forth.
   Each swing is a **beat**; the ETA 6497-2 modeled here makes 21,600 beats an hour (6 a
   second; the 6497-1 makes 18,000).
@@ -40,9 +43,9 @@ Code terms:
 
 - **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
   angle is computed from it.
-- **Arbor** (`Arbor`): one of the movement's turning axles (going train and motion works), with
-  everything fixed to it; a **train part** (`TrainPart`) is one piece on it (wheel, pinion,
-  arbor, drum, pipe, hand), with a **mounting angle** for a piece set at an angle on it (a hand).
+- **Arbor** (`Arbor`): one of the movement's axles (going train, motion works, and the pallet
+  arbor, which rocks rather than turns), with everything fixed to it; a **train part** (`TrainPart`) is one piece on it (wheel, pinion,
+  arbor, drum, pipe, hand, a piece of the pallet fork), with a **mounting angle** for a piece set at an angle on it (a hand).
   `Watch` lists every part and every meshing.
 - **Hand** (`Hand`, `HandSpec`): one of the three hands, its arbor, measurements and the angle it
   points at, clockwise from 12 seen from the dial.
@@ -50,14 +53,18 @@ Code terms:
   `DialShape` builds its meshes and `Lettering` turns text into outlines.
 - **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
   distance, changed by dragging and zooming.
-- **Beat count:** whole beats since midnight on the dial; every train angle is computed from it.
+- **Beat count:** whole beats since midnight on the dial. **Train beats**
+  (`Escapement.trainBeats(at:)`) adds the fraction the escape wheel has moved during a beat;
+  every train angle is computed from it.
+- **Lift:** the 8.3 ms of each beat while the balance is within ±22° of center and the
+  escapement moves; it ends on the beat.
 - **Phase:** an arbor's angle at beat 0, chosen so meshing teeth interlock.
 - **Wheel spec** (`WheelSpec`): a wheel's or pinion's measurements (teeth, module, thickness,
   spokes, rim,
   hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
   slab, the way every wheel (and later every plate and bridge) is built.
-- **Pose:** the angle (and for the pallet fork and balance, the swing) of every moving part at
-  one moment. Computed from the time, never accumulated frame by frame.
+- **Pose** (`Watch.pose(at:)`): the angle of every moving part at one moment, the pallet fork's
+  included. Computed from the time, never accumulated frame by frame.
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
 - **Pitch circle:** the circle on which two meshing wheels touch; their centers sit the sum of
   their pitch radii apart. **Addendum** and **dedendum:** how far a tooth reaches above and below
@@ -70,7 +77,7 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, every arbor's angle, the hands, the dial's layout |
+| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, every arbor's angle, the hands, the dial's layout |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part and dial shapes, text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, View → Dial menu, `--render`; the clock; the orbit camera and its mouse input |
