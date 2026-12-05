@@ -15,7 +15,8 @@ steps. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
-- macOS 27 or later on an Apple-silicon Mac (Metal 4 needs an M1 or later)
+- macOS 27 or later on an Apple-silicon Mac with an M3 or later (the renderer uses hardware ray
+  tracing from step 7; until then an M1 or M2 also works)
 - Xcode 27 or later, with its Metal toolchain
 
 ## Build and run

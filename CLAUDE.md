@@ -1,8 +1,8 @@
 # Lepine — instructions for Claude Code
 
 Lepine is a macOS app that shows an open ETA 6497-style pocket-watch movement (brass, steel and
-ruby) rendered with Metal 4. Every wheel turns at its true speed and the hands show the real time.
-Swift, macOS 27, MIT license, public repository (`dk-notice/lepine`).
+ruby) rendered with Metal, ray-traced on M3 and later. Every wheel turns at its true speed and the
+hands show the real time. Swift, macOS 27, MIT license, public repository (`dk-notice/lepine`).
 
 The owner does not read or review the code. They decide *what* gets built and check results by
 using it. Claude owns *how*. So the code's real reader is the next Claude session: keep the project
@@ -44,11 +44,13 @@ Each may import only the modules above it in this table:
 |---|---|---|
 | Movement | `Sources/Movement/` | The watch as numbers: part specs (tooth counts, positions, sizes) and the pose of every part at a given moment. Plain Swift: no Metal, AppKit or SwiftUI. Never reads the system clock: time is an input. The single source of truth for what turns and how fast. |
 | Geometry | `Sources/Geometry/` | Turns Movement's specs into triangle meshes (gear teeth, plates, screws, hands). No Metal, no UI. Meshes are built once, not per frame. |
-| Renderer | `Sources/Renderer/` | Metal 4: GPU buffers, shaders, materials, lighting, drawing a frame, rendering offscreen to an image. Knows meshes, transforms and materials, not watch parts. |
+| Renderer | `Sources/Renderer/` | Metal (and MetalFX): GPU buffers, shaders, materials, lighting, drawing a frame, rendering offscreen to an image. Knows meshes, transforms and materials, not watch parts. |
 | App | `Sources/LepineApp/` | The window, camera input, the clock, and the `--render` command. Connects the other three; holds no watch logic of its own. |
 
-- Platform: macOS 27 or later, Apple silicon. Metal 4 only (no fallback to older Metal APIs).
-  Swift 6 language mode with strict concurrency.
+- Platform: macOS 27 or later, Apple silicon M3 or later, so hardware ray tracing may be used
+  freely (no fallback for M1/M2). The renderer uses the Metal 3 API (`MTLCommandQueue`,
+  `MTLCommandBuffer`), not Metal 4's `MTL4` types: it is better documented, and Metal 4 adds no
+  visible quality for a scene this small. Swift 6 language mode with strict concurrency.
 - No third-party dependencies without the owner's OK. Apple frameworks only.
 - Units: millimeters for lengths, radians for angles, seconds for time. The movement's main-plate
   center is the origin; +Z points from the dial side towards the back (bridge side).
