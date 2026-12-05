@@ -10,3 +10,4 @@ reference/
 
 # SwiftPM build folder when run without scripts/test.sh (e.g. `swift run Lepine`)
 .build/
+__pycache__/

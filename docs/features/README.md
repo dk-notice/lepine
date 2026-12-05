@@ -19,4 +19,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | Page | Covers |
 |---|---|
 | [App window and offscreen render](app-and-render.md) | The window, `--render` and `--time`, the Metal frame loop and shaders, the scene, the time a watch shows |
-| [Wheel geometry](wheel-geometry.md) | Toothed wheels: the ogival tooth profile, outlines, triangulation, extrusion |
+| [Wheel geometry](wheel-geometry.md) | Toothed wheels and pinions: tooth profiles, outlines, triangulation, extrusion |
+| [Going train](going-train.md) | The train's tooth counts, measured layout, and angles stepping from the beat count; `scripts/measure-cad.py` |

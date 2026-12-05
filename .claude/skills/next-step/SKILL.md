@@ -106,7 +106,9 @@ Kind of session, from the arguments or the plan:
   first line of `git worktree list` is the main checkout's path; use `git -C <main checkout> …`
   for the merge, test and push, the merge on its own and checked first, as above. If the main
   checkout isn't on `main` or has uncommitted changes, stop and tell the owner.
-- Tell the owner what changed and what to try, with the one command that runs it.
+- Tell the owner what changed and what to try. Build the app first (`swift build -c release`,
+  after the merge, on `main`) and give the command that runs the built app
+  (`.build/release/Lepine …` with its full path), not `swift run` (owner, 2026-12-04).
 - If this step ends a batch: run the batch-end checks in `docs/howto.md` (code-only read of the
   docs, fresh-eyes code review, trimming `state.md`, and any project-specific ones listed there), deal with what they
   find, note each under "Batch-end checks" in `docs/plan.md`; then suggest tagging `main`

@@ -10,7 +10,7 @@ Watch parts, in the order power flows through them:
   barrel) that turns slowly as the spring unwinds.
 - **Going train:** the chain of wheels from the barrel to the escapement: center wheel, third
   wheel, fourth wheel, escape wheel. Each **wheel** (the large gear) drives the next one's
-  **pinion** (a small gear on the same axle).
+  **pinion** (a small gear on the same axle). A pinion's teeth are called **leaves**.
 - **Arbor:** a wheel's axle. Its ends, the **pivots**, turn in **jewels** (ruby bearings).
 - **Center wheel:** turns once an hour. The **cannon pinion**, a friction fit on its arbor,
   carries the minute hand; the friction is what lets the hands be set without stopping the train.
@@ -18,7 +18,8 @@ Watch parts, in the order power flows through them:
 - **Escapement:** the escape wheel and **pallet fork**, which let the train advance in small steps,
   one per beat of the balance (one escape-wheel tooth for every two beats).
 - **Balance wheel and hairspring:** the oscillator that keeps time, swinging back and forth.
-  Each swing is a **beat**; the ETA 6497 makes 18,000 beats an hour (5 a second).
+  Each swing is a **beat**; the ETA 6497-2 modeled here makes 21,600 beats an hour (6 a
+  second; the 6497-1 makes 18,000).
 - **Motion works:** the small gears under the dial (cannon pinion, minute wheel, hour wheel) that
   turn the hour hand once for every twelve turns of the minute hand.
 - **Plates and bridges:** the frame. The **main plate** is the base; **bridges** and the
@@ -31,7 +32,12 @@ Code terms:
 
 - **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
   angle is computed from it.
-- **Wheel spec** (`WheelSpec`): a wheel's measurements (teeth, module, thickness, spokes, rim,
+- **Arbor** (`Arbor`): one of the train's turning axles, with everything fixed to it; a
+  **train part** (`TrainPart`) is one piece on it (wheel, pinion, arbor, drum).
+- **Beat count:** whole beats since midnight on the dial; every train angle is computed from it.
+- **Phase:** an arbor's angle at beat 0, chosen so meshing teeth interlock.
+- **Wheel spec** (`WheelSpec`): a wheel's or pinion's measurements (teeth, module, thickness,
+  spokes, rim,
   hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
   slab, the way every wheel (and later every plate and bridge) is built.
 - **Pose:** the angle (and for the pallet fork and balance, the swing) of every moving part at
@@ -48,12 +54,12 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel specs, the step 2 sample wheel; the train's poses from step 3 |
-| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel shapes |
+| `Sources/Movement/` | Watch time, wheel specs, the going train's layout and angles |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel and train-part shapes |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, `--render`; clock from step 3, camera from step 4 |
+| `Sources/LepineApp/` | The app: window, `--render`; the clock; camera input from step 4 |
 | `Tests/` | Swift Testing suites, one target per library module (Movement, Geometry, Renderer) |
-| `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks) |
+| `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model) |
 | `docs/` | Plan, feature pages, how-tos |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |
 | `build/` | Not in git: build output and test logs |

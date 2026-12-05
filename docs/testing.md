@@ -14,8 +14,9 @@ Planned, by the step that adds them (`docs/plan.md`):
 - **Kinematics** (Movement, from step 1): the angle of each part at a given time. Gear ratios,
   one turn per hour for the center wheel and per minute for the fourth wheel, hand angles at
   fixed times and time zones, beats per second. Exact, fast, no GPU.
-- **Layout** (Movement): from step 3, meshing wheels sit the sum of their pitch radii apart; from
-  step 6, arbors line up with their jewels and parts don't overlap.
+- **Layout** (Movement and Geometry): from step 3, meshing wheels sit the sum of their pitch radii
+  apart, their teeth don't overlap, and other parts keep clear; from step 6, arbors line up with
+  their jewels and the frame doesn't overlap the train.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
 - **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 4,
@@ -25,9 +26,13 @@ Planned, by the step that adds them (`docs/plan.md`):
 
 - **Movement:** `WatchTimeTests`: the dial reading from a moment and a time zone (wall-clock
   time, midnight, two time zones, the day clocks go forward, wrapping into one day).
-  `SampleWheelTests`: the step 2 wheel turns once a minute; pitch radius = module × teeth / 2.
-- **Geometry:** `WheelShapeTests`: the wheel mesh is closed, has no bad values or slivers, holds
-  its outline's area × thickness, has one tip per tooth and sits on its pitch circle.
+  `GoingTrainTests`: the train's timing (6 beats a second, center wheel once an hour, fourth
+  wheel once a minute, 1° a beat, still between beats), directions, angles at a chosen time,
+  meshing axes the sum of their pitch radii apart, pitch radius = module × teeth / 2.
+- **Geometry:** `WheelShapeTests`: for every wheel and pinion of the train, the mesh is closed,
+  has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
+  sits on its pitch circle. `TrainClearanceTests`: meshing teeth never overlap while turning and
+  do reach into each other's gaps; parts of different arbors that don't mesh stay apart.
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
   point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
   `MeshChecks.swift`.
