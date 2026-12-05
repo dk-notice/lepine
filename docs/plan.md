@@ -106,6 +106,26 @@ Sources for the model: ETA's technical documents for the 6497-1 and -2 and the r
 steps keep pace with the train, the fork and escape wheel are never drawn overlapping (checked at
 many moments of one beat).
 
+Split in two (owner, 2026-12-04): too much for one session.
+
+#### 5a — Escapement
+
+The timing model (balance angle, the ±22° window, the eased escape-wheel step, the fork's angle)
+in Movement; the escape wheel's club teeth and the pallet fork with its two stones, measured from
+the CAD model. The balance itself is not drawn yet. Result: the fork flicking and the escape
+wheel stepping. Tests: as above, without the balance and hairspring.
+
+#### 5b — Balance and hairspring
+
+The balance wheel with its roller and impulse pin, swinging with 5a's timing; the hairspring that
+breathes, as about 60 spiral shapes built at startup with the nearest one shown each frame
+(meshes are built once: `CLAUDE.md`, "Architecture"; owner, 2026-12-04). Result: the watch
+ticking. Tests: the impulse pin sits in the fork's notch during the window.
+
+Proposed (2026-12-04), not yet agreed: a slow-motion choice (View menu: 1×, 1/10, 1/100) from
+`docs/ideas.md`, since the escapement's motion lasts about 8 ms a beat and can't be seen at real
+speed.
+
 ### 6 — Frame
 
 Main plate, barrel bridge, train-wheel bridge, balance cock, pallet bridge, screws, jewels, and the
