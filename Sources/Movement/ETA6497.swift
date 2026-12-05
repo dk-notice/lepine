@@ -13,11 +13,13 @@ extension Calibre {
         placements: [Placement(ETA6497.plate, in: nil)]
             + ETA6497.arbors.map { Placement.arbor($0, in: ETA6497.plate, at: ETA6497.axis(of: $0)) }
             + [
+                // Where the balance is, in the same frame, but not turning with it.
                 Placement("hairspring", in: ETA6497.plate, at: SIMD3(Balance.axis.x, Balance.axis.y, 0)),
                 Placement("dial", in: ETA6497.plate),
             ],
         hairspringFrame: "hairspring",
         dialFrame: "dial",
+        dialAngle: 0,
         subdialCenter: Dial.subdialCenter)
 }
 
@@ -32,11 +34,7 @@ enum ETA6497 {
     ]
 
     static func axis(of arbor: Arbor) -> SIMD2<Double> {
-        switch arbor {
-        case .palletFork: PalletFork.pivot
-        case .balance: Balance.axis
-        default: GoingTrain.axis(of: arbor)
-        }
+        Calibre.axis(of: arbor, train: train, escapement: escapement)
     }
 
     static let train = GearTrain(

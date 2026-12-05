@@ -26,6 +26,10 @@ public struct Calibre: Sendable {
     public let hairspringFrame: String
     /// The frame the dial is given in: its center at the origin, 12 o'clock along +Y.
     public let dialFrame: String
+    /// How far 12 o'clock is turned from the plate's +Y, counterclockwise seen from the back: 0
+    /// for the 6497, whose crown is at 12. The dial's frame and the hands
+    /// (`Hand.part(in:dialAngle:)`) must both be turned by it; the calibre checks they are.
+    public let dialAngle: Double
     /// The small-seconds subdial's center as seen from the dial (`Dial`: u to the right, v up
     /// towards 12), round the seconds hand's arbor.
     public let subdialCenter: SIMD2<Double>
@@ -35,7 +39,7 @@ public struct Calibre: Sendable {
 
     public init(name: String, arbors: [Arbor], train: GearTrain, escapement: LeverEscapement,
                 hairspring: HairspringLayout, parts: [TrainPart], frameParts: [FramePart],
-                placements: [Placement], hairspringFrame: String, dialFrame: String,
+                placements: [Placement], hairspringFrame: String, dialFrame: String, dialAngle: Double,
                 subdialCenter: SIMD2<Double>) {
         self.name = name
         self.arbors = arbors
@@ -47,6 +51,7 @@ public struct Calibre: Sendable {
         self.placements = placements
         self.hairspringFrame = hairspringFrame
         self.dialFrame = dialFrame
+        self.dialAngle = dialAngle
         self.subdialCenter = subdialCenter
 
         var index: [String: Int] = [:], arborFrames: [Arbor: Int] = [:]
@@ -71,7 +76,25 @@ public struct Calibre: Sendable {
             precondition(SIMD2(origin.x, origin.y) == axis(of: arbor) && origin.z == 0,
                          "\(name): \(arbor)'s frame must sit on its axis")
         }
-        for part in parts { precondition(arbors.contains(part.arbor), "\(name): \(part.name) is on no arbor of it") }
+        for arbor in arbors {
+            precondition(train.arbors.contains(arbor) || arbor == escapement.fork.arbor || arbor == escapement.balance.arbor,
+                         "\(name): \(arbor) is neither geared nor the fork or the balance")
+        }
+        for part in parts {
+            precondition(arbors.contains(part.arbor), "\(name): \(part.name) is on no arbor of it")
+            if case .hand = part.shape {
+                precondition(part.mountingAngle == .pi / 2 + dialAngle - train.phase(of: part.arbor),
+                             "\(name): \(part.name) must be mounted for the dial's angle (Hand.part(in:dialAngle:))")
+            }
+        }
+        let spring = placements[index[hairspringFrame]!], balance = placements[arborFrames[escapement.balance.arbor]!]
+        precondition(spring.turning == .fixed && spring.parent == balance.parent && spring.origin == balance.origin
+                     && spring.orientation.vector == balance.orientation.vector,
+                     "\(name): the hairspring's frame must sit where the balance's does, in the same parent")
+        let dial = placements[index[dialFrame]!]
+        precondition(dial.turning == .fixed
+                     && dial.orientation.vector == simd_quatd(angle: dialAngle, axis: [0, 0, 1]).vector,
+                     "\(name): the dial's frame must be turned by the dial's angle")
     }
 
     /// The pairs of gears in mesh, in order of power flow.
@@ -80,6 +103,12 @@ public struct Calibre: Sendable {
     /// Where the arbor's axis crosses its parent frame's XY plane: the main plate's for every
     /// arbor of the 6497.
     public func axis(of arbor: Arbor) -> SIMD2<Double> {
+        Self.axis(of: arbor, train: train, escapement: escapement)
+    }
+
+    /// Also for putting a calibre's frame parts together before the calibre itself exists
+    /// (`ETA6497.axis(of:)`).
+    static func axis(of arbor: Arbor, train: GearTrain, escapement: LeverEscapement) -> SIMD2<Double> {
         switch arbor {
         case escapement.fork.arbor: escapement.fork.pivot
         case escapement.balance.arbor: escapement.balance.axis

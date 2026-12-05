@@ -65,13 +65,15 @@ import Testing
     @Test func childFrameIsCarriedRoundByItsParent() {
         let placements = calibre.placements.map { p -> Placement in
             var moved = p
-            if p.turning == .with(.balance) { moved.parent = calibre.placement(of: .center).name }
+            if p.turning == .with(.balance) || p.name == calibre.hairspringFrame {
+                moved.parent = calibre.placement(of: .center).name
+            }
             return moved
         }
         let caged = Calibre(
             name: "test cage", arbors: calibre.arbors, train: calibre.train, escapement: calibre.escapement,
             hairspring: calibre.hairspring, parts: calibre.parts, frameParts: [], placements: placements,
-            hairspringFrame: calibre.hairspringFrame, dialFrame: calibre.dialFrame,
+            hairspringFrame: calibre.hairspringFrame, dialFrame: calibre.dialFrame, dialAngle: 0,
             subdialCenter: calibre.subdialCenter)
         let rim = calibre.parts.first { $0.name == "balance rim" }!
         for time in times {
