@@ -36,16 +36,23 @@ Planned, by the step that adds them (`docs/plan.md`):
   mounted to point at 12. `EscapementTests`: the balance's swing (6 passes through center a
   second, 280°), the train and fork moving only within ±22° of center, each beat ending exactly
   on a whole beat without a jump, the wheel resting on a locking face at each banking, the fork's
-  bankings by beat, recoil and overshoot within bounds.
+  bankings by beat, recoil and overshoot within bounds. `BalanceTests`: the impulse pin puts the
+  fork on each banking at ±22° and sits in the notch through the lift; the hairspring held at
+  the collet and the stud, its coils breathing without touching, the nearest of its shapes
+  chosen.
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
   reaches from its root circle to its tips; all but the escape wheel's club teeth sit on their
   pitch circle. `EscapementClearanceTests`: through two beats, no part of the pallet fork cuts into
   the escape wheel or arbor (true outlines); at rest the locking stone holds a tooth and the
-  other stands clear; the fork's pieces are closed solids. `TrainClearanceTests`: meshing teeth never overlap while turning and
+  other stands clear; the fork's pieces are closed solids. `BalanceClearanceTests`: through a
+  whole swing no part of the balance cuts into the fork (true outlines), the guard pin stands
+  close to the safety roller at each banking, nothing else reaches into the hairspring, and the
+  balance's pieces and the hairspring are closed solids. `FlatOutlines.swift` holds the outline
+  checks both clearance suites share. `TrainClearanceTests`: meshing teeth never overlap while turning and
   do reach into each other's gaps; parts of different arbors that don't mesh stay apart, and
-  parts on one axis fit inside each other's holes (the fork and the escape arbor are left to
-  `EscapementClearanceTests`). `HandShapeTests`: each hand's mesh is closed
+  parts on one axis fit inside each other's holes (the fork against the escape arbor and the
+  balance is left to `EscapementClearanceTests` and `BalanceClearanceTests`). `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
   its ring and hub holes there.
   `DialShapeTests`: the ring and full plates are closed and hold their volume, every printing
@@ -59,7 +66,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
   and from the back, against `Tests/AppTests/References/`. `RenderCommandTests`: `--dial`
-  and `--view` parsing. The window, the menu, the orbit camera and the rest of `--render`'s options are
+  and `--view` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
+  chosen, and real time again shows the real time. The window, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 

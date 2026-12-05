@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 5a finished: escapement)
+Updated: 2026-12-05 (step 5b finished: balance and hairspring)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,19 +19,18 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–5a are done; step 5b (balance and hairspring)
-  is next: start it with `/next-step`. Its proposal should raise the slow-motion option noted
-  under 5b in `docs/plan.md`.
-- The app shows the going train, the pallet fork stepping the escape wheel at each beat
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–5b are done; step 6 (frame: plates, bridges,
+  balance cock, jewels, winding wheels) is next: start it with `/next-step`.
+- The app shows the going train, the balance with its breathing hairspring driving the pallet
+  fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
   time and a dial (ring by default, full or none: View → Dial or `--dial`); drag to orbit,
-  scroll or pinch to zoom. Run: `swift build -c release`, then `.build/release/Lepine`.
-- For 5b: the balance's angle (`Escapement.balanceAngle(at:)`) and the fork's timing already
-  exist; the balance must turn the way the fork moves (counterclockwise from the back before
-  even beats, while the fork swings clockwise to the exit banking). The fork's swing across the
-  lift is not yet matched to the impulse pin's radius.
-- Desktop-control tools can't drive the bare executable, so window input and menus are tried
-  by hand.
+  scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
+  `.build/release/Lepine`.
+- For step 6: the balance cock should carry the hairspring's stud (3.96 mm from the balance's
+  axis at −61.6°) and regulator pins (−121.9°); the hairspring's outer end now ends in the air.
+- Desktop-control tools can't drive the bare executable, so window input and menus (View →
+  Speed included) are tried by hand.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7
   each change them: show the owner the new images before replacing the stored ones.
 
@@ -85,6 +84,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   [escapement.md](docs/features/escapement.md)).
 - Each beat's motion takes the 8.3 ms before the beat and ends on it, so whole seconds stay exact
   (step 5a).
+- During the lift the fork points at the impulse pin, set at 1.262 mm (not the model's 1.04) so
+  it carries the fork exactly between the bankings; the horns are shaped to the pin's path
+  (step 5b; [balance.md](docs/features/balance.md)).
+- Slow motion (View → Speed, owner agreed 2026-12-05) is the App's clock running slower from the
+  moment chosen; Movement still only takes a time, and real time is shown again on return.
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
@@ -114,6 +118,13 @@ elsewhere, each with the test that guards it. -->
   `Escapement.lockedToeAngle` and the escape arbor's phase: changing any of them can make the
   wheel rest off a locking face or cut a stone. Guarded by
   `EscapementTests.wheelRestsOnALockingFaceAtEachBanking` and `EscapementClearanceTests`.
+- The impulse pin's radius, `Balance.restAngle`, the bankings and the horns' shape fit
+  together: changing one can leave the fork short of a banking or the pin cutting a horn.
+  Guarded by `BalanceTests.impulsePinCarriesTheForkFromBankingToBanking` and
+  `BalanceClearanceTests.balanceNeverCutsIntoTheFork`.
+- A new part on another arbor at the hairspring's heights (z 0.3 … 0.55) must keep clear of it:
+  it isn't a `TrainPart`, so `TrainClearanceTests` doesn't see it. Guarded by
+  `BalanceClearanceTests.nothingReachesIntoTheHairspring`.
 - Draw a frame from one `Watch.pose(at:)`: asking each part's angle separately repeats the
   escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
   timing comes in step 8).

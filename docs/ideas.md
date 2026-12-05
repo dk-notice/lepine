@@ -19,7 +19,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view: the parts drawn apart along the arbors, then put back together.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
-- A slow-motion control for the escapement.
 - Customizing the watch through options (owner, 2026-12-04): a settings window for dial on/off
   and style, hand style, colors and finishes, perhaps saved presets. Grows more useful as parts
   are added; a step of its own.

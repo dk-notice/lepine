@@ -17,7 +17,7 @@ import Foundation
 /// the model so the escapement works with this escape wheel (see `entryStone`).
 public enum PalletFork {
     /// Where the pallet arbor crosses the plate (measured). It lies on the line from the escape
-    /// wheel's axis to the balance's (step 5b), as in any straight-line lever escapement.
+    /// wheel's axis to the balance's (`Balance.axis`), as in any straight-line lever escapement.
     public static let pivot: SIMD2<Double> = [7.0844, -7.8054]
 
     /// The fork's angle against each banking. At the first the exit stone locks a tooth, at the
