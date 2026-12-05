@@ -29,6 +29,9 @@ scripts/test.sh GoingTrainTests                                # one suite
 scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
 ```
 
+A full run takes about 3 minutes (the reference images most of it), longer than a tool call's
+2-minute limit: run it in the background and wait to be told it finished.
+
 The argument is passed to `swift test --filter`, a regular expression matched against
 `<Module>.<Suite>/<test>()`. On screen: each failed expectation and the summary line. Full output
 in `build/test.log`; SwiftPM's build folder is `build/spm`. Exit code 0 only if the build
@@ -58,6 +61,10 @@ build output outside `build/`.
   `build/reference-images/`. To approve a change: look at the new image, show it to the owner
   (`CLAUDE.md`, "Testing"), then copy it over the stored one. A new case with no stored image
   (or one of the wrong size) fails too, writing its first image there, with no difference image.
+  When a step changes the scene, `scripts/render-references.sh` renders every case into
+  `build/new-refs/` and says which no longer match (judged as the test judges them, by
+  `scripts/compare-images.swift`); show those to the owner, then copy them into
+  `References/`. Its list of cases must match `ReferenceImageTests.cases`.
 
 - A test checks behavior a user would notice or a rule a later change could break silently. Name
   it as a sentence about that behavior.

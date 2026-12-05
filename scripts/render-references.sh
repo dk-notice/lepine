@@ -1,0 +1,30 @@
+#!/bin/sh
+# Render the reference-image cases with the release build and say which differ from the stored ones.
+#
+#   scripts/render-references.sh
+#
+# Writes build/new-refs/<case>.png for each case of ReferenceImageTests (same size, time, views,
+# dials and frame setting) and prints "matches" or "differs" against
+# Tests/AppTests/References/, judged as the test judges them (scripts/compare-images.swift). Use
+# it when a step changes the scene: look at the ones that differ, show them to the owner, and only
+# then copy them over the stored ones (docs/howto.md, "Writing a test"). Keep the list below in
+# step with ReferenceImageTests.cases.
+#
+# Two renders of the same scene can differ in a few dozen pixels (docs/bugs.md), so the files are
+# never compared byte for byte.
+set -e
+cd "$(dirname "$0")/.."
+swift build -c release >/dev/null
+mkdir -p build/new-refs
+
+render() {   # name view dial frame
+    .build/release/Lepine --render "build/new-refs/$1.png" --size 640x400 --time 10:08:30 \
+        --view "$2" --dial "$3" --frame "$4" >/dev/null
+    echo "$1: $(swift scripts/compare-images.swift "build/new-refs/$1.png" "Tests/AppTests/References/$1.png" || true)"
+}
+
+render dial-ring dial ring on
+render dial-full dial full on
+render dial-none dial none on
+render back-ring back ring on
+render back-ring-no-frame back ring off

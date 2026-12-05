@@ -102,7 +102,7 @@ Code terms:
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
-| `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model) |
+| `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them) |
 | `docs/` | Plan, feature pages, how-tos |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |
 | `build/` | Not in git: build output and test logs |

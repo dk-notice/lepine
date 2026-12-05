@@ -1,6 +1,7 @@
 # State
 
 Updated: 2026-12-05 (step 6b finished: jewels and screws)
+Last workflow retro: 2026-12-05
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -39,8 +40,6 @@ Keeping it short without losing anything:
   and screw 32, ratchet screw 75, click 24, click spring 64, click screw 46, stud 41, regulator
   pins 40, their carriers 42, 43 and 44. The ratchet and crown wheels stand still (they turn only
   while winding), so not on the `.barrel` arbor, whose drum turns.
-- Desktop-control tools can't drive the bare executable, so window input and menus (View →
-  Speed included) are tried by hand.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 6c and 7 each
   change them: show the owner the new images before replacing the stored ones.
 

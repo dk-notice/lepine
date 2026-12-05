@@ -54,6 +54,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Working on the project
 
 - A screen saver version of the app.
+- Wrap the built binary in a minimal `.app` (an `Info.plist` in `build/`) so desktop-control
+  tools can drive menus and dragging, and Claude can check View → Frame, Dial and Speed itself
+  instead of the owner trying them by hand after each step. Untested guess that this is enough
+  (workflow retro, 2026-12-05).
 
 ## Not taken
 
