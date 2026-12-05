@@ -148,9 +148,9 @@ steps 6d and 6e of `docs/plan.md`).
 
 ## Notes on the shared rules
 
-- **No CI yet** (2026-12-05): the repository has no `.github/workflows/ci.yml`, so the shared rules
-  about CI, and `/next-step`'s CI check after a push, don't apply until step 6b-2 adds it. Say so
-  instead of reporting a CI run.
+- **CI leaves out the GPU suites** (step 6b-2): GitHub's Macs have no real GPU, so CI runs
+  `scripts/test.sh --no-gpu`, which skips the suites in `scripts/gpu-tests.txt`. A green CI run
+  doesn't cover them: a session still runs plain `scripts/test.sh` on the Mac before merging.
 
 ## Code style for this project
 

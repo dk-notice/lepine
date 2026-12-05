@@ -1,5 +1,7 @@
 # Lepine
 
+[![CI](https://github.com/dk-notice/lepine/actions/workflows/ci.yml/badge.svg)](https://github.com/dk-notice/lepine/actions/workflows/ci.yml)
+
 A Mac app, being built, that shows an open pocket-watch movement in brass, steel and ruby,
 rendered in real time. The goal: every wheel turns at its true speed, the balance beats 21,600
 times an hour, and the hands show the actual time. Drag to turn the watch over: the dial on one
@@ -43,7 +45,8 @@ swift run Lepine --render frame.png --frame off         # without the plates, br
 The first run builds the app, which takes a minute. See
 [App window and offscreen render](docs/features/app-and-render.md).
 
-Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
+Tests: `scripts/test.sh` (see [Testing](docs/testing.md)). GitHub runs them on every push to
+`main` and every pull request, except the few that need a real GPU.
 
 ## Documentation
 
