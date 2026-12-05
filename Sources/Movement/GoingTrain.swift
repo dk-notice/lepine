@@ -1,7 +1,8 @@
 import Foundation
 
-/// The going train of the ETA 6497-2: where each wheel, pinion and arbor sits, and the angle of
-/// every arbor at any moment.
+/// The going train of the ETA 6497-2: where each wheel, pinion and arbor sits; and the angle of
+/// every arbor of the movement at any moment, the motion works' (`MotionWorks`) included, since
+/// they are driven from the center arbor.
 ///
 /// **Motion.** The train doesn't sweep: the escapement holds it still and releases it once per
 /// beat, 6 times a second. So every angle comes from the number of whole beats since midnight,
@@ -72,10 +73,13 @@ public enum GoingTrain {
         case .third: [-2.6623, -6.0741]
         case .fourth: [0, -10.25]
         case .escape: [4.697, -10.646]
+        // Motion works (measured): the minute wheel's stud, and the hour wheel round the center.
+        case .minuteWheel: [4.6096, 2.3970]
+        case .hourWheel: [0, 0]
         }
     }
 
-    /// Every part, with its height (measured).
+    /// Every part of the going train, with its height (measured). `Watch.parts` adds the rest.
     public static let parts: [TrainPart] = [
         TrainPart("barrel teeth", on: .barrel, .toothed(barrelTeeth), .brass, from: -0.05, to: 0.45),
         // The model's drum is 7.6 mm in radius beside the third wheel; 7.35 here, because the
@@ -88,7 +92,9 @@ public enum GoingTrain {
 
         TrainPart("center pinion", on: .center, .toothed(centerPinion), .steel, from: -0.51, to: 0.89),
         TrainPart("center wheel", on: .center, .toothed(centerWheel), .brass, from: 0.89, to: 1.13),
-        TrainPart("center arbor", on: .center, .round(radius: 0.6, holeRadius: 0), .steel, from: -3.52, to: 2.0),
+        TrainPart("center arbor", on: .center, .round(radius: 0.6, holeRadius: 0), .steel, from: -1.41, to: 2.0),
+        // Inside the cannon pinion (`MotionWorks`); the model's is 0.375 mm in radius there.
+        TrainPart("center arbor, dial end", on: .center, .round(radius: 0.375, holeRadius: 0), .steel, from: -3.52, to: -1.41),
 
         TrainPart("third pinion", on: .third, .toothed(thirdPinion), .steel, from: 0.61, to: 1.21),
         TrainPart("third wheel", on: .third, .toothed(thirdWheel), .brass, from: -0.69, to: -0.39),
@@ -139,23 +145,32 @@ public enum GoingTrain {
         return direction * 2 * .pi * turns + phase(of: arbor)
     }
 
-    /// Beats for one turn of the arbor. The escape wheel moves half a tooth per beat; each mesh
-    /// further up the train multiplies by the driver's teeth over the driven gear's.
+    /// Beats for one turn of the arbor. The escape wheel moves half a tooth per beat; across each
+    /// mesh, the arbor's beats per turn scale by its own gear's teeth over its partner's (up the
+    /// going train to the barrel, and on from the center arbor through the motion works).
     public static func beatsPerTurn(of arbor: Arbor) -> Int {
-        if arbor == .escape { return 2 * escapeWheel.toothCount }
-        let meshing = meshings.first { $0.driver == arbor }!
-        let product = beatsPerTurn(of: meshing.driven) * meshing.driverGear.toothCount
-        precondition(product % meshing.drivenGear.toothCount == 0,
-                     "\(arbor): the gear ratio must give a whole number of beats per turn")
-        return product / meshing.drivenGear.toothCount
+        beatsPerTurnTable[arbor]!
     }
 
-    /// Seen from the back. The center wheel (minute hand) and fourth wheel (seconds hand) turn
-    /// clockwise seen from the dial, so counterclockwise from the back; each mesh reverses.
+    private static let beatsPerTurnTable: [Arbor: Int] = propagate(
+        from: .escape, 2 * escapeWheel.toothCount,
+        driver: { m, drivenBeats in wholeBeats(drivenBeats, m.driverGear, m.drivenGear, m.driver) },
+        driven: { m, driverBeats in wholeBeats(driverBeats, m.drivenGear, m.driverGear, m.driven) })
+
+    private static func wholeBeats(_ beats: Int, _ own: WheelSpec, _ partner: WheelSpec, _ arbor: Arbor) -> Int {
+        let product = beats * own.toothCount
+        precondition(product % partner.toothCount == 0,
+                     "\(arbor): the gear ratio must give a whole number of beats per turn")
+        return product / partner.toothCount
+    }
+
+    /// Seen from the back. The center wheel (minute hand), fourth wheel (seconds hand) and hour
+    /// wheel turn clockwise seen from the dial, so counterclockwise from the back; each mesh
+    /// reverses.
     public static func turnsCounterclockwise(_ arbor: Arbor) -> Bool {
         switch arbor {
-        case .center, .fourth: true
-        case .barrel, .third, .escape: false
+        case .center, .fourth, .hourWheel: true
+        case .barrel, .third, .escape, .minuteWheel: false
         }
     }
 
@@ -166,16 +181,29 @@ public enum GoingTrain {
         phases[arbor]!
     }
 
-    private static let phases: [Arbor: Double] = {
-        var phase: [Arbor: Double] = [.center: 0]
-        // Driven from the center down the train, then the barrel, which drives the center.
-        for meshing in meshings.dropFirst() {
-            phase[meshing.driven] = drivenPhase(meshing, driverPhase: phase[meshing.driver]!)
+    private static let phases: [Arbor: Double] = propagate(
+        from: .center, 0,
+        driver: { m, drivenPhase in driverPhase(m, drivenPhase: drivenPhase) },
+        driven: { m, driverPhase in drivenPhase(m, driverPhase: driverPhase) })
+
+    /// A value for every arbor, from one arbor's, worked out across each mesh in turn in
+    /// whichever direction it is reached: `driver` gives a driver's value from its driven
+    /// gear's, `driven` the other way. The meshings form a chain with no loops, so each arbor is
+    /// reached once.
+    private static func propagate<Value>(from start: Arbor, _ value: Value,
+                                         driver: (Meshing, Value) -> Value,
+                                         driven: (Meshing, Value) -> Value) -> [Arbor: Value] {
+        var known: [Arbor: Value] = [start: value]
+        while known.count < Arbor.allCases.count {
+            let before = known.count
+            for m in Watch.meshings {
+                if let v = known[m.driver], known[m.driven] == nil { known[m.driven] = driven(m, v) }
+                if let v = known[m.driven], known[m.driver] == nil { known[m.driver] = driver(m, v) }
+            }
+            precondition(known.count > before, "an arbor is in no meshing")
         }
-        let barrel = meshings[0]
-        phase[.barrel] = driverPhase(barrel, drivenPhase: phase[.center]!)
-        return phase
-    }()
+        return known
+    }
 
     /// The mesh is right when, as a driver tooth points straight at the driven axis, the driven
     /// gear has the middle of a gap pointing straight back. From any position the two then roll

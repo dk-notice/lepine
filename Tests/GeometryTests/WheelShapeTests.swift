@@ -4,9 +4,9 @@ import simd
 @testable import Geometry
 @testable import Movement
 
-/// Every wheel and pinion of the going train, so each tooth count, form and spoke layout is
-/// built and checked.
-private let trainGears: [WheelSpec] = GoingTrain.parts.compactMap {
+/// Every wheel and pinion of the movement, so each tooth count, form and spoke layout is built
+/// and checked.
+private let trainGears: [WheelSpec] = Watch.parts.compactMap {
     if case .toothed(let spec) = $0.shape { spec } else { nil }
 }
 
