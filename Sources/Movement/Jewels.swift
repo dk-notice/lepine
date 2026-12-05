@@ -19,7 +19,8 @@ public enum Jewels {
         public enum Kind: Sendable {
             /// A ring, its oil sink in the face towards the back (+Z) or the dial.
             case hole(radius: Double, oilSinkTowardsBack: Bool)
-            case cap
+            /// A disc beyond a hole jewel, its outer face towards the back (+Z) or the dial.
+            case cap(outwardTowardsBack: Bool)
         }
 
         public var name: String
@@ -49,9 +50,8 @@ public enum Jewels {
                        .init(edge, from: top - 0.04, to: top)]
                     : [.init(outer, from: bottom, to: bottom + depth / 2), .init(inner, from: bottom, to: bottom + depth),
                        .init(edge, from: bottom, to: bottom + 0.04)]
-            case .cap:
-                // The face away from the hole jewel: outwards, which is the back at the top end.
-                cuts = top > 0 ? [.init(edge, from: top - 0.04, to: top)] : [.init(edge, from: bottom, to: bottom + 0.04)]
+            case .cap(let towardsBack):
+                cuts = towardsBack ? [.init(edge, from: top - 0.04, to: top)] : [.init(edge, from: bottom, to: bottom + 0.04)]
             }
             return FramePart(name, outline: .disc(axis, radius), from: bottom, to: top, cutting: cuts, metal: .ruby)
         }
@@ -80,12 +80,12 @@ public enum Jewels {
               radius: 0.5, bottom: -0.80, top: -0.50),
         // The balance's, in its shock settings. The model's lower cap jewel reaches 0.05 mm into
         // the pivot's end; here it stops at the pivot (−2.05).
-        Jewel(name: "balance cap jewel, lower", arbor: .balance, kind: .cap, radius: 0.8, bottom: -2.15, top: -2.06),
+        Jewel(name: "balance cap jewel, lower", arbor: .balance, kind: .cap(outwardTowardsBack: false), radius: 0.8, bottom: -2.15, top: -2.06),
         Jewel(name: "balance jewel, lower", arbor: .balance, kind: .hole(radius: 0.125, oilSinkTowardsBack: false),
               radius: 0.45, bottom: -1.97, top: -1.70),
         Jewel(name: "balance jewel, upper", arbor: .balance, kind: .hole(radius: 0.125, oilSinkTowardsBack: true),
               radius: 0.5, bottom: 1.0, top: 1.2),
-        Jewel(name: "balance cap jewel, upper", arbor: .balance, kind: .cap, radius: 0.615, bottom: 1.25, top: 1.45),
+        Jewel(name: "balance cap jewel, upper", arbor: .balance, kind: .cap(outwardTowardsBack: true), radius: 0.615, bottom: 1.25, top: 1.45),
     ]
 
     public static let parts: [FramePart] = all.map(\.part)

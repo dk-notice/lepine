@@ -46,10 +46,13 @@ public struct FramePart: Sendable {
     /// where a cut starts or ends, each the outline less every cut spanning it.
     public init(_ name: String, outline: FlatRegion, from bottom: Double, to top: Double, cutting cuts: [Cut],
                 metal: TrainPart.Metal = .brass) {
-        let levels = Set([bottom, top] + cuts.flatMap { [$0.bottom, $0.top] }.filter { $0 > bottom && $0 < top })
-            .sorted()
+        // Rounded to a nanometer, so two cuts meant to meet at one height (1.96 − 0.15 and 1.81)
+        // don't leave a sliver of a slab between them.
+        func rounded(_ z: Double) -> Double { (z * 1e6).rounded() / 1e6 }
+        let inside = cuts.flatMap { [rounded($0.bottom), rounded($0.top)] }.filter { $0 > bottom && $0 < top }
+        let levels = Set([bottom, top] + inside).sorted()
         let slabs = zip(levels, levels.dropFirst()).map { lower, upper in
-            let spanning = cuts.filter { $0.bottom <= lower && $0.top >= upper }.map(\.region)
+            let spanning = cuts.filter { rounded($0.bottom) <= lower && rounded($0.top) >= upper }.map(\.region)
             return Slab(spanning.isEmpty ? outline : .subtracting(outline, .union(spanning)), from: lower, to: upper)
         }
         self.init(name, slabs, metal: metal)

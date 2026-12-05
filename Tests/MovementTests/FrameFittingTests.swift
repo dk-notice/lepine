@@ -57,18 +57,20 @@ import Testing
         let caps = jewels.filter { $0.holeRadius == 0 }
         #expect(caps.count == (arbor == .balance ? 2 : 0))
         for cap in caps {
-            #expect(roundParts(of: arbor, overlapping: cap.bottom, cap.top).isEmpty, "\(cap.name) cuts the pivot")
-            let gap = cap.bottom > middle ? cap.bottom - high : low - cap.top
-            #expect(gap >= 0 && gap <= 0.25, "\(cap.name) is \(gap) mm from the pivot's end")
+            let above = cap.bottom > middle
+            // Beyond the pivot's end, and just beyond the hole jewel on the same side.
+            #expect(above ? cap.bottom >= high : cap.top <= low, "\(cap.name) cuts the pivot")
+            let hole = holes.first { ($0.bottom > middle) == above }
+            let gap = hole.map { above ? cap.bottom - $0.top : $0.bottom - cap.top }
+            #expect(gap.map { $0 >= 0 && $0 <= 0.1 } ?? false, "\(cap.name) is \(gap.map { "\($0)" } ?? "?") mm from its hole jewel")
         }
     }
 
-    /// No plate or bridge reaches into a jewel, a shock setting or a screw head: each sits in a
-    /// hole or sink of its own. Checked on a 0.02 mm grid over each fitting, 0.005 mm inside its
-    /// edge (a jewel fills its hole exactly).
+    /// No plate, bridge or other fitting reaches into a jewel, a shock setting or a screw head:
+    /// each sits in a hole or sink of its own. Checked on a 0.02 mm grid over each fitting,
+    /// 0.005 mm inside its edge (a jewel fills its hole exactly).
     @Test func fittingsSitInEmptyHoles() {
         let fittings = Jewels.parts + ShockSettings.parts + Screws.parts
-        let brass = Frame.platesAndBridges.flatMap { part in part.slabs.map { (part.name, $0) } }
         for fitting in fittings {
             for slab in fitting.slabs {
                 let (lo, hi) = slab.region.bounds
@@ -79,7 +81,8 @@ import Testing
                     }
                 }
                 #expect(!points.isEmpty, "\(fitting.name): no points")
-                for (name, plate) in brass where plate.bottom < slab.top && slab.bottom < plate.top {
+                let others = Frame.parts.filter { $0.name != fitting.name }.flatMap { part in part.slabs.map { (part.name, $0) } }
+                for (name, plate) in others where plate.bottom < slab.top && slab.bottom < plate.top {
                     let hit = points.first { plate.region.contains($0) }
                     #expect(hit == nil, "the \(name) reaches into the \(fitting.name) at \(hit.map { "\($0)" } ?? "")")
                 }

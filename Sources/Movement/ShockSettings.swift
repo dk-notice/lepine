@@ -31,16 +31,22 @@ public enum ShockSettings {
         FramePart.Slab(ring(1.2, 0.35), from: -1.70, to: -1.65),
     ], metal: .steel)
 
-    /// An open ring (0.85 to 1.0 mm, open 0.3 mm wide towards +X) with a bar across that presses
-    /// on the cap jewel, with a hole in its middle.
-    static let lyre: FlatRegion = .subtracting(.union([
-        .subtracting(ring(1.0, 0.85), .polygon([axis + [0.5, -0.15], axis + [1.1, -0.15], axis + [1.1, 0.15], axis + [0.5, 0.15]])),
-        .polygon([axis + [-0.12, -0.9], axis + [0.12, -0.9], axis + [0.12, 0.9], axis + [-0.12, 0.9]]),
-    ]), disc(0.2))
+    /// An open ring 0.15 mm wide reaching `radius` (open 0.3 mm wide towards +X), with a bar
+    /// across that presses on the cap jewel, with a hole in its middle.
+    static func lyre(radius r: Double) -> FlatRegion {
+        .subtracting(.union([
+            .subtracting(ring(r, r - 0.15), .polygon([axis + [r / 2, -0.15], axis + [r + 0.1, -0.15],
+                                                      axis + [r + 0.1, 0.15], axis + [r / 2, 0.15]])),
+            .polygon([axis + [-0.12, 0.1 - r], axis + [0.12, 0.1 - r], axis + [0.12, r - 0.1], axis + [-0.12, r - 0.1]]),
+        ]), disc(0.2))
+    }
 
-    /// Above the upper cap jewel (1.45) and below the lower one (−2.15).
-    public static let upperSpring = FramePart("upper lyre spring", [FramePart.Slab(lyre, from: 1.45, to: 1.52)], metal: .steel)
-    public static let lowerSpring = FramePart("lower lyre spring", [FramePart.Slab(lyre, from: -2.22, to: -2.15)], metal: .steel)
+    /// Above the upper cap jewel (1.45), in its 1.13 mm cup, and below the lower one (−2.15), in
+    /// its 0.98 mm cup.
+    public static let upperSpring = FramePart("upper lyre spring", [FramePart.Slab(lyre(radius: 1.0), from: 1.45, to: 1.52)],
+                                              metal: .steel)
+    public static let lowerSpring = FramePart("lower lyre spring", [FramePart.Slab(lyre(radius: 0.93), from: -2.22, to: -2.15)],
+                                              metal: .steel)
 
     public static let parts = [upper, upperSpring, lower, lowerSpring]
 }
