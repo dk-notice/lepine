@@ -4,8 +4,8 @@
 /// loose round the cannon pinion and carries the hour hand.
 ///
 /// **Sources.** Everything measured from Steen Winther's GrabCAD model of the 6497-1 (positions,
-/// heights, tooth counts, sizes), by the same method as the going train (`scripts/measure-cad.py`,
-/// "motion works"). No published counts were found; the model's give exactly 12:1:
+/// heights, tooth counts, sizes), with `scripts/measure-cad.py` (its motion-works section, the
+/// last lines it prints). No published counts were found; the model's give exactly 12:1:
 /// 36/12 × 40/10 = 12. Each meshing pair's module is set so its pitch radii add up to the
 /// measured axis distance, 5.1956 mm.
 public enum MotionWorks {
@@ -18,13 +18,16 @@ public enum MotionWorks {
                                        hubDiameter: 2.8, arborHoleDiameter: 0)
     /// 10 leaves (measured).
     static let minutePinion = WheelSpec.pinion(leaves: 10, module: 0.20782, thickness: 0.45)
-    /// 40 teeth, a solid disc (measured). Its hole clears the cannon pinion's pipe.
+    /// 40 teeth, a solid disc (measured). Its 1.5 mm hole is chosen, not measured (the model shows
+    /// no bore), to clear the cannon pinion's pipe by 0.185 mm.
     static let hourWheel = WheelSpec(toothCount: 40, module: 0.20782, thickness: 0.3,
                                      spokeCount: 0, spokeWidth: 0, rimWidth: 0, hubDiameter: 0,
                                      arborHoleDiameter: 1.5)
 
     /// Every part, with its height (measured). Under the main plate, so all below z 0. The
-    /// pipes are simplified to one radius each: the model's steps a little along their length.
+    /// pipes are simplified to one outer radius each (the model's steps a little along their
+    /// length: cannon pinion 0.53–0.70, hour wheel 0.95–1.0); the hour wheel pipe's 0.75 bore
+    /// is chosen like the hour wheel's hole.
     public static let parts: [TrainPart] = [
         TrainPart("cannon pinion", on: .center, .toothed(cannonPinion), .steel, from: -1.9, to: -1.41),
         TrainPart("cannon pinion pipe", on: .center, .round(radius: 0.565, holeRadius: 0), .steel, from: -3.93, to: -1.9),

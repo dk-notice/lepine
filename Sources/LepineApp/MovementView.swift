@@ -43,7 +43,8 @@ final class OrbitingMTKView: MTKView {
     }
 
     override func magnify(with event: NSEvent) {
-        windowRenderer?.camera.zoom(by: 1 + Double(event.magnification))
+        // exp, not 1 + magnification: always positive, however fast the pinch.
+        windowRenderer?.camera.zoom(by: exp(Double(event.magnification)))
     }
 }
 

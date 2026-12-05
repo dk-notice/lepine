@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the going train from the GrabCAD model, so the numbers in Sources/Movement can be
+"""Measure the going train and motion works from the GrabCAD model, so the numbers in Sources/Movement can be
 re-checked.
 
 Reads the VRML export of Steen Winther's "ETA 6497-1 complete watch movement" (ASSETS.md), which
@@ -184,6 +184,47 @@ def measure_round(name, bodies):
         print(f"{'':15s}   part: z {-max(ys):7.3f} .. {-min(ys):7.3f}  radius {rr:.4f}")
 
 
+# Motion works, under the main plate. Their faces sit at heights the generic `measure` can't pick
+# apart (a wheel and its pinion share a face), so each is sliced by Lepine z instead.
+#   name: (part index, Lepine z range, axis or None for the bounding-box center)
+MOTION_WORKS = {
+    "cannon pinion": (63, (-1.9, -1.41)),
+    "minute wheel":  (31, (-1.85, -1.4)),
+    "minute pinion": (31, (-2.29, -1.87)),
+    "hour wheel":    (6, (-2.2, -1.9)),
+}
+
+
+def measure_motion_works(bodies):
+    for name, (index, (z0, z1)) in MOTION_WORKS.items():
+        points, tris = bodies[index]
+        cx, cz = axis(points)
+        keep = [p for p in points if z0 - 1e-3 <= -p[1] <= z1 + 1e-3]
+        radii = [math.hypot(p[0] - cx, p[2] - cz) for p in keep]
+        tip = max(radii)
+        angles = sorted(math.atan2(p[2] - cz, p[0] - cx) for p, r in zip(keep, radii) if r > tip - 0.04)
+        gaps = [b - a for a, b in zip(angles, angles[1:])] + [angles[0] + 2 * math.pi - angles[-1]]
+        teeth = sum(1 for g in gaps if g > 0.3 * max(gaps))
+        print(f"{name:15s} axis ({cx:8.4f}, {cz:8.4f})  z {z0:7.3f} .. {z1:7.3f}  tip r {tip:.4f}  teeth {teeth}")
+    # The minute wheel's windows: runs of material round circles between hub and rim.
+    points, tris = bodies[31]
+    cx, cz = axis(points)
+    face = face_triangles(points, tris, 1.4)
+    for r in (1.3, 1.6, 1.9, 2.2, 2.5, 2.8):
+        flags = [inside(face, cx + r * math.cos(a), cz + r * math.sin(a))
+                 for a in (2 * math.pi * i / 720 for i in range(720))]
+        spokes = runs(flags)
+        print(f"{'minute wheel':15s} r {r:.1f}: {len(spokes)} runs of material, {[n / 2 for n in spokes]} degrees")
+    # Pipes and the center arbor's dial end: outer radius at each flat height.
+    for name, index in (("cannon pinion", 63), ("hour wheel", 6), ("center arbor", 62)):
+        points = bodies[index][0]
+        cx, cz = axis(points)
+        for y in sorted({round(p[1], 2) for p in points}):
+            rs = [math.hypot(p[0] - cx, p[2] - cz) for p in points if abs(p[1] - y) < 0.006]
+            if len(rs) > 8:
+                print(f"{name:15s} z {-y:6.2f}  radius {min(rs):.3f} .. {max(rs):.3f}")
+
+
 def main():
     if not MODEL.exists():
         sys.exit(f"Not found: {MODEL}\nDownload the GrabCAD model first (ASSETS.md).")
@@ -194,6 +235,8 @@ def main():
     print()
     for name, pieces in ROUND.items():
         measure_round(name, [[p for p in bodies[i][0] if lo <= p[1] <= hi] for i, (lo, hi) in pieces])
+    print()
+    measure_motion_works(bodies)
 
 
 if __name__ == "__main__":

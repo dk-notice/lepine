@@ -67,7 +67,9 @@ public enum Hand: CaseIterable, Sendable {
     /// the dial.
     public func angle(at time: WatchTime) -> Double {
         let turned = GoingTrain.angle(of: arbor, at: time) - GoingTrain.phase(of: arbor)
-        let wrapped = turned.truncatingRemainder(dividingBy: 2 * .pi)
-        return wrapped < 0 ? wrapped + 2 * .pi : wrapped
+        var wrapped = turned.truncatingRemainder(dividingBy: 2 * .pi)
+        if wrapped < 0 { wrapped += 2 * .pi }
+        // A rounding error just below 0 would otherwise come back as exactly 2π.
+        return wrapped < 2 * .pi ? wrapped : 0
     }
 }
