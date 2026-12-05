@@ -15,9 +15,11 @@ public enum DialShape {
     // MARK: Plate
 
     /// The plate's outline, or nil for no dial.
-    public static func plateOutline(for style: Dial.Style) -> Outline? {
+    /// `subdialCenter` is seen from the dial (`Dial`), round the calibre's seconds arbor
+    /// (`Calibre.subdialCenter`).
+    public static func plateOutline(for style: Dial.Style, subdialCenter: SIMD2<Double> = Dial.subdialCenter) -> Outline? {
         let rim = Outline.circle(radius: Dial.outerRadius, maxStep: maxArcStep)
-        let subdial = Dial.worldPoint(u: Dial.subdialCenter.x, v: Dial.subdialCenter.y)
+        let subdial = Dial.worldPoint(u: subdialCenter.x, v: subdialCenter.y)
         switch style {
         case .none:
             return nil
@@ -34,8 +36,8 @@ public enum DialShape {
         }
     }
 
-    public static func plateMesh(for style: Dial.Style) -> Mesh? {
-        plateOutline(for: style).map { Extrusion.mesh(of: $0, thickness: Dial.back - Dial.front) }
+    public static func plateMesh(for style: Dial.Style, subdialCenter: SIMD2<Double> = Dial.subdialCenter) -> Mesh? {
+        plateOutline(for: style, subdialCenter: subdialCenter).map { Extrusion.mesh(of: $0, thickness: Dial.back - Dial.front) }
     }
 
     /// The ring dial's open middle: the disc inside the chapter ring, less the subdial ring that
@@ -62,16 +64,16 @@ public enum DialShape {
     // MARK: Printing
 
     /// Everything printed on the dial, as one mesh: the same for both dial styles.
-    public static func printingMesh() -> Mesh {
+    public static func printingMesh(subdialCenter: SIMD2<Double> = Dial.subdialCenter) -> Mesh {
         var mesh = Mesh()
-        for outline in printingOutlines() {
+        for outline in printingOutlines(subdialCenter: subdialCenter) {
             mesh.append(Extrusion.mesh(of: outline, thickness: Dial.printingThickness))
         }
         return mesh
     }
 
     /// The printing's outlines, in world coordinates.
-    public static func printingOutlines() -> [Outline] {
+    public static func printingOutlines(subdialCenter: SIMD2<Double> = Dial.subdialCenter) -> [Outline] {
         var dialSide: [Outline] = []   // as seen from the dial: (u, v)
 
         // Railway minute track: two circles, a tick each minute, wider each hour.
@@ -89,7 +91,7 @@ public enum DialShape {
         }
 
         // Small-seconds subdial: its track, a tick each second, and upright numerals.
-        let c = Dial.subdialCenter
+        let c = subdialCenter
         dialSide.append(annulus(center: c, radius: Dial.subdialTrackRadius, width: Dial.trackLineWidth))
         for second in 0..<60 {
             let isFifth = second % 5 == 0

@@ -26,7 +26,8 @@ public struct Calibre: Sendable {
     public let hairspringFrame: String
     /// The frame the dial is given in: its center at the origin, 12 o'clock along +Y.
     public let dialFrame: String
-    /// The small-seconds subdial's center in the dial's frame: round the seconds hand's arbor.
+    /// The small-seconds subdial's center as seen from the dial (`Dial`: u to the right, v up
+    /// towards 12), round the seconds hand's arbor.
     public let subdialCenter: SIMD2<Double>
 
     private let placementIndex: [String: Int]
