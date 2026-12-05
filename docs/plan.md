@@ -136,6 +136,26 @@ crosses; nothing overlaps (checked by bounding volumes); the movement measures E
 Ø 36.60 mm and 4.50 mm high, with 17 jewels. ETA's parts list and assembly order are the
 checklist of parts.
 
+Split in two (owner, 2026-12-05): too much for one session. Outlines are drawn from a few
+measured dimensions (lines and arcs), not traced from the CAD meshes. ETA's size is checked
+within a stated tolerance, since the CAD model differs a little (Ø 37.2 mm plate, about 4.2 mm
+high without the dial).
+
+#### 6a — Plates and bridges
+
+Main plate (with its sinks for the barrel, wheels and motion works), barrel bridge, train-wheel
+bridge, pallet bridge and balance cock, with holes where the arbors pass. View → Frame and
+`--frame on|off` show or hide them, since the bridges cover most of the train from the back.
+Result: a complete-looking movement. Tests: every arbor passes through a hole in each plate or
+bridge it crosses; frame parts keep clear of moving parts; overall size against ETA's.
+
+#### 6b — Jewels, screws and winding wheels
+
+The 17 jewels, the screws (ETA's parts list: 3 barrel-bridge, 2 train-bridge, 1 balance-cock,
+2 pallet-bridge, plus ratchet, crown-wheel and click screws), the crown wheel, ratchet wheel and
+click on the barrel bridge, and the hairspring's stud and regulator pins on the balance cock (the
+spring's outer end ends in the air until then). Tests: 17 jewels, one on each pivot it carries.
+
 ### 7 — Materials and lighting
 
 The quality bar is a macro product photo, so this is four sub-steps. Ray
