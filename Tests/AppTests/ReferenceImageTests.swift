@@ -7,7 +7,8 @@ import Movement
 import Renderer
 
 /// The whole scene, as the window and `--render` draw it, compared with stored pictures a person
-/// has looked at and approved: dial side in each dial style, and the back, at 10:08:30.
+/// has looked at and approved: dial side in each dial style, and the back with and without the
+/// frame, at 10:08:30.
 ///
 /// A mismatch means "look at it", not "it's broken" (CLAUDE.md, "Testing"). The new image and a
 /// difference image go to build/reference-images/; replace the stored one only after showing the
@@ -17,6 +18,7 @@ import Renderer
         let name: String
         let view: OrbitCamera
         let dial: Dial.Style
+        var showsFrame = true
         var testDescription: String { name }
     }
 
@@ -25,6 +27,7 @@ import Renderer
         Case(name: "dial-full", view: .dial, dial: .full),
         Case(name: "dial-none", view: .dial, dial: .none),
         Case(name: "back-ring", view: .back, dial: .ring),
+        Case(name: "back-ring-no-frame", view: .back, dial: .ring, showsFrame: false),
     ]
 
     /// Small enough to keep the stored files small, large enough to show the printing.
@@ -48,7 +51,8 @@ import Renderer
         let renderer = try FrameRenderer()
         let scene = try MovementScene(renderer: renderer)
         let image = try renderer.renderOffscreen(
-            scene.scene(at: Self.time, camera: testCase.view.camera, dial: testCase.dial),
+            scene.scene(at: Self.time, camera: testCase.view.camera, dial: testCase.dial,
+                        showsFrame: testCase.showsFrame),
             width: Self.size.width, height: Self.size.height)
 
         try FileManager.default.createDirectory(at: Self.outputFolder, withIntermediateDirectories: true)

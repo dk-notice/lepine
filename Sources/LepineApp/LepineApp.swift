@@ -3,8 +3,8 @@ import Movement
 import Renderer
 import SwiftUI
 
-/// The window app: one window showing the movement, a View → Dial menu choosing the dial and a
-/// View → Speed menu for slow motion.
+/// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
+/// Frame showing or hiding the plates and bridges, and a View → Speed menu for slow motion.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -12,6 +12,9 @@ struct LepineApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     /// The dial drawn in every window, kept between launches (in the app's user defaults).
     @AppStorage("dialStyle") private var dial = Dial.defaultStyle
+    /// Whether the plates and bridges are drawn: on by default; off shows the bare train, which
+    /// the bridges mostly cover from the back. Kept between launches.
+    @AppStorage("showsFrame") private var showsFrame = true
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -26,7 +29,7 @@ struct LepineApp: App {
         WindowGroup("Lepine") {
             switch drawing {
             case .success(let (renderer, scene)):
-                MovementView(renderer: renderer, scene: scene, dial: dial, clock: clock)
+                MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame, clock: clock)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -43,6 +46,7 @@ struct LepineApp: App {
                     Text("Full").tag(Dial.Style.full)
                     Text("None").tag(Dial.Style.none)
                 }
+                Toggle("Frame", isOn: $showsFrame)
                 Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
                     Text("Real Time").tag(WatchClock.Speed.realTime)
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)

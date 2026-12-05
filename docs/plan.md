@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 6 is next.
+**Status:** Part 1; step 6b is next.
 
 ## Finished steps
 
@@ -19,6 +19,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 4b | Dial: ring (open center, default), full or none, by View → Dial or `--dial`; Roman numerals from Times New Roman outlines, railway track, small-seconds subdial; a mirrored dial-side light; App test target with reference images at 10:08:30 |
 | 5a | Escapement: club-toothed escape wheel and pallet fork with ruby stones; each beat's 8.3 ms lift timed from the balance's swing, the fork blended across, the wheel standing as far on as the stones allow (found from their shapes); stones reset from the CAD model for exact half-tooth steps; `--view back-flat` |
 | 5b | Balance and hairspring: 3-armed balance, staff, roller table and impulse pin, safety roller (measured from the CAD model) and the fork's guard pin; the fork driven by the pin (pin at 1.262 mm, fitted to the bankings), horns shaped to the pin's path; a breathing hairspring as 61 prebuilt shapes; slow motion (View → Speed) |
+| 6a | Frame: main plate (sinks, recesses, jewel holes), barrel, train-wheel and pallet bridges and the balance cock, drawn as slabs of measured circles, slots and polygons and traced by marching squares; View → Frame and `--frame on\|off` |
 
 ## Batch-end checks
 
@@ -135,6 +136,26 @@ movement. Tests: every arbor (axle) passes through a jewel or bearing in each pl
 crosses; nothing overlaps (checked by bounding volumes); the movement measures ETA's published
 Ø 36.60 mm and 4.50 mm high, with 17 jewels. ETA's parts list and assembly order are the
 checklist of parts.
+
+Split in two (owner, 2026-12-05): too much for one session. Outlines are drawn from a few
+measured dimensions (lines and arcs), not traced from the CAD meshes. ETA's size is checked
+within a stated tolerance, since the CAD model differs a little (Ø 37.2 mm plate, about 4.2 mm
+high without the dial).
+
+#### 6a — Plates and bridges
+
+Main plate (with its sinks for the barrel, wheels and motion works), barrel bridge, train-wheel
+bridge, pallet bridge and balance cock, with holes where the arbors pass. View → Frame and
+`--frame on|off` show or hide them, since the bridges cover most of the train from the back.
+Result: a complete-looking movement. Tests: every arbor passes through a hole in each plate or
+bridge it crosses; frame parts keep clear of moving parts; overall size against ETA's.
+
+#### 6b — Jewels, screws and winding wheels
+
+The 17 jewels, the screws (ETA's parts list: 3 barrel-bridge, 2 train-bridge, 1 balance-cock,
+2 pallet-bridge, plus ratchet, crown-wheel and click screws), the crown wheel, ratchet wheel and
+click on the barrel bridge, and the hairspring's stud and regulator pins on the balance cock (the
+spring's outer end ends in the air until then). Tests: 17 jewels, one on each pivot it carries.
 
 ### 7 — Materials and lighting
 

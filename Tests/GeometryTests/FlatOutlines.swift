@@ -41,6 +41,24 @@ enum FlatOutlines {
         return inside
     }
 
+    /// Points covering a flat shape: its corners, points along its edges and a grid inside, all
+    /// `spacing` apart at most.
+    static func filled(_ shape: [SIMD2<Double>], spacing: Double) -> [SIMD2<Double>] {
+        var points: [SIMD2<Double>] = []
+        for i in shape.indices {
+            let a = shape[i], b = shape[(i + 1) % shape.count]
+            let steps = max(1, Int((simd_distance(a, b) / spacing).rounded(.up)))
+            points += (0..<steps).map { a + (b - a) * Double($0) / Double(steps) }
+        }
+        let lo = shape.reduce(shape[0]) { simd_min($0, $1) }, hi = shape.reduce(shape[0]) { simd_max($0, $1) }
+        for x in stride(from: lo.x, through: hi.x, by: spacing) {
+            for y in stride(from: lo.y, through: hi.y, by: spacing) where contains(shape, [x, y]) {
+                points.append([x, y])
+            }
+        }
+        return points
+    }
+
     static func distance(_ p: SIMD2<Double>, toBoundaryOf shape: [SIMD2<Double>]) -> Double {
         shape.indices.map { i in
             let a = shape[i], b = shape[(i + 1) % shape.count]
