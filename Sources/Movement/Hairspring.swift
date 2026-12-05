@@ -4,15 +4,10 @@ import Foundation
 /// outer end is held still at the stud. As the balance swings, the inner end turns with it, so
 /// the coils wind tighter one way and open out the other: the spring **breathes**.
 ///
-/// **Model.** An Archimedean spiral (radius growing evenly with angle) between fixed inner and
-/// outer radii. Swinging the balance by an angle turns the inner end by that angle and leaves
-/// the outer end where it is, so the spiral gains or loses that much winding, spread evenly over
-/// its coils. Beyond the spiral, the outer end bends out to a fixed arc that runs past the
-/// regulator pins to the stud. The research brief (`reference/research/`) suggests this model.
-///
-/// **Drawn as shapes made in advance.** Meshes are built once (`CLAUDE.md`, "Architecture"), so
-/// `shapeAngles` lists the balance angles a shape is built for and each frame draws the nearest
-/// (`shapeIndex(for:)`; owner, 2026-12-04). The steps are 9.3° of the balance.
+/// The model (an Archimedean spiral whose winding follows the balance, then a bend out to a fixed
+/// arc to the stud) and the shapes made in advance for the swing: `HairspringLayout`; this is
+/// the 6497's (`Calibre.eta6497.hairspring`). The research brief (`reference/research/`)
+/// suggests the model.
 ///
 /// **Sources.** Measured from the GrabCAD model (part 37 in its VRML export, regulator pins and
 /// stud parts 40 and 41): 0.05 mm wide, 0.25 mm high, coils 0.24 mm apart from 0.98 mm out to
@@ -34,46 +29,16 @@ public enum Hairspring {
     static let studAngle = -61.6 * Double.pi / 180
     static let arcSpan = 62 * Double.pi / 180
     static let bendSpan = 30 * Double.pi / 180
-    /// How far round the spiral winds at rest, radians: (3.52 − 0.925) mm at 0.24 mm a turn is
-    /// 10.8 turns (measured spacing).
-    static let restWinding = 2 * Double.pi * (spiralEndRadius - innerRadius) / 0.24
+    /// From one coil to the next (measured): (3.52 − 0.925) mm at 0.24 mm a turn is 10.8 turns.
+    static let coilSpacing = 0.24
 
-    /// Points along the middle of the strip, from the collet to the stud, in the plate's frame
-    /// relative to the balance's axis, with the balance swung `balanceAngle` from rest. No two
-    /// points more than 3° apart round the axis.
+    // MARK: - The 6497's, through `HairspringLayout`
+
     public static func centerline(balanceAngle: Double) -> [SIMD2<Double>] {
-        let spiralEnd = studAngle - arcSpan - bendSpan
-        let winding = restWinding - balanceAngle
-        let step = 3 * Double.pi / 180
-        func point(_ radius: Double, _ angle: Double) -> SIMD2<Double> { radius * SIMD2(cos(angle), sin(angle)) }
-
-        let spiralSteps = Int((winding / step).rounded(.up))
-        var points = (0...spiralSteps).map { i -> SIMD2<Double> in
-            let f = Double(i) / Double(spiralSteps)
-            return point(innerRadius + (spiralEndRadius - innerRadius) * f, spiralEnd - winding * (1 - f))
-        }
-        let bendSteps = Int((bendSpan / step).rounded(.up))
-        points += (1...bendSteps).map { i in
-            // Smoothstep from the spiral's radius to the arc's, so the bend leaves the spiral and
-            // joins the arc without a kink.
-            let f = Double(i) / Double(bendSteps), s = f * f * (3 - 2 * f)
-            return point(spiralEndRadius + (studRadius - spiralEndRadius) * s, spiralEnd + bendSpan * f)
-        }
-        let arcSteps = Int((arcSpan / step).rounded(.up))
-        points += (1...arcSteps).map { i in
-            point(studRadius, studAngle - arcSpan + arcSpan * Double(i) / Double(arcSteps))
-        }
-        return points
+        ETA6497.hairspring.centerline(balanceAngle: balanceAngle)
     }
 
-    /// The balance angles a shape is made for: 61, evenly across the full swing, one at rest.
-    public static let shapeAngles: [Double] = (0...60).map { k in
-        Escapement.balanceAmplitude * (Double(k) / 30 - 1)
-    }
+    public static var shapeAngles: [Double] { ETA6497.hairspring.shapeAngles }
 
-    /// The index in `shapeAngles` of the shape nearest `balanceAngle`.
-    public static func shapeIndex(for balanceAngle: Double) -> Int {
-        let k = ((balanceAngle / Escapement.balanceAmplitude + 1) * 30).rounded()
-        return Int(min(max(k, 0), 60))
-    }
+    public static func shapeIndex(for balanceAngle: Double) -> Int { ETA6497.hairspring.shapeIndex(for: balanceAngle) }
 }

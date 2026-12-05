@@ -8,7 +8,7 @@ import Foundation
 /// beats (it would meet the balance's safety roller). How it moves: `Escapement`. Terms: `docs/how-it-works.md`.
 ///
 /// **Frame.** The fork's parts are given in its own frame: the pallet arbor's axis at the origin,
-/// +X along the lever towards the notch. The fork's angle (`Escapement.forkAngle(at:)`) is the
+/// +X along the lever towards the notch. The fork's angle (`LeverEscapement.forkAngle(at:)`) is the
 /// lever's direction, counterclockwise from +X seen from the back.
 ///
 /// **Sources.** Pivot, heights and the stones measured from the GrabCAD model (parts 15, 16 and
@@ -42,14 +42,6 @@ public enum PalletFork {
     public static let exitStone: [SIMD2<Double>] = [
         [-0.8642, -1.7713], [-1.1678, -1.9172], [-0.2289, -2.8949], [0.0019, -2.6733],
     ]
-
-    /// Both stones placed in the plate's frame for a fork at `angle`.
-    static func stones(at angle: Double) -> [[SIMD2<Double>]] {
-        let c = cos(angle), s = sin(angle)
-        return [entryStone, exitStone].map { stone in
-            stone.map { pivot + SIMD2($0.x * c - $0.y * s, $0.x * s + $0.y * c) }
-        }
-    }
 
     // MARK: - Body
 

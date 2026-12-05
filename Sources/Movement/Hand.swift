@@ -52,21 +52,32 @@ public enum Hand: CaseIterable, Sendable {
         }
     }
 
-    /// The hand as a part on its arbor. A hand's outline points along +X (`HandShape`); it is
-    /// mounted a quarter turn on, less the arbor's phase, so it points at 12 (+Y) when its arbor
-    /// is at the top of its turn.
-    public var part: TrainPart {
+    /// The hand as a part on its arbor, for a calibre whose dial has 12 o'clock `dialAngle`
+    /// counterclockwise from +Y, seen from the back (0 for the 6497). A hand's outline points
+    /// along +X (`HandShape`); it is mounted a quarter turn on, plus the dial's angle, less the
+    /// arbor's phase, so it points at 12 when its arbor is at the top of its turn.
+    public func part(in train: GearTrain, dialAngle: Double) -> TrainPart {
         TrainPart("\(self) hand", on: arbor, .hand(spec), .bluedSteel, from: heights.bottom, to: heights.top,
-                  mountingAngle: .pi / 2 - GoingTrain.phase(of: arbor))
+                  mountingAngle: .pi / 2 + dialAngle - train.phase(of: arbor))
     }
+
+    /// The 6497's.
+    public var part: TrainPart { part(in: ETA6497.train, dialAngle: 0) }
 
     public static let parts: [TrainPart] = allCases.map(\.part)
 
     /// Where the hand points, clockwise from 12 o'clock seen from the dial, in radians
     /// (0 ..< 2π). Its arbor turns counterclockwise seen from the back, which is clockwise from
     /// the dial.
-    public func angle(at time: WatchTime) -> Double {
-        let turned = GoingTrain.angle(of: arbor, at: time) - GoingTrain.phase(of: arbor)
+    public func angle(at time: WatchTime, in calibre: Calibre) -> Double {
+        angle(at: time, train: calibre.train, escapement: calibre.escapement)
+    }
+
+    /// The 6497's.
+    public func angle(at time: WatchTime) -> Double { angle(at: time, train: ETA6497.train, escapement: ETA6497.escapement) }
+
+    private func angle(at time: WatchTime, train: GearTrain, escapement: LeverEscapement) -> Double {
+        let turned = train.angle(of: arbor, beats: escapement.trainBeats(at: time)) - train.phase(of: arbor)
         var wrapped = turned.truncatingRemainder(dividingBy: 2 * .pi)
         if wrapped < 0 { wrapped += 2 * .pi }
         // A rounding error just below 0 would otherwise come back as exactly 2π.
