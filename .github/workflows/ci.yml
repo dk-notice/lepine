@@ -24,7 +24,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Since Xcode 26 the Metal compiler is a separate download; SwiftPM needs it to build
       # Sources/Renderer/Shaders.metal. Fetch it only if the runner image lacks it.
