@@ -1,15 +1,19 @@
 import Foundation
+import Movement
 import Renderer
 
-/// `Lepine --render <file.png> [--size <width>x<height>]`: renders one frame offscreen and writes
-/// it as a PNG. The main way to check a visible change without a window (docs/howto.md).
+/// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS]`: renders one frame
+/// offscreen and writes it as a PNG. The main way to check a visible change without a window
+/// (docs/howto.md). Without `--time` it shows the current local time.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]]"
 
     struct Options: Equatable {
         var output: String
         var width: Int
         var height: Int
+        /// Seconds since midnight, or nil for now.
+        var time: Double?
     }
 
     /// Returns the process exit code.
@@ -19,7 +23,12 @@ enum RenderCommand {
             return 2
         }
         do {
-            let image = try FrameRenderer().renderOffscreen(width: options.width, height: options.height)
+            let renderer = try FrameRenderer()
+            let scene = try MovementScene(renderer: renderer)
+            let time = options.time.map { WatchTime(secondsSinceMidnight: $0) }
+                ?? WatchTime(date: Date(), timeZone: .current)
+            let image = try renderer.renderOffscreen(scene.scene(at: time),
+                                                     width: options.width, height: options.height)
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
             print("Wrote \(options.width)x\(options.height) frame to \(url.path)")
@@ -33,6 +42,7 @@ enum RenderCommand {
     static func parse(_ arguments: [String]) -> Options? {
         var output: String?
         var size = LepineApp.defaultSize
+        var time: Double?
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -45,11 +55,23 @@ enum RenderCommand {
                 guard parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]),
                       (1...16_384).contains(w), (1...16_384).contains(h) else { return nil }
                 size = (w, h)
+            case "--time":
+                guard let value = rest.popFirst(), let seconds = secondsSinceMidnight(value) else { return nil }
+                time = seconds
             default:
                 return nil
             }
         }
         guard let output else { return nil }
-        return Options(output: output, width: size.width, height: size.height)
+        return Options(output: output, width: size.width, height: size.height, time: time)
+    }
+
+    /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.
+    static func secondsSinceMidnight(_ text: String) -> Double? {
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 3, let h = Int(parts[0]), let m = Int(parts[1]),
+              let s = Double(parts[2]), parts[2].first?.isNumber == true,
+              (0..<24).contains(h), (0..<60).contains(m), s >= 0, s < 60 else { return nil }
+        return Double(h * 3600 + m * 60) + s
     }
 }

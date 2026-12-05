@@ -8,15 +8,18 @@ struct LepineApp: App {
     nonisolated static let defaultSize = (width: 1280, height: 800)
 
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    /// One renderer shared by every window. Created once; if Metal 4 can't start, the window
-    /// says why instead of staying blank.
-    private let renderer = Result { try FrameRenderer() }
+    /// One renderer and one scene, shared by every window. Created once; if Metal can't start,
+    /// the window says why instead of staying blank.
+    private let drawing = Result { () throws -> (FrameRenderer, MovementScene) in
+        let renderer = try FrameRenderer()
+        return (renderer, try MovementScene(renderer: renderer))
+    }
 
     var body: some Scene {
         WindowGroup("Lepine") {
-            switch renderer {
-            case .success(let renderer):
-                MovementView(renderer: renderer)
+            switch drawing {
+            case .success(let (renderer, scene)):
+                MovementView(renderer: renderer, scene: scene)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
