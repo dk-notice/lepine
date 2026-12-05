@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 6d finished: calibre refactor)
+Updated: 2026-12-05 (step 6b-2 finished: CI on GitHub)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,10 +22,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b and 6d are done (6d before 6c, owner,
-  2026-12-05); 6b-2 (CI on GitHub, owner 2026-12-05) is next: start it with `/next-step`; then 6c
-  (winding wheels, click, the hairspring's stud and regulator pins); then 6e (the ETA 6498 and a Movement menu). Step 6 was split into
-  6a, 6b and 6c, and 6d and 6e added (owner, 2026-12-05).
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b, 6b-2 and 6d are done (before 6c, owner,
+  2026-12-05); 6c is next (winding wheels, click, the hairspring's stud and regulator pins): start
+  it with `/next-step`; then 6e (the ETA 6498 and a Movement menu). Step 6 was split into 6a, 6b
+  and 6c, and 6b-2, 6d and 6e added (owner, 2026-12-05).
+- CI runs on GitHub for every push to `main` and every pull request, without the GPU suites
+  ([testing.md](docs/testing.md#ci-on-github)). A new suite that renders goes in
+  `scripts/gpu-tests.txt`.
 - The movement is now `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)): 6c's new parts
   go in the 6497's lists (`GoingTrain`, `Frame`, …, put together in `ETA6497.swift`); the older
   names (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497.

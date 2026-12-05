@@ -148,7 +148,9 @@ steps 6d and 6e of `docs/plan.md`).
 
 ## Notes on the shared rules
 
-- **CI leaves out the GPU suites** (step 6b-2): GitHub's Macs have no real GPU, so CI runs
+- **CI runs on pushes to `main` and on pull requests, without the GPU suites** (step 6b-2). A
+  push to another branch runs it only when started by hand (`gh workflow run ci.yml --ref
+  <branch>`). GitHub's Macs have no real GPU, so CI runs
   `scripts/test.sh --no-gpu`, which skips the suites in `scripts/gpu-tests.txt`. A green CI run
   doesn't cover them: a session still runs plain `scripts/test.sh` on the Mac before merging.
 

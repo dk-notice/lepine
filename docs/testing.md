@@ -22,7 +22,10 @@ badge, or `gh run list`.
 Not covered by CI: the suites in `scripts/gpu-tests.txt` (now `ReferenceImageTests` and
 `OffscreenImageTests`). Sessions run them on the Mac before every merge.
 
-How it was checked: see "Decisions" below and the step 6b-2 merge commit.
+How it was checked:
+- On the Mac, `scripts/test.sh --no-gpu` ran 97 tests and plain `scripts/test.sh` 101; the log of
+  the first shows both GPU suites empty, and `--no-gpu OffscreenImageTests` fails as "no tests
+  ran" (one-off, step 6b-2).
 
 Decisions:
 - GPU suites are skipped by a written list, not by detecting a GPU at run time: a test that
