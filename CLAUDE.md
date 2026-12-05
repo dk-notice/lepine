@@ -84,6 +84,8 @@ steps 6d and 6e of `docs/plan.md`).
 - Measured numbers carry a comment saying where they came from ("measured from the GrabCAD
   STEP model", "ETA 6497 technical data"), so a later session can re-check them.
 - US spelling in user-facing text, docs and identifiers ("color", "center", "license").
+  One exception: "calibre", the watch trade's usual word, in text, identifiers and the
+  `--calibre` option (owner, 2026-12-05).
 
 ## Documentation
 

@@ -159,7 +159,8 @@ elsewhere, each with the test that guards it. -->
 - View: free orbit, the dial side showing the hands and the back showing the train (owner,
   2026-12-04).
 - macOS 27 or later only; Apple silicon M3 or later (owner, 2026-12-04).
-- A normal window app; US spelling (owner, 2026-12-04).
+- A normal window app; US spelling (owner, 2026-12-04), except "calibre", the watch trade's
+  word (owner, 2026-12-05).
 - MIT license, public repository (owner, 2026-12-04).
 - No case around the movement in Part 1 (owner, 2026-12-04).
 
