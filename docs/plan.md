@@ -41,13 +41,21 @@ tooth count and module (tooth size). One wheel drawn shaded and turning. Result:
 gear spinning. Tests: mesh has no gaps or bad values, tooth count matches, pitch radius matches
 module × teeth / 2.
 
+First, the step 1 renderer moves from Metal 4 to the Metal 3 API (owner, 2026-12-04; `state.md`),
+retested before any drawing is added. Meshes are laid out so the ray tracer can use them
+directly from step 7b.
+
 ### 3 — Going train
 
 The going train (barrel, center wheel, third wheel, fourth wheel, escape wheel, and their pinions)
 at the positions and sizes measured from the GrabCAD model, each turning at its true speed from
-the clock. Plain gray, no plates yet. Result: the whole train turning, the center wheel once
-an hour, the fourth wheel once a minute. Tests: ratios give one turn per hour and per minute;
-meshing wheels sit at the sum of their pitch radii apart; angles at chosen times.
+the clock. Plain gray, no plates yet. The train moves as in the real watch: it stands still
+between beats and steps forward 5 times a second, the fourth wheel (small seconds) by 1.2° a
+beat, 300 beats a turn. Every angle comes from the escape wheel's position (from the beat count)
+times the gear ratio, the direction alternating at each mesh. Result: the whole train turning,
+the center wheel once an hour, the fourth wheel once a minute. Tests: ratios give one turn per
+hour and per minute (and the hour wheel once in 12 hours at step 4); 300 beats per fourth-wheel
+turn; meshing wheels sit at the sum of their pitch radii apart; angles at chosen times.
 
 ### 4 — Dial side and hands
 
@@ -61,23 +69,58 @@ the dial at 10:08:30.
 
 Pallet fork, balance wheel and hairspring. The escape wheel steps forward on each beat, 18,000
 beats per hour (5 per second); the balance swings back and forth and the fork flicks between its
-banking pins in step with it. Motion is scripted from the time, not simulated. Result: the
-watch ticking. Tests: beats per second, the escape wheel's steps keep pace with the train, the
-fork and escape wheel are never drawn overlapping (checked at many moments of one beat).
+banking pins in step with it. Motion is scripted from the time, not simulated:
+- Balance: angle = A · sin(2π · 2.5 · t), A about 280°; a beat at each pass through center.
+- The fork and escape wheel move only while the balance is within ±22° of center (half ETA's
+  44° lift angle); outside it the train is locked. The escape wheel advances half a tooth a beat,
+  eased across that window.
+- Hairspring generated each frame as a spiral that visibly tightens and opens with the balance
+  ("breathes").
+
+Sources for the model: ETA's technical document for the 6497-1 and the research brief in
+`reference/research/`. Result: the watch ticking. Tests: beats per second, the escape wheel's
+steps keep pace with the train, the fork and escape wheel are never drawn overlapping (checked at
+many moments of one beat).
 
 ### 6 — Frame
 
 Main plate, barrel bridge, train-wheel bridge, balance cock, pallet bridge, screws, jewels, and the
 winding wheels (crown wheel, ratchet wheel) on the barrel bridge. Result: a complete
 movement. Tests: every arbor (axle) passes through a jewel or bearing in each plate or bridge it
-crosses; nothing overlaps (checked by bounding volumes).
+crosses; nothing overlaps (checked by bounding volumes); the movement measures ETA's published
+Ø 36.60 mm and 4.50 mm high, with 17 jewels. ETA's parts list and assembly order are the
+checklist of parts.
 
 ### 7 — Materials and lighting
 
-Physically based materials: gilt brass, polished and brushed steel, blued screws and hands, ruby
-jewels, enamel dial. Image-based lighting (reflections from a surrounding environment), shadows,
-antialiasing. Result: the watch looking like metal and stone, not plastic. Tests: reference
+The quality bar is a macro product photo, so this is four sub-steps. Ray
+tracing needs an M3 or later, which the project requires (`state.md`). 7a never depends on ray
+tracing, so there is always a good-looking version to fall back to. Tests for each: reference
 images at fixed times and angles.
+
+#### 7a — Materials and studio lighting
+
+Physically based materials (shading that follows real light physics; Filament's documentation is
+the reference): gilt brass, polished and brushed steel, ruby, enamel dial. Lit by a studio
+environment image (HDRI, from Poly Haven, CC0), with reflections that blur on rougher surfaces.
+Result: metal that looks like metal, without ray tracing.
+
+#### 7b — Ray-traced reflections, shadows and ambient occlusion
+
+Hardware ray tracing for reflections between parts (gears in the polished plate, screws in
+neighboring bridges), soft shadows and the darkening in gaps between parts, cleaned up with the
+MetalFX denoiser. Result: the parts sit in and reflect each other.
+
+#### 7c — Finishes and rubies
+
+Brushed bridges with highlights that follow the brush lines, Côtes de Genève stripes, perlage,
+blued screws, hands and hairspring with a color that shifts with the viewing angle (thin-film),
+and ruby jewels with true refraction. Result: the finishes of a real movement.
+
+#### 7d — Clean edges, depth of field, frame rate
+
+Antialiasing for thin teeth and hairspring coils, an optional macro-lens depth of field, and a
+check that 120 Hz holds on the owner's M4 Max with everything on. Result: the finished look.
 
 ### 8 — Polish and v1.0
 

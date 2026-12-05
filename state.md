@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 1 finished: skeleton)
+Updated: 2026-12-04 (before step 2: Metal 3, M3 and ray tracing decided; research folded in)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -20,8 +20,10 @@ Keeping it short without losing anything:
 ## Now
 
 - Part 1 (`docs/plan.md`), steps 1–8. Step 2 (One gear) is next: start it with `/next-step`.
-- The app opens a Metal 4 window with a plain background; `--render` writes a PNG
+- The app opens a window with a plain background; `--render` writes a PNG
   ([app-and-render.md](docs/features/app-and-render.md)). Run: `swift run Lepine`.
+- The step 1 renderer still uses Metal 4; step 2 moves it to the Metal 3 API first (`CLAUDE.md`,
+  "Architecture"), retested before any drawing is added.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -52,8 +54,17 @@ Only what a step in any area must respect, one line each, with who decided and w
   (`ASSETS.md`) (owner, 2026-12-04).
 - Motion is driven from the clock through the gear ratios, and the escapement is scripted, not
   physically simulated, so the time shown can't drift (owner, 2026-12-04).
-- Ruby jewels get an approximate translucent look in Part 1; true refraction is an idea for later
-  (`docs/ideas.md`) (owner, 2026-12-04).
+- Renderer: Metal, not RealityKit, for the quality ceiling (owner, 2026-12-04); the Metal 3 API,
+  not Metal 4, because it is better documented and Metal 4 adds nothing visible here (owner,
+  2026-12-04).
+- M3 or later required; hardware ray tracing and MetalFX may be used freely (owner, 2026-12-04).
+  Step 7 is split so a good-looking non-ray-traced version (7a) always exists to fall back to.
+- Ruby jewels get true refraction through ray tracing in step 7c (follows from allowing ray
+  tracing, 2026-12-04).
+- Motion follows the real watch: the train and small-seconds hand step 5 times a second rather
+  than sweep; the balance swings as a sine of about 280°; the escapement acts only within ±22° of
+  the balance's center (half ETA's 44° lift angle) (from the owner's research brief, written
+  into the plan 2026-12-04). Details: `docs/plan.md`, steps 3 and 5.
 
 ### Rules a step in any area can break
 
@@ -64,7 +75,7 @@ elsewhere, each with the test that guards it. -->
 
 - View: free orbit, the dial side showing the hands and the back showing the train (owner,
   2026-12-04).
-- macOS 27 or later only; Apple silicon (owner, 2026-12-04).
+- macOS 27 or later only; Apple silicon M3 or later (owner, 2026-12-04).
 - A normal window app; US spelling (owner, 2026-12-04).
 - MIT license, public repository (owner, 2026-12-04).
 - No case around the movement in Part 1 (owner, 2026-12-04).
@@ -77,9 +88,6 @@ Ciechanowski's Mechanical Watch article.
 
 ## Open questions
 
-- GPU features that need an M3 or later (hardware ray tracing): allowed, or keep to what every M1
-  can do? Ask when a step first wants one.
-- glclock's license is unchecked: check it before borrowing any of its code (`ASSETS.md`).
 - Tooth counts are to be measured from the GrabCAD model and checked against ETA's published
   data at step 3. (The 18,000 beats per hour is ETA's published rate for the 6497.)
 
@@ -110,7 +118,7 @@ Changes to how we work that aren't specific to this project, to copy back into
 | `docs/testing.md` | What's tested and what isn't |
 | `docs/ideas.md`, `docs/bugs.md`, `docs/tweaks.md` | Parked ideas, known bugs, tiny changes |
 | `ASSETS.md` | Outside sources, their licenses, what's committed and what's local only |
-| `reference/` (not in git) | GrabCAD models and renders, for measuring |
+| `reference/` (not in git) | GrabCAD models (measuring), glclock, the owner's research brief (`reference/research/`) |
 
 ## Machine setup
 

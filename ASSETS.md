@@ -9,7 +9,8 @@ numbers go into the code with a comment naming the source, and every mesh is gen
 |---|---|---|---|---|
 | "ETA 6497-1 complete watch movement" by Steen Winther, GrabCAD | CAD model of the ETA 6497-1 (STEP, SolidWorks, Rhino, STL, VRML) with renders and winding-mechanism diagrams | GrabCAD's terms of use; no open license, so treated as not redistributable | No. Kept in `reference/grabcad/` (ignored by git) | Measuring part positions and sizes |
 | "ETA 6497 movement", GrabCAD (download `eta-6497-movement-1`) | CAD model of the ETA 6497 (SolidWorks parts) with renders | As above | No. Kept in `reference/grabcad/` | Cross-checking measurements |
-| glclock | OpenGL clock program with a 3D watch movement | Not checked yet | No | Ideas only until its license is checked |
+| glclock 6.0 beta 6 by Masaki Kawase (2000) | OpenGL program showing a pocket watch from outside: case, hinged lid, dial and hands, with environment-mapped reflections. No movement inside | Free software: its README (in Japanese) allows copying and modifying freely, and distributing a modified version if it names who changed it and what changed | No. Kept in `reference/glclock/` (source and a macOS build) | Inspiration; a reference for a case and crystal later. No code taken so far |
+| ETA Technical Communication CT 6497-1 ([ETA](https://shopb2b.eta.ch/technicaldocuments/index/pdf/id/1631)) | ETA's technical document for the movement: specifications, parts list, assembly order | ETA's document; not redistributed | No. Linked only | Published specs (size, height, jewels, beat rate, lift angle, power reserve) and the list of parts |
 | [Mechanical Watch](https://ciechanow.ski/mechanical-watch/) by Bartosz Ciechanowski | Interactive article on how a mechanical watch works | All rights reserved | No | Ideas and explanations only; no code or images taken |
 
 ## Getting the reference models on a new machine
