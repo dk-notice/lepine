@@ -51,11 +51,11 @@ inside" exactly through a signed distance, which the tests use directly.
 
 **Meshes.** Geometry traces each slab's region into outlines by marching squares on a 0.02 mm
 grid (`RegionContour`): the boundary is placed by interpolating the signed distance along each
-grid cell's edges, then thinned to within 0.002 mm and sorted into outer boundaries and holes. Each loop starts
-at its lowest grid crossing, so the outlines, and every render, come out the same on each run.
-Blocks of 16 × 16 cells far from the boundary are skipped. Each outline is extruded between the
-slab's heights (`Extrusion`), and a part's slabs are joined into one mesh, built once at start-up
-and drawn unmoved.
+grid cell's edges, then thinned to within 0.002 mm and sorted into outer boundaries and holes.
+Each loop starts at its lowest grid crossing, so the outlines, and every render, come out the
+same on each run. Blocks of 16 × 16 cells far from the boundary are skipped. Each outline is
+extruded between the slab's heights (`Extrusion`), and a part's slabs are joined into one mesh,
+built once at start-up and drawn unmoved.
 
 **What sits where.** The plate: Ø 36.60 mm, z −2.25 to 0. The bridges stand on its back face
 (z 0) and reach 1.95 mm (the train-wheel bridge 1.96); the balance cock reaches 1.25 and stands
