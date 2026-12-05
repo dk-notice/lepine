@@ -21,7 +21,7 @@ public enum Dial {
     public static let defaultStyle = Style.ring
 
     /// The dial plate's faces (z, mm). It fits between the motion works (lowest face −2.3) and
-    /// the seconds hand (lowest face −2.97); its front, the side that is read, faces −Z.
+    /// the seconds hand (its face nearest the dial, −2.97); its front, the side that is read, faces −Z.
     public static let back = -2.45
     public static let front = -2.80
     /// The printing is a thin raised layer on the front, kept well clear of the seconds hand.

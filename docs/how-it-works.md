@@ -29,6 +29,10 @@ Watch parts, in the order power flows through them:
 - **Plates and bridges:** the frame. The **main plate** is the base; **bridges** and the
   **balance cock** are screwed onto it and hold the other end of each arbor.
 - **Winding wheels:** the crown wheel and ratchet wheel that wind the mainspring from the crown.
+- **Dial**, **chapter ring** and **subdial:** the dial carries the printing the time is read
+  from; a chapter ring is a dial that is only its outer band, carrying the numerals; the
+  subdial is the small dial for the seconds hand. A **railway minute track** is two thin circles
+  with a tick for every minute between them.
 - **Lépine layout:** a pocket-watch layout with the small-seconds dial directly opposite the
   crown.
 
@@ -42,6 +46,8 @@ Code terms:
   `Watch` lists every part and every meshing.
 - **Hand** (`Hand`, `HandSpec`): one of the three hands, its arbor, measurements and the angle it
   points at, clockwise from 12 seen from the dial.
+- **Dial style** (`Dial.Style`): ring, full or none. `Dial` holds the dial's sizes and layout;
+  `DialShape` builds its meshes and `Lettering` turns text into outlines.
 - **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
   distance, changed by dragging and zooming.
 - **Beat count:** whole beats since midnight on the dial; every train angle is computed from it.
@@ -64,11 +70,11 @@ Code terms:
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, every arbor's angle, the hands |
-| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand and train-part shapes |
+| `Sources/Movement/` | Watch time, wheel and hand specs, the going train's and motion works' layout, every arbor's angle, the hands, the dial's layout |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part and dial shapes, text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, `--render`; the clock; the orbit camera and its mouse input |
-| `Tests/` | Swift Testing suites, one target per library module (Movement, Geometry, Renderer) |
+| `Sources/LepineApp/` | The app: window, View → Dial menu, `--render`; the clock; the orbit camera and its mouse input |
+| `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model) |
 | `docs/` | Plan, feature pages, how-tos |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |

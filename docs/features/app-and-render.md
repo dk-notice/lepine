@@ -8,8 +8,9 @@ The `--render` command draws one frame without a window, at the current time or 
 from the back or the dial side, and saves it as a PNG.
 
 For now the movement is the going train ([Going train](going-train.md)) with the motion works
-and hands ([Motion works and hands](motion-works-and-hands.md)), plain gray with brass parts
-darker than steel ones and the hands blue, on a dark gray background, sRGB (30, 30, 32).
+and hands ([Motion works and hands](motion-works-and-hands.md)) and the dial ([Dial](dial.md)),
+plain gray with brass parts darker than steel ones, the hands blue and the dial white, on a dark
+gray background, sRGB (30, 30, 32).
 
 ![The going train at 10:08:30](../images/going-train.png)
 
@@ -22,23 +23,26 @@ swift run Lepine --render frame.png --size 1920x1080         # any size up to 16
 swift run Lepine --render frame.png --time 10:08:30          # at a chosen time of day
 swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a second too
 swift run Lepine --render frame.png --view dial              # from the dial side (default: back)
+swift run Lepine --render frame.png --dial full              # ring (default), full or none
 ```
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
 straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and 250 mm from
-the movement's center. Each window keeps its own view. Closing the last window quits the app. If Metal can't start (for
+the movement's center. Each window keeps its own view. View → Dial picks the dial for every
+window ([Dial](dial.md)). Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
 ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial) or `back` (the
-back, tilted 35°, as the window opens). `--time` takes hours, minutes
+back, tilted 35°, as the window opens). `--dial` takes `ring`, `full` or `none` (default
+`ring`, whatever the window's setting). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
 unknown or extra argument, a missing file name, a file name starting with `--`, a bad `--size` or
-a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`) or a `--view` other than `dial` or
-`back` prints the usage and exits with 2. If
+a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other than `dial` or
+`back`, or a `--dial` other than `ring`, `full` or `none` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -50,7 +54,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
   it. For any `WatchTime` and camera it returns a `RenderScene`: the camera, and each part's
   mesh, position and rotation (from Movement: `GoingTrain.axis(of:)`, and
-  `GoingTrain.angle(of:at:)` plus the part's `mountingAngle`) and color. The window and `--render` use the
+  `GoingTrain.angle(of:at:)` plus the part's `mountingAngle`) and color, plus the dial in the
+  style asked for, unturned. The window and `--render` use the
   same scene, so a still frame shows exactly what the window shows at that time.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
@@ -58,8 +63,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   depth attachment: a window's drawable or a texture.
 - The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
   Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
-  by one key light from the upper left plus a soft fill that is brighter from above, with a
-  Blinn-Phong highlight. This plain lighting is replaced by physically based materials in step 7a.
+  by one key light from the upper left on the back's side, its mirror image on the dial's side,
+  and a soft fill that is brighter from above, with a Blinn-Phong highlight. This plain lighting is replaced by physically based materials in step 7a.
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
   `WindowRenderer` reads the clock (`Date()` in the current time zone), asks the scene for that
   time seen from the window's camera and passes it to the renderer. All windows share one
@@ -84,13 +89,16 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`
 - `Sources/Movement/WatchTime.swift`
-- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`
+- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
+  `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`
 
 ## How it was checked
 
 - `OffscreenImageTests`: a frame has the requested size; the background comes out within 1 of its
   stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
   lit in the middle of the frame while the corners stay background.
+- `ReferenceImageTests`: the whole scene, built by `MovementScene`, matches stored images
+  ([Dial](dial.md)). `RenderCommandTests`: `--dial` parsing.
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -109,7 +117,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 ## Not checked
 
 - Frame rate: nothing measures it yet (step 8).
-- Argument parsing and the orbit camera have no test: the App module has no test target.
+- Argument parsing other than `--dial`, and the orbit camera, have no test.
 - Drag, scroll and pinch in the window: desktop-control tools can't drive the app while it is a
   bare executable rather than a `.app`, so these are tried by hand.
 

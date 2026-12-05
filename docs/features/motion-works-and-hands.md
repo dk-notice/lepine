@@ -7,16 +7,16 @@ three Breguet hands on the dial side: hour, minute and small seconds. They show 
 hands are driven through the gear train like every other part, so they step 6 times a second
 with it: the seconds hand by 1°, the minute and hour hands by tiny amounts.
 
-![The hands at 10:08:30, seen from the dial side; no dial yet](../images/hands-dial.png)
+![The hands at 10:08:30, seen from the dial side with the dial off](../images/hands-dial.png)
 
 12 o'clock points towards the crown (+Y) and the small seconds sit at 6, round the fourth arbor:
-the open-face pocket-watch layout. The dial itself comes in step 4b, so for now the motion works
-and the going train show behind the hands.
+the open-face pocket-watch layout. The dial sits between the motion works and the hands
+([Dial](dial.md)).
 
 ## How to use it
 
 ```
-.build/release/Lepine --render dial.png --view dial --time 10:08:30
+.build/release/Lepine --render dial.png --view dial --time 10:08:30 --dial none
 ```
 
 In the window, drag the watch round to the dial side ([App window](app-and-render.md)).
@@ -122,8 +122,8 @@ they read against both the gray parts and the dark background; real blued steel 
 
 - The motion-works counts rest on the CAD model and one forum diagram, not on an ETA document.
 - Hand sizes and shapes are chosen, not measured: the model has no hands.
-- The clearance test treats a hand as a circle of its full length. Nothing else sits at the
-  hands' heights yet; in step 4b the dial will.
+- The clearance test treats a hand as a circle of its full length. The dial keeps out of the
+  hands' heights (`DialShapeTests`).
 
 ## Known limits
 

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 4a finished: motion works, hands, orbit and zoom)
+Updated: 2026-12-04 (step 4b finished: dial and reference images)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,20 +19,16 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Step 4 is split (owner, 2026-12-04): 4a is done; 4b
-  (dial and reference images) is next: start it with `/next-step`.
-- The app shows the going train, the motion works and three hands showing local time, plain gray;
-  drag to orbit, scroll or pinch to zoom
-  ([motion-works-and-hands.md](docs/features/motion-works-and-hands.md)). Run:
-  `swift build -c release`, then `.build/release/Lepine`.
-- For 4b: the owner doesn't want an opaque dial hiding the modeled motion works: their ask (dial
-  on/off, skeleton or see-through) is under 4b in `docs/plan.md`, to settle in the proposal; a
-  settings window for customizing the watch is parked in `docs/ideas.md`. The dial must sit
-  between the motion works (lowest z −2.3) and the seconds hand (z −2.97 … −3.05), round the hour
-  wheel pipe (radius 0.95) and the fourth arbor; dial looks to choose from are in
-  `docs/ideas.md`. The hands are a light flat blue so they read against the dark background
-  (owner, 2026-12-04). Desktop-control tools can't drive the bare executable, so
-  window input is tried by hand.
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–4 are done; step 5 (escapement and balance) is
+  next: start it with `/next-step`.
+- The app shows the going train, the motion works, three hands showing local time and a dial
+  (ring by default, full or none: View → Dial or `--dial`); drag to orbit, scroll or pinch to
+  zoom ([dial.md](docs/features/dial.md)). Run: `swift build -c release`, then
+  `.build/release/Lepine`.
+- The owner is to try View → Dial by hand: desktop-control tools can't drive the bare
+  executable, so window input and menus are tried by hand.
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 5, 6 and 7 will
+  each change them: show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -81,7 +77,11 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
-  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04).
+  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are a
+  light flat blue so they read against the dark background (owner, 2026-12-04).
+- Dial: ring (open center, default), full or none, so the motion works can stay in view; white
+  with Roman numerals and a railway track (owner, 2026-12-04). Details:
+  [dial.md](docs/features/dial.md).
 - When a fact is uncertain (a spec, a count), look it up online first and use it if a source is
   convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
 
@@ -100,7 +100,11 @@ elsewhere, each with the test that guards it. -->
 - A hand points at 12 only through its `mountingAngle` (a quarter turn less its arbor's phase):
   guarded by `HandTests.handsAreMountedToPointAtTwelve`.
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
-  `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only.
+  `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
+  `ReferenceImageTests` catches subtler ones.
+- Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
+  laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
+  from the dial). Guarded by `DialShapeTests`.
 
 ### Owner decided: ask before changing
 
