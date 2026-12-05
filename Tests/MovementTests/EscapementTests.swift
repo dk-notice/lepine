@@ -75,12 +75,14 @@ import Testing
     }
 
     /// The fork rests on the exit banking after even beats and the entry banking after odd ones,
-    /// and crosses between them during the lift.
+    /// and crosses between them during the lift: with the balance at center it is near halfway
+    /// (within 0.2°: it points at the impulse pin, and the bankings lie to one side of the line
+    /// of centers).
     @Test func forkFlicksBetweenItsBankings() {
         #expect(Escapement.forkAngle(at: time(30.05)) == PalletFork.exitLockedAngle)
         #expect(Escapement.forkAngle(at: time(30.2)) == PalletFork.entryLockedAngle)
         let middle = Escapement.forkAngle(at: time(30 + 1.0 / 6 - Escapement.liftDuration / 2))
-        #expect(abs(middle - (PalletFork.exitLockedAngle + PalletFork.entryLockedAngle) / 2) < 0.01 * degree)
+        #expect(abs(middle - (PalletFork.exitLockedAngle + PalletFork.entryLockedAngle) / 2) < 0.2 * degree)
     }
 
     /// The escape wheel recoils a little while the locked stone slides out (less than a degree),

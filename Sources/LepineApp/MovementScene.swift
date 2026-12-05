@@ -7,13 +7,15 @@ import simd
 /// given watch time. It connects Movement (where each part is), Geometry (its shape) and the
 /// Renderer; the watch logic itself stays in Movement.
 ///
-/// Step 5a shows the going train, the motion works, the hands, the dial and the pallet fork,
-/// plain colors, without plates. The camera and the dial style come from outside: each window has its own
+/// Step 5b shows the going train, the motion works, the hands, the dial, the pallet fork, the
+/// balance and its hairspring, plain colors, without plates. The camera and the dial style come from outside: each window has its own
 /// camera (`OrbitCamera`), and the dial style is a setting.
 final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
     private let dialPlates: [Dial.Style: MeshHandle]
     private let dialPrinting: MeshHandle
+    /// One per `Hairspring.shapeAngles`; each frame draws the one nearest the balance's angle.
+    private let hairsprings: [MeshHandle]
 
     /// Flat stand-ins for enamel and its printing until step 7a: white and near black, linear RGB.
     static let dialColor: SIMD3<Float> = [0.80, 0.80, 0.78]
@@ -40,6 +42,7 @@ final class MovementScene {
         }
         dialPlates = plates
         dialPrinting = try renderer.upload(DialShape.printingMesh())
+        hairsprings = try Hairspring.shapeAngles.map { try renderer.upload(HairspringShape.mesh(balanceAngle: $0)) }
     }
 
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style) -> RenderScene {
@@ -52,6 +55,11 @@ final class MovementScene {
             transform.columns.3 = SIMD4(center, 1)
             return DrawItem(mesh: mesh, transform: transform, baseColor: Self.color(of: part.metal))
         }
+        var spring = Self.fixed(atHeight: (Hairspring.bottom + Hairspring.top) / 2)
+        spring.columns.3.x = Float(Balance.axis.x)
+        spring.columns.3.y = Float(Balance.axis.y)
+        items.append(DrawItem(mesh: hairsprings[Hairspring.shapeIndex(for: pose.balanceAngle)], transform: spring,
+                              baseColor: Self.color(of: .bluedSteel)))
         if let plate = dialPlates[dial] {
             items.append(DrawItem(mesh: plate, transform: Self.fixed(atHeight: (Dial.back + Dial.front) / 2),
                                   baseColor: Self.dialColor))

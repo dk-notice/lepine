@@ -7,7 +7,7 @@ import Foundation
 /// **The beat.** The balance swings `balanceAmplitude` either side of center, three times a
 /// second there and back, passing center six times: once per beat. Only while it is within half
 /// the lift angle of center (±22°, about 8.3 ms) does its impulse pin drive the fork across from
-/// one banking to the other. The rest of the time the fork rests against a banking and one stone
+/// one banking to the other (`Balance.forkAngle(drivenAt:)`). The rest of the time the fork rests against a banking and one stone
 /// locks a tooth: the train stands still. Each beat's motion is timed to end on the beat itself
 /// (`GoingTrain.beatCount(at:)`), so at a whole second the seconds hand points exactly at it.
 ///
@@ -56,10 +56,10 @@ public enum Escapement {
     // MARK: - The lift
 
     /// A moment while the balance crosses the lift angle: the beat that lift will complete, and
-    /// how far through it the balance is, 0 at the start and 1 at the end.
+    /// the balance's angle, within ±22°.
     struct Lift {
         var beat: Double
-        var progress: Double
+        var balanceAngle: Double
     }
 
     /// The lift under way at `time`, or nil while the train is locked.
@@ -68,16 +68,14 @@ public enum Escapement {
         let beat = (t * GoingTrain.beatsPerSecond).rounded(.up)
         let sinceCenter = t - beat / GoingTrain.beatsPerSecond + liftDuration / 2
         guard sinceCenter > -liftDuration / 2, sinceCenter < liftDuration / 2 else { return nil }
-        // The balance's angle from center in the direction it is swinging, over half the lift.
-        let swing = balanceAmplitude * sin(2 * .pi * balanceFrequency * sinceCenter) / (liftAngle / 2)
-        return Lift(beat: beat, progress: min(max((swing + 1) / 2, 0), 1))
+        let half = liftAngle / 2
+        return Lift(beat: beat, balanceAngle: min(max(balanceAngle(at: time), -half), half))
     }
 
-    /// The impulse pin carries the fork across in step with the balance, so the fork's angle is
-    /// a straight blend between the two bankings by the lift's progress.
+    /// The impulse pin carries the fork across: the fork points at the pin, from the entry
+    /// banking at −22° to the exit banking at +22° (`Balance.forkAngle(drivenAt:)`).
     static func forkAngle(during lift: Lift) -> Double {
-        let from = banking(after: lift.beat - 1), to = banking(after: lift.beat)
-        return from + (to - from) * lift.progress
+        Balance.forkAngle(drivenAt: lift.balanceAngle)
     }
 
     /// The fork's angle after a beat: the exit stone locks after even beats (midnight's

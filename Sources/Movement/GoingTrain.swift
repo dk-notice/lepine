@@ -68,12 +68,12 @@ public enum GoingTrain {
 
     /// The arbors of the going train and the motion works: all but the pallet fork, which rocks
     /// rather than turns (`Escapement`).
-    public static let arbors = Arbor.allCases.filter { $0 != .palletFork }
+    public static let arbors = Arbor.allCases.filter { $0 != .palletFork && $0 != .balance }
 
     /// Where each arbor's axis crosses the plate (measured). The fork's: `Watch.axis(of:)`.
     public static func axis(of arbor: Arbor) -> SIMD2<Double> {
         switch arbor {
-        case .palletFork: preconditionFailure("not part of the going train: use Watch.axis(of:)")
+        case .palletFork, .balance: preconditionFailure("not part of the going train: use Watch.axis(of:)")
         case .barrel: [-8.4, 4.5]
         case .center: [0, 0]
         case .third: [-2.6623, -6.0741]
@@ -179,7 +179,7 @@ public enum GoingTrain {
         switch arbor {
         case .center, .fourth, .hourWheel: true
         case .barrel, .third, .escape, .minuteWheel: false
-        case .palletFork: preconditionFailure("the pallet fork rocks: Escapement.forkAngle(at:)")
+        case .palletFork, .balance: preconditionFailure("not geared: Watch.pose(at:)")
         }
     }
 

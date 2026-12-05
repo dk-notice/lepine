@@ -3,16 +3,22 @@
 /// check.
 public enum Watch {
     public static let parts: [TrainPart] = GoingTrain.parts + MotionWorks.parts + Hand.parts + PalletFork.parts
+        + Balance.parts
 
     /// The going train's meshings, then the motion works', each in order of power flow.
     public static let meshings: [GoingTrain.Meshing] = GoingTrain.meshings + MotionWorks.meshings
 
     /// Where the arbor's axis crosses the plate.
     public static func axis(of arbor: Arbor) -> SIMD2<Double> {
-        arbor == .palletFork ? PalletFork.pivot : GoingTrain.axis(of: arbor)
+        switch arbor {
+        case .palletFork: PalletFork.pivot
+        case .balance: Balance.axis
+        default: GoingTrain.axis(of: arbor)
+        }
     }
 
-    /// The arbor's angle at `time`: through the gear train, or the fork's rocking. For many
+    /// The arbor's angle at `time`: through the gear train, the fork's rocking or the balance's
+    /// swing. For many
     /// arbors at one moment, use `pose(at:)`: the escapement's work is done once there.
     public static func angle(of arbor: Arbor, at time: WatchTime) -> Double {
         pose(at: time).angle(of: arbor)
@@ -24,13 +30,21 @@ public enum Watch {
         /// `Escapement.trainBeats(at:)`
         public var trainBeats: Double
         public var forkAngle: Double
+        /// `Escapement.balanceAngle(at:)`: the swing from rest, which also picks the
+        /// hairspring's shape (`Hairspring.shapeIndex(for:)`).
+        public var balanceAngle: Double
 
         public func angle(of arbor: Arbor) -> Double {
-            arbor == .palletFork ? forkAngle : GoingTrain.angle(of: arbor, beats: trainBeats)
+            switch arbor {
+            case .palletFork: forkAngle
+            case .balance: Balance.restAngle + balanceAngle
+            default: GoingTrain.angle(of: arbor, beats: trainBeats)
+            }
         }
     }
 
     public static func pose(at time: WatchTime) -> Pose {
-        Pose(trainBeats: Escapement.trainBeats(at: time), forkAngle: Escapement.forkAngle(at: time))
+        Pose(trainBeats: Escapement.trainBeats(at: time), forkAngle: Escapement.forkAngle(at: time),
+             balanceAngle: Escapement.balanceAngle(at: time))
     }
 }
