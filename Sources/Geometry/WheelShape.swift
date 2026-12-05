@@ -26,8 +26,8 @@ public enum WheelShape {
     }
 
     /// The ogive is drawn as two arcs whose radius equals the tooth's chord thickness, each
-    /// centered on the opposite flank's pitch point, so they meet above the tooth's center line at
-    /// √3/2 × that thickness above the pitch circle (an equilateral "Gothic" arch).
+    /// centered on the opposite flank's pitch point, so they meet on the tooth's center line √3/2 ×
+    /// that thickness above the chord between the pitch points (an equilateral "Gothic" arch).
     public static func addendum(for spec: WheelSpec) -> Double {
         let halfAngle = halfToothAngle(spec)
         return spec.pitchRadius * (cos(halfAngle) + 3.0.squareRoot() * sin(halfAngle)) - spec.pitchRadius

@@ -31,19 +31,28 @@ Code terms:
 
 - **Watch time** (`WatchTime`): the dial reading, as seconds since local midnight. Every part's
   angle is computed from it.
+- **Wheel spec** (`WheelSpec`): a wheel's measurements (teeth, module, thickness, spokes, rim,
+  hub, arbor hole). **Outline:** a flat shape with holes; **extrusion:** pushing it out into a
+  slab, the way every wheel (and later every plate and bridge) is built.
 - **Pose:** the angle (and for the pallet fork and balance, the swing) of every moving part at
   one moment. Computed from the time, never accumulated frame by frame.
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
+- **Pitch circle:** the circle on which two meshing wheels touch; their centers sit the sum of
+  their pitch radii apart. **Addendum** and **dedendum:** how far a tooth reaches above and below
+  it, to the tip and to the root.
+- **Ogive:** the pointed-arch tip of a watch-wheel tooth, the shape watch gears use instead of the
+  involute of machine gears (NIHS 20-02, the Swiss watch-industry standard).
+- **Crossings:** a watchmaker's word for a wheel's spokes; the openings between them are windows.
 
 ## Folders
 
 | Folder | Holds |
 |---|---|
-| `Sources/Movement/` | Watch time; part specs and poses (from step 3) |
-| `Sources/Geometry/` | Mesh generation (empty until step 2) |
-| `Sources/Renderer/` | Metal renderer, offscreen images; shaders from step 2 |
+| `Sources/Movement/` | Watch time, wheel specs, the step 2 sample wheel; the train's poses from step 3 |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel shapes |
+| `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, `--render`; clock from step 3, camera from step 4 |
-| `Tests/` | Swift Testing suites, one target per library module (Movement and Renderer; Geometry from step 2) |
+| `Tests/` | Swift Testing suites, one target per library module (Movement, Geometry, Renderer) |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks) |
 | `docs/` | Plan, feature pages, how-tos |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |

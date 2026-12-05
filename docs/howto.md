@@ -53,8 +53,8 @@ build output outside `build/`.
 
 ## Checking it works
 
-Two ways, from step 1. In step 1, `--render` takes only `--size`, and the window has no mouse
-input; options for the time and camera, and orbit and zoom, come with steps 3 and 4.
+Two ways. `--render` takes `--size` and `--time HH:MM:SS` (from step 2); the camera is fixed and
+the window has no mouse input until step 4 adds orbit, zoom and camera options.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times and camera
    angles, then look at them. This is the main check for anything visible: positions, hands

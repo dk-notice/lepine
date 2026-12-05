@@ -2,65 +2,95 @@
 
 ## What it does
 
-Lepine opens a window and draws it with Metal, up to 120 times a second (the display's refresh
-rate). The `--render` command
-draws one frame without a window and saves it as a PNG. For now both show only the background: a
-plain dark gray, sRGB (30, 30, 32). Later steps draw the movement on top.
+Lepine opens a window and draws the movement with Metal, up to 120 times a second (the display's
+refresh rate), at the current local time. The `--render` command draws one frame without a
+window, at the current time or a chosen one, and saves it as a PNG.
+
+For now the movement is a single sample wheel (see [Wheel geometry](wheel-geometry.md)), plain
+metal gray, turning once a minute, on a dark gray background, sRGB (30, 30, 32). Step 3 replaces
+it with the going train.
+
+![The sample wheel at 10:08:00](../images/sample-wheel.png)
 
 ## How to use it
 
 ```
-swift run Lepine                                         # open the window
-swift run Lepine --render frame.png                      # write a 1280x800 PNG
-swift run Lepine --render frame.png --size 1920x1080     # any size up to 16384x16384
+swift run Lepine                                             # open the window
+swift run Lepine --render frame.png                          # a 1280x800 PNG at the current time
+swift run Lepine --render frame.png --size 1920x1080         # any size up to 16384x16384
+swift run Lepine --render frame.png --time 10:08:30          # at a chosen time of day
+swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a second too
 ```
 
 The window opens at 1280×800 points. Closing it quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
-ignored and the window opens. The options can come in any order. On success it prints
-`Wrote <w>x<h> frame to <absolute path>` and exits with 0. An unknown or extra argument, a
-missing file name, a file name starting with `--`, or a bad `--size` prints the usage and exits
-with 2. If rendering or writing the file fails, it prints the reason and exits with 1. It doesn't
-create folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
+ignored and the window opens. The options can come in any order. `--time` takes hours, minutes
+and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
+minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
+time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
+unknown or extra argument, a missing file name, a file name starting with `--`, a bad `--size` or
+a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`) prints the usage and exits with 2. If
+rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
+folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
 
 ## How it works
 
 - `LepineMain` checks the command line. With `--render` it runs `RenderCommand`; otherwise it
   starts the SwiftUI app (`LepineApp`).
-- `FrameRenderer` (Renderer module) owns the Metal objects: the device and an `MTLCommandQueue`
-  (the Metal 3 API). `renderFrame(into:drawable:)` encodes one frame into any render pass: a window's drawable or a
-  texture.
-- The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. `WindowRenderer` passes each
-  of its frames to the renderer. All windows share one `FrameRenderer`.
-- Offscreen, `renderOffscreen(width:height:)` draws into a shared-memory texture, waits for the
-  GPU (reporting a GPU error if there was one), and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
+- `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
+  it. For any `WatchTime` it returns a `RenderScene`: the fixed camera, and each part's mesh,
+  rotation (from Movement: `SampleWheel.angle(at:)`) and color. The window and `--render` use the
+  same scene, so a still frame shows exactly what the window shows at that time.
+- `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
+  Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
+  `renderFrame(_:into:drawable:)` draws a `RenderScene` into any render pass with a color and a
+  depth attachment: a window's drawable or a texture.
+- The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
+  Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
+  by one key light from the upper left plus a soft fill that is brighter from above, with a
+  Blinn-Phong highlight. This plain lighting is replaced by physically based materials in step 7a.
+- The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
+  `WindowRenderer` reads the clock (`Date()` in the current time zone), asks the scene for that
+  time and passes it to the renderer. All windows share one renderer and one scene.
+- Offscreen, `renderOffscreen(_:width:height:)` draws into a shared-memory texture, with a depth
+  texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU error if there
+  was one) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
   through ImageIO.
 - `WatchTime` (Movement module) turns a moment and a time zone into the dial reading: seconds
-  since local midnight. Nothing draws from it yet. Step 3 drives the wheels from it.
+  since local midnight.
 
 ## Files
 
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
-  `RenderCommand.swift`
-- `Sources/Renderer/FrameRenderer.swift`, `OffscreenImage.swift`
-- `Sources/Movement/WatchTime.swift`
-- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`
+  `MovementScene.swift`, `RenderCommand.swift`
+- `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
+  `GPUMesh.swift`, `OffscreenImage.swift`
+- `Sources/Movement/WatchTime.swift`, `SampleWheel.swift`
+- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
+  `Tests/MovementTests/SampleWheelTests.swift`
 
 ## How it was checked
 
-- `OffscreenImageTests`: a frame has the requested size, and the background comes out within 1
-  of its stored sRGB value at three pixels. This checks the linear-to-sRGB round trip.
+- `OffscreenImageTests`: a frame has the requested size; the background comes out within 1 of its
+  stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
+  lit in the middle of the frame while the corners stay background.
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
-- `--render` wrote a 640×400 PNG of the expected gray, checked by looking at it. A missing file
-  name and `--size 0x5` printed the usage and exited with 2 (one-off, step 1).
-- The app opened a 1280×800 window titled "Lepine" with the gray background. This was checked
-  with a window screenshot. With Metal API validation on (`MTL_DEBUG_LAYER=1`), neither the app
-  nor the tests printed a message (one-off, step 1).
+- `SampleWheelTests`: the wheel's angle is 0, a quarter turn and a half turn at :00, :15 and :30
+  seconds, and back to 0 at the next minute.
+- Stills at 10:08:00 and 10:08:15 were looked at: the wheel turned a quarter turn
+  counterclockwise as seen from the back, which is clockwise from the dial, like a seconds hand.
+  A 4000×2500 close-up showed the ogival teeth (one-off, step 2).
+- The window was screenshotted twice, 5 seconds apart: the wheel had turned between them. With
+  Metal API validation on (`MTL_DEBUG_LAYER=1`) the app printed no message (one-off, step 2).
+- `--time` refused `25:00:00`, `10:61:00`, `10:08`, `abc`, `10:08:-1`, `10:08:60`, `10:08:1e1`,
+  `+5:08:30` and `10.5:08:00` with exit code 2, and rendered `23:59:59.5` (one-off, step 2).
+- After the move to the Metal 3 API, the tests, a `--render` PNG and a window screenshot showed
+  the same gray background as before, with no validation message (one-off, step 2).
 - Full screen, resizing, and a second window (File → New Window, then closing one) all worked,
   tried by hand (one-off, step 1).
 
@@ -74,6 +104,12 @@ create folders, so `--render build/frame.png` needs `build/` to exist. The file 
 - Runs from `swift run`, not as a double-clickable `Lepine.app`. There is no icon or About
   window yet; the About window is planned for step 8.
 - Errors while drawing a window frame go only to the system log.
+- The camera is fixed; orbit and zoom come in step 4.
+- Edges are jagged: no antialiasing until step 7d.
+- Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
+  The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
+  minute, but enough to make a fast part (the balance, step 5) judder. Posing at the display's
+  presentation time belongs to step 8's smoothness work.
 
 ## Decisions
 
@@ -86,7 +122,15 @@ create folders, so `--render build/frame.png` needs `build/` to exist. The file 
   Metal 4 with command allocators, residency sets and a 10-second GPU wait; step 2 replaced it.
   Metal 3 needs no frame-pacing code: nothing the GPU reads is rewritten between frames (per-draw
   values go in with each draw call), and the window's drawable pool limits how far the CPU runs
-  ahead. The offscreen path waits for its command buffer and reports a GPU error (step 2).
+  ahead. The offscreen path waits for its command buffer and reports a GPU error; a hung GPU is
+  stopped by the system's own watchdog, which sets that error (step 2).
+- **Shaders compiled at build time** from `Shaders.metal` (SwiftPM puts the compiled library in
+  the module's resource bundle), not from a source string at run time, so shader errors stop the
+  build (step 2).
+- **One scene for the window and `--render`** (`MovementScene`), so a still frame is a faithful
+  check of what the window shows (step 2).
+- **Fixed camera from the back, tilted 35°,** so the train side and the wheel's thickness show;
+  30° field of view, 22 mm away (step 2).
 - **No app bundle yet.** `swift run` is enough to work on it. When run without a
   bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so
