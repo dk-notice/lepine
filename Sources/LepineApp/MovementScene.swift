@@ -15,8 +15,8 @@ final class MovementScene {
     /// aimed at the middle of the train. The distance fits the train (about 25 × 28 mm, barrel
     /// to escape wheel) in a 30° field of view with a margin.
     static let camera: Camera = {
-        let tilt: Float = 35 * .pi / 180, distance: Float = 62
-        let target: SIMD3<Float> = [-4, -1.5, 0]
+        let tilt: Float = 35 * .pi / 180, distance: Float = 50
+        let target: SIMD3<Float> = [-2.5, -2.5, 0]
         return Camera(position: target + [0, -distance * sin(tilt), distance * cos(tilt)], target: target,
                       fieldOfView: 30 * .pi / 180, near: 5, far: 200)
     }()
