@@ -33,12 +33,19 @@ Planned, by the step that adds them (`docs/plan.md`):
   teeth / 2. `MotionWorksTests`: the hour wheel once in 12 hours, the minute wheel once in 3,
   the hour wheel on the center axis. `HandTests`: hand angles at midnight, noon, 10:08:30, 3:00
   and 18:45, across a time-zone change, the hour and minute hands apart in height, each hand
-  mounted to point at 12.
+  mounted to point at 12. `EscapementTests`: the balance's swing (6 passes through center a
+  second, 280°), the train and fork moving only within ±22° of center, each beat ending exactly
+  on a whole beat without a jump, the wheel resting on a locking face at each banking, the fork's
+  bankings by beat, recoil and overshoot within bounds.
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
-  sits on its pitch circle. `TrainClearanceTests`: meshing teeth never overlap while turning and
+  reaches from its root circle to its tips; all but the escape wheel's club teeth sit on their
+  pitch circle. `EscapementClearanceTests`: through two beats, no part of the pallet fork cuts into
+  the escape wheel or arbor (true outlines); at rest the locking stone holds a tooth and the
+  other stands clear; the fork's pieces are closed solids. `TrainClearanceTests`: meshing teeth never overlap while turning and
   do reach into each other's gaps; parts of different arbors that don't mesh stay apart, and
-  parts on one axis fit inside each other's holes. `HandShapeTests`: each hand's mesh is closed
+  parts on one axis fit inside each other's holes (the fork and the escape arbor are left to
+  `EscapementClearanceTests`). `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
   its ring and hub holes there.
   `DialShapeTests`: the ring and full plates are closed and hold their volume, every printing
@@ -52,7 +59,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
   and from the back, against `Tests/AppTests/References/`. `RenderCommandTests`: `--dial`
-  parsing. The window, the menu, the orbit camera and the rest of `--render`'s options are
+  and `--view` parsing. The window, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 

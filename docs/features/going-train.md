@@ -4,13 +4,12 @@
 
 Places the going train of an ETA 6497-2 (the barrel, center, third, fourth and escape wheels,
 their pinions and arbors) where the real movement has them, and turns every arbor at its true
-rate from the time of day. The train stands still between beats and jumps forward 6 times a
+rate from the time of day. The train stands still between beats and moves forward 6 times a
 second, as a real one does, turning the fourth wheel (small seconds) 1° a beat; the center wheel
-(minutes) turns once an hour.
+(minutes) turns once an hour. Each step takes the 8.3 ms before the beat, as the escapement lets
+the escape wheel go ([Escapement](escapement.md)).
 
 ![The going train at 10:08:30, seen from the back](../images/going-train.png)
-
-The escape wheel is a stand-in with ordinary teeth until step 5 gives it its real club teeth.
 
 ## How to use it
 
@@ -20,8 +19,9 @@ import Movement
 let time = WatchTime(secondsSinceMidnight: 10 * 3600 + 8 * 60 + 30)
 GoingTrain.angle(of: .fourth, at: time)     // radians, counterclockwise seen from the back
 GoingTrain.beatCount(at: time)              // 219,060 whole beats since midnight
+GoingTrain.arbors                           // the geared arbors: all but the pallet fork
 GoingTrain.beatsPerTurn(of: .center)        // 21,600: once an hour
-GoingTrain.angle(of: .escape, beats: 10.5)  // any beat count, fractions too (eased motion)
+GoingTrain.angle(of: .escape, beats: 10.5)  // any beat count, fractions too (during a beat)
 GoingTrain.axis(of: .third)                 // [-2.6623, -6.0741] mm
 for part in GoingTrain.parts { … }          // every wheel, pinion and arbor, with its heights
 ```
@@ -48,7 +48,8 @@ center wheel, and 120/10 = 12 escape-wheel turns a minute: 12 × 15 teeth × 2 b
 360 beats a minute, 21,600 an hour. That is the 6497-2's rate; the 6497-1 beats 18,000.
 
 **Motion.** `beatCount(at:)` is the whole number of beats since midnight on the dial (seconds × 6,
-rounded down). The escape wheel moves half a tooth per beat, so it turns once every 30 beats;
+rounded down). `angle(of:at:)` uses `Escapement.trainBeats(at:)`, the same number while the
+train is locked and a fraction more during a beat. The escape wheel moves half a tooth per beat, so it turns once every 30 beats;
 each mesh up the train multiplies that by the driver's teeth over the driven gear's leaves
 (`beatsPerTurn(of:)`). The same rule carries on through the motion works, which `GoingTrain`
 also moves ([Motion works and hands](motion-works-and-hands.md)). Every count is a whole number, so an arbor's angle is
@@ -75,7 +76,7 @@ pinion 0.1474, third wheel and fourth pinion 0.1457, fourth wheel and escape pin
 from the dial towards the back (`CLAUDE.md`, "Units"). The center wheel's axis is the origin.
 
 **Shapes.** Wheels have ogival teeth with spokes; pinions have narrow leaves with rounded tips
-and are solid; the barrel's toothed end is a disc without spokes, its arbor hole filled by the
+and are solid; the escape wheel has measured club teeth ([Escapement](escapement.md)); the barrel's toothed end is a disc without spokes, its arbor hole filled by the
 barrel arbor. All are built by `WheelShape`
 ([Wheel geometry](wheel-geometry.md)). Arbors and the barrel drum are plain extruded circles,
 each of one radius. The center arbor is two of them: radius 0.6 mm from z −1.41 up (the model's
@@ -141,12 +142,8 @@ steel. For now the app shows brass as a darker gray than steel.
 
 ## Known limits
 
-- The escape wheel has ordinary teeth until step 5, with a module (0.36) chosen, not measured,
-  to keep its tips (3.13 mm) inside the model's 3.25 mm. It meshes with nothing yet.
 - Changing a tooth count so that an arbor's beats per turn isn't a whole number stops the program
   (`beatsPerTurn(of:)`).
-- The train jumps instantly at each beat. In a real watch each step takes a few milliseconds;
-  step 5 eases it.
 - The barrel turns once in 5 hours, which doesn't divide a day, so it jumps by a fifth of a turn
   at midnight. Every other arbor turns a whole number of times a day.
 - The barrel arbor isn't a separate part in the model; its size and length are a guess until

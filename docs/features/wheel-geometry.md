@@ -6,7 +6,9 @@ Builds the solid 3D shape of a toothed watch wheel or pinion from a handful of m
 wheel or pinion, the number of teeth, the module (tooth size), thickness, number and width of
 spokes, rim width, hub and arbor hole diameters. The result is a closed triangle mesh, built once
 at start-up and drawn by the renderer. Every wheel and pinion of the
-[going train](going-train.md) is built this way.
+[going train](going-train.md) is built this way. The escape wheel's club teeth come from a
+measured profile instead of a tooth form (`ClubTooth`, [Escapement](escapement.md)): each tooth's
+seven measured points, with a circular-arc gullet between teeth.
 
 The same two building blocks, a flat outline with holes and a slab extruded from it, are meant
 for the plates and bridges of step 6.
