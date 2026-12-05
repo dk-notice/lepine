@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 6c is next.
+**Status:** Part 1; step 6d is being started before 6c (owner, 2026-12-05); then 6c and 6e.
 
 ## Finished steps
 
@@ -169,6 +169,42 @@ carry them (the spring's outer end ends in the air until then). Tests: the crown
 wheels' teeth interlock; the regulator pins clear the hairspring.
 
 Split from 6b (owner, 2026-12-05): too many parts for one session.
+
+#### 6d — Calibre refactor (no visible change)
+
+Lepine will show several movements in one app, picked from a menu, instead of one app per
+movement (owner, 2026-12-05; changes the fixed architecture, owner approved). Today the movement
+is the ETA 6497 by construction: Movement is written as enum namespaces with static members
+(`GoingTrain`, `Escapement`, `Balance`, `Frame`, `MotionWorks`, …), `Arbor` is a fixed list of the
+6497's arbors, and the App calls `Watch.parts` / `Watch.pose(at:)` directly. The core logic is
+already generic (ratio propagation, mesh phasing, escapement solving from stone shapes), and
+Geometry and Renderer don't know which movement they draw.
+
+- A calibre abstraction in Movement: whatever the App and tests actually need (parts, meshings,
+  axes, pose at a time, frame parts, dial, beat rate, escapement parameters). The current code
+  becomes the ETA 6497 calibre with the least churn: existing files and numbers stay where they
+  are; nothing is re-derived or re-measured.
+- Each calibre defines its own arbors.
+- Part placement as a tree of frames (each part placed relative to a parent frame) instead of a
+  flat "arbor axis + angle". The 6497 doesn't need it, but a tourbillon (cage carrying the
+  escapement) and later multi-axis tourbillons will. Build only the tree, not any tourbillon.
+- Done when: every existing test passes unchanged and the reference images at 10:08:30 are
+  identical. Any visible difference is a bug in the refactor, not something to re-approve.
+- No step 7 work: materials and ray-tracing structures come later and build on this.
+
+#### 6e — Second movement: ETA 6498 (hunter), and a movement menu
+
+The 6498 is the second concrete case that justifies 6d's abstraction (`CLAUDE.md`: no abstraction
+until a second case). It shares the 6497's parts, but its layout puts the small seconds at a
+different position relative to the crown.
+
+- Research the 6498's layout and tooth counts; reuse the 6497's specs wherever they really are
+  shared. If the 6498 needs measurements no source in `reference/` can give, stop and tell the
+  owner what's missing rather than guessing.
+- App: a Movement menu to switch calibres, the choice remembered, and a `--calibre` option for
+  `--render`. The scene's meshes are rebuilt on a switch.
+- The test of 6d's design: the 6498 should need data, not changes to the shared engine. If it
+  needs engine changes, the step's plan says what and why before making them.
 
 ### 7 — Materials and lighting
 

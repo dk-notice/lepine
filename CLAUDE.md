@@ -1,7 +1,8 @@
 # Lepine — instructions for Claude Code
 
-Lepine is a macOS app that shows an open ETA 6497-style pocket-watch movement (brass, steel and
-ruby) rendered with Metal, ray-traced on M3 and later. Every wheel turns at its true speed and the
+Lepine is a macOS app that shows open pocket-watch movements (brass, steel and ruby), picked from
+a Movement menu, rendered with Metal, ray-traced on M3 and later: the ETA 6497 first, the 6498
+(hunter) next, others later (owner, 2026-12-05). Every wheel turns at its true speed and the
 hands show the real time. Swift, macOS 27, MIT license, public repository (`dk-notice/lepine`).
 
 The owner does not read or review the code. They decide *what* gets built and check results by
@@ -45,14 +46,16 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 ## Architecture (fixed)
 
 Fixed means a session doesn't change it without the owner's OK. One Swift package, four modules.
-Each may import only the modules above it in this table:
+Each may import only the modules above it in this table. Several movements in one app, each a
+**calibre** in Movement (owner, 2026-12-05: changes the earlier one-movement architecture; built in
+steps 6d and 6e of `docs/plan.md`).
 
 | Module | Folder | Rules |
 |---|---|---|
-| Movement | `Sources/Movement/` | The watch as numbers: part specs (tooth counts, positions, sizes) and the pose of every part at a given moment. Plain Swift: no Metal, AppKit or SwiftUI. Never reads the system clock: time is an input. The single source of truth for what turns and how fast. |
+| Movement | `Sources/Movement/` | Each calibre as numbers: part specs (tooth counts, positions, sizes) and the pose of every part at a given moment. Calibres share the engine (ratios, mesh phasing, escapement solving) and differ only in data. Plain Swift: no Metal, AppKit or SwiftUI. Never reads the system clock: time is an input. The single source of truth for what turns and how fast. |
 | Geometry | `Sources/Geometry/` | Turns Movement's specs into triangle meshes (gear teeth, plates, screws, hands). No Metal, no UI. Meshes are built once, not per frame. |
 | Renderer | `Sources/Renderer/` | Metal (and MetalFX): GPU buffers, shaders, materials, lighting, drawing a frame, rendering offscreen to an image. Knows meshes, transforms and materials, not watch parts. |
-| App | `Sources/LepineApp/` | The window, camera input, the clock, and the `--render` command. Connects the other three; holds no watch logic of its own. |
+| App | `Sources/LepineApp/` | The window, camera input, the clock, the Movement menu, and the `--render` command. Connects the other three; holds no watch logic of its own. |
 
 - Platform: macOS 27 or later, Apple silicon M3 or later, so hardware ray tracing may be used
   freely (no fallback for M1/M2). The renderer uses the Metal 3 API (`MTLCommandQueue`,
