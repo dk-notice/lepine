@@ -123,7 +123,8 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
   a height within 0.3 mm of ETA's 4.50 without exceeding it.
 - `FrameClearanceTests.framePartIsAClosedSolidThatFollowsItsShape`: every slab of every part is
   closed and faces outwards, and every outline point lies within 0.01 mm of its region's edge.
-- `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame;
+- `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame with its jewels,
+  settings and screws (approved by the owner, step 6b);
   `back-ring-no-frame` is the image stored before the frame existed, so frame-off draws
   exactly the old scene. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
 - Back, flat-back and dial-side renders at 10:08:30 looked at beside the CAD model's renders.
