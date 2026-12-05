@@ -67,7 +67,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   `FrameClearanceTests`: every turning part (as the disc it sweeps) and the hairspring clear the
   plate, bridges, jewels, settings and screws, the fork clears them across its swing by true outlines, each arbor turning
   in jewels has a hole in a slab below and one above, the frame's diameter and height against
-  ETA's, and every slab is a closed solid following its region.
+  ETA's, and every slab is a closed solid following its region. `RegionContourTests`: a traced
+  region's loops (outer and hole) each start at their lowest point, so tracing gives the same
+  outlines on every run.
   `ExtrusionTests`: known shapes (a square with a hole, an L, two holes bridged through the same
   point) triangulate to their exact area and extrude into closed slabs. Shared checks are in
   `MeshChecks.swift`.

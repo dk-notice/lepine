@@ -81,8 +81,12 @@ public enum RegionContour {
         }
 
         var loops: [[SIMD2<Double>]] = []
+        // Each loop starts at its smallest edge key (lowest row, then leftmost), never at a
+        // dictionary's first key: Swift seeds hashing afresh in each process, and thinning works
+        // out from the start, so a start taken from hash order changed the outlines (and the
+        // rendered edge pixels) from run to run.
         var unvisited = next
-        while let start = unvisited.keys.first {
+        for start in next.keys.sorted() where unvisited[start] != nil {
             var loop: [SIMD2<Double>] = []
             var key = start
             while let following = unvisited.removeValue(forKey: key) {

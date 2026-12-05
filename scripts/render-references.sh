@@ -10,8 +10,8 @@
 # then copy them over the stored ones (docs/howto.md, "Writing a test"). Keep the list below in
 # step with ReferenceImageTests.cases.
 #
-# Two renders of the same scene can differ in a few dozen pixels (docs/bugs.md), so the files are
-# never compared byte for byte.
+# Renders repeat exactly, but the stored images may come from an earlier GPU or driver, so the
+# files are compared with the test's tolerance, not byte for byte.
 set -e
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
