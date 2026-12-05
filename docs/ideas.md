@@ -51,6 +51,23 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   switch between.
 - A see-through (smoked sapphire) dial, the third option the owner raised for 4b: needs
   transparency, so after step 7's materials (owner, 2026-12-04).
+- A third calibre, the ETA 2824-2 (or the compatible Sellita SW200-1), an automatic with a
+  date and center seconds (owner's research, 2026-12-05: `reference/research/eta-2824-2-research.md`,
+  not in git). Best after 6e, once two calibres have been used for a while. Open before planning:
+  - Which going train is right: two sources disagree (20- or 15-tooth escape wheel, 108 or 96
+    teeth on the seconds wheel). One close photo of a real movement's seconds wheel settles it,
+    before any code.
+  - Whether the rotor may swing with gravity when the watch is turned: the first exception to
+    "every angle comes from the time" (owner's decision).
+  - Where the layout comes from: no free, verified CAD model. Candidates: a $39 royalty-free
+    STEP model (Free3D, zraven), scaled measurements from ETA's parts drawings, or a real
+    movement under a loupe.
+  - Engine change needed: under one of the two trains the barrel and intermediate wheel turn in
+    fractional beats (37,329,600/221 and 369,600/13), which `GearTrain` refuses today; it would
+    need exact fraction arithmetic. The rest (8 beats a second, a 50° lift, a third wheel
+    driving two gears, two assemblies on the center axis) is data for the 6d engine.
+  - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
+    16, date ring 31, ratchet wheel 63).
 
 ## Working on the project
 
