@@ -126,7 +126,8 @@ steel. For now the app shows brass as a darker gray than steel.
 
 ## Not checked
 
-- Tooth counts are from one secondary source, not ETA's own parts list.
+- Tooth counts are from one secondary source. ETA's CT 6497-2 (`ASSETS.md`) confirms the
+  21,600 A/h rate they give, but lists no tooth counts.
 - The overlap test treats each gear as a flat outline. It doesn't check that real watch tooth
   profiles roll smoothly, only that these ones never cut into each other. It tests each
   outline's corner points against the other outline (fine enough with 2° steps, not exact

@@ -12,8 +12,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - A case, crystal and crown, with the case back opening to show the movement. glclock's hinged
   lid and reflective crystal are a reference for the look (`ASSETS.md`).
 - A tick sound on each beat.
-- The balance's swing shrinking as the mainspring runs down (power reserve: 46 hours minimum,
-  ETA technical data), with a way to wind it.
+- The balance's swing shrinking as the mainspring runs down (running time: 53 hours,
+  ETA's CT 6497-2; the -1's document gives 46 hours minimum), with a way to wind it.
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
