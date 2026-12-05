@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 3 is next.
+**Status:** Part 1; step 4 is next.
 
 ## Finished steps
 
@@ -14,6 +14,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 0 | Project set up from the template: architecture, test script, Part 1 plan, asset sources |
 | 1 | Skeleton: Swift package with four modules, Metal 4 window, `--render` to PNG, watch time |
 | 2 | One gear: renderer moved to Metal 3; ogival wheel teeth, outline triangulation and extrusion; shaded wheel turning once a minute; `--render --time` |
+| 3 | Going train: ETA 6497-2 (owner's choice) with published tooth counts and a layout measured from the CAD model (`scripts/measure-cad.py`); pinions and solid discs; angles stepping 6 times a second from the beat count; mesh and clearance tests |
 
 ## Batch-end checks
 
@@ -51,11 +52,12 @@ directly from step 7b.
 The going train (barrel, center wheel, third wheel, fourth wheel, escape wheel, and their pinions)
 at the positions and sizes measured from the GrabCAD model, each turning at its true speed from
 the clock. Plain gray, no plates yet. The train moves as in the real watch: it stands still
-between beats and steps forward 5 times a second, the fourth wheel (small seconds) by 1.2° a
-beat, 300 beats a turn. Every angle comes from the escape wheel's position (from the beat count)
+between beats and steps forward 6 times a second, the fourth wheel (small seconds) by 1° a
+beat, 360 beats a turn (the 6497-2: owner, 2026-12-04, because only its tooth counts are
+published). Every angle comes from the escape wheel's position (from the beat count)
 times the gear ratio, the direction alternating at each mesh. Result: the whole train turning,
 the center wheel once an hour, the fourth wheel once a minute. Tests: ratios give one turn per
-hour and per minute (and the hour wheel once in 12 hours at step 4); 300 beats per fourth-wheel
+hour and per minute (and the hour wheel once in 12 hours at step 4); 360 beats per fourth-wheel
 turn; meshing wheels sit at the sum of their pitch radii apart; angles at chosen times.
 
 ### 4 — Dial side and hands
@@ -68,17 +70,19 @@ the dial at 10:08:30.
 
 ### 5 — Escapement and balance
 
-Pallet fork, balance wheel and hairspring. The escape wheel steps forward on each beat, 18,000
-beats per hour (5 per second); the balance swings back and forth and the fork flicks between its
-banking pins in step with it. Motion is scripted from the time, not simulated:
-- Balance: angle = A · sin(2π · 2.5 · t), A about 280°; a beat at each pass through center.
-- The fork and escape wheel move only while the balance is within ±22° of center (half ETA's
-  44° lift angle); outside it the train is locked. The escape wheel advances half a tooth a beat,
+Pallet fork, balance wheel and hairspring. The escape wheel steps forward on each beat, 21,600
+beats per hour (6 per second, the 6497-2); the balance swings back and forth and the fork flicks
+between its banking pins in step with it. Motion is scripted from the time, not simulated:
+- Balance: angle = A · sin(2π · 3 · t), A about 280°; a beat at each pass through center.
+- The fork and escape wheel move only while the balance is within ±22° of center (half the 44°
+  lift angle ETA gives for the 6497-1; check the 6497-2's); outside it the train is locked. The escape wheel advances half a tooth a beat,
   eased across that window.
+- The escape wheel gets its real club teeth (step 3 drew it with ordinary teeth as a stand-in),
+  and the train's instant jump at each beat becomes this eased step.
 - Hairspring generated each frame as a spiral that visibly tightens and opens with the balance
   ("breathes").
 
-Sources for the model: ETA's technical document for the 6497-1 and the research brief in
+Sources for the model: ETA's technical documents for the 6497-1 and -2 and the research brief in
 `reference/research/`. Result: the watch ticking. Tests: beats per second, the escape wheel's
 steps keep pace with the train, the fork and escape wheel are never drawn overlapping (checked at
 many moments of one beat).

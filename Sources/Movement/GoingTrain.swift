@@ -14,8 +14,8 @@ import Foundation
 /// ("Unitas/ETA 6497"). They give 21,600 beats an hour, the 6497-2's rate. Positions and sizes:
 /// measured from Steen Winther's GrabCAD model of the 6497-1 with `scripts/measure-cad.py`
 /// ("measured" below); the 6497-1 and -2 share the layout. That model's own tooth counts (84 on
-/// the center, third and fourth wheels) are not used: they give 49 turns of the fourth wheel per
-/// turn of the center wheel, not 60. Barrel and center pinion counts are the model's, as no
+/// the center, third and fourth wheels, 12 leaves on the third and fourth pinions) are not used:
+/// they give 49 turns of the fourth wheel per turn of the center wheel, not 60. Barrel and center pinion counts are the model's, as no
 /// published count was found.
 ///
 /// **Frame.** Millimeters, the main plate's center (the center wheel's axis) at the origin, +Z

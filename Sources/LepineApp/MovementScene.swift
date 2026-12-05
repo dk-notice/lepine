@@ -12,7 +12,7 @@ final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
 
     /// Seen from the back (+Z, where the train is), tilted 35° so the wheels' thickness shows,
-    /// aimed at the middle of the train. The distance fits the train (about 25 × 28 mm, barrel
+    /// aimed near the middle of the train. The distance fits the train (about 25 × 28 mm, barrel
     /// to escape wheel) in a 30° field of view with a margin.
     static let camera: Camera = {
         let tilt: Float = 35 * .pi / 180, distance: Float = 50

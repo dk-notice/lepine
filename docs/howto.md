@@ -9,9 +9,11 @@ swift run Lepine                                         # build and open the wi
 swift run Lepine --render frame.png                      # one frame to a PNG, no window
 swift run Lepine --render frame.png --size 640x400
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
+swift build -c release                                   # an optimized build, run as below
+.build/release/Lepine --render frame.png --time 10:08:30
 ```
 
-`swift run` builds into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
+`swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
 The app is a plain executable, not a `.app` bundle. `--render` doesn't create folders.
 
 ## Tests
@@ -20,8 +22,8 @@ Always `scripts/test.sh` (`CLAUDE.md`, "Testing"):
 
 ```
 scripts/test.sh                                   # all tests
-scripts/test.sh TrainTests                        # one suite
-scripts/test.sh TrainTests/centerWheelTurnsOncePerHour   # one test
+scripts/test.sh GoingTrainTests                                # one suite
+scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
 ```
 
 The argument is passed to `swift test --filter`, a regular expression matched against
@@ -38,11 +40,13 @@ build output outside `build/`.
 - Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Tests live in `Tests/<Module>Tests/`, one test target per module (`MovementTests`,
   `GeometryTests`, `RendererTests`). The app module has no test target: it is checked by running
-  it ("Checking it works"). One `@Suite` per concept, named after it (`TrainTests`,
+  it ("Checking it works"). One `@Suite` per concept, named after it (`GoingTrainTests`,
   `HandTests`).
 - Test functions are named as a sentence in lowerCamelCase: `centerWheelTurnsOncePerHour`.
 - Times in tests are fixed dates with an explicit time zone, never "now".
-- Angles are compared with a tolerance (say 1e-9 radians for kinematics), never with `==`.
+- Angles are compared with a tolerance (say 1e-9 radians for kinematics), never with `==`,
+  except to show two moments give the very same pose (same beat count, so the same
+  computation): `GoingTrainTests.trainStandsStillBetweenBeats`.
 - Reference-image tests (from step 4) render offscreen at a fixed time, camera and size, and
   compare with a stored PNG within a tolerance; a mismatch writes the new image and a difference
   image to `build/` for a person to look at.

@@ -6,11 +6,11 @@ Lepine opens a window and draws the movement with Metal, up to 120 times a secon
 refresh rate), at the current local time. The `--render` command draws one frame without a
 window, at the current time or a chosen one, and saves it as a PNG.
 
-For now the movement is a single sample wheel (see [Wheel geometry](wheel-geometry.md)), plain
-metal gray, turning once a minute, on a dark gray background, sRGB (30, 30, 32). Step 3 replaces
-it with the going train.
+For now the movement is the going train (see [Going train](going-train.md)), plain gray with
+brass parts darker than steel ones, seen from the back, on a dark gray background, sRGB (30, 30,
+32).
 
-![The sample wheel at 10:08:00](../images/sample-wheel.png)
+![The going train at 10:08:30](../images/going-train.png)
 
 ## How to use it
 
@@ -42,7 +42,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
   it. For any `WatchTime` it returns a `RenderScene`: the fixed camera, and each part's mesh,
-  rotation (from Movement: `SampleWheel.angle(at:)`) and color. The window and `--render` use the
+  position and rotation (from Movement: `GoingTrain.axis(of:)` and
+  `GoingTrain.angle(of:at:)`) and color. The window and `--render` use the
   same scene, so a still frame shows exactly what the window shows at that time.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
@@ -68,9 +69,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   `MovementScene.swift`, `RenderCommand.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`
-- `Sources/Movement/WatchTime.swift`, `SampleWheel.swift`
-- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
-  `Tests/MovementTests/SampleWheelTests.swift`
+- `Sources/Movement/WatchTime.swift`
+- `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`
 
 ## How it was checked
 
@@ -80,13 +80,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
-- `SampleWheelTests`: the wheel's angle is 0, a quarter turn and a half turn at :00, :15 and :30
-  seconds, and back to 0 at the next minute.
-- Stills at 10:08:00 and 10:08:15 were looked at: the wheel turned a quarter turn
-  counterclockwise as seen from the back, which is clockwise from the dial, like a seconds hand.
-  A 4000×2500 close-up showed the ogival teeth (one-off, step 2).
-- The window was screenshotted twice, 5 seconds apart: the wheel had turned between them. With
-  Metal API validation on (`MTL_DEBUG_LAYER=1`) the app printed no message (one-off, step 2).
+- Stills of the train at chosen times and window screenshots: see
+  [Going train](going-train.md), "How it was checked".
 - `--time` refused `25:00:00`, `10:61:00`, `10:08`, `abc`, `10:08:-1`, `10:08:60`, `10:08:1e1`,
   `+5:08:30` and `10.5:08:00` with exit code 2, and rendered `23:59:59.5` (one-off, step 2).
 - After the move to the Metal 3 API, the tests, a `--render` PNG and a window screenshot showed
@@ -129,8 +124,9 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   build (step 2).
 - **One scene for the window and `--render`** (`MovementScene`), so a still frame is a faithful
   check of what the window shows (step 2).
-- **Fixed camera from the back, tilted 35°,** so the train side and the wheel's thickness show;
-  30° field of view, 22 mm away (step 2).
+- **Fixed camera from the back, tilted 35°,** so the train side and the wheels' thickness show;
+  30° field of view, 50 mm from a point near the middle of the train, (−2.5, −2.5, 0), so the
+  whole train fits (step 2; moved back for the train in step 3).
 - **No app bundle yet.** `swift run` is enough to work on it. When run without a
   bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so

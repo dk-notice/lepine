@@ -2,8 +2,8 @@
 # Build Lepine and run its tests (Swift Testing, through SwiftPM), printing only a short summary.
 #
 #   scripts/test.sh                       all tests
-#   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh TrainTests
-#   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh TrainTests/centerWheelTurnsOncePerHour
+#   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh GoingTrainTests
+#   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
 #
 # Any argument is passed to `swift test --filter`, so it is a regular expression matched against
 # "<Module>.<Suite>/<test>()".

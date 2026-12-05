@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-04 (step 2 finished: one gear)
+Updated: 2026-12-04 (step 3 finished: going train)
 
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
 belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
@@ -19,12 +19,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Step 3 (Going train) is next: start it with `/next-step`.
-- The app shows one sample wheel, shaded and turning once a minute; `--render --time` writes a
-  still ([app-and-render.md](docs/features/app-and-render.md),
-  [wheel-geometry.md](docs/features/wheel-geometry.md)). Run: `swift run Lepine`.
-- Step 3 replaces `SampleWheel` (guessed numbers) with the measured train, and its motion with
-  the stepping model in `docs/plan.md`.
+- Part 1 (`docs/plan.md`), steps 1–8. Step 4 (Dial side and hands) is next: start it with
+  `/next-step`.
+- The app shows the going train, plain gray, stepping 6 times a second
+  ([going-train.md](docs/features/going-train.md)). Run: `swift build -c release`, then
+  `.build/release/Lepine`.
+- For step 4: the minute hand turns with the center arbor and the seconds hand with the fourth.
+  `GoingTrain.angle(of:at:) - phase(of:)` is 0 at the top of each hour (center) and minute
+  (fourth), so it is the hand's angle from 12 o'clock.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -32,7 +34,8 @@ Keeping it short without losing anything:
 - It shows an ETA 6497-style movement: going train, escapement and balance, motion works and
   hands, plates and bridges, jewels and winding wheels.
 - The hands show local time, correct to the second, and stay correct over hours of running.
-- Every part turns at its true rate; the balance beats 18,000 times an hour.
+- Every part turns at its true rate; the balance beats 21,600 times an hour (the 6497-2, owner,
+  2026-12-04; was 18,000 for the 6497-1).
 - Drag to orbit (dial side and back), scroll to zoom.
 - Brass, steel and ruby look convincing full-screen.
 - Smooth at 120 Hz on the owner's M4 Max.
@@ -62,10 +65,15 @@ Only what a step in any area must respect, one line each, with who decided and w
   Step 7 is split so a good-looking non-ray-traced version (7a) always exists to fall back to.
 - Ruby jewels get true refraction through ray tracing in step 7c (follows from allowing ray
   tracing, 2026-12-04).
-- Motion follows the real watch: the train and small-seconds hand step 5 times a second rather
+- The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
+  -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
+- Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
   than sweep; the balance swings as a sine of about 280°; the escapement acts only within ±22° of
-  the balance's center (half ETA's 44° lift angle) (from the owner's research brief, written
-  into the plan 2026-12-04). Details: `docs/plan.md`, steps 3 and 5.
+  the balance's center (half the -1's 44° lift angle; the -2's to be checked at step 5) (from the
+  owner's research brief, written into the plan 2026-12-04). Details: `docs/plan.md`, step 5.
+
+- Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
+  only numbers are copied into the code (step 3).
 
 ### Rules a step in any area can break
 
@@ -75,6 +83,9 @@ elsewhere, each with the test that guards it. -->
 - Meshes must be closed and face outwards: the renderer culls back faces, so an open or inverted
   mesh shows holes. Guarded by `WheelShapeTests` and `ExtrusionTests` (closed edges, positive
   volume).
+- Train parts must keep clear of each other and meshing teeth must interlock: moving an axis,
+  a height or a tooth count can break it. Guarded by `TrainClearanceTests` and
+  `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`.
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only.
 
@@ -95,10 +106,13 @@ Ciechanowski's Mechanical Watch article.
 
 ## Open questions
 
-- Tooth counts are to be measured from the GrabCAD model and checked against ETA's published
-  data at step 3. (The 18,000 beats per hour is ETA's published rate for the 6497.)
+- The 6497-2's lift angle (for the escapement window, step 5).
+- Tooth counts come from one secondary source (horology-student.org); ETA's own parts list for
+  the -2 would confirm them.
 
 ## Known limits
+
+Each feature page lists its own; none yet that cuts across features.
 
 ## Workflow changes to upstream
 
@@ -111,6 +125,8 @@ Changes to how we work that aren't specific to this project, to copy back into
   summary line; the template's script reported only the last one. Sum every run's line (fixed
   here in step 1).
 - The template's `.gitignore` could include `.build/` (SwiftPM's default build folder).
+- `/next-step` could tell the owner to try the built app (`swift build -c release`, then the
+  binary's path) rather than `swift run`, which makes them wait for a build (owner, 2026-12-04).
 - The template's `.gitignore` could include a `reference/` folder for outside material that is
   measured from but not redistributed.
 
