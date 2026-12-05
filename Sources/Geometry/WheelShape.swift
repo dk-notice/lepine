@@ -2,18 +2,24 @@ import Foundation
 import Movement
 import simd
 
-/// The shape of a toothed watch wheel: its outline (teeth, rim, spokes, hub, arbor hole) and the
-/// solid mesh made from it.
+/// The shape of a toothed watch wheel or pinion: its outline (teeth, rim, spokes, hub, arbor
+/// hole) and the solid mesh made from it.
 ///
-/// Teeth have the watchmaker's profile, not the involute of machine gears: above the pitch
-/// circle each tooth is an ogive (a pointed arch of two circular arcs), below it the flanks run
-/// straight towards the center. This is the shape the Swiss watch-industry standard NIHS 20-02
-/// describes for wheels; the proportions below are a close approximation of it, not taken from
-/// the standard's tables.
+/// Teeth have the watchmaker's profile, not the involute of machine gears: below the pitch
+/// circle the flanks run straight towards the center; above it a wheel's tooth is an ogive (a
+/// pointed arch of two circular arcs) and a pinion's leaf a half circle. This is the shape the
+/// Swiss watch-industry standard NIHS 20-02 describes; the proportions below are a close
+/// approximation of it, not taken from the standard's tables.
 public enum WheelShape {
-    /// Tooth thickness at the pitch circle, in modules (the rest of each pitch, π modules, is gap).
-    /// Approximately the NIHS 20-02 value for wheels.
-    static let toothThickness = 1.41
+    /// Tooth thickness at the pitch circle, in modules (the rest of each pitch, π modules, is
+    /// gap). Approximately NIHS 20-02: wide wheel teeth, narrow pinion leaves, so that a wheel's
+    /// tooth (1.41) fits the gap between two leaves (π − 1.05 ≈ 2.09).
+    static func toothThickness(_ form: WheelSpec.Form) -> Double {
+        switch form {
+        case .wheel: 1.41
+        case .pinion: 1.05
+        }
+    }
     /// Depth of the tooth below the pitch circle, in modules; deep enough to clear the tip of a
     /// meshing pinion leaf. Approximately NIHS 20-02.
     static let dedendum = 1.6
@@ -25,12 +31,19 @@ public enum WheelShape {
         Extrusion.mesh(of: outline(for: spec), thickness: spec.thickness)
     }
 
-    /// The ogive is drawn as two arcs whose radius equals the tooth's chord thickness, each
-    /// centered on the opposite flank's pitch point, so they meet on the tooth's center line √3/2 ×
-    /// that thickness above the chord between the pitch points (an equilateral "Gothic" arch).
+    /// How far the tips stand above the pitch circle. A wheel's ogive is drawn as two arcs whose
+    /// radius equals the tooth's chord thickness, each centered on the opposite flank's pitch
+    /// point, so they meet on the tooth's center line √3/2 × that thickness above the chord
+    /// between the pitch points (an equilateral "Gothic" arch). A pinion's half circle rises half
+    /// the chord thickness above it.
     public static func addendum(for spec: WheelSpec) -> Double {
         let halfAngle = halfToothAngle(spec)
-        return spec.pitchRadius * (cos(halfAngle) + 3.0.squareRoot() * sin(halfAngle)) - spec.pitchRadius
+        let rise = spec.form == .wheel ? 3.0.squareRoot() : 1
+        return spec.pitchRadius * (cos(halfAngle) + rise * sin(halfAngle)) - spec.pitchRadius
+    }
+
+    public static func tipRadius(for spec: WheelSpec) -> Double {
+        spec.pitchRadius + addendum(for: spec)
     }
 
     public static func rootRadius(for spec: WheelSpec) -> Double {
@@ -39,45 +52,46 @@ public enum WheelShape {
 
     /// Stops with a message if the spec's parts can't fit together, rather than building a mesh
     /// of invalid numbers that would draw nothing.
+    /// A spec with no spokes is a solid disc, with only the arbor hole (if any).
     public static func outline(for spec: WheelSpec) -> Outline {
-        let rimInner = rootRadius(for: spec) - spec.rimWidth
-        precondition(spec.toothCount >= 3 && spec.spokeCount >= 1, "wheel: too few teeth or spokes")
-        precondition(spec.module > 0 && spec.thickness > 0 && spec.rimWidth > 0, "wheel: sizes must be positive")
-        precondition(spec.arborHoleDiameter > 0 && spec.arborHoleDiameter < spec.hubDiameter,
-                     "wheel: the arbor hole must fit inside the hub")
-        precondition(spec.spokeWidth > 0 && spec.spokeWidth < spec.hubDiameter,
-                     "wheel: spokes must be narrower than the hub")
-        precondition(spec.hubDiameter / 2 < rimInner, "wheel: the hub must fit inside the rim")
-        var holes = (0..<spec.spokeCount).map { window(after: $0, spec) }
-        holes.append(circle(radius: spec.arborHoleDiameter / 2).reversed())
+        precondition(spec.toothCount >= 3 && spec.spokeCount >= 0, "wheel: too few teeth")
+        precondition(spec.module > 0 && spec.thickness > 0, "wheel: sizes must be positive")
+        precondition(spec.arborHoleDiameter >= 0 && spec.arborHoleDiameter / 2 < rootRadius(for: spec),
+                     "wheel: the arbor hole must fit inside the teeth")
+        var holes: [[SIMD2<Double>]] = []
+        if spec.spokeCount > 0 {
+            let rimInner = rootRadius(for: spec) - spec.rimWidth
+            precondition(spec.rimWidth > 0, "wheel: the rim must have a width")
+            precondition(spec.arborHoleDiameter < spec.hubDiameter, "wheel: the arbor hole must fit inside the hub")
+            precondition(spec.spokeWidth > 0 && spec.spokeWidth < spec.hubDiameter,
+                         "wheel: spokes must be narrower than the hub")
+            precondition(spec.hubDiameter / 2 < rimInner, "wheel: the hub must fit inside the rim")
+            holes = (0..<spec.spokeCount).map { window(after: $0, spec) }
+        }
+        if spec.arborHoleDiameter > 0 {
+            holes.append(Outline.circle(radius: spec.arborHoleDiameter / 2, maxStep: maxArcStep).reversed())
+        }
         return Outline(outer: toothedRim(spec), holes: holes)
     }
 
     /// Half the tooth's angular width at the pitch circle.
     private static func halfToothAngle(_ spec: WheelSpec) -> Double {
-        toothThickness * spec.module / 2 / spec.pitchRadius
+        toothThickness(spec.form) * spec.module / 2 / spec.pitchRadius
     }
 
-    /// The outer boundary, counterclockwise: for each tooth, up one flank, over the ogive, down
-    /// the other flank, then along the root circle to the next tooth.
+    /// The outer boundary, counterclockwise: for each tooth, up one flank, over the tip, down the
+    /// other flank, then along the root circle to the next tooth.
     private static func toothedRim(_ spec: WheelSpec) -> [SIMD2<Double>] {
         let r = spec.pitchRadius, rootR = rootRadius(for: spec)
         let alpha = halfToothAngle(spec)
         let pitchAngle = 2 * Double.pi / Double(spec.toothCount)
 
         // One tooth centered on the +X axis. The right flank (below the axis) meets the pitch
-        // circle at pR; its ogive arc is centered on the left flank's pitch point pL.
+        // circle at pR, the left one at pL.
         let pR = SIMD2(r * cos(alpha), -r * sin(alpha))
         let pL = SIMD2(r * cos(alpha), r * sin(alpha))
-        let radius = simd_distance(pL, pR)
-        let tip = SIMD2(r * cos(alpha) + 3.0.squareRoot() * r * sin(alpha), 0)
-        let startAngle = atan2(pR.y - pL.y, pR.x - pL.x), endAngle = atan2(tip.y - pL.y, tip.x - pL.x)
-        let rightOgive = (1..<ogiveSegments).map { i -> SIMD2<Double> in
-            let a = startAngle + (endAngle - startAngle) * Double(i) / Double(ogiveSegments)
-            return pL + radius * SIMD2(cos(a), sin(a))
-        }
-        let leftOgive = rightOgive.reversed().map { SIMD2($0.x, -$0.y) }
-        let tooth = [polar(rootR, -alpha), pR] + rightOgive + [tip] + leftOgive + [pL, polar(rootR, alpha)]
+        let tip = spec.form == .wheel ? ogive(from: pR, to: pL) : halfCircle(from: pR, to: pL)
+        let tooth = [polar(rootR, -alpha)] + tip + [polar(rootR, alpha)]
 
         let gap = pitchAngle - 2 * alpha
         let gapSteps = max(1, Int((gap / maxArcStep).rounded(.up)))
@@ -86,6 +100,31 @@ public enum WheelShape {
         let toothAndGap = tooth + root
         return (0..<spec.toothCount).flatMap { k in
             toothAndGap.map { rotate($0, by: pitchAngle * Double(k)) }
+        }
+    }
+
+    /// A wheel tooth's pointed tip, from pR to pL inclusive: each side an arc centered on the
+    /// opposite flank's pitch point, meeting on the +X axis.
+    private static func ogive(from pR: SIMD2<Double>, to pL: SIMD2<Double>) -> [SIMD2<Double>] {
+        let radius = simd_distance(pL, pR)
+        let tip = SIMD2(pR.x + 3.0.squareRoot() / 2 * radius, 0)
+        let startAngle = atan2(pR.y - pL.y, pR.x - pL.x), endAngle = atan2(tip.y - pL.y, tip.x - pL.x)
+        let right = (1..<ogiveSegments).map { i -> SIMD2<Double> in
+            let a = startAngle + (endAngle - startAngle) * Double(i) / Double(ogiveSegments)
+            return pL + radius * SIMD2(cos(a), sin(a))
+        }
+        let left = right.reversed().map { SIMD2($0.x, -$0.y) }
+        return [pR] + right + [tip] + left + [pL]
+    }
+
+    /// A pinion leaf's rounded tip, from pR to pL inclusive: a half circle on the chord between
+    /// them, its middle point on the +X axis.
+    private static func halfCircle(from pR: SIMD2<Double>, to pL: SIMD2<Double>) -> [SIMD2<Double>] {
+        let center = (pR + pL) / 2, radius = simd_distance(pL, pR) / 2
+        let steps = 2 * ogiveSegments
+        return (0...steps).map { i in
+            let a = -Double.pi / 2 + Double.pi * Double(i) / Double(steps)
+            return i == steps / 2 ? SIMD2(center.x + radius, 0) : center + radius * SIMD2(cos(a), sin(a))
         }
     }
 
@@ -121,12 +160,6 @@ public enum WheelShape {
         if !counterclockwise, sweep > 0 { sweep -= 2 * Double.pi }
         let steps = max(1, Int((abs(sweep) / maxArcStep).rounded(.up)))
         return (1..<steps).map { polar(radius, start + sweep * Double($0) / Double(steps)) }
-    }
-
-    /// A full circle, counterclockwise.
-    private static func circle(radius: Double) -> [SIMD2<Double>] {
-        let steps = Int((2 * Double.pi / maxArcStep).rounded(.up))
-        return (0..<steps).map { polar(radius, 2 * Double.pi * Double($0) / Double(steps)) }
     }
 
     private static func polar(_ radius: Double, _ angle: Double) -> SIMD2<Double> {

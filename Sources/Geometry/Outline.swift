@@ -1,3 +1,5 @@
+import Foundation
+
 /// A flat shape: one outer boundary and any number of holes, in the XY plane, in millimeters.
 /// Wheels are built as an outline pushed out to a thickness (`Extrusion`); plates and bridges
 /// will be too (step 6).
@@ -11,6 +13,15 @@ public struct Outline: Sendable {
     public init(outer: [SIMD2<Double>], holes: [[SIMD2<Double>]] = []) {
         self.outer = outer
         self.holes = holes
+    }
+
+    /// A full circle, counterclockwise, in steps of at most `maxStep` radians.
+    public static func circle(radius: Double, maxStep: Double) -> [SIMD2<Double>] {
+        let steps = Int((2 * Double.pi / maxStep).rounded(.up))
+        return (0..<steps).map { i in
+            let a = 2 * Double.pi * Double(i) / Double(steps)
+            return SIMD2(radius * cos(a), radius * sin(a))
+        }
     }
 
     /// The area of material: the outer boundary's area minus the holes' (shoelace formula).
