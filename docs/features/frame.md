@@ -51,7 +51,8 @@ inside" exactly through a signed distance, which the tests use directly.
 
 **Meshes.** Geometry traces each slab's region into outlines by marching squares on a 0.02 mm
 grid (`RegionContour`): the boundary is placed by interpolating the signed distance along each
-grid cell's edges, then thinned to within 0.002 mm and sorted into outer boundaries and holes.
+grid cell's edges, then thinned to within 0.002 mm and sorted into outer boundaries and holes. Each loop starts
+at its lowest grid crossing, so the outlines, and every render, come out the same on each run.
 Blocks of 16 × 16 cells far from the boundary are skipped. Each outline is extruded between the
 slab's heights (`Extrusion`), and a part's slabs are joined into one mesh, built once at start-up
 and drawn unmoved.
@@ -96,7 +97,7 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
 - `Sources/Geometry/FramePartShape.swift`: slabs to meshes.
 - `Sources/LepineApp/MovementScene.swift` (drawing, colors), `LepineApp.swift` (View → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
-- `Tests/MovementTests/FrameFittingTests.swift`; `Tests/GeometryTests/FrameClearanceTests.swift`; `FlatOutlines.swift` (`filled`, points
+- `Tests/MovementTests/FrameFittingTests.swift`; `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points
   covering a flat shape); `Tests/AppTests/ReferenceImageTests.swift` with
   `References/back-ring-no-frame.png`; `Tests/AppTests/RenderCommandTests.swift`.
 
@@ -127,6 +128,11 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
   settings and screws (approved by the owner, step 6b);
   `back-ring-no-frame` is the image stored before the frame existed, so frame-off draws
   exactly the old scene. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
+- `RegionContourTests.eachLoopStartsAtItsLowestPoint`: a ring with a tab traces into one
+  outer boundary and one hole, each starting within a grid step of its lowest point. Loops used
+  to start at a dictionary's first key, which Swift's per-process hash seed reorders, so two
+  `--render`s of the same scene differed in up to about 70 pixels; now four views rendered three
+  times each give identical files (one-off, 2026-12-05).
 - Back, flat-back and dial-side renders at 10:08:30 looked at beside the CAD model's renders.
 - The third wheel's sink shrunk from 4.75 to 4.4 mm: `turningPartsClearTheFrame` failed,
   naming the third wheel and the plate's slabs (one-off, step 6a).

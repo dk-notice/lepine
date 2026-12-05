@@ -149,9 +149,7 @@ one merge commit on `main`, so it can be undone as a unit.
   Only the owner does this; Claude never deletes an unmerged branch.
 - Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
 
-A later step that built on the undone one may break; the tests will say so. A
-`ReferenceImageTests` failure may instead be the known render flicker (`docs/bugs.md`): compare
-the images before deciding.
+A later step that built on the undone one may break; the tests will say so.
 
 ## Batch-end checks
 
