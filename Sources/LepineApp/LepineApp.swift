@@ -12,9 +12,9 @@ struct LepineApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     /// The dial drawn in every window, kept between launches (in the app's user defaults).
     @AppStorage("dialStyle") private var dial = Dial.defaultStyle
-    /// Real time or slow motion, for every window. Not kept between launches: Lepine always opens
-    /// showing the real time.
-    @State private var speed = WatchClock.Speed.realTime
+    /// Real time or slow motion, one clock for every window so they all show the same time. Not
+    /// kept between launches: Lepine always opens showing the real time.
+    @State private var clock = WatchClock()
     /// One renderer and one scene, shared by every window. Created once; if Metal can't start,
     /// the window says why instead of staying blank.
     private let drawing = Result { () throws -> (FrameRenderer, MovementScene) in
@@ -26,7 +26,7 @@ struct LepineApp: App {
         WindowGroup("Lepine") {
             switch drawing {
             case .success(let (renderer, scene)):
-                MovementView(renderer: renderer, scene: scene, dial: dial, speed: speed)
+                MovementView(renderer: renderer, scene: scene, dial: dial, clock: clock)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -43,7 +43,7 @@ struct LepineApp: App {
                     Text("Full").tag(Dial.Style.full)
                     Text("None").tag(Dial.Style.none)
                 }
-                Picker("Speed", selection: $speed) {
+                Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
                     Text("Real Time").tag(WatchClock.Speed.realTime)
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)
                     Text("1/100 Speed").tag(WatchClock.Speed.hundredth)

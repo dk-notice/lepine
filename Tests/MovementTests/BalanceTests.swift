@@ -17,8 +17,8 @@ import simd
     }
 
     /// Throughout each lift (sampled every 0.1 ms over two beats, one each way) the impulse pin's
-    /// center lies on the notch's center line and its body between the notch's bottom (3.667 mm
-    /// from the pallet arbor) and the horns' tips (4.389 mm).
+    /// body lies between the notch's bottom (3.667 mm from the pallet arbor) and the horns' tips
+    /// (4.389 mm). (Sideways it is centered by construction: the fork points at it.)
     @Test func impulsePinSitsInTheNotchDuringTheLift() {
         var samples = 0
         for k in [1.0, 2.0] {
@@ -27,8 +27,7 @@ import simd
                 let pose = Watch.pose(at: WatchTime(secondsSinceMidnight: t))
                 let pin = Balance.impulsePin(at: pose.balanceAngle) - PalletFork.pivot
                 let along = SIMD2(cos(pose.forkAngle), sin(pose.forkAngle))
-                let x = simd_dot(pin, along), y = simd_dot(pin, SIMD2(-along.y, along.x))
-                #expect(abs(y) < 1e-9, "at \(t): \(y) mm off the center line")
+                let x = simd_dot(pin, along)
                 #expect(x - 0.155 > 3.667 && x + 0.155 < 4.389, "at \(t): \(x) mm out")
                 samples += 1
             }

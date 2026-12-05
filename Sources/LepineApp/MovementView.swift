@@ -10,7 +10,7 @@ struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
     let scene: MovementScene
     let dial: Dial.Style
-    let speed: WatchClock.Speed
+    let clock: WatchClock
 
     func makeCoordinator() -> WindowRenderer { WindowRenderer(renderer: renderer, scene: scene) }
 
@@ -27,7 +27,7 @@ struct MovementView: NSViewRepresentable {
 
     func updateNSView(_ view: OrbitingMTKView, context: Context) {
         context.coordinator.dial = dial
-        context.coordinator.clock.setSpeed(speed, at: Date())
+        context.coordinator.clock = clock
     }
 }
 

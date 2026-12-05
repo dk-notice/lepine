@@ -80,7 +80,7 @@ public enum Balance {
     }()
 
     /// One of the wheel's three arms, in the balance's frame along +X, from the hub (1.25 mm) to
-    /// the rim (6.05 mm). Narrow in the middle and flared at both ends, like the model's arms:
+    /// the rim (6.05 mm; both chosen, see `parts`). Narrow in the middle and flared at both ends, like the model's arms:
     /// their widths at 1.5, 2, 3, 4, 5 and 5.9 mm out are 1.50, 1.05, 0.68, 0.77, 1.18 and 1.90
     /// mm (measured); both ends follow the circles they meet so no gap shows.
     static let arm: [SIMD2<Double>] = {
@@ -108,7 +108,9 @@ public enum Balance {
     }
 
     /// Bottom to top (measured): pivot, safety roller, impulse pin, roller table, the staff's
-    /// seat, the wheel (hub, arms, rim), the hairspring's collet, pivot. The rim measures 6.365
+    /// seat, the wheel (hub, arms, rim), the hairspring's collet, pivot. The hub's radius (1.25)
+    /// and the rim's inner radius (6.05) are chosen between measured samples: the model is solid
+    /// at 1.0 and 6.2 mm and shows arms at 1.5 and 5.9 mm. The rim measures 6.365
     /// mm at its faces and 6.665 mm at its rounded edge; it is drawn at the larger, which is what
     /// must clear the other parts.
     public static let parts: [TrainPart] = [

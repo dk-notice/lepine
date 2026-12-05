@@ -28,6 +28,18 @@ import simd
         #expect(worst.depth < 0.001, "\(worst.what): \(worst.depth) mm")
     }
 
+    /// Nothing on another arbor at the hairspring's heights reaches within 0.02 mm of the circle
+    /// the spring fills (its outer arc's radius plus half the strip). The spring isn't a
+    /// `TrainPart`, so `TrainClearanceTests` doesn't see it.
+    @Test func nothingReachesIntoTheHairspring() {
+        let reach = Hairspring.centerline(balanceAngle: 0).map { simd_length($0) }.max()! + Hairspring.width / 2
+        for part in Watch.parts where part.arbor != .balance && part.bottom < Hairspring.top && Hairspring.bottom < part.top {
+            let apart = simd_distance(Watch.axis(of: part.arbor), Balance.axis)
+            let clearance = apart - TrainPartShape.outerRadius(of: part) - reach
+            #expect(clearance > 0.02, "\(part.name): \(clearance) mm")
+        }
+    }
+
     /// Between beats the guard pin stands close to the safety roller's edge (within 0.2 mm), so
     /// a knock that moved the fork off its banking would be stopped by the roller.
     @Test func guardPinStandsCloseToTheSafetyRollerAtEachBanking() {

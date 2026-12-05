@@ -28,11 +28,11 @@ public enum Hairspring {
     /// Where the spiral ends and the bend out to the stud begins.
     static let spiralEndRadius = 3.52
     /// The fixed arc's radius and where it ends, in the plate's frame round the balance's axis:
-    /// the stud at −61.6° (measured). The arc runs 60° back from the stud, past the regulator pins
-    /// at −121.9° (measured); the bend before it spans 30°.
+    /// the stud at −61.6° (measured). The arc runs 62° back from the stud, so it starts just before
+    /// the regulator pins at −121.9° (measured); the bend before it spans 30°.
     static let studRadius = 3.96
     static let studAngle = -61.6 * Double.pi / 180
-    static let arcSpan = 60 * Double.pi / 180
+    static let arcSpan = 62 * Double.pi / 180
     static let bendSpan = 30 * Double.pi / 180
     /// How far round the spiral winds at rest, radians: (3.52 − 0.925) mm at 0.24 mm a turn is
     /// 10.8 turns (measured spacing).

@@ -7,7 +7,8 @@ import simd
 /// suites that check moving parts by their true shapes (`EscapementClearanceTests`,
 /// `BalanceClearanceTests`).
 enum FlatOutlines {
-    /// A part's flat outline placed in the plate's frame for `pose`.
+    /// A part's flat outline placed in the plate's frame for `pose`: its outer boundary only, so a
+    /// part with a hole (the balance's rim) counts as solid across it.
     static func placed(_ part: TrainPart, in pose: Watch.Pose) -> [SIMD2<Double>] {
         let local: [SIMD2<Double>]
         switch part.shape {
