@@ -41,7 +41,7 @@ Code terms:
 |---|---|
 | `Sources/Movement/` | Watch time; part specs and poses (from step 3) |
 | `Sources/Geometry/` | Mesh generation (empty until step 2) |
-| `Sources/Renderer/` | Metal 4 renderer, offscreen images; shaders from step 2 |
+| `Sources/Renderer/` | Metal renderer, offscreen images; shaders from step 2 |
 | `Sources/LepineApp/` | The app: window, `--render`; clock from step 3, camera from step 4 |
 | `Tests/` | Swift Testing suites, one target per library module (Movement and Renderer; Geometry from step 2) |
 | `scripts/` | `test.sh` (build and test), `check-docs.py` (doc checks) |

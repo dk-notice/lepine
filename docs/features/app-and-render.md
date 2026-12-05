@@ -2,7 +2,7 @@
 
 ## What it does
 
-Lepine opens a window and draws it with Metal 4, up to 120 times a second (the display's refresh
+Lepine opens a window and draws it with Metal, up to 120 times a second (the display's refresh
 rate). The `--render` command
 draws one frame without a window and saves it as a PNG. For now both show only the background: a
 plain dark gray, sRGB (30, 30, 32). Later steps draw the movement on top.
@@ -15,8 +15,8 @@ swift run Lepine --render frame.png                      # write a 1280x800 PNG
 swift run Lepine --render frame.png --size 1920x1080     # any size up to 16384x16384
 ```
 
-The window opens at 1280×800 points. Closing it quits the app. If Metal 4 can't start (for
-example, on a GPU without it), the window shows "Lepine can't draw:" and the reason.
+The window opens at 1280×800 points. Closing it quits the app. If Metal can't start (for
+example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
 ignored and the window opens. The options can come in any order. On success it prints
@@ -30,19 +30,14 @@ create folders, so `--render build/frame.png` needs `build/` to exist. The file 
 
 - `LepineMain` checks the command line. With `--render` it runs `RenderCommand`; otherwise it
   starts the SwiftUI app (`LepineApp`).
-- `FrameRenderer` (Renderer module) owns the Metal 4 objects: the device, an `MTL4CommandQueue`
-  and three command allocators, one per frame in flight. A shared event counts finished frames,
-  so an allocator is reused only once the GPU is done with the frame that last used it.
-  `renderFrame(into:drawable:)` encodes one frame into any render pass: a window's drawable or a
+- `FrameRenderer` (Renderer module) owns the Metal objects: the device and an `MTLCommandQueue`
+  (the Metal 3 API). `renderFrame(into:drawable:)` encodes one frame into any render pass: a window's drawable or a
   texture.
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. `WindowRenderer` passes each
   of its frames to the renderer. All windows share one `FrameRenderer`.
 - Offscreen, `renderOffscreen(width:height:)` draws into a shared-memory texture, waits for the
-  GPU, and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
+  GPU (reporting a GPU error if there was one), and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
   through ImageIO.
-- Metal 4 draws only into resources in a residency set the queue knows. The window adds its
-  view's and layer's sets and removes them when it closes. The offscreen path adds a set holding
-  its texture for one frame.
 - `WatchTime` (Movement module) turns a moment and a time zone into the dial reading: seconds
   since local midnight. Nothing draws from it yet. Step 3 drives the wheels from it.
 
@@ -85,12 +80,13 @@ create folders, so `--render build/frame.png` needs `build/` to exist. The file 
 - **Render targets use `bgra8Unorm_srgb`.** The GPU works in linear color, as lighting needs
   (step 7), and converts to sRGB on write. So the background is stored as sRGB bytes and
   converted to linear for the clear color (step 1).
-- **`MTKView` for the window,** through its Metal 4 render pass
-  (`currentMTL4RenderPassDescriptor`), rather than a hand-made `CAMetalLayer` and display link.
+- **`MTKView` for the window,** rather than a hand-made `CAMetalLayer` and display link.
   It is less code, and it handles resizing and the display's refresh rate (step 1).
-- **Three frames in flight,** each with its own command allocator, gated by a shared event.
-  Waiting for the GPU times out after 10 seconds with an error, rather than reusing memory the
-  GPU may still read (step 1).
+- **The Metal 3 API, not Metal 4** (owner, 2026-12-04; `CLAUDE.md`). Step 1 was written for
+  Metal 4 with command allocators, residency sets and a 10-second GPU wait; step 2 replaced it.
+  Metal 3 needs no frame-pacing code: nothing the GPU reads is rewritten between frames (per-draw
+  values go in with each draw call), and the window's drawable pool limits how far the CPU runs
+  ahead. The offscreen path waits for its command buffer and reports a GPU error (step 2).
 - **No app bundle yet.** `swift run` is enough to work on it. When run without a
   bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so

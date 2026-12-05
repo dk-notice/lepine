@@ -47,16 +47,13 @@ extension FrameRenderer {
         guard let texture = device.makeTexture(descriptor: descriptor) else {
             throw RendererError.setupFailed("offscreen texture")
         }
-        let residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
-        residency.addAllocation(texture)
-        residency.commit()
-        addResidencySet(residency)
-        defer { removeResidencySet(residency) }
-
-        let pass = MTL4RenderPassDescriptor()
+        let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
-        let frame = try renderFrame(into: pass)
-        try waitUntilFinished(frame: frame)
+        let commandBuffer = try renderFrame(into: pass)
+        commandBuffer.waitUntilCompleted()
+        if let error = commandBuffer.error {
+            throw RendererError.gpuFailed(error.localizedDescription)
+        }
 
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in

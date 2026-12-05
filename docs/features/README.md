@@ -18,4 +18,4 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 
 | Page | Covers |
 |---|---|
-| [App window and offscreen render](app-and-render.md) | The window, `--render`, the Metal 4 frame loop, the time a watch shows |
+| [App window and offscreen render](app-and-render.md) | The window, `--render`, the Metal frame loop, the time a watch shows |
