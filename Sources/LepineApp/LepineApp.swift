@@ -3,7 +3,8 @@ import Movement
 import Renderer
 import SwiftUI
 
-/// The window app: one window showing the movement, and a View → Dial menu choosing the dial.
+/// The window app: one window showing the movement, a View → Dial menu choosing the dial and a
+/// View → Speed menu for slow motion.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -11,6 +12,9 @@ struct LepineApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     /// The dial drawn in every window, kept between launches (in the app's user defaults).
     @AppStorage("dialStyle") private var dial = Dial.defaultStyle
+    /// Real time or slow motion, for every window. Not kept between launches: Lepine always opens
+    /// showing the real time.
+    @State private var speed = WatchClock.Speed.realTime
     /// One renderer and one scene, shared by every window. Created once; if Metal can't start,
     /// the window says why instead of staying blank.
     private let drawing = Result { () throws -> (FrameRenderer, MovementScene) in
@@ -22,7 +26,7 @@ struct LepineApp: App {
         WindowGroup("Lepine") {
             switch drawing {
             case .success(let (renderer, scene)):
-                MovementView(renderer: renderer, scene: scene, dial: dial)
+                MovementView(renderer: renderer, scene: scene, dial: dial, speed: speed)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -32,12 +36,17 @@ struct LepineApp: App {
         }
         .defaultSize(width: CGFloat(Self.defaultSize.width), height: CGFloat(Self.defaultSize.height))
         .commands {
-            // In the View menu, above the full-screen item: a submenu with a check by the dial shown.
+            // In the View menu, above the full-screen item: submenus with a check by the choice shown.
             CommandGroup(before: .toolbar) {
                 Picker("Dial", selection: $dial) {
                     Text("Ring (Open Center)").tag(Dial.Style.ring)
                     Text("Full").tag(Dial.Style.full)
                     Text("None").tag(Dial.Style.none)
+                }
+                Picker("Speed", selection: $speed) {
+                    Text("Real Time").tag(WatchClock.Speed.realTime)
+                    Text("1/10 Speed").tag(WatchClock.Speed.tenth)
+                    Text("1/100 Speed").tag(WatchClock.Speed.hundredth)
                 }
             }
         }
