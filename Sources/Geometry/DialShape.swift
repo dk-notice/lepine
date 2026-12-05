@@ -84,14 +84,8 @@ public enum DialShape {
                                  width: minute % 5 == 0 ? Dial.hourTickWidth : Dial.minuteTickWidth))
         }
 
-        // Hour numerals, standing radially: each one's "up" points away from the center.
         for (hour, text) in Dial.hourNumerals {
-            let up = Dial.direction(clockwiseFromTwelve: Double(hour) / 12 * 2 * .pi)
-            let right = SIMD2(up.y, -up.x)
-            let foot = Dial.hourNumeralFootRadius * up
-            dialSide += Lettering.outlines(of: text, capHeight: Dial.hourNumeralHeight).map {
-                transformed($0) { foot + $0.x * right + $0.y * up }
-            }
+            dialSide += hourNumeral(text, at: hour)
         }
 
         // Small-seconds subdial: its track, a tick each second, and upright numerals.
@@ -112,9 +106,28 @@ public enum DialShape {
             }
         }
 
-        return dialSide.map { outline in
-            oriented(transformed(outline) { Dial.worldPoint(u: $0.x, v: $0.y) })
+        return dialSide.map(toWorld)
+    }
+
+    /// One hour numeral, in world coordinates, as `printingOutlines` places it.
+    public static func hourNumeralOutlines(_ text: String, at hour: Int) -> [Outline] {
+        hourNumeral(text, at: hour).map(toWorld)
+    }
+
+    /// An hour numeral seen from the dial, standing radially: its "up" points away from the
+    /// center, its foot on `Dial.hourNumeralFootRadius`.
+    static func hourNumeral(_ text: String, at hour: Int) -> [Outline] {
+        let up = Dial.direction(clockwiseFromTwelve: Double(hour) / 12 * 2 * .pi)
+        let right = SIMD2(up.y, -up.x)
+        let foot = Dial.hourNumeralFootRadius * up
+        return Lettering.outlines(of: text, capHeight: Dial.hourNumeralHeight).map {
+            transformed($0) { foot + $0.x * right + $0.y * up }
         }
+    }
+
+    /// From the dial's view (u, v) to world XY: a mirror image, so the loops are turned back.
+    static func toWorld(_ outline: Outline) -> Outline {
+        oriented(transformed(outline) { Dial.worldPoint(u: $0.x, v: $0.y) })
     }
 
     // MARK: Shapes

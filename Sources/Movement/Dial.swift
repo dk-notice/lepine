@@ -30,9 +30,9 @@ public enum Dial {
 
     /// The movement's Ø 36.6 mm (ETA 6497 technical data): the dial covers it exactly.
     public static let outerRadius = 18.3
-    /// The full dial's hole for the hour wheel's pipe (radius 0.75), and the chapter ring's open
-    /// middle, which the motion works show through.
-    public static let centerHoleRadius = 0.95
+    /// The full dial's hole for the hour wheel's pipe (radius 0.95), with 0.1 mm to spare; and
+    /// the chapter ring's open middle, which the motion works show through.
+    public static let centerHoleRadius = 1.05
     public static let chapterRingInnerRadius = 12.6
 
     /// The small-seconds subdial, round the fourth arbor (`GoingTrain.axis(of: .fourth)`, at

@@ -12,6 +12,14 @@ public struct OffscreenImage {
     /// BGRA, 8 bits per channel, sRGB-encoded, rows top to bottom with no padding.
     public let bgraBytes: [UInt8]
 
+    /// Also for images made from pixels directly, such as a test's difference image.
+    public init(width: Int, height: Int, bgraBytes: [UInt8]) {
+        precondition(bgraBytes.count == width * height * 4, "image: wrong number of bytes")
+        self.width = width
+        self.height = height
+        self.bgraBytes = bgraBytes
+    }
+
     /// The sRGB color of one pixel, (0, 0) at the top left.
     public func pixel(x: Int, y: Int) -> (red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8) {
         let i = (y * width + x) * 4
