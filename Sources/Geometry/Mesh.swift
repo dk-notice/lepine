@@ -29,4 +29,12 @@ public struct Mesh: Sendable {
     mutating func addTriangle(_ a: UInt32, _ b: UInt32, _ c: UInt32) {
         indices += [a, b, c]
     }
+
+    /// Adds another mesh's triangles alongside this one's, as one mesh.
+    mutating func append(_ other: Mesh) {
+        let offset = UInt32(positions.count)
+        positions += other.positions
+        normals += other.normals
+        indices += other.indices.map { $0 + offset }
+    }
 }

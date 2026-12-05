@@ -9,6 +9,7 @@ import SwiftUI
 struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
     let scene: MovementScene
+    let dial: Dial.Style
 
     func makeCoordinator() -> WindowRenderer { WindowRenderer(renderer: renderer, scene: scene) }
 
@@ -23,7 +24,9 @@ struct MovementView: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: OrbitingMTKView, context: Context) {}
+    func updateNSView(_ view: OrbitingMTKView, context: Context) {
+        context.coordinator.dial = dial
+    }
 }
 
 /// An `MTKView` that passes mouse and trackpad input to its window's camera.
@@ -55,6 +58,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     let renderer: FrameRenderer
     let scene: MovementScene
     var camera = OrbitCamera.back
+    var dial = Dial.defaultStyle
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -68,7 +72,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
               let drawable = view.currentDrawable else { return }
         let now = WatchTime(date: Date(), timeZone: .current)
         do {
-            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera), into: pass, drawable: drawable)
+            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial), into: pass, drawable: drawable)
         } catch {
             NSLog("Lepine: \(error)")
         }

@@ -1,5 +1,5 @@
-// Shaders for drawing meshes. Step 2: one plain metal-gray material lit by a key light and a soft
-// fill; physically based materials replace this in step 7a.
+// Shaders for drawing meshes. Step 2: one plain material color per mesh, lit by key lights and a
+// soft fill; physically based materials replace this in step 7a.
 //
 // The structs below must match their Swift twins in FrameRenderer.swift field for field (float3
 // takes 16 bytes on both sides).
@@ -46,13 +46,16 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
                              constant DrawUniforms &draw [[buffer(2)]]) {
     float3 n = normalize(in.normal);
     float3 v = normalize(frame.cameraPosition - in.worldPosition);
-    float3 l = frame.lightDirection;
-    float3 h = normalize(l + v);
-
-    // Key light: diffuse plus a tight Blinn-Phong highlight, enough to read the shape.
-    float diffuse = max(dot(n, l), 0.0);
-    float specular = pow(max(dot(n, h), 0.0), 60.0) * (diffuse > 0 ? 1.0 : 0.0);
-    // Fill: brighter from above (+Y) than below, so faces turned away from the key aren't black.
+    // Key lights: one on the back's side, and its mirror image on the dial's side (step 4b), so
+    // the dial reads white rather than lit only by the fill. A face sees at most one of them.
+    float diffuse = 0.0, specular = 0.0;
+    for (float3 l : {frame.lightDirection, frame.lightDirection * float3(1, 1, -1)}) {
+        // Diffuse plus a tight Blinn-Phong highlight, enough to read the shape.
+        float d = max(dot(n, l), 0.0);
+        diffuse += d;
+        specular += pow(max(dot(n, normalize(l + v)), 0.0), 60.0) * (d > 0 ? 1.0 : 0.0);
+    }
+    // Fill: brighter from above (+Y) than below, so faces turned away from a key aren't black.
     float fill = 0.25 + 0.15 * n.y;
 
     float3 color = draw.baseColor * (0.8 * diffuse + fill) + 0.6 * specular;
