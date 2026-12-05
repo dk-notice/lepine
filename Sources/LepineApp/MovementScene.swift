@@ -13,13 +13,14 @@ final class MovementScene {
     private let parts: [(part: TrainPart, mesh: MeshHandle)]
 
     /// Plain gray metal, linear RGB: brass parts a little darker than steel ones, so wheels and
-    /// pinions can be told apart, and the hands near black, so the time reads. Real materials
+    /// pinions can be told apart, and the hands a mid steel-blue that reads against both the gray
+    /// parts and the dark background. Real materials
     /// come in step 7a.
     static func color(of metal: TrainPart.Metal) -> SIMD3<Float> {
         switch metal {
         case .brass: [0.50, 0.50, 0.51]
         case .steel: [0.68, 0.68, 0.70]
-        case .bluedSteel: [0.04, 0.05, 0.09]
+        case .bluedSteel: [0.18, 0.38, 0.95]
         }
     }
 

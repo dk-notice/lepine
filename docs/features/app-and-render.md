@@ -9,7 +9,7 @@ from the back or the dial side, and saves it as a PNG.
 
 For now the movement is the going train ([Going train](going-train.md)) with the motion works
 and hands ([Motion works and hands](motion-works-and-hands.md)), plain gray with brass parts
-darker than steel ones and the hands near black, on a dark gray background, sRGB (30, 30, 32).
+darker than steel ones and the hands blue, on a dark gray background, sRGB (30, 30, 32).
 
 ![The going train at 10:08:30](../images/going-train.png)
 
