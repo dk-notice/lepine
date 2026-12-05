@@ -25,9 +25,13 @@ Keeping it short without losing anything:
   drag to orbit, scroll or pinch to zoom
   ([motion-works-and-hands.md](docs/features/motion-works-and-hands.md)). Run:
   `swift build -c release`, then `.build/release/Lepine`.
-- For 4b: the dial must sit between the motion works (lowest z −2.3) and the seconds hand
-  (z −2.97 … −3.05), round the hour wheel pipe (radius 0.95) and the fourth arbor; dial looks to
-  choose from are in `docs/ideas.md`. Desktop-control tools can't drive the bare executable, so
+- For 4b: the owner doesn't want an opaque dial hiding the modeled motion works: their ask (dial
+  on/off, skeleton or see-through) is under 4b in `docs/plan.md`, to settle in the proposal; a
+  settings window for customizing the watch is parked in `docs/ideas.md`. The dial must sit
+  between the motion works (lowest z −2.3) and the seconds hand (z −2.97 … −3.05), round the hour
+  wheel pipe (radius 0.95) and the fourth arbor; dial looks to choose from are in
+  `docs/ideas.md`. The hands are a light flat blue so they read against the dark background
+  (owner, 2026-12-04). Desktop-control tools can't drive the bare executable, so
   window input is tried by hand.
 
 ### Part 1 is done when (owner, 2026-12-04)
