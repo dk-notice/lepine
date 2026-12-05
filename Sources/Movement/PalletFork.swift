@@ -4,7 +4,8 @@ import Foundation
 /// forward half a tooth each time. Its two arms carry the ruby pallet stones, the **entry** stone
 /// (which the teeth reach first) and the **exit** stone, which take turns locking a tooth; its
 /// lever ends in the **notch** between two **horns**, where the balance's impulse pin will engage
-/// it (step 5b). How it moves: `Escapement`. Terms: `docs/how-it-works.md`.
+/// it (`Balance`). Under the notch, the **guard pin** keeps the fork against its banking between
+/// beats (it would meet the balance's safety roller). How it moves: `Escapement`. Terms: `docs/how-it-works.md`.
 ///
 /// **Frame.** The fork's parts are given in its own frame: the pallet arbor's axis at the origin,
 /// +X along the lever towards the notch. The fork's angle (`Escapement.forkAngle(at:)`) is the
@@ -16,7 +17,7 @@ import Foundation
 /// the model so the escapement works with this escape wheel (see `entryStone`).
 public enum PalletFork {
     /// Where the pallet arbor crosses the plate (measured). It lies on the line from the escape
-    /// wheel's axis to the balance's (step 5b), as in any straight-line lever escapement.
+    /// wheel's axis to the balance's (`Balance.axis`), as in any straight-line lever escapement.
     public static let pivot: SIMD2<Double> = [7.0844, -7.8054]
 
     /// The fork's angle against each banking. At the first the exit stone locks a tooth, at the
@@ -53,14 +54,29 @@ public enum PalletFork {
     // MARK: - Body
 
     /// The lever, from the hub to the horns, with the notch between them: 0.545 mm wide, from
-    /// 3.667 to 4.389 mm out (measured); horn tips 0.629 mm either side of the center line
-    /// (measured); the lever about 0.4 mm wide along its length (measured near the hub). Where
-    /// the head starts widening (3.2 and 3.55 mm out) and its 0.66 mm half-width are chosen by
-    /// eye to resemble the model.
+    /// 3.667 mm out (measured), the horns reaching 4.389 mm (measured); the lever about 0.4 mm
+    /// wide along its length (measured near the hub). Where the head starts widening (3.2 and
+    /// 3.55 mm out) is chosen by eye to resemble the model.
+    ///
+    /// The notch's walls run straight only as far as the impulse pin needs them; from there the
+    /// horns' inner edges flare out along the path the pin takes as it leaves the notch with the
+    /// fork against a banking, 0.03 mm clear of it (found by sweeping the pin round its whole
+    /// swing; `BalanceClearanceTests` checks it). Each horn is 0.13 mm wide at its tip. The +Y
+    /// horn flares more, the bankings lying to one side of the line of centers.
     static let lever: [SIMD2<Double>] = [
-        [0.3, -0.25], [3.2, -0.2], [3.55, -0.66], [4.389, -0.629], [4.389, -0.2725], [3.667, -0.2725],
-        [3.667, 0.2725], [4.389, 0.2725], [4.389, 0.629], [3.55, 0.66], [3.2, 0.2], [0.3, 0.25],
+        [0.3, -0.25], [3.2, -0.2], [3.55, -0.7], [4.389, -0.753],
+        [4.389, -0.623], [4.35, -0.608], [4.3, -0.581], [4.25, -0.551], [4.2, -0.518], [4.15, -0.481],
+        [4.1, -0.438], [4.05, -0.397], [4.0, -0.346], [3.95, -0.291], [3.9, -0.2725], [3.667, -0.2725],
+        [3.667, 0.2725], [3.85, 0.2725], [3.9, 0.34], [3.95, 0.402], [4.0, 0.458], [4.05, 0.51],
+        [4.1, 0.556], [4.15, 0.595], [4.2, 0.633], [4.25, 0.668], [4.3, 0.701], [4.35, 0.729], [4.389, 0.742],
+        [4.389, 0.872], [3.55, 0.7], [3.2, 0.2], [0.3, 0.25],
     ]
+
+    /// The guard pin, under the lever along its center line, 0.12 mm wide, its tip 4.25 mm out
+    /// (chosen): 0.065 and 0.13 mm from the safety roller's edge at the two bankings, inside its
+    /// crescent during the lift (`BalanceClearanceTests`). A flat tongue here, standing for the
+    /// model's round guard pin.
+    static let guardPin: [SIMD2<Double>] = [[3.3, -0.06], [4.25, -0.06], [4.25, 0.06], [3.3, 0.06]]
     /// The jaws at the end of an arm: a slot gripping the stone's outer half, open towards the
     /// escape wheel, with 0.13 mm of steel either side and 0.15 mm behind (proportions read off
     /// the model's fork). Built from the stone's corners, so it follows the stone.
@@ -113,9 +129,12 @@ public enum PalletFork {
         TrainPart("fork entry jaws", on: .palletFork, .outline(jaws(holding: entryStone)), .steel, from: bodyBottom, to: bodyTop),
         TrainPart("fork exit arm", on: .palletFork, .outline(arm(to: exitStone)), .steel, from: bodyBottom, to: bodyTop),
         TrainPart("fork exit jaws", on: .palletFork, .outline(jaws(holding: exitStone)), .steel, from: bodyBottom, to: bodyTop),
+        // Under the lever, at the safety roller's height; clear of the impulse pin (bottom −1.2).
+        TrainPart("guard pin", on: .palletFork, .outline(guardPin), .steel, from: -1.45, to: bodyBottom),
         TrainPart("fork hub", on: .palletFork, .round(radius: 0.6, holeRadius: 0), .steel, from: bodyBottom, to: bodyTop),
-        // Measured: 0.12 mm pivots at the ends, 0.3 mm at most between; one radius here.
-        TrainPart("pallet arbor", on: .palletFork, .round(radius: 0.2, holeRadius: 0), .steel, from: -2.3, to: -0.3),
+        // Measured: 0.12 mm pivots at the ends, 0.3 mm at most between; one radius here. Its top
+        // lowered from the model's −0.30 to clear the balance's rim, which passes over it.
+        TrainPart("pallet arbor", on: .palletFork, .round(radius: 0.2, holeRadius: 0), .steel, from: -2.3, to: -0.35),
         TrainPart("entry stone", on: .palletFork, .outline(entryStone), .ruby, from: -1.55, to: -1.05),
         TrainPart("exit stone", on: .palletFork, .outline(exitStone), .ruby, from: -1.55, to: -1.05),
     ]

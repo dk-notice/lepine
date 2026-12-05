@@ -23,4 +23,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Going train](going-train.md) | The train's tooth counts, measured layout, and angles stepping from the beat count; `scripts/measure-cad.py` |
 | [Motion works and hands](motion-works-and-hands.md) | The 12:1 gearing for the hour hand, measured from the CAD model; the Breguet hour and minute hands and the small-seconds hand, and their angles |
 | [Escapement](escapement.md) | The club-toothed escape wheel and pallet fork, the beat's timing from the balance's swing, the wheel stopped by the stones |
+| [Balance and hairspring](balance.md) | The balance, its rollers and impulse pin driving the fork, the breathing hairspring, slow motion (View → Speed) |
 | [Dial](dial.md) | The ring, full or no dial, its printing from glyph outlines, View → Dial and `--dial` |

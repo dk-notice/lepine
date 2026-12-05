@@ -11,45 +11,12 @@ import simd
     private let forkParts = Watch.parts.filter { $0.arbor == .palletFork }
     private let escapeParts = Watch.parts.filter { $0.arbor == .escape }
 
-    /// A part's flat outline placed in the plate's frame at `time`.
     private func placed(_ part: TrainPart, at time: WatchTime) -> [SIMD2<Double>] {
-        let local: [SIMD2<Double>]
-        switch part.shape {
-        case .toothed(let spec): local = WheelShape.outline(for: spec).outer
-        case .round(let radius, _): local = Outline.circle(radius: radius, maxStep: WheelShape.maxArcStep)
-        case .outline(let points): local = points
-        case .hand(let spec): local = HandShape.outline(for: spec).outer
-        }
-        let angle = Watch.pose(at: time).angle(of: part.arbor) + part.mountingAngle
-        let axis = Watch.axis(of: part.arbor)
-        return local.map { axis + SIMD2($0.x * cos(angle) - $0.y * sin(angle), $0.x * sin(angle) + $0.y * cos(angle)) }
-    }
-
-    /// How deep any corner of either shape lies inside the other, mm; zero if none does.
-    private func penetration(_ a: [SIMD2<Double>], _ b: [SIMD2<Double>]) -> Double {
-        func depth(of points: [SIMD2<Double>], into shape: [SIMD2<Double>]) -> Double {
-            points.filter { contains(shape, $0) }.map { distance($0, toBoundaryOf: shape) }.max() ?? 0
-        }
-        return max(depth(of: a, into: b), depth(of: b, into: a))
-    }
-
-    private func contains(_ shape: [SIMD2<Double>], _ p: SIMD2<Double>) -> Bool {
-        var inside = false
-        for i in shape.indices {
-            let a = shape[i], b = shape[(i + 1) % shape.count]
-            if (a.y > p.y) != (b.y > p.y), p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) {
-                inside.toggle()
-            }
-        }
-        return inside
+        FlatOutlines.placed(part, in: Watch.pose(at: time))
     }
 
     private func distance(_ p: SIMD2<Double>, toBoundaryOf shape: [SIMD2<Double>]) -> Double {
-        shape.indices.map { i in
-            let a = shape[i], b = shape[(i + 1) % shape.count]
-            let t = min(max(simd_dot(p - a, b - a) / simd_length_squared(b - a), 0), 1)
-            return simd_distance(p, a + t * (b - a))
-        }.min()!
+        FlatOutlines.distance(p, toBoundaryOf: shape)
     }
 
     /// Moments through the lifts of two beats, one each way (10:08:30 + 1/6 s and + 2/6 s),
@@ -67,15 +34,7 @@ import simd
     /// No part of the fork cuts into a part of the escape arbor at the same height by a
     /// thousandth of a millimeter or more, at any of the moments.
     @Test func forkNeverCutsIntoTheEscapeWheel() {
-        var worst = (depth: 0.0, what: "")
-        for time in moments {
-            for f in forkParts {
-                for e in escapeParts where f.bottom < e.top && e.bottom < f.top {
-                    let depth = penetration(placed(f, at: time), placed(e, at: time))
-                    if depth > worst.depth { worst = (depth, "\(f.name) in \(e.name) at \(time.secondsSinceMidnight)") }
-                }
-            }
-        }
+        let worst = FlatOutlines.worstOverlap(between: .palletFork, and: .escape, at: moments)
         #expect(worst.depth < 0.001, "\(worst.what): \(worst.depth) mm")
     }
 

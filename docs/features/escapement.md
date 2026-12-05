@@ -11,14 +11,14 @@ drops, and locks on the other stone.
 ![The escapement mid-beat, seen straight from the back: the exit stone (lower right) on a tooth's
 impulse face](../images/escapement.png)
 
-The balance and hairspring that drive the fork come in step 5b. Until then the fork moves on
-its own, timed as the balance would drive it.
+The balance drives the fork through its impulse pin ([balance.md](balance.md)). View → Speed
+slows the app down to watch a beat.
 
 ## How to use it
 
 Run the app and look at the back: the fork flicks at each beat, though at real speed each beat
-is over within about one frame. To see a beat, render stills a millisecond or so apart, straight
-from the back:
+is over within about one frame; View → Speed → 1/100 Speed stretches it to most of a second. To
+see a beat in stills, render them a millisecond or so apart, straight from the back:
 
 ```
 .build/release/Lepine --render a.png --time 10:08:30.159 --view back-flat --dial none
@@ -51,9 +51,9 @@ on; then the tooth **drops** free and lands on the other stone. The locking face
 **Timing** (`Escapement`). The balance's angle is 280° × sin(2π · 3 Hz · t), placed so that it
 passes center half a lift before each beat. A beat's motion therefore spans the 8.3 ms before the
 beat and ends exactly on it: at a whole second the seconds hand points exactly at it, and
-`GoingTrain.beatCount(at:)` (whole beats) is unchanged. During that lift the fork's angle is a
-straight blend between its bankings by the balance's progress across ±22°, since the impulse
-pin carries the fork with it.
+`GoingTrain.beatCount(at:)` (whole beats) is unchanged. During that lift the fork points at the
+balance's impulse pin (`Balance.forkAngle(drivenAt:)`), which carries it from one banking to the
+other ([balance.md](balance.md)).
 
 **The wheel follows the stones.** The mainspring always pushes the escape wheel on, so it stands
 exactly as far forward as the stones allow. `Escapement.wheelAdvance` finds that from the shapes:
@@ -73,7 +73,9 @@ that after beat 0 a heel rests on the exit stone's locking face.
 **Shapes.** The club tooth (`ClubTooth.eta6497`) is seven points measured from the CAD model's
 escape wheel: foot, heel, toe, lip, back top, back foot and the gullet's deepest point; the
 gullet is one circular arc (`WheelShape`). The fork (`PalletFork`) is drawn from a few
-dimensions, not traced: the lever with its notch (0.545 mm wide) and horns, a hub, and for each
+dimensions, not traced: the lever with its notch (0.545 mm wide) and horns (their inner edges
+shaped to the impulse pin's path, [balance.md](balance.md)), a guard pin under the lever's end, a hub,
+and for each
 stone a 0.4 mm arm ending in jaws that grip the stone's outer half. The jaws are built from the
 stone's corners, so they follow it. Lever and arms are steel at z −1.22 … −0.97; the stones are
 ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the escape wheel
@@ -82,13 +84,15 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
 ## Files
 
 - `Sources/Movement/Escapement.swift` (timing, the wheel against the stones),
-  `PalletFork.swift` (pivot, bankings, stones, fork shapes), `ClubTooth.swift`,
+  `PalletFork.swift` (pivot, bankings, stones, fork shapes), `Balance.swift` (the fork driven by
+  the impulse pin), `ClubTooth.swift`,
   `FlatOverlap.swift`, `Watch.swift` (`Watch.pose(at:)`, `Watch.axis(of:)`)
 - `Sources/Geometry/WheelShape.swift` (club-tooth outline), `TrainPartShape.swift` (flat
   outlines)
 - `Sources/LepineApp/OrbitCamera.swift` (the `back-flat` preset), `RenderCommand.swift`
   (`--view back-flat`)
-- `Tests/MovementTests/EscapementTests.swift`, `Tests/GeometryTests/EscapementClearanceTests.swift`
+- `Tests/MovementTests/EscapementTests.swift`, `Tests/GeometryTests/EscapementClearanceTests.swift`,
+  `Tests/GeometryTests/FlatOutlines.swift`
 
 ## How it was checked
 
@@ -100,7 +104,7 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
     jump into or out of the lift (within 1/12,000 of a beat).
   - At each banking the wheel rests within 0.001° of a locking face, in both directions.
   - The fork rests on the exit banking after even beats and the entry banking after odd ones,
-    and is halfway across mid-lift.
+    and is within 0.2° of halfway across mid-lift.
   - Recoil is between 0.1° and 1°; landing, the wheel overshoots the next lock by less than 0.3°.
 - `EscapementClearanceTests`:
   - At 604 moments through two beats (one each way) and at rest, no fork part cuts into an
@@ -137,10 +141,8 @@ ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the e
 - Landing after the drop, the wheel runs up to 0.2° past the entry stone's lock and is pushed
   back: the entry stone isn't yet deep enough when the exit stone lets go.
 - The stones are set differently from the CAD model (see Decisions).
-- The fork's guard pin and the balance's roller come with the balance in step 5b. The fork's
-  swing across the lift is not yet matched to the impulse pin's radius.
-- The fork moves in a straight blend with the balance's progress; the real fork is driven by the
-  wheel during impulse and moves at its own pace.
+- The fork follows the impulse pin through the whole lift; in a real watch the escape wheel
+  pushes the fork ahead of the pin during impulse, and the pin and notch have play.
 
 ## Decisions
 
