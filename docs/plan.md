@@ -75,8 +75,8 @@ beats per hour (6 per second, the 6497-2); the balance swings back and forth and
 between its banking pins in step with it. Motion is scripted from the time, not simulated:
 - Balance: angle = A · sin(2π · 3 · t), A about 280°; a beat at each pass through center.
 - The fork and escape wheel move only while the balance is within ±22° of center (half the 44°
-  lift angle ETA gives for the 6497-1; check the 6497-2's); outside it the train is locked. The escape wheel advances half a tooth a beat,
-  eased across that window.
+  lift angle in ETA's CT 6497-2); outside it the train is locked. The escape wheel advances half
+  a tooth a beat, eased across that window.
 - The escape wheel gets its real club teeth (step 3 drew it with ordinary teeth as a stand-in),
   and the train's instant jump at each beat becomes this eased step.
 - Hairspring generated each frame as a spiral that visibly tightens and opens with the balance

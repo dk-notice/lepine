@@ -69,7 +69,7 @@ Only what a step in any area must respect, one line each, with who decided and w
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
 - Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
   than sweep; the balance swings as a sine of about 280°; the escapement acts only within ±22° of
-  the balance's center (half the -1's 44° lift angle; the -2's to be checked at step 5) (from the
+  the balance's center (half the 44° lift angle, the same for the -1 and the -2 per ETA) (from the
   owner's research brief, written into the plan 2026-12-04). Details: `docs/plan.md`, step 5.
 
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
@@ -106,9 +106,8 @@ Ciechanowski's Mechanical Watch article.
 
 ## Open questions
 
-- The 6497-2's lift angle (for the escapement window, step 5).
-- Tooth counts come from one secondary source (horology-student.org); ETA's own parts list for
-  the -2 would confirm them.
+- Tooth counts come from one secondary source (horology-student.org). ETA's CT 6497-2
+  (`reference/eta/`) confirms the 21,600 A/h rate they give, but lists no tooth counts.
 
 ## Known limits
 
@@ -141,7 +140,7 @@ Changes to how we work that aren't specific to this project, to copy back into
 | `docs/testing.md` | What's tested and what isn't |
 | `docs/ideas.md`, `docs/bugs.md`, `docs/tweaks.md` | Parked ideas, known bugs, tiny changes |
 | `ASSETS.md` | Outside sources, their licenses, what's committed and what's local only |
-| `reference/` (not in git) | GrabCAD models (measuring), glclock, the owner's research brief (`reference/research/`) |
+| `reference/` (not in git) | GrabCAD models (measuring), ETA's CT 6497-2 (`reference/eta/`), glclock, the owner's research brief (`reference/research/`) |
 
 ## Machine setup
 
