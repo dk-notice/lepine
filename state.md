@@ -50,7 +50,9 @@ Keeping it short without losing anything:
   tracing off, with screen-space ambient occlusion
   ([ambient-occlusion.md](docs/features/ambient-occlusion.md); View → Ambient Occlusion,
   `--ambient-occlusion`); drag to orbit,
-  scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
+  scroll or pinch to zoom; View → Speed for slow motion; View → Show Statistics for fps and
+  GPU time a frame, to compare the lightings' cost
+  ([app-and-render.md](docs/features/app-and-render.md#statistics-overlay)). Run: `swift build -c release`, then
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray

@@ -23,7 +23,8 @@ escapement. The parts are drawn in physically based materials (gilt wheels, silv
 steel, ruby, white enamel) lit by a photographed studio and ray-traced, in the window and in
 still frames, so the parts reflect and shadow each other (View → Ray Tracing and View → Denoiser).
 With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
-the gaps and the plate under the parts (View → Ambient Occlusion). Progress is tracked in the [build plan](docs/plan.md).
+the gaps and the plate under the parts (View → Ambient Occlusion). View → Show Statistics shows
+frames per second and the GPU's time a frame in a corner of the window. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 

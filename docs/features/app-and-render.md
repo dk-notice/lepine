@@ -39,8 +39,36 @@ the movement's center. Each window keeps its own view. View → Dial picks the d
 window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
-([Balance and hairspring](balance.md)), and always starts at Real Time. Closing the last window quits the app. If Metal can't start (for
+([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
+(off by default) puts a small box in the bottom left corner of every window, updated every half
+second (below). Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
+
+### Statistics overlay
+
+A debugging aid for comparing the lighting modes' cost. For example, at 4080 × 2422 pixels on an
+M4 Max (back view, frame hidden):
+
+```
+120 fps
+GPU 6.3 ms, slowest 6.8 ms
+Ray-traced, accumulation
+4080 × 2422 px
+```
+
+- **fps:** frames the window actually drew in the last half second, per second. The display
+  asks for 120; fewer means frames took too long (or macOS slowed the window down).
+- **GPU:** how long the GPU worked on each frame, the mean and the slowest over the last half
+  second, in milliseconds: each of the frame's command buffers from start to end, added up, as
+  `--ray-tracing window` prints offscreen. Gaps where the GPU waited don't count. A 120 Hz frame
+  has 8.3 ms. "GPU –" means no time has come back yet.
+- **Lighting:** "Ray-traced, accumulation", "Ray-traced, MetalFX", "Ray-traced, no denoiser",
+  "Ambient occlusion" or "Studio light" (the window's five lightings).
+- **Size:** the drawable's size in pixels (the window's size in points times the display's
+  scale).
+
+Like View → Dial, Frame and the lighting items (not Speed), it is kept between launches (`showsStatistics` in the app's user
+defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal).
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
 ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
@@ -94,6 +122,15 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   time while View → Speed is slowed; all windows share one), asks the scene for that
   time seen from the window's camera and passes it to the renderer. All windows share one
   renderer and one scene.
+- While View → Show Statistics is on, `WindowRenderer` hands `renderFrame` a GPU-time handler:
+  the Renderer adds it to the frame's last command buffer before the commit, and when that buffer
+  completes (on a Metal thread) it passes the frame's GPU time, `FrameRenderer.gpuTime(of:)`.
+  The handler posts it to a `GPUTimeMailbox` (a lock-protected list), so the frame never waits;
+  each drawn frame, the window collects the times that have arrived into `FrameStatistics`,
+  which returns a summary every half second for the `StatisticsOverlay` label (an AppKit text
+  field on top of the Metal view, so it costs nothing in the frame and stays in full screen).
+  A gap in drawing longer than half a second (window minimized) starts the count again. Hidden,
+  nothing is measured.
 - `OrbitCamera` (App) is the viewer's position: yaw about the vertical, pitch, and distance from
   (0, 0, −1), the middle of the movement's height. Its offset from that point is +Z turned by
   pitch about X, then yaw about Y; "up" is +Y turned the same way, so it never lines up with the
@@ -110,13 +147,15 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 ## Files
 
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
-  `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`
+  `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
+  `FrameStatistics.swift`, `StatisticsOverlay.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
   [Materials and lighting](materials-and-lighting.md)
 - `Sources/Movement/WatchTime.swift`
 - `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
-  `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`
+  `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`,
+  `Tests/AppTests/FrameStatisticsTests.swift`
 
 ## How it was checked
 
@@ -126,6 +165,14 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `ReferenceImageTests`: the whole scene, built by `MovementScene`, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
   `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser` and `--samples` parsing.
+- `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
+  period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
+  `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time
+  over once.
+- The statistics overlay: window captures at 4080 × 2422 showed it in the bottom left corner,
+  readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
+  3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
+  turned on with `defaults write` (one-off, 2026-12-05). The menu item itself was tried by hand.
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -143,8 +190,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 
 ## Not checked
 
-- Frame rate in the window: nothing measures it yet (step 8); `--ray-tracing window` prints
-  offscreen GPU times ([Ray tracing](ray-tracing.md)).
+- Frame rate in the window: View → Show Statistics shows it, but no test checks it (step 8);
+  `--ray-tracing window` prints offscreen GPU times ([Ray tracing](ray-tracing.md)).
 - Argument parsing other than `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser` and
   `--samples`,
   and the orbit camera, have no test.
@@ -156,6 +203,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - Runs from `swift run`, not as a double-clickable `Lepine.app`. There is no icon or About
   window yet; the About window is planned for step 8.
 - Errors while drawing a window frame go only to the system log.
+- The statistics' GPU times arrive a frame or two after their frames, so each half second's
+  numbers are the times that arrived in it, not exactly its frames'.
 - The camera always turns round the movement's center: there is no panning, so zooming in
   closely shows only the middle.
 - Edges are jagged: no antialiasing until step 7d.
