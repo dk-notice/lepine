@@ -33,10 +33,10 @@ swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX   # 
 ```
 
 `--samples` takes a whole number from 1 to 16384 and is ignored with `--ray-tracing off` or
-`window`. `--ray-tracing window` renders 60 frames,
-1/120 s of watch time apart and ending at `--time`, through one frame history, writes the last
-and prints the GPU time per frame, leaving out the first 4 frames (they build the acceleration
-structures), a debugging aid for the frame rate:
+`window`. `--ray-tracing window` renders 60 frames, 1/120 s of watch time apart and ending at
+`--time`, through one frame history, writes the last and prints the GPU time per frame, leaving
+out the first 4 frames (they build the acceleration structures), a debugging aid for the frame
+rate:
 
 ```
 GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
@@ -84,8 +84,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     the sample number, so each frame traces new rays.
   - A still's paths are added up in a 32-bit float image, 16 samples a pixel per command buffer,
     so a long still doesn't trip macOS's GPU watchdog. Each is committed as soon as the next is
-    made: a command queue holds at most 64 waiting ones, so holding them all back hung any still
-    over 1024 samples. A window frame's one path goes into a half
+    made: a command queue holds at most 64 uncommitted or unfinished ones, so a still of more than
+    64 batches (1024 samples) would otherwise wait forever for a free one. A window frame's one path goes into a half
     float image, and the kernel also writes the visible surface's studio-only light (the step 7a
     light, which every path gives where nothing is in the way) when the accumulation will use it.
 - **Temporal accumulation** (`Accumulation.metal`, `TemporalAccumulation`, one per window): each

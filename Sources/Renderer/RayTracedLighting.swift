@@ -93,8 +93,7 @@ final class RayTracedLighting {
     /// `light` for a still, `liveLight` for a window frame) and the command buffers, all but the
     /// last already committed, the last still open for the tone-mapping pass. Committing as it
     /// goes matters: a command queue holds at most 64 uncommitted or unfinished buffers, so
-    /// holding every batch back (as this once did) made a still over 1024 samples wait forever
-    /// for a 65th. A failure part-way leaves earlier batches running into images nobody reads.
+    /// holding every batch back would make a still over 1024 samples wait forever for a 65th. A failure part-way leaves earlier batches running into images nobody reads.
     /// `scene` must have items: the acceleration structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,

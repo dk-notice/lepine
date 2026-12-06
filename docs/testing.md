@@ -106,8 +106,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   non-metal doesn't, the diffuse light's nine terms match a direct sum over the studio, the
   studio image is the right way up and keeps its bright lamps. `RayTracingTests`: with nothing
   in the way the ray-traced image equals the studio-lit one; a roof shadows the floor beneath
-  it; a polished floor reflects a red block beside it; an empty scene ray-traces to background; a 2000-sample still (more than a queue's 64 command
-  buffers) finishes.
+  it; a polished floor reflects a red block beside it; an empty scene ray-traces to background;
+  a 2000-sample still (more than a queue's 64 command buffers) finishes.
   `LiveRayTracingTests`: window frames: an accumulated lone floor equals the studio-lit one from
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
