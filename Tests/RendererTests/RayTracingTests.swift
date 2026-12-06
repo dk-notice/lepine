@@ -27,21 +27,22 @@ import simd
         Material.metal(Material.gold, roughness: 0.3).finished(.circularGraining(center: [0.5, -0.3]), anisotropy: 0.6),
     ]
     /// Blued steel (step 7c-2): the tracing reads the film from the G-buffer and the parts it
-    /// hits, the studio light from the draw; the two must agree. As polished as `mirror`: at
-    /// the screws' roughness, 0.15, plain steel too differs by 3 levels at one lamp's edge
-    /// straight down (`docs/bugs.md`).
+    /// hits, the studio light from the draw; the two must agree. As polished as `mirror`.
     static let blued = Material.bluedSteel(roughness: 0.05)
+    /// Plain steel at the screws' roughness: straight down, one of the studio's lamp edges lies
+    /// in its blurred reflection, where a small difference in roughness shows most.
+    static let screwSteel = Material.metal(Material.steel, roughness: 0.15)
 
     /// With nothing but the floor, no ray finds anything: the ray-traced image must be the
     /// studio-lit one. Fails if the two shaders' materials or light drift apart.
-    @Test(arguments: [matteWhite, mirror, blued] + finished)
+    @Test(arguments: [matteWhite, mirror, blued, screwSteel] + finished)
     func rayTracedLightMatchesTheStudioWhereNothingIsInTheWay(_ floor: Material) throws {
         let renderer = try FrameRenderer()
         let items = [try floorItem(floor, renderer)]
         let studio = try render(items, .studio, renderer)
         let traced = try render(items, Self.lighting, renderer)
         let largest = zip(studio.bgraBytes, traced.bgraBytes).map { abs(Int($0) - Int($1)) }.max() ?? 0
-        #expect(largest <= 2)
+        #expect(largest <= 2, "\(largest) levels apart")
     }
 
     /// The same for the finished floors seen from 45° above, where a finish's grooves turn the
