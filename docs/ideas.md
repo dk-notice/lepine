@@ -15,12 +15,53 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - The balance's swing shrinking as the mainspring runs down (running time: 53 hours,
   ETA's CT 6497-2; the -1's document gives 46 hours minimum), with a way to wind it.
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
-- Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
-  direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
-  with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
-  casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
-  Zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow ray-traced,
-  none with ambient occlusion. Fits alongside step 7c or 7d.
+- Shadows without full ray tracing (owner, 2026-12-06: "The non-raytraced version could use some
+  work. There's got to be a better way to do shadows."). Merges two earlier entries: real cast
+  shadows from the studio's brightest softbox (owner, 2026-12-05), and per-effect ray-tracing
+  switches (owner asked, 2026-12-05). Today, with ray tracing off, the only darkening is ambient
+  occlusion ([ambient-occlusion.md](features/ambient-occlusion.md)): no direction, so the dial ring
+  over the center wheel throws no shadow, and a part off screen or hidden casts nothing.
+  - **Recommended: ray-traced occlusion in place of the screen-space estimate.** Keep ambient
+    occlusion's half-size pipeline (blur, upsampling, diffuse and specular occlusion, all already
+    built) but fill its occlusion image with shadow rays against the existing acceleration
+    structures (`SceneAccelerationStructures`) instead of the screen's distances: a few rays per
+    half-size pixel towards the studio (weighted to its lamps, so shadows have their direction),
+    and on metal one ray along the reflection, where a hit darkens and isn't shaded. No reflections
+    of neighbors. This is also the honest per-effect split asked for on 2026-12-05: View → Ray
+    Tracing with three choices, Off (ambient occlusion), Shadows (this) and Full. M3 or later is
+    required anyway, so every Mac that runs Lepine can trace these rays. Shadows are the usual
+    first use of ray tracing in hybrid renderers, at one ray a pixel, filtered (Barré-Brisebois et
+    al., "Hybrid Rendering for Real-Time Ray Tracing", *Ray Tracing Gems* ch. 25, 2019).
+    What the owner would see: the dial ring's soft shadow on the center wheel, the plate darkening
+    under bridges even when their edge is off screen, steel in deep gaps going dark as ray-traced;
+    still no gilt wheels mirrored in the steel.
+  - GPU time at 4080 × 2422 on the M4 Max, `--render` with nothing else using the GPU
+    (2026-12-06, three runs each). Measured: ambient occlusion (today's Off) 3.0–3.6 ms; plain
+    studio 2.8–3.0 ms; full ray tracing (`window`) 6.7–6.8 ms. Measured with throwaway changes,
+    since removed: the ray-traced pipeline with the tracing kernel skipped, 3.8–3.9 ms (so the
+    full-size surface pass and accumulation cost about 1 ms over the plain studio, and tracing
+    about 2.9 ms); with one reflection ray a path instead of two, 5.8 ms (the second bounce costs
+    about 1 ms, so one ray a full-size pixel with hit shading costs about 1.9 ms). Estimated, not
+    measured: the recommended mode at 3.5–4.5 ms (a quarter of the pixels, shadow rays that stop
+    at any hit and shade nothing, plus ambient occlusion's existing blur), about 60% of full ray
+    tracing. Noise is the risk: too few rays and the shadow speckles; the antialiasing's frame
+    history (step 7d-1) averages some of it.
+  - Not recommended: **shadow maps** from the studio's brightest lamps, filtered soft with PCSS
+    (Fernando, "Percentage-Closer Soft Shadows", SIGGRAPH 2005 sketch). Measured from
+    `studio_small_09_2k.hdr` (luminance weighted by solid angle, 2026-12-06): the big softbox holds
+    25% of the studio's light, the next two 6.6% and 5.8%, the rest is spread out; so the three
+    lamps would shadow under 40% of the light. They'd have to be cut out of the studio image and
+    drawn as separate area lights to avoid counting them twice, a second lighting model that the
+    ray-traced picture doesn't share, and at 0.1 mm gaps the usual shadow-map artifacts (acne,
+    detached shadows) need careful tuning. More work for a partial result.
+  - Not recommended alone: **GTAO with bent normals** (Jimenez et al., "Practical Realtime
+    Strategies for Accurate Indirect Occlusion", Activision, 2016): more accurate ambient occlusion
+    than the current SAO at about the same cost (0.5 ms at 1080p on a PS4 in the paper; bent
+    normals add about 25% in Intel's XeGTAO), but still only what the screen shows and still no
+    cast shadow, so it doesn't answer the owner's question.
+  - Open before planning: how many rays per half-size pixel keep shadows clean while turning; and
+    whether Shadows then becomes the window's default instead of Full (`state.md`'s open
+    question).
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six
@@ -104,11 +145,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
-- Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
-  occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
-  blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:
-  Shadows (a hit darkens, the part isn't shaded) and Shadows and Reflections. Saves little GPU time
-  (tracing is 2 to 4 ms a frame); a look choice more than a speed one.
 
 ## Working on the project
 
