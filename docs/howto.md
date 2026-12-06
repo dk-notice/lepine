@@ -11,7 +11,9 @@ swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
-swift run Lepine --render frame.png --ray-tracing off    # studio light only, as the window shows it
+swift run Lepine --render frame.png --ray-tracing off    # studio light only (View → Ray Tracing off)
+swift run Lepine --render frame.png --ray-tracing window # as the window draws it; prints GPU time per frame
+swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
@@ -96,15 +98,16 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 
 Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
-`--ray-tracing on|off` and `--samples <count>`; the
+`--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none` and `--samples <count>`; the
 window turns
 by dragging and zooms by scrolling or pinching.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times, from the back
    and the dial side, then look at them. This is the main check for anything visible: positions, hands
    showing the right time, materials. Use times that make mistakes obvious, such as 10:08:30
-   (hands apart) and 12:00:00 (hands together). Stills are ray-traced; until step 7b-2 the window
-   isn't, so `--ray-tracing off` shows the window's look.
+   (hands apart) and 12:00:00 (hands together). Stills average 256 samples a pixel; `--ray-tracing
+   window` shows the window's real-time look (one sample a pixel, cleaned up over 60 frames)
+   and prints its GPU time per frame.
 2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
    automated desktop-control tool), which show that wheels turn and the hands keep time; dragging
    tests orbit and scrolling tests zoom. One window can be captured without desktop control:

@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a and 7b-1 done; step 7b-2 is next.
+**Status:** Part 1; steps 1–6 and 7a–7b done; step 7c is next.
 
 ## Finished steps
 
@@ -26,6 +26,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 6c | Winding works and regulator: ratchet and crown wheels (teeth counted and measured on the CAD model) meshing, click and click spring, their screws, on the barrel bridge; the hairspring's stud on its carrier and the regulator with its index and two pins round the balance's shock setting; all fixed frame parts; wheels as one tooth repeated (`FlatRegion.toothed`) |
 | 7a | Materials and studio lighting: Filament's material model (gilt wheels, rhodium plates and bridges, steel, ruby, enamel, blue hands); Poly Haven's "Studio Small 09" (2k, CC0) prefiltered on the GPU for image-based light; a half-float pass tone-mapped with Khronos PBR Neutral; `MaterialTests` |
 | 7b-1 | Ray tracing in still images: per-mesh and per-frame acceleration structures, a surface pass (G-buffer) and a compute kernel tracing reflections between parts and shadows of the studio, 256 samples a pixel averaged in `--render`; `--ray-tracing on\|off` and `--samples`; the window keeps the 7a look; `RayTracingTests` |
+| 7b-2 | Ray tracing in the window: one path a pixel at full resolution, with motion vectors; temporal accumulation of the difference from the studio-only light (default, owner 2026-12-05), MetalFX's denoiser or none, by View → Denoiser; View → Ray Tracing; `--ray-tracing window`, `--denoiser`, GPU time per frame; `LiveRayTracingTests` |
 
 ## Batch-end checks
 
@@ -244,9 +245,11 @@ tracing itself:
 - **7b-1 — Ray tracing in still images.** Reflections between parts and shadows of the studio's
   light, in `--render`, many samples a pixel averaged so the image is clean without a denoiser;
   `--ray-tracing on|off` keeps the 7a look reachable. The window keeps the 7a look.
-- **7b-2 — Ray tracing in the window.** The same at a few samples a pixel, cleaned up by the
-  MetalFX denoiser (`MTLFXTemporalDenoisedScaler`, which takes the Metal 3 `MTLCommandBuffer`)
-  with motion vectors and camera jitter; a View menu switch; the frame rate checked.
+- **7b-2 — Ray tracing in the window.** The same at one sample a pixel, at full resolution
+  (owner, 2026-12-05: measure first, then decide), with motion vectors; View menu switches for
+  ray tracing and the denoiser; the frame rate checked. MetalFX's denoiser measured 13 to 25 ms a
+  frame and softened the picture, so temporal accumulation became the default and MetalFX a menu
+  choice (owner, 2026-12-05).
 
 #### 7c — Finishes and rubies
 

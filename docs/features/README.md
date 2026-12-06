@@ -29,5 +29,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Dial](dial.md) | The ring, full or no dial, its printing from glyph outlines, View → Dial and `--dial` |
 | [Calibres](calibres.md) | Several movements in one app: what a calibre holds, the shared gear-train and escapement rules, the tree of frames parts are placed in |
 | [Materials and lighting](materials-and-lighting.md) | Physically based materials (gilt, rhodium, steel, ruby, enamel), the photographed studio that lights them, tone mapping |
-| [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in `--render`; `--ray-tracing` and `--samples` |
+| [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in the window and `--render`; temporal accumulation and MetalFX; View → Ray Tracing, View → Denoiser, `--ray-tracing`, `--denoiser`, `--samples` |
 | [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; View → Frame and `--frame` |

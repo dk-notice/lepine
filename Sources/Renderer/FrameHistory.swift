@@ -11,7 +11,7 @@ import simd
 /// list in the same order every frame; when its length changes (a dial or the frame switched
 /// on or off) the history starts again.
 public final class FrameHistory {
-    /// Frames drawn since the history last started; picks the rays and the jitter.
+    /// Live frames drawn with this history (never reset: it only picks the rays and the jitter).
     private(set) var frameIndex: UInt32 = 0
     private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], size: SIMD2<Int>,
                            denoiser: LiveDenoiser)?

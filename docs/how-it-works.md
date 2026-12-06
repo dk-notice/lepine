@@ -109,6 +109,14 @@ Code terms:
   **Acceleration structure** (`SceneAccelerationStructures`): the boxes-within-boxes index of the
   scene's triangles the hardware searches. **G-buffer:** images holding each pixel's surface
   (position, normal, colors) instead of its light, for a later pass to light.
+- **Motion vector:** how far, in pixels, back to where a point was last frame, so earlier frames
+  can be reused where the point was. **Temporal accumulation** (`TemporalAccumulation`): a running
+  mean of each pixel over recent frames, followed through the motion vectors, which turns a grainy
+  one-sample frame into a clean one. **Denoiser** (`TemporalDenoiser`): MetalFX's
+  `MTLFXTemporalDenoisedScaler`, Apple's filter doing the same with its own rules.
+  **Jitter:** shifting the camera by a fraction of a pixel each frame, so the samples cover each
+  pixel and edges come out smooth. **Frame history** (`FrameHistory`): one window's record of its
+  previous frame.
 - **Tone mapping:** squeezing the scene's light levels, which run far past what a screen shows,
   into the screen's range without flattening highlights.
 - **Crossings:** a watchmaker's word for a wheel's spokes; the openings between them are windows.
@@ -120,7 +128,7 @@ Code terms:
 | `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, materials, the studio environment and its prefiltering (`Resources/` holds the studio image), ray tracing, tone mapping, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
+| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Ray Tracing, View → Denoiser and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test; `--no-gpu` skips the suites in `gpu-tests.txt`), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them) |
 | `docs/` | Plan, feature pages, how-tos |

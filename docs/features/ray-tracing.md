@@ -2,35 +2,54 @@
 
 ## What it does
 
-`--render` traces the studio's light through the movement with the GPU's hardware ray tracing,
-so parts reflect each other and shadow the studio. Steel pinions and arbors mirror the gilt
-wheels around them, a wheel shows the wheel below it through its crossings, the glossy dial picks
-up a soft reflection of the hands, and gaps, overhangs and meshing teeth go dark. Where nothing is
-in the way, a surface looks exactly as it does with the studio light alone
+Lepine traces the studio's light through the movement with the GPU's hardware ray tracing, so
+parts reflect each other and shadow the studio. Steel pinions and arbors mirror the gilt wheels
+around them, a wheel shows the wheel below it through its crossings, the glossy dial picks up a
+soft reflection of the hands, and gaps, overhangs and meshing teeth go dark. Where nothing is in
+the way, a surface looks exactly as it does with the studio light alone
 ([Materials and lighting](materials-and-lighting.md)).
 
-The window doesn't ray-trace yet: it keeps the studio-only look until step 7b-2, which adds the
-MetalFX denoiser needed for a clean image at a few samples a pixel.
+Both the window and `--render` ray-trace. A still averages 256 random paths a pixel. The window
+traces one path a pixel each frame, at full resolution, and cleans up the grain from earlier
+frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
 
 ![The back at 10:08:30, ray-traced](../images/ray-tracing-back.png)
 ![The train with the frame off, ray-traced](../images/ray-tracing-train.png)
 
 ## How to use it
 
+In the window: **View → Ray Tracing** switches it on (the default) or off (the studio light
+alone, the step 7a look). **View → Denoiser** picks how the grain is cleaned up: Accumulation
+(the default), MetalFX or None. Both are kept between launches; Denoiser is greyed out while
+ray tracing is off.
+
 ```
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
-swift run Lepine --render frame.png --samples 1024        # cleaner, slower (time not measured)
+swift run Lepine --render frame.png --samples 1024        # cleaner, slower
 swift run Lepine --render frame.png --ray-tracing off     # the studio light alone (step 7a)
+swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
+swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX   # or none
 ```
 
-`--samples` takes a whole number from 1 to 16384; with `--ray-tracing off` it is ignored.
+`--samples` takes a whole number from 1 to 16384 and is ignored with `--ray-tracing off` or
+`window`;
+above 1024 it currently hangs ([bugs](../bugs.md)). `--ray-tracing window` renders 60 frames,
+1/120 s of watch time apart and ending at `--time`, through one frame history, writes the last
+and prints the GPU time per frame, leaving out the first 4 frames (they build the acceleration
+structures), a debugging aid for the frame rate:
+
+```
+GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
+```
+
+`--denoiser` takes `accumulation` (the default), `metalFX` or `none`, and only with
+`--ray-tracing window`.
 
 ## How it works
 
-- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a) or `.rayTraced(samplesPerPixel:)`,
-  passed to `FrameRenderer.renderFrame` and `renderOffscreen`. `--render` asks for
-  `.rayTraced(samplesPerPixel: Lighting.stillSamplesPerPixel)` (256) unless told otherwise; the
-  window asks for `.studio`. A ray-traced scene with no parts is drawn with `.studio` (there is
+- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a), `.rayTraced(samplesPerPixel:)`
+  for stills, or `.live(LiveDenoiser)` for window frames, passed to `FrameRenderer.renderFrame`
+  and `renderOffscreen`. A ray-traced scene with no parts is drawn with `.studio` (there is
   nothing to trace).
 - **Acceleration structures** (`SceneAccelerationStructures`): what the ray-tracing hardware
   searches. One per uploaded mesh (its triangles in its own frame), built once on the first
@@ -38,10 +57,15 @@ swift run Lepine --render frame.png --ray-tracing off     # the studio light alo
   transforms (instances); the per-frame one holds only a few hundred boxes, so it is rebuilt each
   frame. A buffer of each mesh's vertex and index buffers by GPU address lets the shader read a
   hit triangle's normals; `InstanceData` gives each instance's transform and material.
-- **Surface pass** (`RayTracedLighting`, `gBufferFragment` in `RayTracing.metal`): the scene is
-  rasterized as usual, but each pixel stores its surface instead of its light: position
-  (32-bit floats), normal and roughness, reflectance at normal incidence (f0) and diffuse color
-  (half floats). This is a "G-buffer".
+- **Surface pass** (`RayTracedLighting`, `surfaceVertex` and `gBufferFragment` in
+  `RayTracing.metal`): the scene is rasterized as usual, but each pixel stores its surface
+  instead of its light: position (32-bit floats), normal and roughness, reflectance at normal
+  incidence (f0) and diffuse color (half floats). This is a "G-buffer". It also
+  stores, for window frames' denoisers (stills write them too, unused): the **motion vector**
+  (how far, in pixels, back to where the point was last frame, from each part's transform last
+  frame and the camera's), the view depth
+  now and where the point was last frame, roughness alone, and the split-sum weight of the
+  reflection ("specular albedo").
 - **Tracing** (`traceStudioLight`, a compute kernel): from each pixel's surface it follows random
   paths and averages them:
   - *Reflection:* one ray per path, drawn from the surface's GGX lobe (the spread of
@@ -55,12 +79,37 @@ swift run Lepine --render frame.png --ray-tracing off     # the studio light alo
     step 7a light, less the studio light (blurred to roughness 0.6) along one cosine-weighted ray
     if that ray is blocked. The open part of the estimate is exact, so open faces carry no noise.
   - Samples: the first two dimensions of each path from the R2 sequence (Roberts, 2018), shifted per
-    pixel; the rest from a hash (PCG, a fast
-    integer scrambler). The same pixel and sample number always give the same ray,
-    so a render repeats exactly.
-  - The paths are added up in a 32-bit float image, 16 samples a pixel per command buffer, so a
-    long still doesn't trip macOS's GPU watchdog; the tone-mapping pass then reads that image in
-    place of the studio-lit one.
+    pixel; the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
+    always give the same ray, so a render repeats exactly; window frames add the frame count to
+    the sample number, so each frame traces new rays.
+  - A still's paths are added up in a 32-bit float image, 16 samples a pixel per command buffer,
+    so a long still doesn't trip macOS's GPU watchdog. A window frame's one path goes into a half
+    float image, and the kernel also writes the visible surface's studio-only light (the step 7a
+    light, which every path gives where nothing is in the way) when the accumulation will use it.
+- **Temporal accumulation** (`Accumulation.metal`, `TemporalAccumulation`, one per window): each
+  pixel keeps a running mean, over up to 32 frames, of its *difference* from the studio-only
+  light, and adds it back to this frame's exact studio-only light. On open faces the difference
+  is zero, so they stay as sharp and quick as the step 7a picture, lamp highlights included; only
+  shadows and reflections of other parts are averaged. Each frame the mean is read from where the
+  point was last frame (the motion vector, read between the four nearest history pixels), using
+  only history pixels whose stored view depth is within 0.2% of the depth the point had then; where
+  none is (a part has just moved out of the way), the pixel starts again. In a pixel's first four
+  frames of history, in place of its own single sample it takes the mean difference of its neighbors on the same surface (depth within
+  1%, normals within about 25°) within 3 pixels for its first two frames and 1 pixel for the next
+  two (the disocclusion blur of SVGF, Schied et al. 2017): behind the swinging balance a band of
+  plate is uncovered every frame. Background pixels are left to the tone-mapping pass.
+- **MetalFX** (`TemporalDenoiser`, one per window): Apple's `MTLFXTemporalDenoisedScaler` at
+  full resolution (input and output the same size), fed the frame, its depth, motion vectors,
+  normals, roughness and diffuse and specular albedo. The camera is jittered by a sub-pixel
+  Halton offset each frame (bases 2 and 3, 32 frames a cycle), so MetalFX also smooths edges.
+  Its output has no "nothing here" marker, so the background is written into the frame as the
+  light that tone-maps exactly to the background color (`FrameRenderer.backgroundLight`). Making
+  a denoiser takes 120 to 340 ms, so after a resize a new one is made only once the size has
+  held for 15 frames; until then frames show undenoised.
+- **Frame history** (`FrameHistory`, one per window): last frame's camera and each part's
+  transform (matched by their place in the scene's list), the frame count, and the window's
+  accumulation and MetalFX denoiser. A frame lit another way, a change of size, of the number of
+  parts or of denoiser starts the history again.
 - **Shared rules:** `MeshShading.h` holds the vertex layout, the uniforms and Filament's material
   rules used by both `Shaders.metal` and `RayTracing.metal`, so the two lightings agree.
 - **Winding:** meshes are wound counterclockwise seen from outside, which is what the rasterizer
@@ -70,11 +119,13 @@ swift run Lepine --render frame.png --ray-tracing off     # the studio light alo
 ## Files
 
 - `Sources/Renderer/Lighting.swift`, `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
-  `RayTracing.metal`, `MeshShading.h`; changes in `FrameRenderer.swift`, `OffscreenImage.swift`,
-  `Shaders.metal`, `GPUMesh.swift`
-- `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`)
-- `Tests/RendererTests/RayTracingTests.swift`; `Tests/AppTests/ReferenceImageTests.swift`,
-  `RenderCommandTests.swift`
+  `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
+  `RayTracing.metal`, `Accumulation.metal`, `MeshShading.h`; changes in `FrameRenderer.swift`,
+  `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
+- `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
+  `LepineApp.swift` (View → Ray Tracing, View → Denoiser), `MovementView.swift`
+- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`;
+  `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`
 
 ## How it was checked
 
@@ -86,21 +137,56 @@ swift run Lepine --render frame.png --ray-tracing off     # the studio light alo
   - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor
     (red over blue 2.5, against 1.0 studio-lit; the test asks for 1.5 times).
   - `anEmptySceneRayTracedIsAllBackground`: a fresh renderer with no meshes.
-- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look), re-made
-  and shown to the owner before storing. `back-ring-studio` matched the old `back-ring.png`
-  exactly, so the studio-only path is unchanged.
-- `RenderCommandTests`: `--ray-tracing` and `--samples` parsing.
+- `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
+  - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first
+    accumulated frame against studio-lit, within 2 levels.
+  - `shadowsComeCloseToTheManySampleStill`: the floor under a roof, against a 1024-sample still:
+    mean difference under 6 levels for accumulation and MetalFX (measured 4.3 and 4.2), over 60
+    raw (measured 71.4).
+  - `aMovingShadowLeavesNoTrail`: floor and roof sliding together at 1.2 pixels a frame;
+    accumulated against the 1024-sample still at the last position, under 6 (measured 4.3).
+  - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
+    accumulation.
+  - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
+    `jitterStaysInsideThePixelAndAveragesToItsCenter`.
+- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look).
+  The stills were unchanged by step 7b-2 (the suite passed unchanged).
+- `RenderCommandTests`: `--ray-tracing`, `--samples` and `--denoiser` parsing.
 - Faults planted one at a time, each failing its test: the blocked light not subtracted (roof
   test); every hit treated as a miss (reflection test); the surface pass dropping a metal's color
   (match test); the intersector's winding set back to counterclockwise (reflection test)
-  (one-off, step 7b-1).
+  (one-off, step 7b-1). Motion vectors forced to zero: `aMovingShadowLeavesNoTrail` measured 14.5
+  and failed (one-off, step 7b-2).
 - The back at 1280 × 800, against one at 1024 samples: 64 samples differ in 235 pixels by more
   than the reference tolerance, 128 in 80, 256 in 7, 512 in none. A whole `--render` at 256
   samples took 1.85 s on an M4 Max, against 1.74 s with `--ray-tracing off` (one-off, step 7b-1).
+- GPU time per window frame, `--ray-tracing window` on an M4 Max with nothing else using the GPU
+  (one-off, step 7b-2):
+
+  | Size | None | Accumulation | MetalFX |
+  |---|---|---|---|
+  | 1280 × 800 | 0.75 ms | — | 3.8 ms |
+  | 2560 × 1600 (the default window, Retina) | 1.6 ms | 2.1 ms | 13.3 ms |
+  | 3456 × 2234 (full screen, built-in display) | 3.1 ms | 3.7 ms (before the low-history blur) | 25.1 ms |
+
+  MetalFX alone, timed with blank inputs: 11.4 ms at 2560 × 1600, 24.8 ms at 3456 × 2234; enlarging
+  a half-size image 2× took 4.1 and 7.9 ms, a third-size one 3× at full screen 4.5 ms. A repeat
+  with another GPU app running gave erratic times two to ten times longer.
+- At 2560 × 1600 against the 256-sample still, mean difference per channel: accumulation 0.72,
+  MetalFX 1.8, none 4.0 (one-off, step 7b-2). The running window (4080 × 2422) was captured in
+  each denoiser mode and looked at, and the app, the window renders and the ray-tracing tests ran
+  with Metal API validation on and printed only its banner (one-off, step 7b-2).
+- The MetalFX jitter's sign: on a still block's edges, the reported sign, the other and no jitter
+  scored alike (mean edge error 24.1, 24.8 and 23.6 levels), so it is unconfirmed (one-off,
+  step 7b-2).
 
 ## Not checked
 
-- Frame rate: the window doesn't ray-trace yet (step 7b-2).
+- Smoothness in the running window, the View menu switches and resizing with each denoiser: a
+  screenshot can't show them, and desktop-control tools can't drive the bare executable; they are
+  tried by hand.
+- 120 Hz in the window itself: the times above are offscreen GPU times; the window adds the
+  system's compositing. Step 8 measures frame timing in the app.
 - How close the result is to a full path tracer: there is no reference renderer to compare with.
   Light that bounces more than twice between parts is missing, so deep gaps between polished
   parts are a little darker than in reality.
@@ -111,23 +197,47 @@ swift run Lepine --render frame.png --ray-tracing off     # the studio light alo
 - Diffuse light on a part seen in a reflection is shadowed by one ray but not reflected further.
 - The studio's lamps cast soft shadows, not crisp ones: blocked light is taken from the studio
   blurred to roughness 0.6.
-- Each window size keeps its own set of surface and light images (five, about 56 bytes a pixel);
-  past four sizes they evict each other, as the studio-lit images do.
+- Accumulation: after 32 frames a still shadow keeps some grain (4.3 levels mean against a
+  1024-sample still); shadows and reflections of a fast part (the balance) lag and leave a faint
+  haze behind its rim. The 32 frames and the 0.2% depth tolerance are first guesses, not tuned.
+- MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
+  into a ring (it clamps very bright small spots as noise). Range compression before it removed
+  the ring but darkened shadows by 20 levels, so it isn't used.
+- Window edges are jagged with accumulation or none (no jitter; antialiasing is step 7d).
+- The ray-tracing images take about 98 bytes a pixel, near 1 GB for a 4080 × 2422 window; only
+  the last size drawn is kept. Each window adds 32 bytes a pixel for its accumulation, and
+  MetalFX's output and its own memory; during a resize the old-size MetalFX denoiser stays until
+  the new size settles.
+- A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
+  history, which fades out over about 32 frames.
+- One GPU hang ("Caused GPU Hang Error") was seen once in about 15 window renders during step
+  7b-2 and didn't repeat.
 - Ruby refraction, thin-film blued steel and brushed highlights are step 7c.
 
 ## Decisions
 
-- **Stills first, the window in 7b-2** (owner, 2026-12-05): a clean real-time image needs the
-  MetalFX denoiser and its inputs (motion vectors, camera jitter); averaging many samples gives a
-  clean still without them, so the look could be judged first.
+- **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
+  still without a denoiser, so the look could be judged first.
 - **Surface pass then a compute kernel** (a G-buffer), not rays from the shading pass: shading
-  runs once per pixel, not once per overlapping triangle, and 7b-2's denoiser needs the same
+  runs once per pixel, not once per overlapping triangle, and the denoisers need the same
   surface images (step 7b-1).
 - **Misses read the blurred studio along the mirror direction, and diffuse light is the 7a light
   less what is blocked,** rather than sampling the studio directly: the studio's lamps are over
   500 times its average, and direct samples speckle; this way open faces have no noise and match
   step 7a exactly (step 7b-1).
 - **`--ray-tracing on|off` keeps the 7a look reachable**, as the fallback the plan promises; the
-  reference case `back-ring-studio` guards it (owner, 2026-12-05).
+  reference case `back-ring-studio` guards it, and View → Ray Tracing does the same in the window
+  (owner, 2026-12-05).
 - **256 samples a pixel for stills:** within 7 pixels of a 1024-sample render at 1280 × 800, for
   0.1 s more than no ray tracing (step 7b-1).
+- **The window traces every pixel, one path each** (owner, 2026-12-05: full resolution first,
+  then decide). Tracing is cheap (3.1 ms full screen); a smaller image enlarged by MetalFX was
+  measured but not built.
+- **Temporal accumulation is the window's default, MetalFX and none are View-menu choices**
+  (owner, 2026-12-05). MetalFX at full resolution took 13 to 25 ms a frame (40 to 75 fps) and
+  softened the picture; accumulation keeps open faces exact for under 1 ms more than raw.
+- **Accumulate the difference from the studio-only light, not the light itself** (step 7b-2):
+  open faces need no history, so highlights don't smear on moving parts, and a mismatch between
+  the two estimates only costs lag, never a wrong picture.
+- **Jitter only for MetalFX** (step 7b-2): accumulation and raw frames have no edge resolve, so
+  jitter would make every edge shimmer.

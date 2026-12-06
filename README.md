@@ -20,13 +20,12 @@ settings and the screws, the winding wheels and click, and the hairspring's stud
 which View → Frame hides to show the bare train.
 Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
 escapement. The parts are drawn in physically based materials (gilt wheels, silver bridges,
-steel, ruby, white enamel) lit by a photographed studio; still frames are ray-traced, so the
-parts reflect and shadow each other. Progress is tracked in the [build plan](docs/plan.md).
+steel, ruby, white enamel) lit by a photographed studio and ray-traced, in the window and in
+still frames, so the parts reflect and shadow each other (View → Ray Tracing and View → Denoiser). Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
-- macOS 27 or later on an Apple-silicon Mac with an M3 or later (`--render` uses hardware ray
-  tracing)
+- macOS 27 or later on an Apple-silicon Mac with an M3 or later (hardware ray tracing)
 - Xcode 27 or later, with its Metal toolchain
 
 ## Build and run
@@ -41,7 +40,8 @@ swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of da
 swift run Lepine --render frame.png --view dial         # from the dial side
 swift run Lepine --render frame.png --dial full         # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off         # without the plates, bridges, jewels and screws
-swift run Lepine --render frame.png --ray-tracing off   # studio light only, as the window shows it
+swift run Lepine --render frame.png --ray-tracing off   # studio light only (View → Ray Tracing off)
+swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
 ```
 
 The first run builds the app, which takes a minute. See

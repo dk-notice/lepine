@@ -8,7 +8,7 @@ white enamel dial with black printing, and blue hands and hairspring. The light 
 photographed studio all round the movement, so smooth parts show crisp reflections of its
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
-background stays plain dark gray. This page is the studio light alone, as the window draws it
+background stays plain dark gray. This page is the studio light alone, as View → Ray Tracing off and `--ray-tracing off` give it
 and `--render --ray-tracing off` gives it: parts don't shadow or reflect each other. `--render`
 adds both by ray tracing ([Ray tracing](ray-tracing.md)), from the same materials.
 
@@ -16,7 +16,7 @@ adds both by ray tracing ([Ray tracing](ray-tracing.md)), from the same material
 
 ## How to use it
 
-Nothing to set: the window uses it, and `--render` builds on it.
+Nothing to set: the window uses it with View → Ray Tracing off, and ray tracing builds on it.
 
 ## How it works
 
@@ -110,7 +110,7 @@ Nothing to set: the window uses it, and `--render` builds on it.
 ## Known limits
 
 - No shadows or reflections between parts: gaps are lit as brightly as open faces. Ray tracing
-  adds them in `--render` ([Ray tracing](ray-tracing.md)); the window gets them in step 7b-2.
+  adds them in the window and `--render` ([Ray tracing](ray-tracing.md)).
 - Brushed finishes are only rougher surfaces, without the streaked highlights of real brushing;
   blued steel is a plain blue metal, not the thin-film color that shifts with angle; ruby has no
   refraction (all step 7c).
