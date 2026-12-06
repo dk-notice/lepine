@@ -13,7 +13,8 @@ import Renderer
 /// (`Lighting.live`): a run of `windowFrames` frames, 1/120 s of watch time apart and ending at
 /// the time asked for, through one `FrameHistory`, cleaned up by `--denoiser` (accumulation unless
 /// it says `metalFX` or `none`); it writes
-/// the last and prints the GPU time per frame, a debugging aid for the frame rate.
+/// the last and prints the GPU time per frame, a debugging aid for the frame rate. `--ray-tracing off`
+/// is also how the window draws with ray tracing off, so it renders and times the same run.
 enum RenderCommand {
     static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--samples <count>]"
 
@@ -54,7 +55,9 @@ enum RenderCommand {
                     width: options.width, height: options.height, lighting: options.lighting, history: history)
             }
             let image: OffscreenImage
-            if case .live = options.lighting {
+            // Window lightings render a run of frames as the window would and time them; a
+            // ray-traced still is one long frame, so its time says nothing about the window.
+            if options.lighting.isWindowLighting {
                 let history = FrameHistory()
                 var frames: [OffscreenImage] = []
                 for k in 0..<windowFrames {
@@ -159,5 +162,15 @@ enum RenderCommand {
               let h = Int(parts[0]), let m = Int(parts[1]), let s = Double(parts[2]),
               (0..<24).contains(h), (0..<60).contains(m), s < 60 else { return nil }
         return Double(h * 3600 + m * 60) + s
+    }
+}
+
+extension Lighting {
+    /// Whether the window can draw with this lighting, so `--render` times it over a run of frames.
+    var isWindowLighting: Bool {
+        switch self {
+        case .studio, .live: true
+        case .rayTraced: false
+        }
     }
 }
