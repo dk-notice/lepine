@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6 and 7a done; step 7b is next.
+**Status:** Part 1; steps 1–6 and 7a done; step 7b-1 is in progress.
 
 ## Finished steps
 
@@ -236,7 +236,16 @@ Result: metal that looks like metal, without ray tracing.
 
 Hardware ray tracing for reflections between parts (gears in the polished plate, screws in
 neighboring bridges), soft shadows and the darkening in gaps between parts, cleaned up with the
-MetalFX denoiser. Result: the parts sit in and reflect each other.
+MetalFX denoiser. Result: the parts sit in and reflect each other. Split in two (owner,
+2026-12-05), because a clean real-time image needs the denoiser and its inputs on top of the ray
+tracing itself:
+
+- **7b-1 — Ray tracing in still images.** Reflections between parts and shadows of the studio's
+  light, in `--render`, many samples a pixel averaged so the image is clean without a denoiser;
+  `--ray-tracing on|off` keeps the 7a look reachable. The window keeps the 7a look.
+- **7b-2 — Ray tracing in the window.** The same at a few samples a pixel, cleaned up by the
+  MetalFX denoiser (`MTLFXTemporalDenoisedScaler`, which takes the Metal 3 `MTLCommandBuffer`)
+  with motion vectors and camera jitter; a View menu switch; the frame rate checked.
 
 #### 7c — Finishes and rubies
 
