@@ -45,6 +45,32 @@ included.
 Known limits are listed on each feature's page ([Features](docs/features/README.md)); later
 plans are in the [build plan](docs/plan.md).
 
+## Where it started
+
+Lepine began with glclock, a small OpenGL demo by Masaki Kawase (1998–2000) that shows a
+pocket watch: a case with a hinged lid, a dial and hands showing the time, and
+environment-mapped reflections. The author found it on
+the internet in the late 1990s (the Windows release, 4.42) and used to play with it. glclock is
+still packaged in FreeBSD's ports collection as
+[`x11-clocks/glclock`](https://freshports.org/x11-clocks/glclock/).
+
+glclock shows the watch from the outside; Lepine opens it up and shows the movement inside.
+
+<table>
+<tr><th>glclock 6.0 beta 6 (2000)</th><th>Lepine 1.0 (2026)</th></tr>
+<tr>
+<td><img src="docs/images/glclock-default.png" width="400" alt="glclock's default watch, lid open, on a blue background"></td>
+<td><img src="docs/images/readme-dial.png" width="400" alt="Lepine's dial side at 10:08:30"></td>
+</tr>
+<tr>
+<td><img src="docs/images/glclock-wood.png" width="400" alt="glclock's wood style"></td>
+<td><img src="docs/images/readme-back.png" width="400" alt="Lepine's back, ray-traced"></td>
+</tr>
+</table>
+
+The glclock pictures are from its 6.0 beta 6 source built for macOS, with its OpenGL and GLUT
+libraries, running at 500 × 500 points: the default style and the wood style (`woodclock`).
+
 ## Requirements
 
 - macOS 27 or later on an Apple-silicon Mac with an M3 or later (hardware ray tracing)
@@ -104,7 +130,8 @@ Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 - Studio lighting: "Studio Small 09" by Sergej Majboroda,
   [Poly Haven](https://polyhaven.com/a/studio_small_09), CC0. Materials follow Google's
   [Filament](https://google.github.io/filament/Filament.md.html) documentation.
-- Inspired by glclock and by Bartosz Ciechanowski's
+- Inspired by glclock by Masaki Kawase ("Where it started" above; its screenshots are used as
+  its license allows, [ASSETS.md](ASSETS.md)) and by Bartosz Ciechanowski's
   [Mechanical Watch](https://ciechanow.ski/mechanical-watch/) article.
 
 ## License
