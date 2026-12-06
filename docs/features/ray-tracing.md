@@ -121,8 +121,12 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   held for 15 frames; until then frames show undenoised.
 - **Frame history** (`FrameHistory`, one per window): last frame's camera and each part's
   transform (matched by their place in the scene's list), the frame count, and the window's
-  accumulation and MetalFX denoiser. A frame lit another way, a change of size, of the number of
-  parts or of denoiser starts the history again.
+  accumulation, MetalFX denoiser and antialiasing. A frame lit another way, a change of size, of
+  the number of parts, of denoiser or of antialiasing starts the history again, and a still
+  drawn with it makes it forget.
+- **Antialiasing** ([Antialiasing](antialiasing.md)): a still draws each point's batch of paths
+  with the surfaces shifted to that point in the pixel; window frames with accumulation are
+  antialiased over time after it.
 - **Shared rules:** `MeshShading.h` holds the vertex layout, the uniforms and Filament's material
   rules used by both `Shaders.metal` and `RayTracing.metal`, so the two lightings agree.
 - **Winding:** meshes are wound counterclockwise seen from outside, which is what the rasterizer
@@ -134,7 +138,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `Sources/Renderer/Lighting.swift`, `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
   `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
-  `RayTracing.metal`, `Accumulation.metal`, `MeshShading.h`; changes in `FrameRenderer.swift`,
+  `RayTracing.metal`, `Accumulation.metal`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
   `LepineApp.swift` (View → Ray Tracing, View → Denoiser), `MovementView.swift`
@@ -159,12 +163,13 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     of stopping the run.
 - `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
   - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first
-    accumulated frame against studio-lit, within 2 levels.
+    accumulated frame against studio-lit, within 2 levels (both without antialiasing: a
+    jittered frame and a supersampled still differ at the lamps' reflected edges).
   - `shadowsComeCloseToTheManySampleStill`: the floor under a roof, against a 1024-sample still:
-    mean difference under 6 levels for accumulation and MetalFX (measured 4.3 and 4.2), over 60
+    mean difference under 6 levels for accumulation and MetalFX (measured 3.0 and 4.1, step 7d-1), over 60
     raw (measured 71.4).
   - `aMovingShadowLeavesNoTrail`: floor and roof sliding together at 1.2 pixels a frame;
-    accumulated against the 1024-sample still at the last position, under 6 (measured 4.3).
+    accumulated against the 1024-sample still at the last position, under 6 (measured 2.5, step 7d-1).
   - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
@@ -218,13 +223,14 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - Diffuse light on a part seen in a reflection is shadowed by one ray but not reflected further.
 - The studio's lamps cast soft shadows, not crisp ones: blocked light is taken from the studio
   blurred to roughness 0.6.
-- Accumulation: after 32 frames a still shadow keeps some grain (4.3 levels mean against a
-  1024-sample still); shadows and reflections of a fast part (the balance) lag and leave a faint
+- Accumulation: after 32 frames a still shadow keeps some grain (3.0 levels mean against a
+  1024-sample still, antialiased); shadows and reflections of a fast part (the balance) lag and leave a faint
   haze behind its rim. The 32 frames and the 0.2% depth tolerance are first guesses, not tuned.
 - MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
   into a ring (it clamps very bright small spots as noise). Range compression before it removed
   the ring but darkened shadows by 20 levels, so it isn't used.
-- Window edges are jagged with accumulation or none (no jitter; antialiasing is step 7d).
+- With Denoiser → None the window's edges stay jagged: it is kept raw, unantialiased
+  ([Antialiasing](antialiasing.md)).
 - The ray-tracing images take about 98 bytes a pixel, near 1 GB for a 4080 × 2422 window; only
   the last size drawn is kept. Each window adds 32 bytes a pixel for its accumulation, and
   MetalFX's output and its own memory; during a resize the old-size MetalFX denoiser stays until
@@ -261,5 +267,6 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Accumulate the difference from the studio-only light, not the light itself** (step 7b-2):
   open faces need no history, so highlights don't smear on moving parts, and a mismatch between
   the two estimates only costs lag, never a wrong picture.
-- **Jitter only for MetalFX** (step 7b-2): accumulation and raw frames have no edge resolve, so
-  jitter would make every edge shimmer.
+- **Jitter for MetalFX and the antialiasing** (step 7b-2, widened in 7d-1): raw frames have no
+  edge resolve, so jitter would make every edge shimmer; accumulated frames are jittered when
+  temporal antialiasing is on, since it resolves them ([Antialiasing](antialiasing.md)).

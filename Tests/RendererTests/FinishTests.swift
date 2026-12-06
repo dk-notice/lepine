@@ -62,7 +62,8 @@ import simd
             let item = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: block, thickness: 2)),
                                 transform: matrix_identity_float4x4, material: material)
             let image = try renderer.renderOffscreen(RenderScene(camera: camera, items: [item]),
-                                                     width: Self.size.width, height: Self.size.height, lighting: .studio)
+                                                     width: Self.size.width, height: Self.size.height, lighting: .studio,
+                                            antialiasing: false)
             // The front face, y = -1, from z = -0.8 to 0.8.
             return (0..<9).map { k in color(image, at: [Float(k) * 0.5 - 2, -1, Float(k % 3) * 0.6 - 0.6]) }
                 .reduce(.zero, +)
@@ -75,7 +76,11 @@ import simd
 
     // MARK: - Scenes and measurements
 
-    /// A 40 mm square floor, its top face at z = 0, lit by the studio alone.
+    /// A 40 mm square floor, its top face at z = 0, lit by the studio alone. Without
+    /// antialiasing, so each pixel shows the point at its center: supersampled, a pixel on the
+    /// sharp boundary between two perlage spots averages both, by an amount that depends on where
+    /// the boundary falls in the pixel, which differs from one period to the next (0.7 mm is
+    /// 12.7 pixels here).
     private func render(_ material: Material) throws -> OffscreenImage {
         let renderer = try FrameRenderer()
         let square = Outline(outer: [[-20, -20], [20, -20], [20, 20], [-20, 20]])
@@ -84,7 +89,8 @@ import simd
         let floor = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: square, thickness: 1)),
                              transform: place, material: material)
         return try renderer.renderOffscreen(RenderScene(camera: camera, items: [floor]),
-                                            width: Self.size.width, height: Self.size.height, lighting: .studio)
+                                            width: Self.size.width, height: Self.size.height, lighting: .studio,
+                                            antialiasing: false)
     }
 
     /// Mean brightness difference between points `period` apart along `direction`, and between

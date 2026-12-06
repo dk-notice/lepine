@@ -22,22 +22,27 @@ import simd
     /// and 2). It doesn't check that the kernel's studio-only light matches the paths' estimate:
     /// a mismatch is corrected by the averaged difference itself and would cost only some lag
     /// (dropping the energy compensation from `studioOnlyLight` still passes, one-off, step 7b-2).
+    /// Both without antialiasing: a jittered first frame and a supersampled still differ at the
+    /// edges of the lamps' reflections, which isn't what this checks.
     @Test(arguments: [matteWhite, gilt])
     func accumulatedOpenFacesMatchTheStudioFromTheFirstFrame(_ material: Material) throws {
         let renderer = try FrameRenderer()
         let items = [try floor(material, renderer)]
         let studio = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
-                                                  width: Self.size.width, height: Self.size.height)
+                                                  width: Self.size.width, height: Self.size.height,
+                                                  antialiasing: false)
         let first = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
                                                  width: Self.size.width, height: Self.size.height,
-                                                 lighting: .live(.accumulation), history: FrameHistory())
+                                                 lighting: .live(.accumulation), antialiasing: false,
+                                                 history: FrameHistory())
         #expect(largestDifference(first, studio) <= 2)
     }
 
     /// The floor under a roof, still (the roof is above the camera, out of view): its shadowed
     /// half is where single samples are grainy. Accumulated or denoised, the frame comes close to
-    /// the 1024-sample still; shown raw, one sample a pixel is far from it. Measured mean
-    /// differences: accumulation 4.3, MetalFX 4.2, raw 71.4: what is left after 32 frames of
+    /// the 1024-sample still; shown raw, one sample a pixel is far from it (antialiasing leaves
+    /// None raw: it is a debugging aid for seeing the grain). Measured mean
+    /// differences (step 7d-1, accumulation antialiased): accumulation 3.0, MetalFX 4.1, raw 71.4: what is left after 32 frames of
     /// one sample each is grain, not error.
     @Test(arguments: [LiveDenoiser.accumulation, .metalFX])
     func shadowsComeCloseToTheManySampleStill(_ denoiser: LiveDenoiser) throws {
@@ -58,8 +63,8 @@ import simd
     /// The floor and the roof over half of it slide together at 1.2 pixels a frame, so the
     /// shadow's edge crosses the image with the floor. The accumulated frame must keep the edge
     /// where it is: the motion vectors say where each floor pixel's history is. Compared with the
-    /// 1024-sample still at the last position. Measured mean difference: 4.3, the same grain as
-    /// when still; with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
+    /// 1024-sample still at the last position. Measured mean difference: 2.5 (step 7d-1, antialiased; 4.3
+    /// before); with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
     @Test func aMovingShadowLeavesNoTrail() throws {
         let renderer = try FrameRenderer()
         let floorMesh = try renderer.upload(Extrusion.mesh(
@@ -97,21 +102,32 @@ import simd
         }
     }
 
-    /// The history starts again after a frame lit another way, or when the denoiser changes
-    /// (each keeps its own past), rather than take something else for the last frame.
+    /// The history starts again after a frame lit another way, when the denoiser changes (each
+    /// keeps its own past), when antialiasing is switched, or after a still, rather than take
+    /// something else for the last frame.
     @Test func historyStartsAgainAfterAChange() throws {
         let renderer = try FrameRenderer()
         let scene = RenderScene(camera: camera, items: [try floor(Self.matteWhite, renderer)])
         let size = SIMD2(Self.size.width, Self.size.height)
         let history = FrameHistory()
-        func render(_ lighting: Lighting) throws {
-            _ = try renderer.renderOffscreen(scene, width: size.x, height: size.y, lighting: lighting, history: history)
+        func render(_ lighting: Lighting, antialiasing: Bool = true) throws {
+            _ = try renderer.renderOffscreen(scene, width: size.x, height: size.y, lighting: lighting,
+                                             antialiasing: antialiasing, history: history)
+        }
+        func previous(_ lighting: Lighting, antialiased: Bool = true) -> Bool {
+            history.previousFrame(size: size, itemCount: 1, lighting: lighting, antialiased: antialiased) != nil
         }
         try render(.live(.accumulation))
-        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .accumulation) != nil)
-        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .metalFX) == nil)
+        #expect(previous(.live(.accumulation)))
+        #expect(!previous(.live(.metalFX)))
+        #expect(!previous(.live(.accumulation), antialiased: false))
         try render(.studio)
-        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .accumulation) == nil)
+        #expect(!previous(.live(.accumulation)))
+        #expect(previous(.studio))
+        try render(.studio, antialiasing: false)
+        #expect(!previous(.studio))
+        try render(.rayTraced(samplesPerPixel: 1))
+        #expect(!previous(.studio, antialiased: false))
     }
 
     /// After a resize, MetalFX's denoiser (120 ms or more to make) is made again only once the

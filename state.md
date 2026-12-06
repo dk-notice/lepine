@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 7c-3 done; step 7d is next)
+Updated: 2026-12-06 (step 7d-1 done; step 7d-2 is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,9 +22,11 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 and 7c (7c-1 machined
-  finishes, 7c-2 blued steel, 7c-3 ruby refraction) are done. Step 7d (clean edges, depth of
-  field, frame rate) is next: start it with `/next-step`. Open question for the owner after 7b-3:
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3, 7c (7c-1 machined
+  finishes, 7c-2 blued steel, 7c-3 ruby refraction) and 7d-1 (clean edges) are done. Step 7d-2
+  (depth of field, then the 120 Hz check with everything on) is next: start it with `/next-step`.
+  Ray-traced full screen (4080 × 2422) now takes 6.9 ms a frame of the 8.3 ms at 120 Hz, so depth
+  of field has about 1.4 ms. Open question for the owner after 7b-3:
   whether the window's default becomes ray tracing off (ambient occlusion, about half the GPU
   time) to keep the Mac cool; ray tracing stays the default until they decide. With it off the
   rubies are opaque: refraction is ray-traced only. Step 6e (the ETA 6498 and a Movement menu) moved
@@ -55,15 +57,17 @@ Keeping it short without losing anything:
   `--ray-tracing window` renders as the window does and prints GPU time per frame), or, with ray
   tracing off, with screen-space ambient occlusion
   ([ambient-occlusion.md](docs/features/ambient-occlusion.md); View → Ambient Occlusion,
-  `--ambient-occlusion`); drag to orbit,
+  `--ambient-occlusion`), with antialiased edges
+  ([antialiasing.md](docs/features/antialiasing.md); View → Antialiasing, `--antialiasing`); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion; View → Show Statistics for fps and
   GPU time a frame, to compare the lightings' cost
   ([app-and-render.md](docs/features/app-and-render.md#statistics-overlay)). Run: `swift build -c release`, then
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off), so step 7d changes them: show the owner the
-  new images before replacing the stored ones (`scripts/render-references.sh`).
+  tracing off, rendered as `--render` does: the last of a run of window frames), so step 7d-2's
+  depth of field, if on in stills, changes them: show the owner the new images before replacing
+  the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -104,6 +108,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
   placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
+- Antialiasing: temporal in the window (not after MetalFX or Denoiser → None), supersampled at
+  16 points a pixel in stills, plus geometric specular antialiasing; on by default, View →
+  Antialiasing to compare (owner approved the plan, 2026-12-06). Details:
+  [antialiasing.md](docs/features/antialiasing.md).
 - Ray-traced rubies are clear, with an estimated red fluorescence, colored to match Panerai
   jewels; the studio-lit picture keeps them opaque (owner, 2026-12-06). Details:
   [ruby.md](docs/features/ruby.md).
@@ -200,8 +208,9 @@ elsewhere, each with the test that guards it. -->
   Not guarded by a test (`MaterialTests` checks the Swift side only).
 - The uniform structs in `FrameRenderer.swift` (with `ToneUniforms` in `Shaders.metal`) and the
   vertex layout in `GPUMesh` (stride 24, position then normal, which the acceleration structures
-  also read) must match `MeshShading.h`, `InstanceData`, `MeshReference`, `TraceUniforms` and
-  `MotionUniforms` (Swift) must match `RayTracing.metal`, `AccumulationUniforms` must match
+  also read) must match `MeshShading.h`, `InstanceData`, `MeshReference` and `TraceUniforms`
+  (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h`,
+  `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
   `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`, and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
@@ -211,8 +220,9 @@ elsewhere, each with the test that guards it. -->
   window differ. Shared rules live in `MeshShading.h`, the studio light in `StudioLight.h`.
   Guarded by `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay` (and, for the
   plain and occluded studio light, `AmbientOcclusionTests.aLoneFloorKeepsTheStudioLight`).
-- The scene's item list must keep its order from frame to frame: window ray tracing matches each
-  part to last frame's by its place in the list (`FrameHistory`) for motion vectors; a change of
+- The scene's item list must keep its order from frame to frame: window ray tracing and
+  antialiased studio-lit frames match each part to last frame's by its place in the list
+  (`FrameHistory`) for motion vectors; a change of
   length starts the history again, a reordering of the same length would not. Not guarded by a
   test.
 - Metal's ray intersector calls the meshes' front faces clockwise (the rasterizer calls them
@@ -235,6 +245,15 @@ elsewhere, each with the test that guards it. -->
   (`SceneAccelerationStructures.opaqueMask`, `opaqueParts` in `RayTracing.metal`), so a new mask
   bit must keep opaque parts on bit 0. The studio-lit picture draws clear parts opaque, so the
   two lightings disagree on them by design. Guarded by `RubyRefractionTests`.
+- Every studio-lit window pass with antialiasing draws through `surfaceVertex` and writes
+  motion vectors and depths (`LightWithMotion` in `Motion.h`) in the formats the ray-traced
+  G-buffer uses, since one resolve reads both; a new studio-lit fragment for the window needs a
+  motion variant. Stills of both lightings use the same 16 points (`Supersampling`), which the
+  "ray tracing matches the studio" tests rely on. Guarded by `AntialiasingTests` and
+  `RayTracingTests`.
+- Shading that widens roughness (`filteredRoughness`) must be done the same way in the studio
+  pass and the ray-traced surface pass, which stores it for the tracing. Guarded by
+  `AntialiasingTests.curvedPolishedPartsMatchTheStudio`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

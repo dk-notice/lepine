@@ -5,6 +5,15 @@ import Renderer
 
 /// `--render`'s command line: the dial, view, frame and lighting options and their defaults.
 @Suite struct RenderCommandTests {
+    /// `--antialiasing`: on by default, `on` or `off`; anything else, or nothing, is refused.
+    @Test func antialiasingIsOnUnlessTurnedOff() throws {
+        #expect(try #require(RenderCommand.parse(["--render", "a.png"])).antialiasing)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--antialiasing", "on"])).antialiasing)
+        #expect(try !#require(RenderCommand.parse(["--render", "a.png", "--antialiasing", "off"])).antialiasing)
+        #expect(RenderCommand.parse(["--render", "a.png", "--antialiasing", "yes"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--antialiasing"]) == nil)
+    }
+
     /// `--finishes`: all by default, `none`, or names joined by commas; anything else is refused.
     @Test func finishesTakeAllNoneOrNames() throws {
         #expect(try #require(RenderCommand.parse(["--render", "a.png"])).finishes == .all)

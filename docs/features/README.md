@@ -30,6 +30,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Calibres](calibres.md) | Several movements in one app: what a calibre holds, the shared gear-train and escapement rules, the tree of frames parts are placed in |
 | [Materials and lighting](materials-and-lighting.md) | Physically based materials (gilt, rhodium, steel, ruby, enamel), the photographed studio that lights them, tone mapping |
 | [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in the window and `--render`; temporal accumulation and MetalFX; View → Ray Tracing, View → Denoiser, `--ray-tracing`, `--denoiser`, `--samples` |
+| [Antialiasing](antialiasing.md) | Smooth edges: stills supersampled at 16 points a pixel, window frames antialiased over time, highlights widened on curved polished parts; View → Antialiasing, `--antialiasing` |
 | [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; View → Ambient Occlusion, `--ambient-occlusion` |
 | [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; View → Finishes and `--finishes` |
 | [Blued steel](blued-steel.md) | Screws, hands and hairspring as steel under a thin oxide film, its color shifting with angle (thin-film interference); View → Finishes → Blued Steel, `--finishes bluing` |

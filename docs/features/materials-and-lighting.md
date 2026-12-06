@@ -124,7 +124,8 @@ with ray tracing off, shows it alone.
   noisier.
 - Each window size in use keeps its own half-float image; past four sizes at once (five windows
   of different sizes) they evict each other every frame.
-- Polished parts show specular aliasing (sparkling edges) until antialiasing (step 7d).
+- Curved polished parts sparkled as they moved (specular aliasing); geometric specular
+  antialiasing widens their highlights ([Antialiasing](antialiasing.md)).
 - Much of the studio is dark (its ceiling and the room behind the backdrop), so a polished face
   that mirrors those parts comes out dark; the turn was chosen to suit the back and dial views.
 

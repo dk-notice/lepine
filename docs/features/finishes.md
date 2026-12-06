@@ -86,7 +86,7 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
 
 ## How it was checked
 
-- `FinishTests` (a floor seen from 45° above, from 42 mm through a 0.25 rad lens, studio light):
+- `FinishTests` (drawn without antialiasing, so each pixel shows the point at its center) (a floor seen from 45° above, from 42 mm through a 0.25 rad lens, studio light):
   - `cotesDeGeneveStripesRepeatAtTheirWidth`: across the stripes, points 2 mm apart differ by
     under 0.4 times as much as points 1 mm apart (measured 0.036 against 0.24).
   - `perlageSpotsRepeatAtTheirSpacing`: the same at 0.7 mm, along x and along y (measured 0.017
@@ -129,8 +129,9 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
   strengths (0.6, 0.7) were chosen by eye. No published measurements were found.
 - The finishes have no relief: real Côtes leave a faint step between stripes, and perlage a
   slight dip in each spot.
-- Zoomed far out, perlage and stripes become smaller than a pixel and can shimmer (antialiasing
-  is step 7d). MetalFX's denoiser softens perlage to a faint texture.
+- Zoomed far out, perlage and stripes become smaller than a pixel and can shimmer; in the window
+  temporal antialiasing averages it ([Antialiasing](antialiasing.md)), not compared by eye.
+  MetalFX's denoiser softens perlage to a faint texture.
 - The groove angle is stored against a tangent frame chosen from the normal (`frameAround`), which
   switches its reference axis where the normal is 2.6° from ±Z (z = 0.999). A finished face tilted
   right at that angle could get different frames in the surface pass and the tracer, and wrong

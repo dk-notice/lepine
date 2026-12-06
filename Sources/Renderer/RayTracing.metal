@@ -26,6 +26,7 @@
 #include <metal_raytracing>
 #include "EnvironmentMapping.h"
 #include "MeshShading.h"
+#include "Motion.h"
 using namespace metal;
 using namespace raytracing;
 
@@ -43,25 +44,8 @@ struct GBuffer {
     float2 depths [[color(7)]];
 };
 
-// Where the point was a frame ago, for motion vectors (step 7b-2). Stills pass the current
-// frame's matrices as the previous ones, so their motion is zero.
-struct MotionUniforms {
-    float4x4 viewProjection;          // this frame's, without the camera's jitter
-    float4x4 previousViewProjection;  // last frame's, without its jitter
-    float4x4 previousModel;           // this mesh's transform last frame
-    float2 targetSize;                // pixels
-};
-
-struct SurfaceFragment {
-    float4 position [[position]];
-    float3 worldPosition;
-    float3 normal;
-    float3 objectPosition;
-    float3 objectNormal;
-    float4 clip;          // unjittered, this frame
-    float4 previousClip;  // unjittered, last frame
-};
-
+// The vertex stage of every pass that writes motion vectors (Motion.h): this one, and the
+// studio-lit passes with temporal antialiasing (step 7d-1).
 vertex SurfaceFragment surfaceVertex(uint id [[vertex_id]],
                                      const device MeshVertex *vertices [[buffer(0)]],
                                      constant FrameUniforms &frame [[buffer(1)]],
@@ -99,12 +83,6 @@ static float3 groovesFromAngle(float angle, float3 n) {
     return normalize(cos(angle) * f[0] + sin(angle) * f[1]);
 }
 
-// Clip space to pixels, (0, 0) at the top left as MetalFX expects.
-static float2 pixelFromClip(float4 clip, float2 size) {
-    float2 ndc = clip.xy / clip.w;
-    return float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * size;
-}
-
 fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
                                  constant FrameUniforms &frame [[buffer(1)]],
                                  constant DrawUniforms &draw [[buffer(2)]],
@@ -113,7 +91,9 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     constexpr sampler table(filter::linear, address::clamp_to_edge);
     float3 n = normalize(in.normal);
     float3 f0 = specularColor(draw.baseColor, draw.metallic, draw.reflectance);
-    float roughness = clampedRoughness(draw.roughness);
+    // The tracing reads the roughness back from here, so both lightings widen highlights alike.
+    float perceptualRoughness = filteredRoughness(draw.roughness, n);
+    float roughness = clampedRoughness(perceptualRoughness);
     float NoV = max(dot(n, normalize(frame.cameraPosition - in.worldPosition)), 1e-4);
     float2 dfg = dfgTable.sample(table, float2(NoV, roughness)).xy;
     Brushing grooves = brushing(draw.finish, draw.anisotropy, draw.finishCenter, in.objectPosition,
@@ -127,8 +107,8 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     // G-buffer has no free target left (Metal allows eight).
     out.diffuse = any(draw.absorption > 0) ? float4(draw.absorption, -1 - draw.fluorescence)
                                            : float4(diffuseColor(draw.baseColor, draw.metallic), draw.filmThickness);
-    out.motion = pixelFromClip(in.previousClip, motion.targetSize) - pixelFromClip(in.clip, motion.targetSize);
-    out.roughness = draw.roughness;
+    out.motion = motionVector(in, motion.targetSize);
+    out.roughness = perceptualRoughness;
     SpecularWeight weight = specularWeight(f0, draw.filmThickness, dfg, NoV);
     out.specularAlbedo = float4(weight.reflected * weight.energyCompensation, 1);
     out.depths = float2(in.clip.w, in.previousClip.w);  // clip w is the distance along the view
@@ -165,9 +145,11 @@ struct TraceUniforms {
     uint sampleCount;
     uint totalSamples;
     uint sequenceOffset;    // added to each path's number: a new set of rays each window frame
-    uint forDenoiser;       // nonzero: uncovered pixels get `background` instead of nothing
+    uint fillsBackground;   // nonzero: uncovered pixels get `background` instead of nothing (for
+                            // MetalFX, and for a supersampled still, whose batches cover a pixel
+                            // differently at its edges)
     uint writesStudioLight; // nonzero: also write the visible surface's studio-only light (texture 7)
-    float4 background;      // the light that tone-maps to the background color (for the denoiser)
+    float4 background;      // the light that tone-maps to the background color
 };
 
 // A surface being lit, in world space.
@@ -530,7 +512,8 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
 }
 
 // Adds `sampleCount` paths per pixel to `light`, as their share of `totalSamples`; the first
-// batch overwrites it. Alpha 1 marks covered pixels, as the 7a pass does.
+// batch overwrites it. Alpha 1 marks covered pixels, as the 7a pass does; with
+// `fillsBackground`, every pixel, an uncovered one adding the background's light as its samples.
 kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(0)]],
                              texture2d<float, access::read> gNormal [[texture(1)]],
                              texture2d<float, access::read> gSpecular [[texture(2)]],
@@ -548,8 +531,11 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
                              uint2 pixel [[thread_position_in_grid]]) {
     if (pixel.x >= light.get_width() || pixel.y >= light.get_height()) return;
     float4 position = gPosition.read(pixel);
+    float3 before = trace.firstSample == 0 ? float3(0) : light.read(pixel).rgb;
     if (position.w == 0) {
-        light.write(trace.forDenoiser ? float4(trace.background.rgb, 1) : float4(0), pixel);
+        light.write(trace.fillsBackground
+                    ? float4(before + trace.background.rgb * float(trace.sampleCount) / float(trace.totalSamples), 1)
+                    : float4(0), pixel);
         return;
     }
     float4 normal = gNormal.read(pixel);
@@ -576,6 +562,5 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     for (uint i = trace.firstSample; i < trace.firstSample + trace.sampleCount; i++) {
         sum += tracePath(s, i + trace.sequenceOffset, pixel, studio, scene, instances, meshes);
     }
-    float3 before = trace.firstSample == 0 ? float3(0) : light.read(pixel).rgb;
     light.write(float4(before + sum / float(trace.totalSamples), 1), pixel);
 }

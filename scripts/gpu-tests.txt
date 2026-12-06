@@ -14,3 +14,4 @@ AmbientOcclusionTests # renders through Metal with screen-space ambient occlusio
 FinishTests           # renders finished floors through Metal
 BluedSteelTests       # renders blued and plain steel floors through Metal
 RubyRefractionTests   # traces rays through clear ruby
+AntialiasingTests     # renders and traces edges through Metal

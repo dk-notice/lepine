@@ -10,6 +10,7 @@
 #include <metal_stdlib>
 #include "EnvironmentMapping.h"
 #include "MeshShading.h"
+#include "Motion.h"
 #include "StudioLight.h"
 using namespace metal;
 
@@ -39,6 +40,19 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
     return float4(light.diffuse + light.specular, 1);
 }
 
+// The same, with the motion vectors temporal antialiasing follows (step 7d-1), drawn through
+// `surfaceVertex`.
+fragment LightWithMotion meshMotionFragment(SurfaceFragment in [[stage_in]],
+                                            constant FrameUniforms &frame [[buffer(1)]],
+                                            constant DrawUniforms &draw [[buffer(2)]],
+                                            constant float4 *irradianceTerms [[buffer(3)]],
+                                            constant MotionUniforms &motion [[buffer(5)]],
+                                            texture2d<float> prefiltered [[texture(0)]],
+                                            texture2d<float> dfgTable [[texture(1)]]) {
+    StudioLight light = studioLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable);
+    return withMotion(float4(light.diffuse + light.specular, 1), in, motion);
+}
+
 // The tone-mapping pass: one triangle covering the screen.
 struct ScreenFragment {
     float4 position [[position]];
@@ -54,7 +68,8 @@ vertex ScreenFragment screenVertex(uint id [[vertex_id]]) {
 struct ToneUniforms {
     float exposure;
     float3 background;      // linear RGB, written unchanged where nothing was drawn
-    uint fromDenoiser;      // nonzero: the image carries its own background (MetalFX's output)
+    uint carriesBackground; // nonzero: the image carries its own background (MetalFX's or the
+                            // antialiasing's output, which blend it into the edges)
 };
 
 // Khronos PBR Neutral tone mapping (Khronos 3D Commerce, 2024): colors below about 0.76 pass
@@ -79,7 +94,7 @@ fragment float4 toneMapFragment(ScreenFragment in [[stage_in]],
                                 texture2d<float, access::read> scene [[texture(0)]],
                                 constant ToneUniforms &tone [[buffer(0)]]) {
     float4 light = scene.read(uint2(in.position.xy));
-    if (light.a == 0 && !tone.fromDenoiser) return float4(tone.background, 1);
+    if (light.a == 0 && !tone.carriesBackground) return float4(tone.background, 1);
     // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
     return float4(pbrNeutral(max(light.rgb, 0.0) * tone.exposure), 1);
 }

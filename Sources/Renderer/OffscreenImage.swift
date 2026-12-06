@@ -50,10 +50,10 @@ public struct OffscreenImage {
 
 extension FrameRenderer {
     /// Renders `scene` into a texture of the given size, lit as `lighting` asks, and reads it back.
-    /// `history` as for `renderFrame`: pass the same one to a run of frames to render them as a
-    /// window would.
-    public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int,
-                                lighting: Lighting = .studio, history: FrameHistory? = nil) throws -> OffscreenImage {
+    /// `antialiasing` and `history` as for `renderFrame`: pass the same history to a run of frames
+    /// to render them as a window would.
+    public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int, lighting: Lighting = .studio,
+                                antialiasing: Bool = true, history: FrameHistory? = nil) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
@@ -69,7 +69,8 @@ extension FrameRenderer {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.depthAttachment.texture = depth
-        let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting, history: history)
+        let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting, antialiasing: antialiasing,
+                                             history: history)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
         if let error = commandBuffers.lazy.compactMap(\.error).first {
             throw RendererError.gpuFailed(error.localizedDescription)
