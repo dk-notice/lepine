@@ -151,8 +151,12 @@ Planned, by the step that adds them (`docs/plan.md`):
   wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
-  again after a pause, and the GPU times passed over from Metal, each once. `AboutPanelTests`: every link in the About panel's credits arrives as a
-  link, and the paragraphs stay apart. The window, the About panel itself, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are
+  again after a pause, and the GPU times passed over from Metal, each once. `AboutPanelTests`:
+  every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
+  `OrbitCameraTests`: a pan keeps the grabbed point (at the target's depth) under the pointer
+  at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
+  the panned point, and the presets look at the center. The window, the About panel itself, the
+  overlay itself, the menu, the window's mouse input and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 

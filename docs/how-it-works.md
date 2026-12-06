@@ -75,7 +75,7 @@ Code terms:
 - **Watch clock** (`WatchClock`): the App's source of each frame's time: the real time, or in
   slow motion (View → Speed) a time running at 1/10 or 1/100.
 - **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
-  distance, changed by dragging and zooming.
+  distance from a target point, changed by dragging and zooming; panning moves the target.
 - **Beat count:** whole beats since midnight on the dial. **Train beats**
   (`LeverEscapement.trainBeats(at:)`) adds the fraction the escape wheel has moved during a beat;
   every train angle is computed from it.
@@ -151,7 +151,7 @@ Code terms:
 | `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, materials, the studio environment and its prefiltering (`Resources/` holds the studio image), ray tracing, screen-space ambient occlusion, antialiasing (supersampling, temporal antialiasing, motion vectors), depth of field, tone mapping, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Finishes, View → Ray Tracing, View → Denoiser, View → Ambient Occlusion, View → Antialiasing, View → Depth of Field, View → Speed and View → Show Statistics menus, `--render`; the About panel (`AboutPanel`, which holds the version); the statistics overlay (`FrameStatistics`, `StatisticsOverlay`); the clock and slow motion; the orbit camera and its mouse input |
+| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Finishes, View → Ray Tracing, View → Denoiser, View → Ambient Occlusion, View → Antialiasing, View → Depth of Field, View → Speed, View → Reset View and View → Show Statistics menus, `--render`; the About panel (`AboutPanel`, which holds the version); the statistics overlay (`FrameStatistics`, `StatisticsOverlay`); the clock and slow motion; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test; `--no-gpu` skips the suites in `gpu-tests.txt`), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them), `template.py` (keeps the shared workflow text in step with the project template), `make-app.sh` (`build/Lepine.app`, with its version and an icon made by `make-icon.swift` from a render) |
 | `docs/` | Plan, feature pages, how-tos |

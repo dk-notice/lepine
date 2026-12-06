@@ -3,9 +3,10 @@
 ## What it does
 
 Lepine opens a window and draws the movement with Metal, up to 120 times a second (the display's
-refresh rate), at the current local time. Drag to turn the watch round, scroll or pinch to zoom.
-The `--render` command draws one frame without a window, at the current time or a chosen one,
-from the back or the dial side, and saves it as a PNG.
+refresh rate), at the current local time. Drag to turn the watch round, shift-drag or right-drag
+to move it sideways, scroll or pinch to zoom. The `--render` command draws one frame without a
+window, at the current time or a chosen one, from the back or the dial side, and saves it as a
+PNG.
 
 For now the movement is the going train ([Going train](going-train.md)), the escapement
 ([Escapement](escapement.md)) and balance ([Balance and hairspring](balance.md)), with the motion
@@ -36,9 +37,14 @@ swift run Lepine --render frame.png --depth-of-field f/8     # a lens's blur: of
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
-straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and 250 mm from
-the movement's center. Each window keeps its own view. View → Dial picks the dial for every
-window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
+straight above or below). Shift-drag, or drag with the right mouse button, to move it across
+the window (pan): what is in focus under the pointer (at the depth of the point in the middle)
+follows the pointer, at any zoom, and dragging then turns the watch round the point that is now
+in the middle. Panning stops when that point is 30 mm from the movement's center, which keeps
+part of the movement in view at the starting zoom. Scroll, or pinch on a trackpad, to zoom
+between 25 and 250 mm from that point. View → Reset View (⌘0) brings the front window back to
+the starting view: the back, tilted, centered. Each window keeps its own view. View → Dial
+picks the dial for every window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Antialiasing
 smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
@@ -162,11 +168,17 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   A gap in drawing longer than half a second (window minimized) starts the count again. Hidden,
   nothing is measured.
 - `OrbitCamera` (App) is the viewer's position: yaw about the vertical, pitch, and distance from
-  (0, 0, −1), the middle of the movement's height. Its offset from that point is +Z turned by
-  pitch about X, then yaw about Y; "up" is +Y turned the same way, so it never lines up with the
-  view direction. The view (`OrbitingMTKView`, an `MTKView`) turns mouse drags into yaw and
-  pitch (0.01 rad a point) and scroll and pinch into zoom. `--view` picks the `dial`, `back` or
-  `back-flat` preset.
+  its `target`, which is (0, 0, −1), the middle of the movement's height, until panned. Its
+  offset from the target is +Z turned by pitch about X, then yaw about Y; "up" is +Y turned the
+  same way, so it never lines up with the view direction. A pan moves the target along the
+  camera's own right and up directions by the pointer's movement times the field's height at the
+  target (2 × distance × tan 15°) over the view's height in points, which keeps the grabbed point
+  (at the target's depth) under the pointer; the target's offset from the center is then shortened to 30 mm if longer.
+  The view (`OrbitingMTKView`, an `MTKView`) turns mouse drags into yaw and pitch (0.01 rad a
+  point), shift-drags and right-drags into pans (whether a left drag pans is decided when the
+  button goes down), and scroll and pinch into zoom. View → Reset View posts a notification;
+  the view whose window is the main window sets its camera back to `.back`. `--view` picks the
+  `dial`, `back` or `back-flat` preset; `--render` has no pan.
 - Offscreen, `renderOffscreen(_:width:height:lighting:antialiasing:history:)` draws into a shared-memory texture,
   with a depth texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU
   error from any of the frame's command buffers) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
@@ -216,6 +228,16 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `scripts/make-release.sh v1.0`: Apple accepted the upload with no issues; the zip, unzipped
   and marked as downloaded (a quarantine flag), passed `stapler validate` and `spctl` ("Notarized
   Developer ID"), read version 1.0 and rendered the dial side (one-off, 2026-12-06).
+- `OrbitCameraTests`: a pan of 120 by −45 points moves a point at the target by that much on a
+  1280 × 800 screen (within 0.01 point) from the back, the dial and two other views 30 to
+  200 mm away; fifty large pans stop exactly 30 mm from the center and a pan back comes inside;
+  after a pan, orbiting and zooming keep the camera looking at the panned point at its distance;
+  the presets look at the center and a view with no height doesn't pan. With the pan's sign
+  reversed, `panningFollowsThePointer` failed (one-off, step 9).
+- `build/Lepine.app` through desktop control: a plain drag still orbits; View → Reset View and
+  ⌘0 brought back the starting view, ⌘0 also with the About panel in front (one-off, step 9).
+- Shift-drag and right-drag panning in `build/Lepine.app`, tried by hand: it worked as
+  described (one-off, step 9).
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -235,10 +257,12 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 
 - Frame rate in the window: View → Show Statistics shows it, but no test checks it;
   `--ray-tracing window` prints offscreen GPU times ([Ray tracing](ray-tracing.md)).
-- `--render`'s file name, `--size` and `--time` parsing, and the orbit camera, have no test
-  (`RenderCommandTests` covers the other options).
-- Drag, scroll and pinch in the window have no test: they are tried by hand, or through
-  desktop control on `build/Lepine.app`.
+- `--render`'s file name, `--size` and `--time` parsing have no test (`RenderCommandTests`
+  covers the other options).
+- Drag, shift-drag, right-drag, scroll and pinch in the window have no test: they are tried by
+  hand, or through desktop control on `build/Lepine.app`. The desktop-control tool's drags
+  carry no Shift and it has no right-button drag, so the pan in the window was tried by hand
+  only (`OrbitCameraTests` covers the camera's side).
 
 ## Known limits
 
@@ -252,8 +276,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - Errors while drawing a window frame go only to the system log.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
-- The camera always turns round the movement's center: there is no panning, so zooming in
-  closely shows only the middle.
+- Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement
+  out of view (at 25 mm the view is about 13 mm tall); zooming out or View → Reset View brings
+  it back.
 - Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
   The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
   minute, but enough to make a fast part (the balance) judder. Posing at the display's
@@ -280,10 +305,17 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - **One scene for the window and `--render`** (`MovementScene`), so a still frame is a faithful
   check of the window's parts and positions (step 2); `--ray-tracing window` renders the
   window's lighting too (step 7b-2).
-- **Orbit camera round the movement's center, (0, 0, −1),** starting at the back tilted 35°, so
+- **Orbit camera starting round the movement's center, (0, 0, −1)** (panning moves it, below),
+  at the back tilted 35°, so
   the train side and the wheels' thickness show; 30° field of view, 80 mm away, so the whole
   Ø 36.6 mm movement (ETA) will fit. The dial preset looks straight on, as a watch is
   photographed, so the time reads plainly (step 2; moved back in step 3; orbit in step 4a).
+- **Panning moves the orbit target, following the pointer, within 30 mm of the center**
+  (step 9): orbit and zoom then work round what was panned to, and depth of field focuses there.
+  The 30 mm keeps part of the Ø 36.6 mm movement in view from about 45 mm out (the start is
+  80 mm), and lets its edge be panned to the middle. Shift-drag as well as right-drag,
+  because a right-button drag is awkward on a trackpad. Reset View reaches the window through a
+  notification, as a SwiftUI menu command can't reach an AppKit view directly.
 - **Yaw and pitch, pitch stopped at ±90°,** so dragging up and down never flips the picture
   over; zoom kept between 25 mm (the nearest part stays well in front of the 1 mm near plane)
   and 250 mm (step 4a).

@@ -38,7 +38,7 @@ struct OrbitCamera: Equatable {
     /// bridges' tops near +2): the point the camera turns round until panned.
     static let center: SIMD3<Double> = [0, 0, -1]
     /// How far panning may move the target from `center`: the movement is Ø 36.6 mm (ETA), so
-    /// even at the limit part of it stays in view and the window can't be left empty.
+    /// from about 45 mm out (the start is 80) part of it stays in view even at the limit.
     static let panLimit = 30.0
     /// Vertical field of view, 30°.
     static let fieldOfView = 30 * Double.pi / 180

@@ -86,8 +86,9 @@ final class OrbitingMTKView: MTKView {
     }
 
     // Reset View reaches every window by notification; only the main window (the one in front,
-    // whose menu was used, even while the About panel has the keyboard) acts on it. A SwiftUI menu command has no direct line to an AppKit
-    // view, and the responder chain doesn't reliably include this view.
+    // whose menu was used, even while the About panel has the keyboard) acts on it. A SwiftUI
+    // menu command has no direct line to an AppKit view, and the responder chain doesn't
+    // reliably include this view.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if let resetObserver { NotificationCenter.default.removeObserver(resetObserver) }
