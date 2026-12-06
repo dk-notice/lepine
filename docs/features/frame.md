@@ -19,9 +19,9 @@ upper shock setting: the **stud carrier** with the **stud** that holds the hairs
 end, and the **regulator** with its long **index** arm and the two **regulator pins** the spring
 passes between.
 
-Plain gray for now, the plate darker than the bridges so their edges show, the screws,
-settings, winding works and regulator lighter steel and the jewels deep red: real materials come
-in step 7.
+The plate and bridges are rhodium-plated (silver), the plate rougher than the bridges so their
+edges show; the screws, settings, winding works and regulator are polished steel and the jewels
+ruby ([Materials and lighting](materials-and-lighting.md)).
 
 ## How to use it
 

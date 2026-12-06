@@ -13,7 +13,8 @@ Puts a dial between the motion works and the hands, in one of three styles:
 The printing is the same in both: Roman hour numerals standing radially, "IIII" for four and
 none at 6, where the subdial sits; a railway minute track (two thin circles with a tick for
 every minute, wider at each hour); and a subdial with a tick for every second and the numbers
-10 to 60. The dial is white and the printing near black, flat colors until step 7a.
+10 to 60. The dial is glossy white enamel and the printing near black
+([Materials and lighting](materials-and-lighting.md)).
 
 ![The ring dial at 10:08:30](../images/dial-ring.png)
 
@@ -78,9 +79,6 @@ macOS) through Core Text. It flattens each glyph's curves into 8 straight segmen
 sorts the contours into outer boundaries and holes by nesting: inside an odd number of others
 means a hole. Hour numerals are turned so their "up" points away from the center; subdial
 numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.append`).
-
-**Lighting.** The key light shines on the back. The dial side gets its mirror image (z flipped
-in `Shaders.metal`), so the white dial isn't lit by the fill alone.
 
 ## Files
 
@@ -147,7 +145,5 @@ in `Shaders.metal`), so the white dial isn't lit by the fill alone.
 - **Printing as thin geometry from glyph outlines,** not a texture: it reuses the outline,
   triangulation and extrusion code, and needs no texture coordinates or samplers in the
   renderer yet (step 4b).
-- **A mirrored key light on the dial side:** with the one light on the back's side, the white dial
-  came out mid gray (step 4b). Real lighting replaces both in step 7a.
 - **The chapter ring and subdial as one outline,** so their overlap isn't two coplanar faces
   fighting for the same pixels (step 4b).

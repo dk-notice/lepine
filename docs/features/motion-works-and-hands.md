@@ -76,8 +76,9 @@ with a short tail.
 | Minute | 16 | 12.4, 0.95 / 0.6 | −3.98 … −3.88 |
 | Seconds | 3.6 (tail 1) | none | −3.05 … −2.97 |
 
-Hands are drawn a plain mid blue (`TrainPart.Metal.bluedSteel`, linear RGB 0.18, 0.38, 0.95), so
-they read against both the gray parts and the dark background; real blued steel comes in step 7c.
+Hands are drawn as a glossy blue metal (`TrainPart.Metal.bluedSteel`, linear RGB 0.18, 0.38,
+0.95), lighter than real blued steel so they read against the dark background; its color that
+shifts with angle comes in step 7c ([Materials and lighting](materials-and-lighting.md)).
 
 ## Files
 
