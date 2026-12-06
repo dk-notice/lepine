@@ -88,6 +88,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     driving two gears, two assemblies on the center axis) is data for the 6d engine.
   - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
     16, date ring 31, ratchet wheel 63).
+- Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
+  2026-12-05: the rest looks very clean). The escape wheel's half-tooth jumps and the balance's
+  swing keep uncovering pixels there, which start again from one sample. Fixes: more samples a
+  pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
+  for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
+  ([ray-tracing.md](features/ray-tracing.md)).
 
 ## Working on the project
 
