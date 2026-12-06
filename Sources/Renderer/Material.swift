@@ -22,6 +22,14 @@ public struct Material: Sendable, Equatable {
     /// Nanometers of oxide film over the surface, as on blued steel (step 7c-2); 0 for none. The
     /// film's interference replaces the plain reflection color (`MeshShading.h`, "Blued steel").
     public var filmThickness: Float = 0
+    /// Linear RGB, per millimeter (natural log): how fast light is absorbed inside a clear
+    /// material, as ruby (step 7c-3). Nonzero makes the material clear to the ray tracing, which
+    /// follows light through it (Beer–Lambert: e^(−absorption · mm) of it gets through) and gives
+    /// it no diffuse light. The studio-lit picture still draws it opaque, from `baseColor`.
+    public var absorption: SIMD3<Float> = .zero
+    /// Clear materials only: the share of the green and blue light absorbed inside that comes
+    /// back out as red, as ruby's chromium fluoresces at 694 nm (step 7c-3). Ray tracing only.
+    public var fluorescence: Float = 0
 
     public init(baseColor: SIMD3<Float>, metallic: Float, roughness: Float, reflectance: Float = 0.5) {
         self.baseColor = baseColor
@@ -65,6 +73,15 @@ public struct Material: Sendable, Equatable {
         return m
     }
 
+    /// This material made clear, light inside it absorbed at `absorption` per millimeter and
+    /// `fluorescence` of the absorbed green and blue given back as red.
+    public func clear(absorption: SIMD3<Float>, fluorescence: Float = 0) -> Material {
+        var m = self
+        m.absorption = absorption
+        m.fluorescence = fluorescence
+        return m
+    }
+
     /// Blued steel: polished steel under an oxide film `filmThickness` nm thick. The shader takes
     /// the steel under a film as `steel` always (`steelUnderFilm` in `MeshShading.h`).
     public static func bluedSteel(roughness: Float, filmThickness: Float = bluingFilmThickness) -> Material {
@@ -101,6 +118,21 @@ public struct Material: Sendable, Equatable {
 
     /// Ruby's refractive index, 1.76 (corundum), as a reflectance: 0.16 · r² = ((n−1)/(n+1))².
     public static let rubyReflectance = Float(sqrt(pow((1.76 - 1) / (1.76 + 1), 2) / 0.16))
+
+    /// Ruby's absorption per millimeter, linear RGB, matched by eye to photographs of Panerai
+    /// movements' jewels, a raspberry pink (owner, 2026-12-06). The starting point was the color
+    /// of flame-fusion ruby (about 1% Cr₂O₃) seen through 1 and 2 mm (Yuan, Guo and Liu, "The
+    /// influence of light path length on the color of synthetic ruby", Sci. Rep. 12, 5943, 2022,
+    /// Table 1), which fits (0.08, 0.70, 0.38): through jewels a few tenths of a millimeter thick
+    /// that is a pale grey-pink. Kept from it: green absorbed most (the 550 nm band), red least,
+    /// blue between (the 465–480 nm window); deeper, with more blue let through.
+    public static let rubyAbsorption: SIMD3<Float> = [0.5, 9.8, 0.6]
+
+    /// The share of absorbed green and blue that ruby gives back as red, matched by eye with
+    /// `rubyAbsorption`. Physically ruby's chromium re-emits most absorbed light at 694 nm
+    /// (a quantum efficiency near 0.7, less the energy lost from green to red), but much of it
+    /// stays trapped inside; the glow here is an estimate (`fluorescentGlow`, RayTracing.metal).
+    public static let rubyFluorescence: Float = 0.3
 
     /// The standard sRGB decoding curve (IEC 61966-2-1), for colors given in sRGB.
     public static func linear(fromSRGB c: SIMD3<Float>) -> SIMD3<Float> {

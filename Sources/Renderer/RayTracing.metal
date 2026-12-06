@@ -15,8 +15,13 @@
 //   blocked. The unblocked part of the estimate is exact, so
 //   open faces stay noise-free and only shadowed places need many samples (a control variate).
 //
+// - Clear parts (ruby, step 7c-3): a path either reflects as above or enters the part, bent by
+//   Snell's law, loses light by Beer–Lambert absorption on its way through, and leaves where
+//   Fresnel's law lets it (or reflects inside), then goes on to whatever it meets beyond.
+//
 // The split-sum weights (Karis 2013, as Filament uses them) stay as in Shaders.metal; only the
-// light they multiply changes. With no part in the way every path gives the 7a result.
+// light they multiply changes. With no part in the way every path gives the 7a result, except on
+// clear parts, which the studio-lit picture draws opaque.
 #include <metal_stdlib>
 #include <metal_raytracing>
 #include "EnvironmentMapping.h"
@@ -28,7 +33,8 @@ struct GBuffer {
     float4 position [[color(0)]];        // world position; w 1 where a mesh covers the pixel
     float4 normal [[color(1)]];          // world normal; w the finish's groove angle (grooveAngle)
     float4 specular [[color(2)]];        // reflectance at normal incidence (f0); w the anisotropy
-    float4 diffuse [[color(3)]];         // diffuse color; w blued steel's film thickness (nm)
+    float4 diffuse [[color(3)]];         // diffuse color; w blued steel's film thickness (nm);
+                                         // on a clear part, its absorption with w −1 − fluorescence
     // The rest are for the MetalFX denoiser (step 7b-2); stills write them too, unused.
     float2 motion [[color(4)]];          // pixels from here to where this point was last frame
     float roughness [[color(5)]];        // perceptual roughness, as MetalFX reads it and the tracing too
@@ -116,7 +122,11 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     out.position = float4(in.worldPosition, 1);
     out.normal = float4(n, grooves.anisotropy > 0 ? grooveAngle(grooves.grooves, n) : 0);
     out.specular = float4(f0, grooves.anisotropy);
-    out.diffuse = float4(diffuseColor(draw.baseColor, draw.metallic), draw.filmThickness);
+    // A clear part has no diffuse color, so the slot carries its absorption, and w its
+    // fluorescence as −1 − fluorescence: negative marks a clear part (a film never is). The
+    // G-buffer has no free target left (Metal allows eight).
+    out.diffuse = any(draw.absorption > 0) ? float4(draw.absorption, -1 - draw.fluorescence)
+                                           : float4(diffuseColor(draw.baseColor, draw.metallic), draw.filmThickness);
     out.motion = pixelFromClip(in.previousClip, motion.targetSize) - pixelFromClip(in.clip, motion.targetSize);
     out.roughness = draw.roughness;
     SpecularWeight weight = specularWeight(f0, draw.filmThickness, dfg, NoV);
@@ -138,6 +148,8 @@ struct InstanceData {
     uint finish;
     float filmThickness;
     float2 finishCenter;
+    float3 absorption;
+    float fluorescence;
 };
 
 struct MeshReference {
@@ -168,6 +180,8 @@ struct Surface {
     float roughness;  // perceptual, clamped
     Brushing grooves; // its finish, if any (step 7c-1)
     float filmThickness; // blued steel's oxide, nm (step 7c-2)
+    float3 absorption;   // per mm; nonzero: a clear part, light passes into it (step 7c-3)
+    float fluorescence;  // a clear part's share of absorbed green and blue given back as red
 };
 
 // Everything the lighting reads besides the surface.
@@ -191,6 +205,21 @@ constant float blockedLightLevel = 3;
 // many times a float's step at the movement's size (about 2e-6 at 20 mm), far below its
 // smallest gap.
 constant float rayOffset = 5e-4;
+
+// A path entering a clear part reflects off its faces inside at most this many times before it
+// is taken as dark; a ray meeting a face beyond the critical angle reflects in full, and a jewel
+// ring can hold one for several reflections.
+constant int insideReflections = 6;
+// A path that passes through clear parts may take this many reflection rays beyond
+// `reflectionRays`, so a pivot seen through a cap jewel still reflects the studio.
+constant int extraRaysThroughClearParts = 1;
+// Sample dimensions for clear parts' choices start here, past those `tracePath` uses for its
+// diffuse and reflection rays.
+constant uint clearPartDimensions = 16;
+// Instance masks (SceneAccelerationStructures.swift): shadow rays look for opaque parts only, so
+// clear parts cast no shadow (light through them is neither bent nor absorbed on its way to what
+// lies beneath; it is on its way out to the viewer).
+constant uint opaqueParts = 1;
 
 // --- Sampling ---------------------------------------------------------------------------------
 
@@ -251,17 +280,23 @@ static float3 blurredStudio(Studio studio, float3 direction, float lod) {
                                      level(lod)).rgb;
 }
 
-// The visible part a ray hits, lit later as any surface.
-static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray r,
-                         const device InstanceData *instances, const device MeshReference *meshes) {
-    InstanceData instance = instances[hit.instance_id];
-    MeshReference mesh = meshes[instance.mesh];
+// The smoothed normal at a hit, in the part's own frame, pointing out of the part.
+static float3 objectNormalAt(intersection_result<triangle_data, instancing> hit,
+                             const device InstanceData *instances, const device MeshReference *meshes) {
+    MeshReference mesh = meshes[instances[hit.instance_id].mesh];
     uint first = hit.primitive_id * 3;
     float2 b = hit.triangle_barycentric_coord;
     float3 n0 = float3(mesh.vertices[mesh.indices[first]].normal);
     float3 n1 = float3(mesh.vertices[mesh.indices[first + 1]].normal);
     float3 n2 = float3(mesh.vertices[mesh.indices[first + 2]].normal);
-    float3 objectNormal = n0 * (1 - b.x - b.y) + n1 * b.x + n2 * b.y;
+    return n0 * (1 - b.x - b.y) + n1 * b.x + n2 * b.y;
+}
+
+// The visible part a ray hits, lit later as any surface.
+static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray r,
+                         const device InstanceData *instances, const device MeshReference *meshes) {
+    InstanceData instance = instances[hit.instance_id];
+    float3 objectNormal = objectNormalAt(hit, instances, meshes);
     Surface s;
     s.position = r.origin + r.direction * hit.distance;
     s.normal = normalize((instance.model * float4(objectNormal, 0)).xyz);
@@ -270,7 +305,9 @@ static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray
     // a reflection from it would start inside the part and leak out through its culled faces.
     if (dot(s.normal, s.toViewer) < 0) s.normal = -s.normal;
     s.specular = specularColor(instance.baseColor, instance.metallic, instance.reflectance);
-    s.diffuse = diffuseColor(instance.baseColor, instance.metallic);
+    s.absorption = instance.absorption;
+    s.fluorescence = instance.fluorescence;
+    s.diffuse = any(s.absorption > 0) ? float3(0) : diffuseColor(instance.baseColor, instance.metallic);
     s.roughness = clampedRoughness(instance.roughness);
     s.filmThickness = instance.filmThickness;
     // The finish is laid out in the part's own frame: the hit point taken back into it (the
@@ -296,6 +333,94 @@ static float3 studioOnlyLight(Surface s, Studio studio) {
     return diffuse + weight.reflected * weight.energyCompensation * blurredStudio(studio, r, lod);
 }
 
+// --- Clear parts (step 7c-3) -----------------------------------------------------------------
+
+// The share of light a smooth face between two clear media reflects (Fresnel's equations,
+// unpolarized light): `cosine` of the angle of incidence, `eta` the far side's refractive index
+// over the near side's. 1 beyond the critical angle (total internal reflection).
+static float fresnelDielectric(float cosine, float eta) {
+    float sinT2 = (1 - cosine * cosine) / (eta * eta);
+    if (sinT2 >= 1) return 1;
+    float cosT = sqrt(1 - sinT2);
+    float rs = (cosine - eta * cosT) / (cosine + eta * cosT);
+    float rp = (eta * cosine - cosT) / (eta * cosine + cosT);
+    return 0.5 * (rs * rs + rp * rp);
+}
+
+// A clear material's refractive index from its reflectance at normal incidence, f0 =
+// ((n − 1) / (n + 1))², so the one number `Material.reflectance` gives both.
+static float refractiveIndex(float3 f0) {
+    float r = sqrt(clamp(f0.g, 0.0, 0.9));
+    return (1 + r) / (1 - r);
+}
+
+// Ruby glows red: its chromium absorbs green and blue (bands at 410 and 550 nm) and gives much
+// of it back at 694 nm, which is why rubies look redder than their absorption alone makes them.
+// Traced from the eye we can't follow the light that gets absorbed, so the glow is estimated:
+// the studio's light falling on the face the path entered by (unshadowed), the share of its
+// green and blue that a passage as long as this path's would absorb, times the part's
+// fluorescence, given back as pure red, spread evenly like diffuse light.
+static float3 fluorescentGlow(Surface s, float3 transmittance, Studio studio) {
+    float3 falling = irradiance(inStudio(s.normal, studio.turn), studio.irradianceTerms);
+    float3 absorbed = falling * (1 - transmittance);
+    return float3(s.fluorescence * (absorbed.g + absorbed.b), 0, 0);
+}
+
+// Where a path inside a clear part comes out: the ray leaving it and how much light got through.
+struct Passage {
+    bool leaves;         // false: lost inside, taken as dark
+    float3 origin;
+    float3 direction;
+    float3 transmittance;
+};
+
+// Follows a ray that has just entered a clear part of index `eta` from its face to where it
+// leaves. At each face it meets, Fresnel's share decides at random whether it reflects back in
+// or passes out (so no weight is needed); on the way, e^(−absorption · distance) of it survives.
+// Faces are not culled, since inside a part the faces ahead are its back faces. A face of another
+// part met first (a jewel set flush in a plate shares its wall) ends the passage there: the path
+// goes on from just short of it, unbent, and meets that part next.
+static Passage throughClearPart(float3 origin, float3 direction, float3 absorption, float eta,
+                                uint sampleIndex, uint2 pixel, uint dimension,
+                                instance_acceleration_structure scene,
+                                const device InstanceData *instances, const device MeshReference *meshes) {
+    intersector<triangle_data, instancing> inside;
+    inside.assume_geometry_type(geometry_type::triangle);
+    inside.force_opacity(forced_opacity::opaque);
+    inside.set_triangle_cull_mode(triangle_cull_mode::none);
+    Passage p = { false, origin, direction, float3(1) };
+    for (int i = 0; i < insideReflections; i++) {
+        ray r(p.origin, p.direction, 0, INFINITY);
+        intersection_result<triangle_data, instancing> hit = inside.intersect(r, scene);
+        if (hit.type == intersection_type::none) {
+            // An open mesh; meshes are closed, so this should not happen. Let it out as it is.
+            p.leaves = true;
+            return p;
+        }
+        p.transmittance *= exp(-absorption * hit.distance);
+        float3 at = p.origin + p.direction * hit.distance;
+        InstanceData instance = instances[hit.instance_id];
+        float3 outward = normalize((instance.model * float4(objectNormalAt(hit, instances, meshes), 0)).xyz);
+        float cosine = dot(outward, p.direction);
+        if (all(instance.absorption == 0) || cosine <= 0) {
+            p.leaves = true;
+            p.origin = at - p.direction * rayOffset;
+            return p;
+        }
+        float reflectance = fresnelDielectric(cosine, 1 / eta);
+        if (samplePoint(sampleIndex, pixel, dimension + uint(i)).x < reflectance) {
+            p.direction = reflect(p.direction, -outward);
+            p.origin = at - outward * rayOffset;
+            continue;
+        }
+        p.leaves = true;
+        p.direction = refract(p.direction, -outward, eta);
+        p.origin = at + outward * rayOffset;
+        return p;
+    }
+    return p;
+}
+
 // One random path's light leaving the visible surface `first` towards the camera.
 static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio studio,
                         instance_acceleration_structure scene,
@@ -317,7 +442,8 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
     float3 light = 0;
     float3 throughput = 1;
     Surface s = first;
-    for (int bounce = 0; bounce < reflectionRays; bounce++) {
+    int rays = reflectionRays;
+    for (int bounce = 0; bounce < rays; bounce++) {
         float3 n = s.normal, v = s.toViewer;
         float NoV = max(dot(n, v), 1e-4);
         // Where the studio is read when the reflection leaves the movement: the mirror
@@ -333,7 +459,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             float3 diffuseLight = irradiance(inStudio(n, studio.turn), studio.irradianceTerms);
             float3 l = cosineDirection(samplePoint(sampleIndex, pixel, 2 * bounce), n);
             ray r(origin, l, 0, INFINITY);
-            if (blocked.intersect(r, scene).type != intersection_type::none) {
+            if (blocked.intersect(r, scene, opaqueParts).type != intersection_type::none) {
                 diffuseLight -= blurredStudio(studio, l, blockedLightLevel);
             }
             light += throughput * s.diffuse * (1 - reflected) * diffuseLight;
@@ -343,18 +469,54 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         float2 u = samplePoint(sampleIndex, pixel, 2 * bounce + 1);
         float a = s.roughness * s.roughness;
         float3 h = s.grooves.anisotropy > 0 ? anisotropicHalfVector(u, a, s.grooves, n) : ggxHalfVector(u, a, n);
+
         float3 l = reflect(-v, h);
-        if (dot(l, n) <= 0) {
-            // Drawn below the surface: no ray, the studio as in step 7a.
-            light += throughput * weight * blurredStudio(studio, mirror, lod);
-            break;
-        }
         ray r(origin, l, 0, INFINITY);
-        intersection_result<triangle_data, instancing> hit = closest.intersect(r, scene);
-        if (hit.type == intersection_type::none) {
-            light += throughput * weight * blurredStudio(studio, mirror, lod);
-            break;
+        // Drawn below the surface: no ray, the studio as in step 7a.
+        bool below = dot(l, n) <= 0;
+        intersection_result<triangle_data, instancing> hit;
+        if (!below) hit = closest.intersect(r, scene);
+        bool leaves = below || hit.type == intersection_type::none;
+        bool clear = any(s.absorption > 0);
+        if (leaves) light += throughput * weight * blurredStudio(studio, mirror, lod);
+
+        // A clear part: what isn't reflected goes in, bent about the same microfacet normal the
+        // reflection uses. A reflection of the open studio is counted whole above, noise-free as
+        // on any part, and the path goes in; a reflection that meets a part competes with going
+        // in, half the paths each, counted twice.
+        bool goesIn = clear && leaves;
+        float3 inWeight = 1 - reflected;
+        uint dimension = clearPartDimensions + uint(bounce) * (insideReflections + 1);
+        if (clear && !leaves) {
+            if (samplePoint(sampleIndex, pixel, dimension).x < 0.5) {
+                weight *= 2;
+            } else {
+                goesIn = true;
+                inWeight *= 2;
+            }
         }
+        if (goesIn) {
+            float eta = refractiveIndex(s.specular);
+            float3 m = dot(h, v) > 0 ? h : n;
+            float3 t = refract(-v, m, 1 / eta);
+            Passage p = throughClearPart(s.position - n * rayOffset, t, s.absorption, eta, sampleIndex,
+                                         pixel, dimension + 1, scene, instances, meshes);
+            light += throughput * inWeight * fluorescentGlow(s, p.transmittance, studio);
+            if (!p.leaves) break;
+            throughput *= inWeight * p.transmittance;
+            rays = min(rays + 1, reflectionRays + extraRaysThroughClearParts);
+            ray out(p.origin, p.direction, 0, INFINITY);
+            intersection_result<triangle_data, instancing> beyond = closest.intersect(out, scene);
+            if (beyond.type == intersection_type::none) {
+                light += throughput * blurredStudio(studio, p.direction, lod);
+                break;
+            }
+            float roughness = s.roughness;
+            s = surfaceAt(beyond, out, instances, meshes);
+            s.roughness = max(s.roughness, roughness);
+            continue;
+        }
+        if (leaves) break;
         // Still inside the movement after the last ray: taken as dark.
         throughput *= weight;
         float roughness = s.roughness;
@@ -398,8 +560,12 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     float4 specular = gSpecular.read(pixel);
     s.specular = specular.rgb;
     float4 diffuse = gDiffuse.read(pixel);
-    s.diffuse = diffuse.rgb;
-    s.filmThickness = diffuse.w;
+    // w −1 marks a clear part, its absorption in place of the diffuse color.
+    bool clear = diffuse.w < 0;
+    s.diffuse = clear ? float3(0) : diffuse.rgb;
+    s.absorption = clear ? diffuse.rgb : float3(0);
+    s.fluorescence = clear ? -1 - diffuse.w : 0;
+    s.filmThickness = max(diffuse.w, 0.0);
     s.roughness = clampedRoughness(gRoughness.read(pixel).r);
     s.grooves.anisotropy = specular.w;
     s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);

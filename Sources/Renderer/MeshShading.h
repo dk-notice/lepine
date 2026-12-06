@@ -29,6 +29,8 @@ struct DrawUniforms {
     uint finish;             // a Finish below
     float filmThickness;     // nanometers of oxide on blued steel; 0: none (step 7c-2)
     metal::float2 finishCenter; // circular graining's center, in the part's own frame
+    metal::float3 absorption; // per mm, linear RGB; nonzero: clear to the ray tracing (step 7c-3)
+    float fluorescence;       // clear parts: share of absorbed green and blue given back as red
 };
 
 struct Fragment {
