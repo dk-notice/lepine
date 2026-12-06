@@ -1,3 +1,4 @@
+import Foundation
 import Geometry
 import Testing
 import simd
@@ -79,6 +80,27 @@ import simd
                 #expect(p.red == background.red && p.green == background.green && p.blue == background.blue)
             }
         }
+    }
+
+    /// A still of more samples than a command queue's 64 waiting command buffers can hold in
+    /// 16-sample batches (2000 samples: 125 batches) finishes. It once hung forever: every batch
+    /// was made before any was committed, and the 65th waited for a free slot that never came.
+    /// The render runs on its own thread so a hang fails this test after a minute instead of
+    /// stopping the whole run (the stuck thread is left behind).
+    @Test func aStillOfMoreThan64BatchesFinishes() throws {
+        let renderer = try FrameRenderer()
+        let scene = RenderScene(camera: camera, items: [try floorItem(Self.matteWhite, renderer)])
+        let finished = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var outcome: Result<OffscreenImage, Error>?
+        nonisolated(unsafe) let unsafeRenderer = renderer
+        Thread {
+            outcome = Result { try unsafeRenderer.renderOffscreen(scene, width: 16, height: 12,
+                                                                  lighting: .rayTraced(samplesPerPixel: 2000)) }
+            finished.signal()
+        }.start()
+        let timedOut = finished.wait(timeout: .now() + 60) == .timedOut
+        #expect(!timedOut, "a 2000-sample still did not finish within a minute")
+        if !timedOut { _ = try #require(outcome).get() }
     }
 
     // MARK: - Scenes and measurements

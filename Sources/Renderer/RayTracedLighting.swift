@@ -89,11 +89,12 @@ final class RayTracedLighting {
     }
 
     /// Encodes the whole lighting of one frame, in as many command buffers as its samples need,
-    /// committing all but the last once every one is encoded (so a failure part-way commits
-    /// nothing); returns the images it used (the light is in `light` for a still, `liveLight`
-    /// for a window frame) and the command buffers, the last still open for the tone-mapping
-    /// pass. `scene` must have items: the acceleration
-    /// structure needs one.
+    /// committing each as soon as the next is made; returns the images it used (the light is in
+    /// `light` for a still, `liveLight` for a window frame) and the command buffers, all but the
+    /// last already committed, the last still open for the tone-mapping pass. Committing as it
+    /// goes matters: a command queue holds at most 64 uncommitted or unfinished buffers, so
+    /// holding every batch back would make a still over 1024 samples wait forever for a 65th. A failure part-way leaves earlier batches running into images nobody reads.
+    /// `scene` must have items: the acceleration structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,
                 request: Request, queue: MTLCommandQueue,
@@ -122,6 +123,7 @@ final class RayTracedLighting {
             if start == 0 {
                 commandBuffer = first
             } else {
+                commandBuffers.last!.commit()
                 guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
@@ -149,7 +151,6 @@ final class RayTracedLighting {
             encoder.endEncoding()
             start += Int(uniforms.sampleCount)
         } while start < Int(uniforms.totalSamples)
-        commandBuffers.dropLast().forEach { $0.commit() }
         return (targets, commandBuffers)
     }
 
