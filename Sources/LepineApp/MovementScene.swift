@@ -9,7 +9,7 @@ import simd
 ///
 /// It shows the going train, the motion works, the hands, the dial, the pallet fork, the
 /// balance and its hairspring, and the frame (main plate and bridges, with their jewels, shock
-/// settings and screws), in plain colors, each placed through the calibre's tree of frames
+/// settings, winding works, regulator and screws), in plain colors, each placed through the calibre's tree of frames
 /// (`Placement`). The camera, the dial style and whether the frame is shown come from outside:
 /// each window has its own camera (`OrbitCamera`); the dial and the frame are settings.
 final class MovementScene {
@@ -43,9 +43,8 @@ final class MovementScene {
         }
     }
 
-    /// The main plate and the bridges in their grays; jewels, settings and screws by their metal.
-    /// The main plate (the first frame part) and the bridges in their grays; jewels, settings
-    /// and screws by their metal.
+    /// The main plate (the first frame part) and the bridges in their grays; everything set in or
+    /// on them by its metal.
     func color(of part: FramePart) -> SIMD3<Float> {
         guard part.metal == .brass else { return Self.color(of: part.metal) }
         return part.name == calibre.frameParts.first?.name ? Self.plateColor : Self.bridgeColor

@@ -1,4 +1,4 @@
-# Frame: plates, bridges, jewels and screws
+# Frame: plates, bridges, jewels, screws, winding works and regulator
 
 ## What it does
 
@@ -12,10 +12,16 @@ Set in them: the **jewels** each arbor turns in (14 rubies, which with the impul
 two pallet stones make ETA's 17), the balance's two **shock settings** with their cap jewels and
 lyre springs, and the eight **screws** that hold the bridges down, each head in a **screw sink**.
 
-Plain gray for now, the plate darker than the bridges so their edges show, the screws and
-settings lighter steel and the jewels deep red: real materials come in step 7. The winding
-wheels, the click and the hairspring's stud and regulator come in step 6c; until then the
-ratchet and crown wheels' recesses in the barrel bridge are empty.
+On the barrel bridge, the **winding works**: the **ratchet wheel** over the barrel and the
+**crown wheel** meshing with it, each held by a screw, and the **click** with its **click
+spring**, the catch whose finger rests in the ratchet's teeth. On the balance cock, round the
+upper shock setting: the **stud carrier** with the **stud** that holds the hairspring's outer
+end, and the **regulator** with its long **index** arm and the two **regulator pins** the spring
+passes between.
+
+Plain gray for now, the plate darker than the bridges so their edges show, the screws,
+settings, winding works and regulator lighter steel and the jewels deep red: real materials come
+in step 7.
 
 ## How to use it
 
@@ -23,7 +29,7 @@ View → Frame shows or hides the plates and bridges, with everything set in the
 launches). With it off, the back shows the bare train as before. For still images:
 
 ```
-.build/release/Lepine --render back.png --frame off     # without the plates, bridges, jewels and screws
+.build/release/Lepine --render back.png --frame off     # without the plates, bridges and everything set in or on them
 ```
 
 `--frame` takes `on` (the default) or `off`, whatever the window's setting.
@@ -77,11 +83,35 @@ holes round the balance staff. Each holds a hole jewel the pivot passes through,
 just beyond the pivot's end and a lyre spring over it; the upper one has a rim 0.47 mm proud of
 the cock round a cup of radius 1.13 mm. The lyre spring is a stand-in: an open ring with a bar across.
 
+**Winding works** (`WindingWorks`). They turn only while the watch is wound, which isn't
+modeled, so they stand still and are frame parts. The ratchet wheel (56 teeth, tips at radius 6.865 mm,
+z 1.2 to 1.9) sits on the barrel arbor's end in the bridge's radius 7.3 mm recess; the crown
+wheel (35 teeth, tips at radius 4.49 mm, z 1.15 to 1.85), 10.68 mm away, in its radius 4.6 mm
+recess. Their teeth are
+measured as the tooth's width at several radii and drawn with each flank 0.01 mm back from the
+model's, which touch. The crown wheel's turn is set from the ratchet's as two meshing wheels
+roll, so a crown tooth stands in a ratchet gap. A wheel is one tooth repeated
+(`FlatRegion.toothed`): its distance looks only at the nearest three teeth, so 56 teeth cost
+no more to trace or test than one. The click (z 1.15 to 1.7) is a few measured corners, cut back
+from the ratchet's tips, with a finger drawn into one gap; its spring is a wire on an arc of radius 2.22 mm
+round a point 0.5 mm from the click's screw, in an open groove under it (z 0.95 to 1.15). The bridge's click recess
+is the click and its screw's head grown by 0.05 mm (`FlatRegion.grown`).
+
+**Regulator** (`Regulator`). Steel rings round the upper shock setting's rim, inner edge
+2.05 mm: the stud carrier (z 1.27 to 1.37) with an arm out to the stud, a post 0.4 mm across
+round the spring's end (from z 0.17) under a block; the regulator (z 1.37 to 1.57) with a short
+arm carrying two pins 0.15 mm across, 0.01 mm either side of the spring's outer arc at −121.9°,
+and a long index arm reaching 6.78 mm out. The rings stand round the setting's rim, below its
+top (1.72), 0.02 mm above the cock's back (1.25), and reach beyond the cock's boss to the stud
+and pins.
+
 **Screws** (`Screws`). Only the head: a disc with a chamfered top edge and a slot cut across,
 sitting on the floor of its sink. Each screw names its bridge, and the bridge cuts the screw's
 sink (and, for all but the pallet bridge's, its chamfer, drawn as one step) from `Screws.sinks(in:)`. Barrel-bridge heads are
 Ø 2.4 mm from z 0.8 to 1.8; train-wheel-bridge 1.0 to 1.6; the cock's 0.5 to 1.1; the pallet
-bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
+bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it. The ratchet and crown-wheel screws
+(Ø 2.9 mm) sit in Ø 3.0 mm sinks in their wheels, the click screw (Ø 2.5 mm) on the click; the
+ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 
 ## Files
 
@@ -89,15 +119,17 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
 - `Sources/Movement/FramePart.swift`: a part as slabs, or as an outline less cuts.
 - `Sources/Movement/MainPlate.swift`: the plate's holes, sinks and recesses.
 - `Sources/Movement/Bridges.swift`: the four bridges' outlines, holes, reliefs and recesses.
-- `Sources/Movement/Jewels.swift`, `ShockSettings.swift`, `Screws.swift`: what is set in the
-  plates and bridges.
+- `Sources/Movement/Jewels.swift`, `ShockSettings.swift`, `WindingWorks.swift`, `Regulator.swift`,
+  `Screws.swift`: what is set in or on the plates and bridges.
 - `Sources/Movement/Frame.swift`: the list of frame parts (plates and bridges, then the
   fittings) and their height range.
+- `Sources/Movement/FlatRegion.swift`: also the grown and toothed regions.
 - `Sources/Geometry/RegionContour.swift`: marching squares, thinning, holes.
 - `Sources/Geometry/FramePartShape.swift`: slabs to meshes.
 - `Sources/LepineApp/MovementScene.swift` (drawing, colors), `LepineApp.swift` (View → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
-- `Tests/MovementTests/FrameFittingTests.swift`; `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points
+- `Tests/MovementTests/FrameFittingTests.swift`, `WindingWorksTests.swift`, `RegulatorTests.swift`;
+  `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points
   covering a flat shape); `Tests/AppTests/ReferenceImageTests.swift` with
   `References/back-ring-no-frame.png`; `Tests/AppTests/RenderCommandTests.swift`.
 
@@ -110,22 +142,35 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
   through each and 0.01 mm clear of its hole; the balance's cap jewels are beyond the pivots'
   ends and within 0.1 mm of their hole jewels.
 - `FrameFittingTests.fittingsSitInEmptyHoles`: no plate, bridge or other fitting reaches into
-  a jewel, setting, spring or screw head (a 0.02 mm grid, 0.005 mm inside each).
-- `FrameFittingTests.screwHeadsRestOnTheirBridges`: each screw's bridge has a face at the head's
-  underside, with material under it.
+  a jewel, setting, spring, screw head, winding-works or regulator part (a 0.02 mm grid,
+  0.005 mm inside each).
+- `FrameFittingTests.screwHeadsRestOnTheirBridges`: each screw's bridge (or wheel, or click) has
+  a face at the head's underside, with material under it.
+- `WindingWorksTests.crownAndRatchetWheelsInterlock`: the tip circles overlap by over 0.4 mm, a
+  crown tooth reaches 0.3 mm inside the ratchet's tips, and no crown point comes within 0.01 mm
+  of the ratchet (points every 0.004 mm round the mesh). `clickRestsInARatchetGap`: the finger
+  reaches within 0.2 mm of the ratchet's root and keeps 0.01 mm from its teeth.
+  `eachWheelHasItsScrewOnItsAxis`.
+- `RegulatorTests.pinsStandEitherSideOfTheSpring`: at each of the hairspring's 61 shapes, one pin
+  inside its arc and one outside, each 0.005 mm clear of the strip, the strip crossing between
+  them. `studHoldsTheSpringsEnd`: the strip's end and its last 0.1 mm in the stud's post, the
+  rest of it clear of the post.
 
 - `FrameClearanceTests.turningPartsClearTheFrame`: every turning part, as the disc it sweeps
-  (the balance included), and the hairspring keep 0.01 mm clear of every slab at their heights.
+  (the balance included), and the hairspring keep 0.01 mm clear of every slab at their heights
+  (the hairspring's disc against everything but the stud and pins, which `RegulatorTests`
+  checks against its true shape).
 - `FrameClearanceTests.palletForkClearsTheFrameAcrossItsSwing`: the fork's pieces by their true
   outlines, from 1° beyond one banking to 1° beyond the other, keep 0.01 mm clear.
 - `FrameClearanceTests.everyArborIsHeldBelowAndAbove`: each arbor turning in jewels has a slab
   below and one above with a hole at its axis and material on a 2 mm circle round it.
 - `FrameClearanceTests.frameMatchesETAsSize`: Ø 36.60 mm, nothing reaching past the plate, and
-  a height within 0.3 mm of ETA's 4.50 without exceeding it.
+  a height within 0.3 mm of ETA's 4.50 without exceeding it (4.29 mm, to the click screw's top).
 - `FrameClearanceTests.framePartIsAClosedSolidThatFollowsItsShape`: every slab of every part is
   closed and faces outwards, and every outline point lies within 0.01 mm of its region's edge.
 - `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame with its jewels,
-  settings and screws (approved by the owner, step 6b);
+  settings and screws (approved by the owner, step 6b; `back-ring` again with the winding works
+  and regulator, step 6c);
   `back-ring-no-frame` is the image stored before the frame existed, so frame-off draws
   exactly the old scene. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
 - `RegionContourTests.eachLoopStartsAtItsLowestPoint`: a ring with a tab traces into one
@@ -144,6 +189,13 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
   where expected. Rendering with the frame off still gives the stored image byte for byte
   (one-off, step 6b).
 
+- The flanks' 0.01 mm set-back removed: `crownAndRatchetWheelsInterlock` failed, the crown
+  wheel 0.0004 mm from the ratchet (one-off, step 6c).
+- Back and flat-back renders at 10:08:30, cropped from 3200 × 2000 round the click and the
+  balance cock, looked at beside the CAD model's height maps: wheels meshing, the click's finger
+  in a gap, the spring in its groove, the regulator's arms reaching the pins and the stud
+  (one-off, step 6c).
+
 ## Not checked
 
 - Plates and bridges against each other (a bridge against the plate): they touch at faces by
@@ -158,12 +210,16 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
 - Sinks and recesses are circles and slots round the arbors; the model's are irregular and in
   places at several depths (each is drawn at its deepest). Hidden under the bridges except
   round the balance.
-- Not drawn yet: the keyless works' recesses on the dial side, the winding stem's slot, the
-  click's recess, steady pins, the screws' shanks and threaded holes, and the plate's edge lip.
+- Not drawn yet: the keyless works' recesses on the dial side, the winding stem's slot, steady pins, the screws' shanks and threaded holes, and the plate's edge lip.
 - Each train and pallet arbor (not the balance staff, which has pivots) is one cylinder to its
   end, not a thin pivot, so their jewels' hole radii (0.155 to 0.62 mm) are wider than the
   model's (0.075 to 0.325), and the arbors' ends stand a little above the upper jewels.
-- The screws' slot angles are chosen, not measured.
+- The screws' slot angles are chosen, not measured; the winding works' screws are slotless
+  domes on the model.
+- The winding works stand still: winding isn't modeled. Their top bevels are left off, and the
+  ratchet and crown wheel are solid under their screws (the model has a core and holes there).
+- The regulator pins are a pair of round pins; the model's are one slotted post. The stud's
+  block and the arms' widths are fitted to the model by eye.
 - Oil sinks and chamfers are steps, not cones or curves; the lyre springs are stand-ins.
 - Corners where two shapes meet are rounded by about one grid step (0.02 mm).
 - Start-up builds the frame's meshes each launch (the whole app's render with `--render` takes
@@ -195,3 +251,14 @@ bridge's Ø 1.9 mm from −0.65 to −0.30, 0.1 mm proud of it.
 - **Screws: heads only**; the shank would sit hidden inside the bridge and plate (step 6b).
 - **View → Frame, on by default**, because the bridges hide most of the train from the back
   (owner, 2026-12-05).
+- **Winding works and regulator are frame parts**, not train parts: they don't move, they show
+  and hide with View → Frame, and the frame's tests check them against everything (step 6c).
+- **Ratchet 56 teeth, crown wheel 35**, as counted on the model: no source publishes the 6497's
+  winding counts (step 6c, owner 2026-12-05).
+- **Teeth set back 0.01 mm a flank**: the model's wheels touch where they mesh; this leaves
+  about 0.02 mm (step 6c).
+- **A wheel as one tooth repeated** (`FlatRegion.toothed`): one 900-corner polygon made the
+  frame tests run for over ten minutes (step 6c).
+- **The hairspring's disc check skips the stud and pins**, which stand in the circle it fills by
+  design; `RegulatorTests` checks them against the spring's true shape at every shape drawn
+  (step 6c).

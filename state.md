@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 6b-2 finished: CI on GitHub)
+Updated: 2026-12-05 (step 6c finished: winding works and regulator)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,35 +22,27 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6b, 6b-2 and 6d are done (before 6c, owner,
-  2026-12-05); 6c is next (winding wheels, click, the hairspring's stud and regulator pins): start
-  it with `/next-step`; then 6e (the ETA 6498 and a Movement menu). Step 6 was split into 6a, 6b
-  and 6c, and 6b-2, 6d and 6e added (owner, 2026-12-05).
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6d are done (6b-2 and 6d before 6c, owner,
+  2026-12-05); 6e is next (the ETA 6498 and a Movement menu): start it with `/next-step`; then
+  step 7. Step 6 was split into 6a, 6b and 6c, and 6b-2, 6d and 6e added (owner, 2026-12-05).
 - CI runs on GitHub for every push to `main` and every pull request, without the GPU suites
   ([testing.md](docs/testing.md#ci-on-github)). A new suite that renders goes in
   `scripts/gpu-tests.txt`.
-- The movement is now `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)): 6c's new parts
-  go in the 6497's lists (`GoingTrain`, `Frame`, …, put together in `ETA6497.swift`); the older
-  names (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497.
+- The movement is `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)); the older names
+  (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497. 6e moves the tests off them
+  (its plan section lists them). The winding works and regulator (`WindingWorks`, `Regulator`)
+  are 6497 parts reached through `Frame.parts` and place themselves from `Balance.axis` and the
+  barrel's axis, like the jewels; a second calibre needs its own lists.
 - The app shows the going train, the balance with its breathing hairspring driving the pallet
   fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
   time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
-  and bridges with their jewels, shock settings and screws ([frame.md](docs/features/frame.md);
-  View → Frame or `--frame off` hides them); drag to orbit,
+  and bridges with their jewels, shock settings, screws, winding works, stud and regulator
+  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- For step 6c: the hairspring's stud sits 3.96 mm from the balance's axis at −61.6° and the
-  regulator pins at −121.9° (`Hairspring`); the balance cock's boss is 2.12 mm round, so the stud
-  needs a carrier reaching out from it, round the upper shock setting's 2.0 mm rim (z 1.25 to
-  1.72). The barrel bridge already has the ratchet (7.3 mm, floor 1.2) and crown wheel (4.6 mm,
-  floor 1.05) recesses; the click needs a recess. In the CAD model (`scripts/measure-cad.py`
-  reads it; parts by index in its VRML export): ratchet wheel 4, crown wheel 25 with core 60
-  and screw 32, ratchet screw 75, click 24, click spring 64, click screw 46, stud 41, regulator
-  pins 40, their carriers 42, 43 and 44. The ratchet and crown wheels stand still (they turn only
-  while winding), so not on the `.barrel` arbor, whose drum turns.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so steps 6c and 7 each
-  change them: show the owner the new images before replacing the stored ones.
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so step 7 changes them:
+  show the owner the new images before replacing the stored ones.
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -189,6 +181,7 @@ Ciechanowski's Mechanical Watch article.
 - Tooth counts come from one secondary source (horology-student.org). ETA's CT 6497-2
   (`reference/eta/`) confirms the 21,600 A/h rate they give, but lists no tooth counts. The
   motion works' counts are the CAD model's, confirmed by one forum diagram (Watch Repair Talk).
+  The winding works' (ratchet 56, crown wheel 35) are the CAD model's alone.
 
 ## Known limits
 

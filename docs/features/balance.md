@@ -43,7 +43,8 @@ Hairspring.centerline(balanceAngle: 0)     // the spring's middle line, collet t
 roller** has a **crescent** cut in its edge. The fork's **guard pin** sits at the safety roller's
 height: it passes through the crescent during the lift, and the rest of the time the roller's
 edge stops the fork from leaving its banking. The hairspring's inner end is pinned to a **collet**
-on the staff, its outer end to the **stud**, past the **regulator pins**.
+on the staff, its outer end to the **stud**, past the **regulator pins** (both drawn with the
+frame: [frame.md](frame.md)).
 
 **The swing** comes from `Escapement.balanceAngle(at:)`: 280° × sin(2π · 3 Hz · t), passing
 center half a lift before each beat ([escapement.md](escapement.md), "Timing"). The balance's own
@@ -126,7 +127,6 @@ clock.
 
 ## Known limits
 
-- No stud or regulator until step 6c: the hairspring's outer end ends in the air.
 - The hairspring's shape steps between 61 prebuilt shapes, 9.3° of the balance apart.
 - The balance's arms and rim are plain shapes; there are no timing screws or poising.
 - The impulse pin is an oval, not the model's D shape; the guard pin is a flat tongue, not a pin.

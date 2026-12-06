@@ -38,7 +38,7 @@ import simd
 
     /// Every part that turns (the balance swings right round, so it counts) is drawn as the disc
     /// it sweeps; none reaches into a plate or bridge at its heights. The hairspring too, as the
-    /// disc it fills.
+    /// disc it fills, against everything but the stud and regulator pins that hold it.
     @Test func turningPartsClearTheFrame() {
         var swept = Watch.parts.filter { $0.arbor != .palletFork }.map {
             (name: $0.name, center: Watch.axis(of: $0.arbor), radius: TrainPartShape.outerRadius(of: $0),
@@ -49,7 +49,10 @@ import simd
                       bottom: Hairspring.bottom, top: Hairspring.top))
         for part in swept {
             let points = discPoints(part.center, radius: part.radius)
-            for (frame, slab) in slabs(overlapping: part.bottom, part.top) {
+            // The stud and regulator pins hold the spring, so stand in its circle: checked against
+            // its true shape in `RegulatorTests` instead.
+            for (frame, slab) in slabs(overlapping: part.bottom, part.top)
+            where part.name != "hairspring" || !Regulator.holdingTheSpring.contains(frame.name) {
                 let hit = points.first { slab.region.contains($0) }
                 #expect(hit == nil, "\(part.name) reaches into the \(frame.name) (z \(slab.bottom)…\(slab.top)) at \(hit.map { "\($0)" } ?? "")")
             }
@@ -106,7 +109,7 @@ import simd
 
     /// ETA's CT 6497-2: Ø 36.60 mm, 4.50 mm high. The plate is drawn at ETA's diameter. The frame
     /// as measured from the CAD model is 4.21 mm from the plate's dial side to the bridges'
-    /// backs, which the jewels, settings and screws stay within. It may come
+    /// backs; the ratchet and click screws' heads stand 0.09 mm above them (4.29). It may come
     /// within 0.3 mm of ETA's height but never exceed it.
     @Test func frameMatchesETAsSize() {
         #expect(abs(2 * MainPlate.radius - 36.60) < 1e-9)

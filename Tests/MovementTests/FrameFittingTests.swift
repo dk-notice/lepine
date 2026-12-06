@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import Movement
 
-/// What is set in the plates and bridges: the jewels, the balance's shock settings and the screws.
+/// What is set in or on the plates and bridges: the jewels, the balance's shock settings, the
+/// winding works, the regulator and the screws.
 /// ETA's 17 jewels, one on each pivot; each fitting in an empty hole; each screw head resting on
 /// its bridge.
 @Suite struct FrameFittingTests {
@@ -66,12 +67,11 @@ import Testing
         }
     }
 
-    /// No plate, bridge or other fitting reaches into a jewel, a shock setting or a screw head:
-    /// each sits in a hole or sink of its own. Checked on a 0.02 mm grid over each fitting,
-    /// 0.005 mm inside its edge (a jewel fills its hole exactly).
+    /// No plate, bridge or other fitting reaches into a jewel, a shock setting, a winding-works or
+    /// regulator part or a screw head: each sits in a hole, sink or recess of its own. Checked on
+    /// a 0.02 mm grid over each fitting, 0.005 mm inside its edge (a jewel fills its hole exactly).
     @Test func fittingsSitInEmptyHoles() {
-        let fittings = Jewels.parts + ShockSettings.parts + Screws.parts
-        for fitting in fittings {
+        for fitting in Frame.fittings {
             for slab in fitting.slabs {
                 let (lo, hi) = slab.region.bounds
                 var points: [SIMD2<Double>] = []
@@ -90,10 +90,11 @@ import Testing
         }
     }
 
-    /// Each screw head sits on the floor of its sink: its bridge has material right under it.
+    /// Each screw head sits on the floor of its sink: its bridge (or wheel, or click) has
+    /// material right under it.
     @Test func screwHeadsRestOnTheirBridges() {
         for screw in Screws.all {
-            let bridge = Frame.platesAndBridges.first { $0.name == screw.bridge }
+            let bridge = Frame.parts.first { $0.name == screw.bridge }
             #expect(bridge != nil, "\(screw.name): no part named \(screw.bridge)")
             let under = bridge?.slabs.first { abs($0.top - screw.bottom) < 1e-9 }
             #expect(under != nil, "\(screw.name): no face of the \(screw.bridge) at \(screw.bottom)")

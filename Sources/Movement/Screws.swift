@@ -1,7 +1,8 @@
 import Foundation
 
 /// The screws that hold the bridges to the main plate (ETA's parts list: three for the barrel
-/// bridge, two for the train-wheel bridge, one for the balance cock, two for the pallet bridge).
+/// bridge, two for the train-wheel bridge, one for the balance cock, two for the pallet bridge),
+/// and the winding works' three: the ratchet, crown-wheel and click screws.
 /// Each head sits in a **screw sink**, a round pocket in its bridge's back, most of them
 /// with a chamfer round the top (`Bridges` cuts them from `sinks(in:)`).
 ///
@@ -13,7 +14,7 @@ import Foundation
 public enum Screws {
     public struct Screw: Sendable {
         public var name: String
-        /// The `FramePart` name of the bridge it holds.
+        /// The `FramePart` name of the bridge (or wheel, or click) it holds.
         public var bridge: String
         public var center: SIMD2<Double>
         public var headRadius: Double
@@ -74,7 +75,22 @@ public enum Screws {
                   headRadius: 0.95, bottom: -0.65, top: -0.30, slotDepth: 0.175, slotWidth: 0.2, slotAngle: degrees(s.1),
                   sinkRadius: 1.0, chamfer: nil)
         }
-        return barrel + train + [cock] + pallet
+        // The winding works' (`WindingWorks`): the ratchet screw (head 1.45 mm, 1.75 to 2.0) and
+        // the crown-wheel screw (1.45 mm, 1.55 to 1.85), each in a 1.5 mm sink in its wheel's
+        // top; the click screw (1.25 mm, 1.7 to 2.04) on the click. Measured (parts 75, 60 and
+        // 46); the model's heads are slotless domes, slotted here like the others.
+        let winding = [
+            Screw(name: "ratchet screw", bridge: "ratchet wheel", center: WindingWorks.ratchetCenter,
+                  headRadius: 1.45, bottom: 1.75, top: 2.0, slotDepth: 0.12, slotWidth: 0.35, slotAngle: degrees(25),
+                  sinkRadius: 1.5, chamfer: nil),
+            Screw(name: "crown-wheel screw", bridge: "crown wheel", center: WindingWorks.crownWheelCenter,
+                  headRadius: 1.45, bottom: 1.55, top: 1.85, slotDepth: 0.15, slotWidth: 0.35, slotAngle: degrees(-40),
+                  sinkRadius: 1.5, chamfer: nil),
+            Screw(name: "click screw", bridge: "click", center: [-12.35, -2.9],
+                  headRadius: 1.25, bottom: 1.7, top: 2.04, slotDepth: 0.17, slotWidth: 0.35, slotAngle: degrees(100),
+                  sinkRadius: 1.25, chamfer: nil),
+        ]
+        return barrel + train + [cock] + pallet + winding
     }()
 
     public static let parts: [FramePart] = all.map(\.part)

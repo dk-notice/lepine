@@ -5,8 +5,8 @@ import Foundation
 /// third, fourth and escape arbors; the **balance cock**, a single arm fixed at one end, the
 /// balance staff; and the **pallet bridge**, under the balance, the pallet arbor. Each is a stack
 /// of slabs (`FramePart`): where a wheel passes under a bridge, the bridge's underside is cut
-/// away (a **relief**); where a wheel will sit on top (the ratchet and crown wheels, step 6c), its
-/// top is cut down (a **recess**). Each is drawn as its outline less its cuts (`FramePart.Cut`):
+/// away (a **relief**); where a wheel sits on top (the ratchet and crown wheels, `WindingWorks`),
+/// its top is cut down (a **recess**). Each is drawn as its outline less its cuts (`FramePart.Cut`):
 /// the holes, the reliefs and recesses, the screws' sinks (`Screws`) and the chamfers round the
 /// jewels' holes.
 ///
@@ -46,7 +46,7 @@ public enum Bridges {
     /// recess meets the center wheel's relief nothing is left, which opens a window over the
     /// barrel's teeth and the center pinion, as on the model.
     static let ratchetRecess = FlatRegion.disc(axis(.barrel), 7.3)
-    static let crownWheelRecess = FlatRegion.disc([0, 11.1], 4.6)
+    static let crownWheelRecess = FlatRegion.disc(WindingWorks.crownWheelCenter, 4.6)
     /// Over the barrel's teeth (8.12 mm, up to 0.45): cut away up to 0.55 (measured).
     static let barrelRelief = FlatRegion.disc(axis(.barrel), 8.35)
 
@@ -61,7 +61,7 @@ public enum Bridges {
         FramePart.Cut(crownWheelRecess, from: 1.05, to: top),
         FramePart.Cut(ratchetRecess, from: 1.2, to: top),
         jewelChamfer(.center, hole: 1.25, top: top),
-    ] + Screws.sinks(in: "barrel bridge"))
+    ] + Screws.sinks(in: "barrel bridge") + WindingWorks.barrelBridgeCuts)
 
     // MARK: - Train-wheel bridge
 

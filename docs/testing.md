@@ -77,7 +77,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   chosen. `FrameFittingTests`: 17 jewels (14 in the frame, the impulse pin and two pallet
   stones), a hole jewel below and above each jeweled arbor with the arbor clear of its hole, the
   balance's cap jewels just beyond its pivots, no plate, bridge or fitting reaching into a
-  jewel, setting or screw, each screw head resting on its bridge. `CalibreTests`: the 6497's
+  jewel, setting, screw, winding-works or regulator part, each screw head resting on its bridge.
+  `WindingWorksTests`: the crown wheel's teeth in the ratchet's gaps and the click's finger in
+  one, each 0.01 mm clear. `RegulatorTests`: the regulator pins either side of the hairspring at
+  every shape drawn, without touching it, and its end in the stud. `CalibreTests`: the 6497's
   parts placed through the tree of frames where its arbors put them, the pose following the
   train and escapement, every arbor with a frame, a child frame carried round by a turning
   parent, a tilted frame turning about its own axis. The other Movement suites still test the
@@ -101,8 +104,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
   the font is installed, cap height, centering, holes in "10" and "8".
-  `FrameClearanceTests`: every turning part (as the disc it sweeps) and the hairspring clear the
-  plate, bridges, jewels, settings and screws, the fork clears them across its swing by true outlines, each arbor turning
+  `FrameClearanceTests`: every turning part (as the disc it sweeps) and the hairspring (but for
+  the stud and pins that hold it) clear the plate, bridges and everything set in them, the fork clears them across its swing by true outlines, each arbor turning
   in jewels has a hole in a slab below and one above, the frame's diameter and height against
   ETA's, and every slab is a closed solid following its region. `RegionContourTests`: a traced
   region's loops (outer and hole) each start at their lowest point, so tracing gives the same
