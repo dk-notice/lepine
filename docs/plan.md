@@ -5,7 +5,8 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1 done, tagged `v1.0` (8a skipped); Part 2's first batch is to be chosen.
+**Status:** Part 1 done, tagged `v1.0` (8a skipped). Part 2 planned (owner, 2026-12-06): next is
+step 9, the first of batch v1.1.
 
 ## Finished steps
 
@@ -344,3 +345,75 @@ How it works (keep this; adjust with the owner):
 Batches are chosen from the owner's wishes and `docs/ideas.md` (marked "Planned: step N" there;
 the details stay in that file). The batches after the current one are outlines: before starting
 each, re-read it with the owner after they've used the result, and adjust.
+
+## Part 2 order (owner, 2026-12-06)
+
+Camera and performance first, because measuring makes every later rendering step checkable;
+then light and shadow, the owner's open wish; then features that explain the movement, the watch
+around it, choices of look, and only then a second movement (`CLAUDE.md`). Batches after v1.2 are
+outlines: re-read with the owner before each.
+
+### Batch v1.1 — Camera and performance
+
+- **9 — Panning:** shift-drag and right-drag move the camera sideways (plain drag still orbits);
+  View → Reset View brings it back. Panning moves the orbit target, so depth of field's focus
+  moves with it. Small; `OrbitCamera` and the window's mouse handling.
+- **10 — Control channel:** with `--control`, the running app listens on a Unix socket (a local
+  file only the owner's account can open, not the network) for plain-text lines: set any View-menu
+  option, read the statistics (fps, GPU time), read or set the camera, save a screenshot into
+  `build/`. Off by default. For checking the real window and for step 11's measurements without
+  clicking menus. App module only, Apple frameworks only; tests send commands and read replies.
+  Foldscape parked the same idea; Lepine's could be reused there later.
+- **11 — Measure, then cap the frame rate:** watts as well as milliseconds. The owner runs
+  `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app
+  through each mode over the control channel, a minute each; GPU profiling with Apple's command-
+  line tools (`metalperftrace`, `gpucapture`, `gpudebug`) shows which pass costs what. Then View →
+  Frame Rate (120 / 60), and old step 8a: each frame posed when it reaches the screen, and the
+  one-minute frame check (`--measure-frames`).
+  Results go on a performance page in `docs/features/`. Making the window smaller and enlarging it
+  with MetalFX stays parked unless the watts make a case for it (a third-size image enlarged
+  took 4.5 ms, against 3.1 ms to trace full size: `ray-tracing.md`).
+- **12 — Cleanup:** the renderer items under "Hardening from the v1.0 code review" in
+  `docs/ideas.md` (Swift and Metal struct layouts tested on the GPU, shader constants passed in
+  rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
+  "clear", `FrameHistory` matching a part's identity), and the bug "ray-traced jewels may have
+  false surfaces inside them" (`docs/bugs.md`). Before v1.2 rewrites shaders.
+
+Not built (owner, 2026-12-06): switching to a lighter mode on battery. The app isn't used on
+battery; an Efficient preset (step 16) covers it by hand.
+
+### Batch v1.2 — Light and shadow
+
+- **13 — Shadows without full ray tracing, and per-effect switches:** View → Ray Tracing: Off /
+  Shadows / Shadows and Reflections. Measure a shadows-only mode first (step 11's tools); if it
+  still costs too much, shadow maps from the studio's 2–4 brightest lamps. Options and reasons:
+  "Real cast shadows" and "Per-effect ray-tracing switches" in `docs/ideas.md`.
+- **14 — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
+  past the 32-frame cap.
+- **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
+  moving light needs a lamp with a direction; it lights every frame differently, so step 14's
+  longer averaging has to stand down while it moves.
+- **16 — Quality presets:** View → Quality: Efficient / Balanced / Best, setting ray tracing,
+  frame rate, antialiasing and depth of field together.
+- **17 — Video export:** `--render --video out.mp4 --duration --fps`, each frame posed at
+  n ÷ frame rate seconds (time is already an input), optionally with a slow camera orbit. The
+  encoder comes from the owner's Foldscape project (`Foldscape/UI/MovieWriter.swift`, MIT, same
+  owner): AVFoundation's hardware encoders, H.264, HEVC 10-bit or ProRes, tagged so QuickTime
+  shows the frames' colors; no ffmpeg.
+
+### Later batches (outlines)
+
+- **Seeing how it works:** better slow motion (pause, step a beat, speed slider); an escapement
+  close-up with each phase named (needs the stepping), with click to focus; part labels on
+  hover; exploded view; cutaway. The tick sound is small enough for a `/light-step`.
+- **The watch itself:** case, crystal and crown with an opening case back (first: winding needs a
+  crown); the mainspring running down; winding and hand-setting by the crown with the mechanism
+  moving.
+- **Make it yours:** more dial looks and the see-through dial; a settings window, last, gathering
+  every option that exists by then; a screen saver.
+- **More movements:** a cleanup first (tests off the 6497-only names, explicit roles for frame
+  parts, the 6497 numbers out of `OrbitCamera`), then the ETA 6498 and the Movement menu. The
+  2824-2 waits for the answers listed in `docs/ideas.md`.
+
+Left parked: motion blur (it fights the antialiasing and accumulation, and slow motion makes it
+moot).
