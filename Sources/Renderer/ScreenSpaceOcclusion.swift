@@ -24,6 +24,8 @@ final class ScreenSpaceOcclusion {
 
     let distancePipeline: MTLRenderPipelineState
     let occludedPipeline: MTLRenderPipelineState
+    /// The same, also writing motion vectors, for temporal antialiasing (step 7d-1).
+    let occludedMotionPipeline: MTLRenderPipelineState
     private let estimatePipeline: MTLComputePipelineState
     private let blurPipeline: MTLComputePipelineState
     private let device: MTLDevice
@@ -51,12 +53,17 @@ final class ScreenSpaceOcclusion {
         occluded.fragmentFunction = library.makeFunction(name: "meshOccludedFragment")
         occluded.colorAttachments[0].pixelFormat = FrameRenderer.scenePixelFormat
         occluded.depthAttachmentPixelFormat = FrameRenderer.depthPixelFormat
+        let occludedMotion = MTLRenderPipelineDescriptor()
+        occludedMotion.vertexFunction = library.makeFunction(name: "surfaceVertex")
+        occludedMotion.fragmentFunction = library.makeFunction(name: "meshOccludedMotionFragment")
+        FrameRenderer.addMotionTargets(to: occludedMotion)
         guard let estimate = library.makeFunction(name: "estimateOcclusion"),
               let blur = library.makeFunction(name: "blurOcclusion") else {
             throw RendererError.setupFailed("ambient occlusion functions")
         }
         distancePipeline = try device.makeRenderPipelineState(descriptor: distance)
         occludedPipeline = try device.makeRenderPipelineState(descriptor: occluded)
+        occludedMotionPipeline = try device.makeRenderPipelineState(descriptor: occludedMotion)
         estimatePipeline = try device.makeComputePipelineState(function: estimate)
         blurPipeline = try device.makeComputePipelineState(function: blur)
         self.device = device

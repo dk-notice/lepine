@@ -59,6 +59,21 @@ static inline float clampedRoughness(float perceptual) {
     return metal::clamp(perceptual, 0.045, 1.0);
 }
 
+// Geometric specular antialiasing (step 7d-1): where the normal turns quickly across a pixel (a
+// pinion's flank, a screw head's rim), the pixel covers many reflection directions, and the
+// highlight of one of them makes it sparkle as the part moves. Widening the highlight by the
+// normal's spread over the pixel calms it. Kaplanyan, Hill, Patney and Lefohn ("Filtering
+// distributions of normals for shading antialiasing", HPG 2016) and Tokuyoshi and Kaplanyan
+// (2019), in Filament's form with its defaults (screen-space variance 0.15, threshold 0.2).
+// Fragment functions only (screen derivatives); flat faces keep their roughness exactly.
+static inline float filteredRoughness(float perceptual, metal::float3 n) {
+    metal::float3 du = metal::dfdx(n), dv = metal::dfdy(n);
+    float variance = 0.15 * (metal::dot(du, du) + metal::dot(dv, dv));
+    float kernelRoughness = metal::min(2 * variance, 0.2);
+    float roughness = perceptual * perceptual;
+    return metal::sqrt(metal::sqrt(metal::saturate(roughness * roughness + kernelRoughness)));
+}
+
 // Reflectance at normal incidence: from `reflectance` for a non-metal, the base color for a metal.
 static inline metal::float3 specularColor(metal::float3 baseColor, float metallic, float reflectance) {
     return 0.16 * reflectance * reflectance * (1 - metallic) + baseColor * metallic;

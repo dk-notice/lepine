@@ -19,6 +19,7 @@
 // metal.
 #include <metal_stdlib>
 #include "MeshShading.h"
+#include "Motion.h"
 #include "StudioLight.h"
 using namespace metal;
 
@@ -144,14 +145,10 @@ kernel void blurOcclusion(texture2d<float, access::read> input [[texture(0)]],
 
 // The studio-lit pass with its occlusion: light in the scene's own units, alpha 1 marking a
 // covered pixel, as `meshFragment`.
-fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
-                                     constant FrameUniforms &frame [[buffer(1)]],
-                                     constant DrawUniforms &draw [[buffer(2)]],
-                                     constant float4 *irradianceTerms [[buffer(3)]],
-                                     texture2d<float> prefiltered [[texture(0)]],
-                                     texture2d<float> dfgTable [[texture(1)]],
-                                     texture2d<float, access::read> occlusion [[texture(2)]],
-                                     constant float2 &targetSize [[buffer(4)]]) {
+static float4 occludedLight(Fragment in, constant FrameUniforms &frame, constant DrawUniforms &draw,
+                            constant float4 *irradianceTerms, texture2d<float> prefiltered,
+                            texture2d<float> dfgTable, texture2d<float, access::read> occlusion,
+                            float2 targetSize) {
     StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable);
     float3 toCamera = frame.cameraPosition - in.worldPosition;
     float d = length(toCamera);
@@ -180,4 +177,30 @@ fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
     // diffuse light when looked at square on; a rough one darkens as its diffuse light does.
     float specularOcclusion = saturate(pow(NoV + a, exp2(-16 * clampedRoughness(draw.roughness) - 1)) - 1 + a);
     return float4(light.diffuse * a + light.specular * specularOcclusion, 1);
+}
+
+fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
+                                     constant FrameUniforms &frame [[buffer(1)]],
+                                     constant DrawUniforms &draw [[buffer(2)]],
+                                     constant float4 *irradianceTerms [[buffer(3)]],
+                                     texture2d<float> prefiltered [[texture(0)]],
+                                     texture2d<float> dfgTable [[texture(1)]],
+                                     texture2d<float, access::read> occlusion [[texture(2)]],
+                                     constant float2 &targetSize [[buffer(4)]]) {
+    return occludedLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable, occlusion, targetSize);
+}
+
+// The same, with the motion vectors temporal antialiasing follows (step 7d-1), drawn through
+// `surfaceVertex`.
+fragment LightWithMotion meshOccludedMotionFragment(SurfaceFragment in [[stage_in]],
+                                                    constant FrameUniforms &frame [[buffer(1)]],
+                                                    constant DrawUniforms &draw [[buffer(2)]],
+                                                    constant float4 *irradianceTerms [[buffer(3)]],
+                                                    constant float2 &targetSize [[buffer(4)]],
+                                                    constant MotionUniforms &motion [[buffer(5)]],
+                                                    texture2d<float> prefiltered [[texture(0)]],
+                                                    texture2d<float> dfgTable [[texture(1)]],
+                                                    texture2d<float, access::read> occlusion [[texture(2)]]) {
+    return withMotion(occludedLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable,
+                                    occlusion, targetSize), in, motion);
 }

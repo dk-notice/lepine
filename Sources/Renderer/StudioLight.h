@@ -22,7 +22,7 @@ static inline StudioLight studioLight(Fragment in, constant FrameUniforms &frame
     float3 v = normalize(frame.cameraPosition - in.worldPosition);
     float NoV = max(dot(n, v), 1e-4);
 
-    float roughness = clampedRoughness(draw.roughness);
+    float roughness = clampedRoughness(filteredRoughness(draw.roughness, n));
     Brushing grooves = brushing(draw.finish, draw.anisotropy, draw.finishCenter, in.objectPosition,
                                 in.objectNormal, draw.model, n);
     float3 r = specularDirection(n, v, grooves, roughness);

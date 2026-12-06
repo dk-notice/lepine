@@ -54,8 +54,13 @@ final class RayTracedLighting {
         /// with the depth kept in `depth`; a still: `light` (full floats) and the pass's depth.
         var live = false
         /// Written to uncovered pixels in place of nothing, so the denoiser's output carries the
-        /// background (it doesn't keep the marker the tone-mapping pass looks for).
+        /// background (it doesn't keep the marker the tone-mapping pass looks for), and a
+        /// supersampled still blends it into its edges.
         var backgroundLight: SIMD4<Float>?
+        /// A still drawn with each batch of paths at its own point in the pixel
+        /// (`Supersampling`): the surfaces are drawn again before each batch, the camera shifted.
+        /// Needs `backgroundLight`.
+        var supersampled = false
         /// Also write the studio-only light, for the accumulation.
         var writesStudioLight = false
         /// This frame's unjittered camera, last frame's, and each item's transform last frame
@@ -104,15 +109,30 @@ final class RayTracedLighting {
         let light = request.live ? targets.liveLight : targets.light
         guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
         let frameStructure = try structures.encodeFrame(scene.items, into: first)
-        try encodeSurfaces(scene, meshes: meshes, environment: environment, frame: frame,
-                           depth: request.live ? targets.depth : depth, targets: targets, request: request,
-                           depthState: depthState, into: first)
+        // A supersampled still spreads its samples over the same points as a studio-lit one, a
+        // batch at each in turn (so the two lightings agree on edges), in smaller batches when
+        // there are few samples.
+        let totalSamples = max(request.samplesPerPixel, 1)
+        let points = request.supersampled ? min(Supersampling.stillPoints, totalSamples) : 1
+        let batchSize = min(Self.samplesPerBatch, (totalSamples + points - 1) / points)
+        func encodeSurfaces(batch: Int, into commandBuffer: MTLCommandBuffer) throws {
+            var shifted = frame
+            if request.supersampled {
+                shifted.viewProjection = FrameRenderer.jittered(frame.viewProjection,
+                                                                by: Supersampling.offset(batch % points, of: points),
+                                                                width: width, height: height)
+            }
+            try self.encodeSurfaces(scene, meshes: meshes, environment: environment, frame: shifted,
+                                    depth: request.live ? targets.depth : depth, targets: targets, request: request,
+                                    depthState: depthState, into: commandBuffer)
+        }
+        try encodeSurfaces(batch: 0, into: first)
 
         var uniforms = TraceUniforms(cameraPosition: frame.cameraPosition, environmentTurn: frame.environmentTurn,
                                      prefilteredLevels: frame.prefilteredLevels, firstSample: 0, sampleCount: 0,
-                                     totalSamples: UInt32(max(request.samplesPerPixel, 1)),
+                                     totalSamples: UInt32(totalSamples),
                                      sequenceOffset: UInt32(truncatingIfNeeded: request.sequenceOffset),
-                                     forDenoiser: request.backgroundLight == nil ? 0 : 1,
+                                     fillsBackground: request.backgroundLight == nil ? 0 : 1,
                                      writesStudioLight: request.writesStudioLight ? 1 : 0,
                                      background: request.backgroundLight ?? .zero)
         var irradiance = environment.irradiance
@@ -127,9 +147,10 @@ final class RayTracedLighting {
                 guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
+                if request.supersampled { try encodeSurfaces(batch: commandBuffers.count - 1, into: next) }
             }
             uniforms.firstSample = UInt32(start)
-            uniforms.sampleCount = UInt32(min(Self.samplesPerBatch, Int(uniforms.totalSamples) - start))
+            uniforms.sampleCount = UInt32(min(batchSize, totalSamples - start))
             guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
                 throw RendererError.setupFailed("ray-tracing encoder")
             }
@@ -244,12 +265,12 @@ struct TraceUniforms {
     var sampleCount: UInt32
     var totalSamples: UInt32
     var sequenceOffset: UInt32
-    var forDenoiser: UInt32
+    var fillsBackground: UInt32
     var writesStudioLight: UInt32
     var background: SIMD4<Float>
 }
 
-/// Twin of `MotionUniforms` in RayTracing.metal.
+/// Twin of `MotionUniforms` in Motion.h.
 struct MotionUniforms {
     var viewProjection: simd_float4x4
     var previousViewProjection: simd_float4x4

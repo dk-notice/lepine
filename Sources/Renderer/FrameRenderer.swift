@@ -34,7 +34,11 @@ public final class FrameRenderer {
     public let device: MTLDevice
     let commandQueue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
+    /// The studio-lit pass that also writes motion vectors, for temporal antialiasing.
+    private let motionPipeline: MTLRenderPipelineState
     private let toneMapPipeline: MTLRenderPipelineState
+    private let resolvePipeline: MTLComputePipelineState
+    private let stillSamplePipeline: MTLComputePipelineState
     private let depthState: MTLDepthStencilState
     private let environment: StudioEnvironment
     private let library: MTLLibrary
@@ -45,6 +49,8 @@ public final class FrameRenderer {
     private var occlusion: ScreenSpaceOcclusion?
     /// The high-range images drawn into, by size: one per window size in use.
     private var sceneTargets: [SIMD2<Int>: MTLTexture] = [:]
+    /// A supersampled still's sum (32-bit floats), by size.
+    private var stillSums: [SIMD2<Int>: MTLTexture] = [:]
 
     public init() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw RendererError.noMetalDevice }
@@ -59,6 +65,10 @@ public final class FrameRenderer {
         descriptor.fragmentFunction = library.makeFunction(name: "meshFragment")
         descriptor.colorAttachments[0].pixelFormat = Self.scenePixelFormat
         descriptor.depthAttachmentPixelFormat = Self.depthPixelFormat
+        let motion = MTLRenderPipelineDescriptor()
+        motion.vertexFunction = library.makeFunction(name: "surfaceVertex")
+        motion.fragmentFunction = library.makeFunction(name: "meshMotionFragment")
+        Self.addMotionTargets(to: motion)
         let toneMap = MTLRenderPipelineDescriptor()
         toneMap.vertexFunction = library.makeFunction(name: "screenVertex")
         toneMap.fragmentFunction = library.makeFunction(name: "toneMapFragment")
@@ -69,10 +79,17 @@ public final class FrameRenderer {
         guard let depthState = device.makeDepthStencilState(descriptor: depth) else {
             throw RendererError.setupFailed("depth state")
         }
+        guard let resolve = library.makeFunction(name: "resolveAntialiasing"),
+              let stillSample = library.makeFunction(name: "addStillSample") else {
+            throw RendererError.setupFailed("antialiasing functions")
+        }
         self.device = device
         self.commandQueue = queue
         self.pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+        self.motionPipeline = try device.makeRenderPipelineState(descriptor: motion)
         self.toneMapPipeline = try device.makeRenderPipelineState(descriptor: toneMap)
+        self.resolvePipeline = try device.makeComputePipelineState(function: resolve)
+        self.stillSamplePipeline = try device.makeComputePipelineState(function: stillSample)
         self.depthState = depthState
         self.library = library
         self.environment = try StudioEnvironment(device: device, queue: queue, library: library)
@@ -89,9 +106,15 @@ public final class FrameRenderer {
     /// committed, in order, so a caller that reads the result can wait for the last and check
     /// each for errors.
     ///
-    /// `history` is the window's own record of its previous frame. `Lighting.live` needs it for
-    /// motion vectors and the denoiser (without one, each frame starts afresh); any other
-    /// lighting makes it forget, so a later live frame doesn't take a stale frame for the last.
+    /// A frame with a `history` is a window frame: `history` is the window's own record of its
+    /// previous frames, for motion vectors, the denoisers and temporal antialiasing. `Lighting.live`
+    /// needs one (without one, each frame starts afresh); a `Lighting.rayTraced` frame is always a
+    /// still, and makes it forget, so a later window frame doesn't take a stale frame for the last.
+    ///
+    /// `antialiasing` smooths edges (step 7d-1): a window frame by temporal antialiasing, the
+    /// camera shifted a little each frame and the frames blended (except with MetalFX, which
+    /// does that itself); a still by supersampling, drawn at several points in each pixel and
+    /// averaged (`Supersampling`).
     ///
     /// The scene is lit into a high-range image (with the studio alone, with ambient occlusion, or
     /// ray-traced; the pass's
@@ -108,80 +131,119 @@ public final class FrameRenderer {
     /// times this way without waiting for the frame.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
-                            drawable: MTLDrawable? = nil, history: FrameHistory? = nil,
+                            antialiasing: Bool = true, drawable: MTLDrawable? = nil, history: FrameHistory? = nil,
                             gpuTimeHandler: (@Sendable (Double) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
-        let aspectRatio = Float(target.width) / Float(max(target.height, 1))
+        let width = target.width, height = target.height
+        let size = SIMD2(width, height)
+        let aspectRatio = Float(width) / Float(max(height, 1))
         let view = scene.camera.viewMatrix
         let projection = scene.camera.projectionMatrix(aspectRatio: aspectRatio)
+        let unjittered = projection * view
         var frame = FrameUniforms(
-            viewProjection: projection * view,
+            viewProjection: unjittered,
             cameraPosition: scene.camera.position,
             environmentTurn: Self.environmentTurn,
             prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
+        let transforms = scene.items.map(\.transform)
 
-        let light: MTLTexture
+        var light: MTLTexture
         var commandBuffers: [MTLCommandBuffer]
-        var denoisedLight = false
-        if case .live = lighting {} else { history?.forget() }
+        // Whether `light` carries the background itself (MetalFX's output and the antialiased
+        // ones) rather than marking uncovered pixels for the tone-mapping pass.
+        var carriesBackground = false
+        func newCommandBuffer() throws -> MTLCommandBuffer {
+            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+                throw RendererError.setupFailed("command buffer")
+            }
+            return commandBuffer
+        }
         switch lighting {
-        case .studio:
-            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-                throw RendererError.setupFailed("command buffer")
-            }
-            light = try sceneTarget(width: target.width, height: target.height)
-            try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
-                                  pipeline: pipeline, commandBuffer: commandBuffer)
-            commandBuffers = [commandBuffer]
-        case .studioWithOcclusion:
-            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-                throw RendererError.setupFailed("command buffer")
-            }
-            if occlusion == nil { occlusion = try ScreenSpaceOcclusion(device: device, library: library) }
-            let occlusion = occlusion!
-            try encodeMeshes(scene, frame: frame,
-                             pass: try occlusion.distancePass(width: target.width, height: target.height),
-                             pipeline: occlusion.distancePipeline, commandBuffer: commandBuffer)
-            let occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
-                                                      width: target.width, height: target.height,
-                                                      commandBuffer: commandBuffer)
-            light = try sceneTarget(width: target.width, height: target.height)
-            try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
-                                  pipeline: occlusion.occludedPipeline, occlusion: occlusionImage,
-                                  commandBuffer: commandBuffer)
-            commandBuffers = [commandBuffer]
         case .rayTraced where scene.items.isEmpty, .live where scene.items.isEmpty:
             // Nothing to trace (and no acceleration structure can be built): every pixel is
             // background, as the studio-lit pass gives it.
-            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable, history: history,
-                                   gpuTimeHandler: gpuTimeHandler)
+            return try renderFrame(scene, into: pass, lighting: .studio, antialiasing: antialiasing,
+                                   drawable: drawable, history: history, gpuTimeHandler: gpuTimeHandler)
+        case .studio, .studioWithOcclusion:
+            let commandBuffer = try newCommandBuffer()
+            commandBuffers = [commandBuffer]
+            if let history {
+                // A window frame.
+                let previous = history.previousFrame(size: size, itemCount: transforms.count, lighting: lighting,
+                                                     antialiased: antialiasing)
+                light = try sceneTarget(width: width, height: height)
+                if antialiasing {
+                    frame.viewProjection = Self.jittered(unjittered, by: history.jitter, width: width, height: height)
+                    let antialiased = try history.antialiasing(width: width, height: height, device: device)
+                    let motion = MotionUniforms(viewProjection: unjittered,
+                                                previousViewProjection: previous?.viewProjection ?? unjittered,
+                                                previousModel: matrix_identity_float4x4,
+                                                targetSize: SIMD2(Float(width), Float(height)))
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
+                                          depth: pass.depthAttachment.texture, into: light,
+                                          motion: (motion, previous?.transforms ?? transforms, antialiased),
+                                          commandBuffer: commandBuffer)
+                    try antialiased.encode(light: light, motion: antialiased.motion, depths: antialiased.depths,
+                                           reset: previous == nil, pipeline: resolvePipeline, into: commandBuffer)
+                    light = antialiased.output
+                    carriesBackground = true
+                } else {
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
+                                          depth: pass.depthAttachment.texture, into: light, commandBuffer: commandBuffer)
+                }
+                history.record(viewProjection: unjittered, transforms: transforms, size: size, lighting: lighting,
+                               antialiased: antialiasing)
+            } else if antialiasing {
+                // A still, supersampled: each pass into the scene target, added into the sum.
+                let sum = try stillSum(width: width, height: height)
+                let points = Supersampling.stillPoints
+                for point in 0..<points {
+                    frame.viewProjection = Self.jittered(unjittered, by: Supersampling.offset(point, of: points),
+                                                         width: width, height: height)
+                    let sample = try sceneTarget(width: width, height: height)
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
+                                          depth: pass.depthAttachment.texture, into: sample,
+                                          commandBuffer: commandBuffer)
+                    try encodeStillSample(sample, into: sum, first: point == 0, weight: 1 / Float(points),
+                                          commandBuffer: commandBuffer)
+                }
+                light = sum
+                carriesBackground = true
+            } else {
+                light = try sceneTarget(width: width, height: height)
+                try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
+                                      depth: pass.depthAttachment.texture, into: light, commandBuffer: commandBuffer)
+            }
         case .rayTraced(let samplesPerPixel):
+            history?.forget()
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let request = RayTracedLighting.Request(
-                samplesPerPixel: samplesPerPixel, viewProjection: frame.viewProjection,
-                previousViewProjection: frame.viewProjection, previousTransforms: scene.items.map(\.transform))
+                samplesPerPixel: samplesPerPixel, backgroundLight: antialiasing ? Self.backgroundLight : nil,
+                supersampled: antialiasing, viewProjection: unjittered, previousViewProjection: unjittered,
+                previousTransforms: transforms)
             let targets: RayTracedLighting.Targets
             (targets, commandBuffers) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
-                width: target.width, height: target.height, request: request,
+                width: width, height: height, request: request,
                 queue: commandQueue, depthState: depthState)
             light = targets.light
+            carriesBackground = antialiasing
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
-            let size = SIMD2(target.width, target.height)
-            let transforms = scene.items.map(\.transform)
-            let unjittered = frame.viewProjection
-            let previous = history.previousFrame(size: size, itemCount: transforms.count, denoiser: denoiser)
+            let previous = history.previousFrame(size: size, itemCount: transforms.count, lighting: lighting,
+                                                 antialiased: antialiasing)
             // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
             let metalFX = denoiser == .metalFX
-                ? try history.metalFX(width: target.width, height: target.height, device: device) : nil
-            // Jittered only for MetalFX, which turns the moving samples into smooth edges; shown
-            // raw or accumulated, the jitter would make every edge shimmer or blur.
-            let jitter = metalFX != nil ? history.jitter : .zero
-            frame.viewProjection = Self.jittered(projection, by: jitter, width: target.width, height: target.height) * view
+                ? try history.metalFX(width: width, height: height, device: device) : nil
+            // MetalFX smooths edges itself; the others are antialiased after the denoising.
+            let temporal = antialiasing && denoiser != .metalFX
+            // Jittered for MetalFX or the antialiasing, which turn the moving samples into smooth
+            // edges; shown without either, the jitter would make every edge shimmer.
+            let jitter = metalFX != nil || temporal ? history.jitter : .zero
+            frame.viewProjection = Self.jittered(unjittered, by: jitter, width: width, height: height)
             let request = RayTracedLighting.Request(
                 samplesPerPixel: Lighting.liveSamplesPerPixel,
                 sequenceOffset: Int(history.frameIndex) * Lighting.liveSamplesPerPixel, live: true,
@@ -192,10 +254,10 @@ public final class FrameRenderer {
             let targets: RayTracedLighting.Targets
             (targets, commandBuffers) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
-                width: target.width, height: target.height, request: request,
+                width: width, height: height, request: request,
                 queue: commandQueue, depthState: depthState)
             if denoiser == .accumulation {
-                let accumulation = try history.accumulation(width: target.width, height: target.height, device: device)
+                let accumulation = try history.accumulation(width: width, height: height, device: device)
                 try accumulation.encode(targets, reset: previous == nil, pipeline: rayTracing!.accumulatePipeline,
                                         into: commandBuffers.last!)
                 light = accumulation.light
@@ -203,11 +265,19 @@ public final class FrameRenderer {
                 metalFX.encode(targets, jitter: jitter, view: view, projection: projection,
                                resetHistory: previous == nil, into: commandBuffers.last!)
                 light = metalFX.output
-                denoisedLight = true
+                carriesBackground = true
             } else {
                 light = targets.liveLight
             }
-            history.record(viewProjection: unjittered, transforms: transforms, size: size, denoiser: denoiser)
+            if temporal {
+                let antialiased = try history.antialiasing(width: width, height: height, device: device)
+                try antialiased.encode(light: light, motion: targets.motion, depths: targets.depths,
+                                       reset: previous == nil, pipeline: resolvePipeline, into: commandBuffers.last!)
+                light = antialiased.output
+                carriesBackground = true
+            }
+            history.record(viewProjection: unjittered, transforms: transforms, size: size, lighting: lighting,
+                           antialiased: antialiasing)
         }
 
         let commandBuffer = commandBuffers.last!
@@ -221,7 +291,7 @@ public final class FrameRenderer {
         let clear = Self.backgroundClearColor
         var tone = ToneUniforms(exposure: Self.exposure,
                                 background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)),
-                                fromDenoiser: denoisedLight ? 1 : 0)
+                                carriesBackground: carriesBackground ? 1 : 0)
         toneEncoder.setRenderPipelineState(toneMapPipeline)
         toneEncoder.setFragmentTexture(light, index: 0)
         toneEncoder.setFragmentBytes(&tone, length: MemoryLayout<ToneUniforms>.stride, index: 0)
@@ -250,29 +320,52 @@ public final class FrameRenderer {
         commandBuffers.reduce(0) { $0 + ($1.gpuEndTime - $1.gpuStartTime) }
     }
 
-    /// The step 7a lighting: each mesh lit by the studio alone, into `light`; with the occlusion
-    /// pipeline and its `occlusion` image, darkened by it.
-    private func encodeStudioLight(_ scene: RenderScene, frame: FrameUniforms, depth: MTLTexture?,
-                                   into light: MTLTexture, pipeline: MTLRenderPipelineState,
-                                   occlusion: MTLTexture? = nil, commandBuffer: MTLCommandBuffer) throws {
+    /// The studio-lit picture (step 7a), with ambient occlusion for `.studioWithOcclusion`, into
+    /// `light`. With `motion`, the pass also writes motion vectors and depths into the window's
+    /// antialiasing images, from this frame's unjittered camera and last frame's camera and
+    /// transforms (in the items' order).
+    private func encodeStudioLight(_ scene: RenderScene, lighting: Lighting, frame: FrameUniforms, aspectRatio: Float,
+                                   depth: MTLTexture?, into light: MTLTexture,
+                                   motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4],
+                                            images: TemporalAntialiasing)? = nil,
+                                   commandBuffer: MTLCommandBuffer) throws {
+        var chosen = motion == nil ? pipeline : motionPipeline
+        var occlusionImage: MTLTexture?
+        if lighting == .studioWithOcclusion {
+            if occlusion == nil { occlusion = try ScreenSpaceOcclusion(device: device, library: library) }
+            let occlusion = occlusion!
+            try encodeMeshes(scene, frame: frame,
+                             pass: try occlusion.distancePass(width: light.width, height: light.height),
+                             pipeline: occlusion.distancePipeline, commandBuffer: commandBuffer)
+            occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
+                                                  width: light.width, height: light.height,
+                                                  commandBuffer: commandBuffer)
+            chosen = motion == nil ? occlusion.occludedPipeline : occlusion.occludedMotionPipeline
+        }
         let lightPass = MTLRenderPassDescriptor()
-        lightPass.colorAttachments[0].texture = light
-        lightPass.colorAttachments[0].loadAction = .clear
-        lightPass.colorAttachments[0].storeAction = .store
-        lightPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        var attachments = [light]
+        if let motion { attachments += [motion.images.motion, motion.images.depths] }
+        for (i, texture) in attachments.enumerated() {
+            lightPass.colorAttachments[i].texture = texture
+            lightPass.colorAttachments[i].loadAction = .clear
+            lightPass.colorAttachments[i].storeAction = .store
+            lightPass.colorAttachments[i].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        }
         lightPass.depthAttachment.texture = depth
         lightPass.depthAttachment.loadAction = .clear
         lightPass.depthAttachment.storeAction = .dontCare
         lightPass.depthAttachment.clearDepth = 1
-        try encodeMeshes(scene, frame: frame, pass: lightPass, pipeline: pipeline, occlusion: occlusion,
-                         commandBuffer: commandBuffer)
+        try encodeMeshes(scene, frame: frame, pass: lightPass, pipeline: chosen, occlusion: occlusionImage,
+                         motion: motion.map { ($0.uniforms, $0.previousTransforms) }, commandBuffer: commandBuffer)
     }
 
     /// Draws every item of `scene` into `pass` with a pipeline whose fragment function takes the
     /// studio-lit shading's inputs, or some of them (`meshFragment`, `meshOccludedFragment`, which
-    /// also reads `occlusion`, or `meshDistanceFragment`).
+    /// also reads `occlusion`, or `meshDistanceFragment`); with `motion`, a pipeline drawn through
+    /// `surfaceVertex` (`meshMotionFragment`, `meshOccludedMotionFragment`).
     private func encodeMeshes(_ scene: RenderScene, frame: FrameUniforms, pass: MTLRenderPassDescriptor,
                               pipeline: MTLRenderPipelineState, occlusion: MTLTexture? = nil,
+                              motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4])? = nil,
                               commandBuffer: MTLCommandBuffer) throws {
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             throw RendererError.setupFailed("render encoder")
@@ -293,17 +386,64 @@ public final class FrameRenderer {
         var targetSize = SIMD2<Float>(Float(pass.colorAttachments[0].texture?.width ?? 1),
                                       Float(pass.colorAttachments[0].texture?.height ?? 1))
         encoder.setFragmentBytes(&targetSize, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
-        for item in scene.items {
+        for (i, item) in scene.items.enumerated() {
             let mesh = meshes[item.mesh.index]
             var draw = DrawUniforms(model: item.transform, material: item.material)
             encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
             encoder.setVertexBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
             encoder.setFragmentBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
+            if let motion {
+                var uniforms = motion.uniforms
+                uniforms.previousModel = motion.previousTransforms[i]
+                encoder.setVertexBytes(&uniforms, length: MemoryLayout<MotionUniforms>.stride, index: 3)
+                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<MotionUniforms>.stride, index: 5)
+            }
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount,
                                           indexType: .uint32, indexBuffer: mesh.indices,
                                           indexBufferOffset: 0)
         }
         encoder.endEncoding()
+    }
+
+    /// Adds one pass of a supersampled still into `sum`, as `weight` of it (Antialiasing.metal).
+    private func encodeStillSample(_ light: MTLTexture, into sum: MTLTexture, first: Bool, weight: Float,
+                                   commandBuffer: MTLCommandBuffer) throws {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
+            throw RendererError.setupFailed("supersampling encoder")
+        }
+        var uniforms = StillSampleUniforms(first: first ? 1 : 0, weight: weight, background: Self.backgroundLight)
+        encoder.setComputePipelineState(stillSamplePipeline)
+        encoder.setTexture(light, index: 0)
+        encoder.setTexture(sum, index: 1)
+        encoder.setBytes(&uniforms, length: MemoryLayout<StillSampleUniforms>.stride, index: 0)
+        encoder.dispatchThreads(MTLSize(width: sum.width, height: sum.height, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        encoder.endEncoding()
+    }
+
+    /// The color targets of a studio-lit pass that writes motion: light, motion vectors, depths
+    /// (`LightWithMotion` in Motion.h).
+    static func addMotionTargets(to descriptor: MTLRenderPipelineDescriptor) {
+        descriptor.colorAttachments[0].pixelFormat = scenePixelFormat
+        descriptor.colorAttachments[1].pixelFormat = TemporalDenoiser.motionFormat
+        descriptor.colorAttachments[2].pixelFormat = RayTracedLighting.depthsFormat
+        descriptor.depthAttachmentPixelFormat = depthPixelFormat
+    }
+
+    /// A supersampled still's sum for a target of this size, made on first use.
+    private func stillSum(width: Int, height: Int) throws -> MTLTexture {
+        let size = SIMD2(width, height)
+        if let texture = stillSums[size] { return texture }
+        if stillSums.count >= 4 { stillSums.removeAll() }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba32Float, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.shaderRead, .shaderWrite]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            throw RendererError.setupFailed("supersampling texture")
+        }
+        stillSums[size] = texture
+        return texture
     }
 
     /// The high-range image for a target of this size, made on first use. Windows resized many
@@ -323,16 +463,19 @@ public final class FrameRenderer {
         return texture
     }
 
-    /// `projection` with the image shifted by `jitter` pixels (+x right, +y down, as MetalFX
-    /// counts them): a translation in clip space, scaled by w so it is the same at every depth.
+    /// `projection` (or a whole view-projection) with the image shifted by `jitter` pixels (+x
+    /// right, +y down, as MetalFX counts them): a translation in clip space, scaled by w so it is
+    /// the same at every depth.
     static func jittered(_ projection: simd_float4x4, by jitter: SIMD2<Float>, width: Int, height: Int) -> simd_float4x4 {
+        guard jitter != .zero else { return projection }
         var shift = matrix_identity_float4x4
         shift.columns.3 = SIMD4(2 * jitter.x / Float(width), -2 * jitter.y / Float(height), 0, 1)
         return shift * projection
     }
 
     /// The light that tone-maps exactly to the background color: the denoiser's output has no
-    /// marker for "nothing here", so the background is written into the light itself.
+    /// marker for "nothing here", so the background is written into the light itself; the
+    /// antialiasing blends it into the edges.
     /// The background is in PBR Neutral's toe (every channel under 0.04 linear), where the curve
     /// only subtracts an offset set by the smallest channel x, 6.25 x² less than x: so
     /// x = √(smallest / 6.25), and each channel gets that offset back, all over the exposure.
@@ -397,7 +540,7 @@ struct DrawUniforms {
 struct ToneUniforms {
     var exposure: Float
     var background: SIMD3<Float>
-    var fromDenoiser: UInt32
+    var carriesBackground: UInt32
 }
 
 public enum RendererError: Error, CustomStringConvertible {
