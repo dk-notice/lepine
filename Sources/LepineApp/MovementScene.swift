@@ -46,11 +46,34 @@ final class MovementScene {
     }
 
     /// The main plate (the first frame part) and the bridges in rhodium; everything set in or on
-    /// them by its metal.
-    func material(of part: FramePart) -> Material {
-        guard part.metal == .brass else { return Self.material(of: part.metal) }
-        return part.name == calibre.frameParts.first?.name ? Self.mainPlate : Self.bridges
+    /// them by its metal. With `finishes` on, as a decorated 6497 (step 7c-1): perlage on the
+    /// main plate, Côtes de Genève on the bridges and cock, circular graining on the winding
+    /// works' wheels.
+    static func material(of part: FramePart, in calibre: Calibre, finishes: Finishes) -> Material {
+        guard part.metal == .brass else {
+            let plain = material(of: part.metal)
+            guard let center = part.wheelCenter, finishes.contains(.circularGraining) else { return plain }
+            return plain.finished(.circularGraining(center: SIMD2<Float>(center)), anisotropy: grainingAnisotropy)
+        }
+        if part.name == calibre.frameParts.first?.name {
+            return finishes.contains(.perlage) ? mainPlate.finished(.perlage, anisotropy: perlageAnisotropy) : mainPlate
+        }
+        return finishes.contains(.cotesDeGeneve) ? bridges.finished(.cotesDeGeneve, anisotropy: cotesAnisotropy) : bridges
     }
+
+    /// A moving part's material: by its metal, and with `finishes` on, circular graining round
+    /// the arbor on the gilt wheels (toothed brass parts).
+    static func material(of part: TrainPart, finishes: Finishes) -> Material {
+        let plain = material(of: part.metal)
+        guard part.metal == .brass, case .toothed = part.shape, finishes.contains(.circularGraining) else { return plain }
+        return plain.finished(.circularGraining(center: .zero), anisotropy: grainingAnisotropy)
+    }
+
+    /// How strongly each finish stretches reflections across its grooves, chosen by eye from
+    /// renders (step 7c-1).
+    static let cotesAnisotropy: Float = 0.7
+    static let perlageAnisotropy: Float = 0.6
+    static let grainingAnisotropy: Float = 0.6
 
     init(renderer: FrameRenderer, calibre: Calibre = .eta6497) throws {
         self.calibre = calibre
@@ -69,13 +92,14 @@ final class MovementScene {
         }
     }
 
-    func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool) -> RenderScene {
+    func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool,
+               finishes: Finishes = .all) -> RenderScene {
         let pose = calibre.pose(at: time)
         var items = parts.map { part, mesh in
             DrawItem(mesh: mesh,
                      transform: placed(calibre.placement(of: part.arbor), turnedFurther: part.mountingAngle,
                                        atHeight: (part.bottom + part.top) / 2, pose),
-                     material: Self.material(of: part.metal))
+                     material: Self.material(of: part, finishes: finishes))
         }
         let spring = calibre.hairspring
         items.append(DrawItem(mesh: hairsprings[spring.shapeIndex(for: pose.balanceAngle)],
@@ -93,7 +117,7 @@ final class MovementScene {
             // Built in the root's (the main plate's) frame, heights included.
             let root = placed(calibre.placements[0].name, atHeight: 0, pose)
             items += zip(calibre.frameParts, frameParts).map { part, mesh in
-                DrawItem(mesh: mesh, transform: root, material: material(of: part))
+                DrawItem(mesh: mesh, transform: root, material: Self.material(of: part, in: calibre, finishes: finishes))
             }
         }
         return RenderScene(camera: camera, items: items)

@@ -5,6 +5,20 @@ import Renderer
 
 /// `--render`'s command line: the dial, view, frame and lighting options and their defaults.
 @Suite struct RenderCommandTests {
+    /// `--finishes`: all by default, `none`, or names joined by commas; anything else is refused.
+    @Test func finishesTakeAllNoneOrNames() throws {
+        #expect(try #require(RenderCommand.parse(["--render", "a.png"])).finishes == .all)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "all"])).finishes == .all)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "none"])).finishes == [])
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "perlage"])).finishes == .perlage)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "cotes,graining"])).finishes
+            == [.cotesDeGeneve, .circularGraining])
+        for bad in ["shiny", "cotes,", "cotes,,perlage", ""] {
+            #expect(RenderCommand.parse(["--render", "a.png", "--finishes", bad]) == nil, "\(bad)")
+        }
+        #expect(RenderCommand.parse(["--render", "a.png", "--finishes"]) == nil)
+    }
+
     @Test func dialDefaultsToTheRing() throws {
         let options = try #require(RenderCommand.parse(["--render", "a.png"]))
         #expect(options.dial == .ring)

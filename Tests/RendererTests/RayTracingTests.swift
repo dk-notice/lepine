@@ -19,10 +19,17 @@ import simd
 
     static let matteWhite = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)
     static let mirror = Material.metal(Material.steel, roughness: 0.05)
+    /// Machined finishes (step 7c-1): the tracing works out the grooves from the G-buffer, the
+    /// studio light from the part's own frame, and the two must agree.
+    static let finished = [
+        Material.metal(Material.rhodium, roughness: 0.28).finished(.cotesDeGeneve, anisotropy: 0.7),
+        Material.metal(Material.rhodium, roughness: 0.45).finished(.perlage, anisotropy: 0.6),
+        Material.metal(Material.gold, roughness: 0.3).finished(.circularGraining(center: [0.5, -0.3]), anisotropy: 0.6),
+    ]
 
     /// With nothing but the floor, no ray finds anything: the ray-traced image must be the
     /// studio-lit one. Fails if the two shaders' materials or light drift apart.
-    @Test(arguments: [matteWhite, mirror])
+    @Test(arguments: [matteWhite, mirror] + finished)
     func rayTracedLightMatchesTheStudioWhereNothingIsInTheWay(_ floor: Material) throws {
         let renderer = try FrameRenderer()
         let items = [try floorItem(floor, renderer)]

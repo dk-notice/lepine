@@ -4,7 +4,7 @@ import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
-/// [--ambient-occlusion on|off] [--samples <count>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|<names>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
@@ -16,8 +16,10 @@ import Renderer
 /// the last and prints the GPU time per frame, a debugging aid for the frame rate. `--ray-tracing off`
 /// is also how the window draws with ray tracing off, so it renders and times the same run, with
 /// screen-space ambient occlusion unless `--ambient-occlusion off` (the plain step 7a look).
+/// `--finishes` picks the machined finishes drawn: `all` (the default), `none`, or names from
+/// `cotes`, `perlage` and `graining` joined by commas.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).
@@ -35,6 +37,7 @@ enum RenderCommand {
         var view: OrbitCamera
         var dial: Dial.Style
         var showsFrame: Bool
+        var finishes: Finishes
         var lighting: Lighting
     }
 
@@ -52,7 +55,7 @@ enum RenderCommand {
             func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
                 try renderer.renderOffscreen(
                     scene.scene(at: time, camera: options.view.camera, dial: options.dial,
-                                showsFrame: options.showsFrame),
+                                showsFrame: options.showsFrame, finishes: options.finishes),
                     width: options.width, height: options.height, lighting: options.lighting, history: history)
             }
             let image: OffscreenImage
@@ -94,6 +97,7 @@ enum RenderCommand {
         var denoiser: LiveDenoiser?
         var occlusion: Bool?
         var samples = Lighting.stillSamplesPerPixel
+        var finishes = Finishes.all
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -141,6 +145,9 @@ enum RenderCommand {
                 guard let value = rest.popFirst(), value.allSatisfy({ $0.isASCII && $0.isNumber }),
                       let count = Int(value), (1...16_384).contains(count) else { return nil }
                 samples = count
+            case "--finishes":
+                guard let value = rest.popFirst(), let choice = Finishes(argument: value) else { return nil }
+                finishes = choice
             default:
                 return nil
             }
@@ -155,7 +162,7 @@ enum RenderCommand {
         default: .rayTraced(samplesPerPixel: samples)
         }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
-                       showsFrame: showsFrame, lighting: lighting)
+                       showsFrame: showsFrame, finishes: finishes, lighting: lighting)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.
