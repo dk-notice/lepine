@@ -130,8 +130,8 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   `LetteringTests.timesNewRomanIsInstalled` would fail.
 - The dial's back is drawn the same white as its front. From the back, a white ring shows round
   the train until the main plate covers it (step 6).
-- The printing is raised 0.03 mm geometry, not a texture. Its edges are jagged until
-  antialiasing (step 7d).
+- The printing is raised 0.03 mm geometry, not a texture; its edges are smoothed by antialiasing
+  ([Antialiasing](antialiasing.md)).
 - No see-through (glass) dial: it needs transparency, which steps 7a–7d don't include; it waits in `docs/ideas.md`.
 
 ## Decisions

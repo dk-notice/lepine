@@ -30,6 +30,7 @@ swift run Lepine --render frame.png --frame off              # without the plate
 swift run Lepine --render frame.png --ray-tracing off        # no ray tracing: ambient occlusion
 swift run Lepine --render frame.png --ray-tracing window     # as the window draws it
 swift run Lepine --render frame.png --samples 64             # fewer ray-traced samples a pixel
+swift run Lepine --render frame.png --antialiasing off       # jagged edges, for comparison
 ```
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
@@ -38,7 +39,8 @@ straight above or below). Scroll, or pinch on a trackpad, to zoom between 25 and
 the movement's center. Each window keeps its own view. View → Dial picks the dial for every
 window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
-([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
+([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Antialiasing
+smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
 ([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
 second (below). Closing the last window quits the app. If Metal can't start (for
@@ -51,8 +53,8 @@ M4 Max (back view, frame hidden):
 
 ```
 120 fps
-GPU 6.3 ms, slowest 6.8 ms
-Ray-traced, accumulation
+GPU 6.9 ms, slowest 7.6 ms
+Ray-traced, accumulation, antialiased
 4080 × 2422 px
 ```
 
@@ -63,7 +65,8 @@ Ray-traced, accumulation
   `--ray-tracing window` prints offscreen. Gaps where the GPU waited don't count. A 120 Hz frame
   has 8.3 ms. "GPU –" means no time has come back yet.
 - **Lighting:** "Ray-traced, accumulation", "Ray-traced, MetalFX", "Ray-traced, no denoiser",
-  "Ambient occlusion" or "Studio light" (the window's five lightings).
+  "Ambient occlusion" or "Studio light" (the window's five lightings), followed by
+  ", antialiased" while temporal antialiasing runs (not with MetalFX or no denoiser).
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
@@ -77,8 +80,9 @@ parts sit against each other, such as the escapement's stones and teeth). `--dia
 `ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`;
 `--ray-tracing` takes `on` (the default), `off` or `window`, `--denoiser` (with `window` only)
 `accumulation`, `metalFX` or `none`, `--ambient-occlusion` (with `off` only) `on` (the default)
-or `off`, and `--samples` a whole number from 1 to 16384 (default 256)
-([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)). `--time` takes hours, minutes
+or `off`, `--samples` a whole number from 1 to 16384 (default 256), and `--antialiasing` `on`
+(the default) or `off` ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
+[Antialiasing](antialiasing.md)). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
@@ -87,7 +91,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 `back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` other
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
-or a bad `--samples` prints the usage and exits with 2. If
+a bad `--samples` or a bad `--antialiasing` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -162,9 +166,10 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `OffscreenImageTests`: a frame has the requested size; the background comes out within 1 of its
   stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
   lit in the middle of the frame while the corners stay background.
-- `ReferenceImageTests`: the whole scene, built by `MovementScene`, matches stored images
+- `ReferenceImageTests`: the whole scene, built by `MovementScene` and rendered by
+  `RenderCommand.render` exactly as `--render` does, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
-  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser` and `--samples` parsing.
+  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--samples` and `--antialiasing` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time
@@ -207,7 +212,6 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   numbers are the times that arrived in it, not exactly its frames'.
 - The camera always turns round the movement's center: there is no panning, so zooming in
   closely shows only the middle.
-- Edges are jagged: no antialiasing until step 7d.
 - Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
   The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
   minute, but enough to make a fast part (the balance) judder. Posing at the display's

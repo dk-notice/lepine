@@ -131,6 +131,11 @@ Code terms:
   **Jitter:** shifting the camera by a fraction of a pixel each frame, so the samples cover each
   pixel and edges come out smooth. **Frame history** (`FrameHistory`): one window's record of its
   previous frame.
+- **Antialiasing:** smoothing the stair steps along edges. **Supersampling** (`Supersampling`):
+  drawing a still at several points inside each pixel and averaging. **Temporal antialiasing**
+  (`TemporalAntialiasing`): jittering window frames and blending each into the picture so far
+  through the motion vectors. **Specular antialiasing:** widening a highlight where the surface
+  curves within a pixel.
 - **Tone mapping:** squeezing the scene's light levels, which run far past what a screen shows,
   into the screen's range without flattening highlights.
 - **Crossings:** a watchmaker's word for a wheel's spokes; the openings between them are windows.

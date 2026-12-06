@@ -119,6 +119,9 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
   distances image and gets no occlusion.
 - Polished parts in deep gaps stay lighter than ray-traced: their darkening there comes from
   reflecting other parts, which this can't do.
+- With antialiasing in the window, the distances are drawn with the jittered camera but read
+  back as if at the pixels' centers: a small error that changes each frame and that the
+  antialiasing averages ([Antialiasing](antialiasing.md)).
 
 ## Decisions
 

@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3 and 7c done; step 7d is next.
+**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3, 7c and 7d-1 done; step 7d-2 is next.
 
 ## Finished steps
 
@@ -31,6 +31,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7c-1 | Machined finishes: Côtes de Genève on the bridges, perlage on the main plate, circular graining on the gilt and winding wheels, as anisotropic grooves worked out per pixel in both lightings; View → Finishes and `--finishes`; `FinishTests`, `FinishAssignmentTests` |
 | 7c-2 | Blued steel: screw heads, hands and hairspring under a 60 nm oxide film, thin-film interference (Belcour and Barla, as glTF's iridescence) in both lightings; hands deep blue (owner, 2026-12-06); View → Finishes → Blued Steel, `--finishes bluing`; `BluedSteelTests` |
 | 7c-3 | Ruby refraction: ray-traced jewels, pallet stones and impulse pin as clear ruby (Snell's law in, Beer–Lambert absorption, Fresnel reflection inside and out) with an estimated red fluorescence; shadow rays skip clear parts; color matched by eye to Panerai jewels (owner, 2026-12-06); `RubyRefractionTests` |
+| 7d-1 | Clean edges: stills supersampled at 16 points a pixel (ray-traced stills a share of paths at each), temporal antialiasing in window frames (jittered camera, history through motion vectors clipped to the neighbors) in every lighting but MetalFX and None, motion vectors from the studio-lit passes, geometric specular antialiasing in both lightings; View → Antialiasing, `--antialiasing`; `AntialiasingTests`; reference images re-made (owner approved, 2026-12-06) |
 
 ## Batch-end checks
 
@@ -285,7 +286,7 @@ Antialiasing for thin teeth and hairspring coils, an optional macro-lens depth o
 check that 120 Hz holds on the owner's M4 Max with everything on. Result: the finished look.
 Split in two (owner, 2026-12-06), each its own technique with its own tests and reference images:
 
-- **7d-1 — Clean edges:** temporal antialiasing in the window (a sub-pixel camera jitter each
+- **7d-1 — Clean edges** (done, [Antialiasing](features/antialiasing.md)): temporal antialiasing in the window (a sub-pixel camera jitter each
   frame, resolved against last frame's picture through the motion vectors, in every lighting but
   MetalFX, which smooths edges itself); stills supersampled (each batch of samples drawn at its own
   point in the pixel); geometric specular antialiasing against sparkle on curved polished parts;
