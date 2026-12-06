@@ -21,9 +21,11 @@ static inline StudioLight studioLight(Fragment in, constant FrameUniforms &frame
     float3 n = normalize(in.normal);
     float3 v = normalize(frame.cameraPosition - in.worldPosition);
     float NoV = max(dot(n, v), 1e-4);
-    float3 r = reflect(-v, n);
 
     float roughness = clampedRoughness(draw.roughness);
+    Brushing grooves = brushing(draw.finish, draw.anisotropy, draw.finishCenter, in.objectPosition,
+                                in.objectNormal, draw.model, n);
+    float3 r = specularDirection(n, v, grooves, roughness);
     float3 f0 = specularColor(draw.baseColor, draw.metallic, draw.reflectance);
     float3 albedo = diffuseColor(draw.baseColor, draw.metallic);
 

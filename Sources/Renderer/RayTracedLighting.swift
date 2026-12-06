@@ -135,7 +135,8 @@ final class RayTracedLighting {
             }
             encoder.setComputePipelineState(tracePipeline)
             for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse,
-                                 light, environment.prefiltered, environment.dfg, targets.studioLight].enumerated() {
+                                 light, environment.prefiltered, environment.dfg, targets.studioLight,
+                                 targets.roughness].enumerated() {
                 encoder.setTexture(texture, index: i)
             }
             encoder.setBytes(&uniforms, length: MemoryLayout<TraceUniforms>.stride, index: 0)

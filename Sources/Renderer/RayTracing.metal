@@ -26,12 +26,12 @@ using namespace raytracing;
 
 struct GBuffer {
     float4 position [[color(0)]];        // world position; w 1 where a mesh covers the pixel
-    float4 normal [[color(1)]];          // world normal; w the perceptual roughness
-    float4 specular [[color(2)]];        // reflectance at normal incidence (f0)
+    float4 normal [[color(1)]];          // world normal; w the finish's groove angle (grooveAngle)
+    float4 specular [[color(2)]];        // reflectance at normal incidence (f0); w the anisotropy
     float4 diffuse [[color(3)]];         // diffuse color
     // The rest are for the MetalFX denoiser (step 7b-2); stills write them too, unused.
     float2 motion [[color(4)]];          // pixels from here to where this point was last frame
-    float roughness [[color(5)]];        // perceptual roughness alone, as MetalFX reads it
+    float roughness [[color(5)]];        // perceptual roughness, as MetalFX reads it and the tracing too
     float4 specularAlbedo [[color(6)]];  // the split-sum weight the studio's reflection is multiplied by
     // For temporal accumulation: the view depth now, and where this point was last frame.
     float2 depths [[color(7)]];
@@ -50,6 +50,8 @@ struct SurfaceFragment {
     float4 position [[position]];
     float3 worldPosition;
     float3 normal;
+    float3 objectPosition;
+    float3 objectNormal;
     float4 clip;          // unjittered, this frame
     float4 previousClip;  // unjittered, last frame
 };
@@ -65,9 +67,30 @@ vertex SurfaceFragment surfaceVertex(uint id [[vertex_id]],
     out.position = frame.viewProjection * world;
     out.worldPosition = world.xyz;
     out.normal = (draw.model * float4(float3(v.normal), 0)).xyz;
+    out.objectPosition = float3(v.position);
+    out.objectNormal = float3(v.normal);
     out.clip = motion.viewProjection * world;
     out.previousClip = motion.previousViewProjection * (motion.previousModel * float4(float3(v.position), 1));
     return out;
+}
+
+static float3x3 frameAround(float3 n) {
+    float3 up = abs(n.z) < 0.999 ? float3(0, 0, 1) : float3(1, 0, 0);
+    float3 t = normalize(cross(up, n));
+    return float3x3(t, cross(n, t), n);
+}
+
+// A finish's grooves are a line on the surface, so the G-buffer keeps them as one angle, 0 ... π,
+// in `frameAround`'s tangent plane; the tracing turns it back into a direction.
+static float grooveAngle(float3 grooves, float3 n) {
+    float3x3 f = frameAround(n);
+    float angle = atan2(dot(grooves, f[1]), dot(grooves, f[0]));
+    return angle < 0 ? angle + M_PI_F : angle;
+}
+
+static float3 groovesFromAngle(float angle, float3 n) {
+    float3x3 f = frameAround(n);
+    return normalize(cos(angle) * f[0] + sin(angle) * f[1]);
 }
 
 // Clip space to pixels, (0, 0) at the top left as MetalFX expects.
@@ -87,10 +110,12 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     float roughness = clampedRoughness(draw.roughness);
     float NoV = max(dot(n, normalize(frame.cameraPosition - in.worldPosition)), 1e-4);
     float2 dfg = dfgTable.sample(table, float2(NoV, roughness)).xy;
+    Brushing grooves = brushing(draw.finish, draw.anisotropy, draw.finishCenter, in.objectPosition,
+                                in.objectNormal, draw.model, n);
     GBuffer out;
     out.position = float4(in.worldPosition, 1);
-    out.normal = float4(n, draw.roughness);
-    out.specular = float4(f0, 1);
+    out.normal = float4(n, grooves.anisotropy > 0 ? grooveAngle(grooves.grooves, n) : 0);
+    out.specular = float4(f0, grooves.anisotropy);
     out.diffuse = float4(diffuseColor(draw.baseColor, draw.metallic), 1);
     out.motion = pixelFromClip(in.previousClip, motion.targetSize) - pixelFromClip(in.clip, motion.targetSize);
     out.roughness = draw.roughness;
@@ -108,6 +133,9 @@ struct InstanceData {
     float roughness;
     float reflectance;
     uint mesh;
+    float anisotropy;
+    uint finish;
+    float2 finishCenter;
 };
 
 struct MeshReference {
@@ -136,6 +164,7 @@ struct Surface {
     float3 specular;
     float3 diffuse;
     float roughness;  // perceptual, clamped
+    Brushing grooves; // its finish, if any (step 7c-1)
 };
 
 // Everything the lighting reads besides the surface.
@@ -185,12 +214,6 @@ static float2 samplePoint(uint i, uint2 pixel, uint dimension) {
     return fract(float2(0.5) + float(i) * float2(0.7548776662466927, 0.5698402909980532) + shift);
 }
 
-static float3x3 frameAround(float3 n) {
-    float3 up = abs(n.z) < 0.999 ? float3(0, 0, 1) : float3(1, 0, 0);
-    float3 t = normalize(cross(up, n));
-    return float3x3(t, cross(n, t), n);
-}
-
 // A direction above the surface, more often near its normal (density cos θ / π).
 static float3 cosineDirection(float2 u, float3 n) {
     float r = sqrt(u.x), phi = 2 * M_PI_F * u.y;
@@ -203,6 +226,18 @@ static float3 ggxHalfVector(float2 u, float a, float3 n) {
     float cosTheta = sqrt((1 - u.y) / (1 + (a * a - 1) * u.y));
     float sinTheta = sqrt(1 - cosTheta * cosTheta);
     return frameAround(n) * float3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta);
+}
+
+// The same for a grooved surface: anisotropic GGX, rougher across the grooves than along them,
+// a · (1 ± anisotropy) as in Filament. Drawn by stretching the slopes of GGX of roughness 1,
+// which is exact for GGX (Heitz, "Understanding the masking-shadowing function", JCGT 2014).
+// At u.y the same tan θ as `ggxHalfVector`, so with no anisotropy the two agree.
+static float3 anisotropicHalfVector(float2 u, float a, Brushing b, float3 n) {
+    float across = max(a * (1 + b.anisotropy), 1e-4), along = max(a * (1 - b.anisotropy), 1e-4);
+    float phi = 2 * M_PI_F * u.x;
+    float tanTheta = sqrt(u.y / max(1 - u.y, 1e-7));
+    float3 t = cross(b.grooves, n);
+    return normalize(t * (tanTheta * cos(phi) * across) + b.grooves * (tanTheta * sin(phi) * along) + n);
 }
 
 // --- Shading --------------------------------------------------------------------------------
@@ -234,6 +269,12 @@ static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray
     s.specular = specularColor(instance.baseColor, instance.metallic, instance.reflectance);
     s.diffuse = diffuseColor(instance.baseColor, instance.metallic);
     s.roughness = clampedRoughness(instance.roughness);
+    // The finish is laid out in the part's own frame: the hit point taken back into it (the
+    // transform is a rotation and a translation, so its inverse is the transposed rotation).
+    float3x3 rotation = float3x3(instance.model[0].xyz, instance.model[1].xyz, instance.model[2].xyz);
+    float3 objectPosition = transpose(rotation) * (s.position - instance.model[3].xyz);
+    s.grooves = brushing(instance.finish, instance.anisotropy, instance.finishCenter, objectPosition,
+                         objectNormal, instance.model, s.normal);
     return s;
 }
 
@@ -248,7 +289,8 @@ static float3 studioOnlyLight(Surface s, Studio studio) {
     float3 energyCompensation = 1 + s.specular * (1 / dfg.y - 1);
     float lod = s.roughness * (studio.levels - 1);
     float3 diffuse = s.diffuse * (1 - reflected) * irradiance(inStudio(s.normal, studio.turn), studio.irradianceTerms);
-    return diffuse + reflected * energyCompensation * blurredStudio(studio, reflect(-s.toViewer, s.normal), lod);
+    float3 r = specularDirection(s.normal, s.toViewer, s.grooves, s.roughness);
+    return diffuse + reflected * energyCompensation * blurredStudio(studio, r, lod);
 }
 
 // One random path's light leaving the visible surface `first` towards the camera.
@@ -275,7 +317,9 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
     for (int bounce = 0; bounce < reflectionRays; bounce++) {
         float3 n = s.normal, v = s.toViewer;
         float NoV = max(dot(n, v), 1e-4);
-        float3 mirror = reflect(-v, n);
+        // Where the studio is read when the reflection leaves the movement: the mirror
+        // direction, bent across a finish's grooves exactly as the studio-only light reads it.
+        float3 mirror = specularDirection(n, v, s.grooves, s.roughness);
         float2 dfg = studio.dfgTable.sample(table, float2(NoV, s.roughness)).xy;
         float3 reflected = mix(dfg.xxx, dfg.yyy, s.specular);
         float3 energyCompensation = 1 + s.specular * (1 / dfg.y - 1);
@@ -293,7 +337,9 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         }
 
         float3 weight = reflected * energyCompensation;
-        float3 h = ggxHalfVector(samplePoint(sampleIndex, pixel, 2 * bounce + 1), s.roughness * s.roughness, n);
+        float2 u = samplePoint(sampleIndex, pixel, 2 * bounce + 1);
+        float a = s.roughness * s.roughness;
+        float3 h = s.grooves.anisotropy > 0 ? anisotropicHalfVector(u, a, s.grooves, n) : ggxHalfVector(u, a, n);
         float3 l = reflect(-v, h);
         if (dot(l, n) <= 0) {
             // Drawn below the surface: no ray, the studio as in step 7a.
@@ -328,6 +374,7 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
                              texture2d<float> prefiltered [[texture(5)]],
                              texture2d<float> dfgTable [[texture(6)]],
                              texture2d<float, access::write> studioLight [[texture(7)]],
+                             texture2d<float, access::read> gRoughness [[texture(8)]],
                              constant TraceUniforms &trace [[buffer(0)]],
                              constant float4 *irradianceTerms [[buffer(1)]],
                              instance_acceleration_structure scene [[buffer(2)]],
@@ -345,9 +392,12 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     s.position = position.xyz;
     s.normal = normalize(normal.xyz);
     s.toViewer = normalize(trace.cameraPosition - position.xyz);
-    s.specular = gSpecular.read(pixel).rgb;
+    float4 specular = gSpecular.read(pixel);
+    s.specular = specular.rgb;
     s.diffuse = gDiffuse.read(pixel).rgb;
-    s.roughness = clampedRoughness(normal.w);
+    s.roughness = clampedRoughness(gRoughness.read(pixel).r);
+    s.grooves.anisotropy = specular.w;
+    s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);
     Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels };
     if (trace.writesStudioLight) studioLight.write(float4(studioOnlyLight(s, studio), 1), pixel);
 
