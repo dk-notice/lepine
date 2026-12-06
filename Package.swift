@@ -13,7 +13,9 @@ let package = Package(
         .target(name: "Movement"),
         .target(name: "Geometry", dependencies: ["Movement"]),
         // Renderer uses Geometry's Mesh type only; it knows nothing of watch parts.
-        .target(name: "Renderer", dependencies: ["Geometry"]),
+        // The studio image lighting the scene is copied into the module's bundle as it is.
+        .target(name: "Renderer", dependencies: ["Geometry"],
+                resources: [.copy("Resources/studio_small_09_2k.hdr")]),
         .executableTarget(name: "LepineApp", dependencies: ["Movement", "Geometry", "Renderer"]),
         .testTarget(name: "MovementTests", dependencies: ["Movement"]),
         .testTarget(name: "GeometryTests", dependencies: ["Geometry", "Movement"]),

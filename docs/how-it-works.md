@@ -99,6 +99,13 @@ Code terms:
   it, to the tip and to the root.
 - **Ogive:** the pointed-arch tip of a watch-wheel tooth, the shape watch gears use instead of the
   involute of machine gears (NIHS 20-02, the Swiss watch-industry standard).
+- **Physically based material** (`Material`): a surface described by base color, metallic,
+  roughness and reflectance, lit the way real light behaves (Filament's model).
+- **HDRI, studio environment** (`StudioEnvironment`): a 360° photograph that keeps real light
+  levels, lighting every part from all directions (image-based lighting); **prefiltered**: blurred
+  ahead of time for each roughness.
+- **Tone mapping:** squeezing the scene's light levels, which run far past what a screen shows,
+  into the screen's range without flattening highlights.
 - **Crossings:** a watchmaker's word for a wheel's spokes; the openings between them are windows.
 
 ## Folders
@@ -107,7 +114,7 @@ Code terms:
 |---|---|
 | `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
-| `Sources/Renderer/` | Metal renderer: shaders, camera, uploaded meshes, offscreen images |
+| `Sources/Renderer/` | Metal renderer: shaders, materials, the studio environment and its prefiltering (`Resources/` holds the studio image), tone mapping, camera, uploaded meshes, offscreen images |
 | `Sources/LepineApp/` | The app: window, View → Dial, View → Frame and View → Speed menus, `--render`; the clock and slow motion; the orbit camera and its mouse input |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test; `--no-gpu` skips the suites in `gpu-tests.txt`), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them) |

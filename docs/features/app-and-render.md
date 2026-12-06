@@ -10,9 +10,9 @@ from the back or the dial side, and saves it as a PNG.
 For now the movement is the going train ([Going train](going-train.md)), the escapement
 ([Escapement](escapement.md)) and balance ([Balance and hairspring](balance.md)), with the motion
 works and hands ([Motion works and hands](motion-works-and-hands.md)), the dial ([Dial](dial.md))
-and the plates and bridges ([Frame](frame.md)), plain gray with brass parts darker than steel
-ones, the plates and bridges darker still, the hands blue and the dial white, on a dark gray
-background, sRGB (30, 30, 32).
+and the plates and bridges ([Frame](frame.md)), each in its material and lit by a photographed
+studio ([Materials and lighting](materials-and-lighting.md)), on a dark gray background, sRGB
+(30, 30, 32).
 
 ![The going train at 10:08:30](../images/going-train.png)
 
@@ -60,7 +60,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
   it, for one calibre (the 6497 unless another is given). For any `WatchTime` and camera it
-  returns a `RenderScene`: the camera, and each part's mesh, placement and color, plus the
+  returns a `RenderScene`: the camera, and each part's mesh, placement and material, plus the
   hairspring's mesh nearest the balance's angle and the dial in the style asked for. Each is
   placed through the calibre's tree of frames from one `Calibre.pose(at:)` per frame; the
   part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so
@@ -69,11 +69,12 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
   `renderFrame(_:into:drawable:)` draws a `RenderScene` into any render pass with a color and a
-  depth attachment: a window's drawable or a texture.
+  depth attachment: a window's drawable or a texture. It also prepares the studio light once
+  (`StudioEnvironment`).
 - The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
   Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
-  by one key light from the upper left on the back's side, its mirror image on the dial's side,
-  and a soft fill that is brighter from above, with a Blinn-Phong highlight. This plain lighting is replaced by physically based materials in step 7a.
+  by its material and the studio into a high-range image, which a second pass tone-maps into the
+  target ([Materials and lighting](materials-and-lighting.md)).
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
   `WindowRenderer` reads the clock (`WatchClock`: `Date()` in the current time zone, or slowed
   time while View → Speed is slowed; all windows share one), asks the scene for that
@@ -97,7 +98,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
-  `GPUMesh.swift`, `OffscreenImage.swift`
+  `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
+  [Materials and lighting](materials-and-lighting.md)
 - `Sources/Movement/WatchTime.swift`
 - `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
   `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`
@@ -148,8 +150,9 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 
 ## Decisions
 
-- **Render targets use `bgra8Unorm_srgb`.** The GPU works in linear color, as lighting needs
-  (step 7), and converts to sRGB on write. So the background is stored as sRGB bytes and
+- **Render targets use `bgra8Unorm_srgb`.** The GPU works in linear color, as lighting needs,
+  and converts to sRGB on write (the lighting itself is drawn first into a half-float image and
+  tone-mapped: [Materials and lighting](materials-and-lighting.md)). So the background is stored as sRGB bytes and
   converted to linear for the clear color (step 1).
 - **`MTKView` for the window,** rather than a hand-made `CAMetalLayer` and display link.
   It is less code, and it handles resizing and the display's refresh rate (step 1).

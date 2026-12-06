@@ -39,7 +39,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   empty holes.
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
-- **Rendering** (Renderer, from step 1): offscreen frames have the expected size.
+- **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 7a,
+  materials and the studio light behave as light does.
 - **Reference images** (App, from step 4b): the whole scene at fixed times and camera angles,
   compared with stored images within a tolerance (`docs/howto.md`, "Writing a test").
 
@@ -100,6 +101,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
+  `MaterialTests`: a rough surface blurs the studio, a metal tints its reflections and a
+  non-metal doesn't, the diffuse light's nine terms match a direct sum over the studio, the
+  studio image is the right way up and keeps its bright lamps.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
   and from the back with and without the frame, against `Tests/AppTests/References/`.
   `RenderCommandTests`: `--dial`, `--view` and `--frame` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was

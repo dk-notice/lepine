@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 6e moved to the ideas; step 7 is next)
+Updated: 2026-12-05 (step 7a done; step 7b is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,10 +22,10 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6 are done (6b-2 and 6d before 6c, owner,
-  2026-12-05); step 7 is next: start it with `/next-step`. Step 6e (the ETA 6498 and a Movement
-  menu) moved to `docs/ideas.md`: no second movement until the 6497 and the app's features are
-  complete (owner, 2026-12-05).
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6 and 7a are done; step 7b (ray-traced
+  reflections, shadows and ambient occlusion) is next: start it with `/next-step`. Step 6e (the
+  ETA 6498 and a Movement menu) moved to `docs/ideas.md`: no second movement until the 6497 and
+  the app's features are complete (owner, 2026-12-05).
 - No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
   is the check ([testing.md](docs/testing.md#no-ci)). A new suite that renders still goes in
   `scripts/gpu-tests.txt`, for `--no-gpu`.
@@ -39,11 +39,14 @@ Keeping it short without losing anything:
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
   time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
   and bridges with their jewels, shock settings, screws, winding works, stud and regulator
-  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them); drag to orbit,
+  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), all in
+  physically based materials lit by a photographed studio
+  ([materials-and-lighting.md](docs/features/materials-and-lighting.md)); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so step 7 changes them:
-  show the owner the new images before replacing the stored ones.
+- Reference images (`Tests/AppTests/References/`) show the whole scene, so each of steps 7b–7d
+  changes them: show the owner the new images before replacing the stored ones
+  (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -81,6 +84,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   2026-12-04).
 - M3 or later required; hardware ray tracing and MetalFX may be used freely (owner, 2026-12-04).
   Step 7 is split so a good-looking non-ray-traced version (7a) always exists to fall back to.
+- Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
+  placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
+  2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
 - Ruby jewels get true refraction through ray tracing in step 7c (follows from allowing ray
   tracing, 2026-12-04).
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
@@ -105,7 +111,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
   layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are a
-  light flat blue so they read against the dark background (owner, 2026-12-04).
+  light blue so they read against the dark background (owner, 2026-12-04), a glossy metal since
+  step 7a.
 - Dial: ring (open center, default), full or none, so the motion works can stay in view; white
   with Roman numerals and a railway track (owner, 2026-12-04). Details:
   [dial.md](docs/features/dial.md).
@@ -156,7 +163,11 @@ elsewhere, each with the test that guards it. -->
 - `MovementScene` does each part's own turn in single precision, as before the frame tree; doing
   it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
   tolerate such changes.
-- The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field.
+- The direction-to-image mapping in `EnvironmentMapping.h` (both shader files) must match
+  `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
+  Not guarded by a test (`MaterialTests` checks the Swift side only).
+- The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field, and
+  `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing

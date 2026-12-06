@@ -1,0 +1,202 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+import simd
+
+/// The light the movement sits in: a photographed studio ("Studio Small 09" by Sergej Majboroda,
+/// Poly Haven, CC0; see ASSETS.md), a 360° image that keeps real light levels, prepared once for
+/// image-based lighting (Environment.metal says how):
+/// - `prefiltered`: the studio blurred for each roughness, one mip level per step of roughness;
+/// - `dfg`: Filament's table of how much a surface reflects for each angle and roughness;
+/// - `irradiance`: the diffuse light from every direction, as nine spherical-harmonic terms.
+/// The studio lights the parts but is never drawn as the background.
+struct StudioEnvironment {
+    static let resourceName = "studio_small_09_2k"
+    /// Blur levels from mirror (level 0) to fully rough; level i is roughness i / (count − 1).
+    static let prefilteredLevels = 6
+    static let prefilteredWidth = 1024
+    static let dfgSize = 128
+    /// The source's mip level the diffuse light is summed from: 256 × 128 pixels, each the
+    /// average of 8 × 8, so no lamp is missed and the sum is quick even in a debug build.
+    static let irradianceLevel = 3
+
+    let prefiltered: MTLTexture
+    let dfg: MTLTexture
+    /// Premultiplied so that the shader's sum is the irradiance divided by π: the light a white
+    /// matte surface facing that way gives back (`irradianceTerms`).
+    let irradiance: [SIMD4<Float>]
+
+    init(device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) throws {
+        let image = try Self.studioImage.get()
+        // Full floats: the lamps are brighter than half floats would blur well, and converting
+        // two million pixels on the CPU is slow; every M3 or later filters 32-bit floats.
+        guard device.supports32BitFloatFiltering else {
+            throw RendererError.setupFailed("studio light: this GPU can't filter 32-bit float textures")
+        }
+        let sourceDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba32Float, width: image.width, height: image.height, mipmapped: true)
+        sourceDescriptor.usage = .shaderRead
+        sourceDescriptor.storageMode = .shared
+        let prefilteredDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: Self.prefilteredWidth, height: Self.prefilteredWidth / 2,
+            mipmapped: true)
+        prefilteredDescriptor.mipmapLevelCount = Self.prefilteredLevels
+        prefilteredDescriptor.usage = [.shaderRead, .shaderWrite]
+        prefilteredDescriptor.storageMode = .private
+        let dfgDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rg16Float, width: Self.dfgSize, height: Self.dfgSize, mipmapped: false)
+        dfgDescriptor.usage = [.shaderRead, .shaderWrite]
+        dfgDescriptor.storageMode = .private
+        guard let source = device.makeTexture(descriptor: sourceDescriptor),
+              let prefiltered = device.makeTexture(descriptor: prefilteredDescriptor),
+              let dfg = device.makeTexture(descriptor: dfgDescriptor) else {
+            throw RendererError.setupFailed("environment textures")
+        }
+        image.pixels.withUnsafeBytes { bytes in
+            source.replace(region: MTLRegionMake2D(0, 0, image.width, image.height), mipmapLevel: 0,
+                           withBytes: bytes.baseAddress!, bytesPerRow: image.width * 16)
+        }
+        let smallWidth = image.width >> Self.irradianceLevel, smallHeight = image.height >> Self.irradianceLevel
+        guard let small = device.makeBuffer(length: smallWidth * smallHeight * 16, options: .storageModeShared) else {
+            throw RendererError.setupFailed("environment buffer")
+        }
+
+        guard let prefilterFunction = library.makeFunction(name: "prefilterEnvironment"),
+              let dfgFunction = library.makeFunction(name: "integrateDFG"),
+              let commandBuffer = queue.makeCommandBuffer(),
+              let blit = commandBuffer.makeBlitCommandEncoder() else {
+            throw RendererError.setupFailed("environment prefiltering")
+        }
+        let prefilterPipeline = try device.makeComputePipelineState(function: prefilterFunction)
+        let dfgPipeline = try device.makeComputePipelineState(function: dfgFunction)
+        blit.generateMipmaps(for: source)
+        blit.copy(from: source, sourceSlice: 0, sourceLevel: Self.irradianceLevel,
+                  sourceOrigin: MTLOrigin(), sourceSize: MTLSize(width: smallWidth, height: smallHeight, depth: 1),
+                  to: small, destinationOffset: 0, destinationBytesPerRow: smallWidth * 16,
+                  destinationBytesPerImage: smallWidth * smallHeight * 16)
+        blit.endEncoding()
+        guard let compute = commandBuffer.makeComputeCommandEncoder() else {
+            throw RendererError.setupFailed("environment prefiltering")
+        }
+        compute.setComputePipelineState(prefilterPipeline)
+        compute.setTexture(source, index: 0)
+        var views: [MTLTexture] = []  // kept alive until the GPU is done
+        for level in 0..<Self.prefilteredLevels {
+            guard let view = prefiltered.makeTextureView(
+                pixelFormat: .rgba16Float, textureType: .type2D, levels: level..<(level + 1), slices: 0..<1)
+            else { throw RendererError.setupFailed("environment level view") }
+            views.append(view)
+            var parameters = PrefilterParameters(
+                roughness: Float(level) / Float(Self.prefilteredLevels - 1), sampleCount: 512,
+                sourceTexelSolidAngle: 4 * .pi / Float(image.width * image.height))
+            compute.setTexture(view, index: 1)
+            compute.setBytes(&parameters, length: MemoryLayout<PrefilterParameters>.stride, index: 0)
+            compute.dispatchThreads(MTLSize(width: view.width, height: view.height, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        }
+        compute.setComputePipelineState(dfgPipeline)
+        compute.setTexture(dfg, index: 0)
+        var dfgSamples: UInt32 = 1024
+        compute.setBytes(&dfgSamples, length: 4, index: 0)
+        compute.dispatchThreads(MTLSize(width: Self.dfgSize, height: Self.dfgSize, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        compute.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        if let error = commandBuffer.error {
+            throw RendererError.gpuFailed(error.localizedDescription)
+        }
+        withExtendedLifetime(views) {}
+
+        self.prefiltered = prefiltered
+        self.dfg = dfg
+        let smallPixels = Array(UnsafeBufferPointer(
+            start: small.contents().bindMemory(to: Float.self, capacity: smallWidth * smallHeight * 4),
+            count: smallWidth * smallHeight * 4))
+        self.irradiance = Self.irradianceTerms(smallPixels, width: smallWidth, height: smallHeight)
+    }
+
+    /// The studio image decoded once per process: every renderer (the tests make several)
+    /// shares it.
+    static let studioImage: Result<StudioImage, Error> = Result { try StudioImage.load() }
+}
+
+/// Twin of `PrefilterParameters` in Environment.metal.
+struct PrefilterParameters {
+    var roughness: Float
+    var sampleCount: UInt32
+    var sourceTexelSolidAngle: Float
+}
+
+/// The studio image as floats, RGBA, linear RGB, top row straight up.
+struct StudioImage: Sendable {
+    let width: Int
+    let height: Int
+    let pixels: [Float]
+
+    static func load() throws -> StudioImage {
+        guard let url = Bundle.module.url(forResource: StudioEnvironment.resourceName, withExtension: "hdr"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) else {
+            throw RendererError.setupFailed("studio image")
+        }
+        let width = image.width, height = image.height
+        // Extended linear sRGB keeps values above 1: the lamps are hundreds of times brighter
+        // than the walls. A bitmap context's first row is the image's top.
+        var pixels = [Float](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 32,
+                bytesPerRow: width * 16, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder32Little.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { throw RendererError.setupFailed("studio image") }
+        return StudioImage(width: width, height: height, pixels: pixels)
+    }
+}
+
+extension StudioEnvironment {
+
+    /// The nine spherical-harmonic terms of the light arriving from each direction, convolved
+    /// with the cosine of a matte surface and divided by π (Ramamoorthi and Hanrahan, "An
+    /// Efficient Representation for Irradiance Environment Maps", 2001). Each term already holds
+    /// its basis constant, so the shader sums
+    /// t0 + t1·y + t2·z + t3·x + t4·xy + t5·yz + t6·(3z²−1) + t7·xz + t8·(x²−y²).
+    static func irradianceTerms(_ pixels: [Float], width: Int, height: Int) -> [SIMD4<Float>] {
+        var sums = [SIMD3<Double>](repeating: .zero, count: 9)
+        pixels.withUnsafeBufferPointer { p in
+            for row in 0..<height {
+                let theta = (Double(row) + 0.5) / Double(height) * .pi
+                // Each pixel's share of the sphere: smaller towards the poles.
+                let solidAngle = (2 * .pi / Double(width)) * (.pi / Double(height)) * sin(theta)
+                for column in 0..<width {
+                    let phi = ((Double(column) + 0.5) / Double(width) - 0.5) * 2 * .pi
+                    // As directionFromEquirect in EnvironmentMapping.h.
+                    let x = sin(theta) * sin(phi), y = cos(theta), z = -sin(theta) * cos(phi)
+                    let i = (row * width + column) * 4
+                    let light = SIMD3(Double(p[i]), Double(p[i + 1]), Double(p[i + 2])) * solidAngle
+                    sums[0] += light
+                    sums[1] += light * y
+                    sums[2] += light * z
+                    sums[3] += light * x
+                    sums[4] += light * (x * y)
+                    sums[5] += light * (y * z)
+                    sums[6] += light * (3 * z * z - 1)
+                    sums[7] += light * (x * z)
+                    sums[8] += light * (x * x - y * y)
+                }
+            }
+        }
+        // Basis constants squared (one for projecting, one for evaluating) times the cosine
+        // lobe's weight per band (π, 2π/3, π/4), over π.
+        let c0 = 0.282095, c1 = 0.488603, c2 = 1.092548, c3 = 0.315392, c4 = 0.546274
+        let weights = [c0 * c0, c1 * c1 * 2 / 3, c1 * c1 * 2 / 3, c1 * c1 * 2 / 3,
+                       c2 * c2 / 4, c2 * c2 / 4, c3 * c3 / 4, c2 * c2 / 4, c4 * c4 / 4]
+        return zip(sums, weights).map { sum, weight in SIMD4<Float>(SIMD3<Float>(sum * weight), 0) }
+    }
+}

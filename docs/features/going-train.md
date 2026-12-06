@@ -83,7 +83,8 @@ each of one radius. The center arbor is two of them: radius 0.6 mm from z −1.4
 is 0.75 for a short way), and radius 0.375 mm below that, inside the cannon pinion; and the drum has no lip (the
 model's is 7.8 mm at its far end).
 Each part records its metal (`TrainPart.Metal`): wheels and barrel brass, pinions and arbors
-steel. For now the app shows brass as a darker gray than steel.
+steel. The app draws brass parts gilt and steel ones polished steel
+([Materials and lighting](materials-and-lighting.md)).
 
 ## Files
 

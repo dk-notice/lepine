@@ -19,7 +19,8 @@ none (View → Dial); the main plate and bridges with their ruby jewels, the bal
 settings and the screws, the winding wheels and click, and the hairspring's stud and regulator,
 which View → Frame hides to show the bare train.
 Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
-escapement. Materials come in a later step. Progress is tracked in the [build plan](docs/plan.md).
+escapement. The parts are drawn in physically based materials (gilt wheels, silver bridges,
+steel, ruby, white enamel) lit by a photographed studio. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -44,8 +45,7 @@ swift run Lepine --render frame.png --frame off         # without the plates, br
 The first run builds the app, which takes a minute. See
 [App window and offscreen render](docs/features/app-and-render.md).
 
-Tests: `scripts/test.sh` (see [Testing](docs/testing.md)). GitHub runs them on every push to
-`main` and every pull request, except the few that need a real GPU.
+Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 
 ## Documentation
 
@@ -62,6 +62,9 @@ Tests: `scripts/test.sh` (see [Testing](docs/testing.md)). GitHub runs them on e
   [diagram on Watch Repair Talk](https://www.watchrepairtalk.com/topic/29282-diagram-for-6497-motion-works/).
 - Gear-train tooth counts from horology-student.org's page on the
   [Unitas/ETA 6497](http://horology-student.org/movements/modern-eta-and-clones/unitas-eta-6497-6498/).
+- Studio lighting: "Studio Small 09" by Sergej Majboroda,
+  [Poly Haven](https://polyhaven.com/a/studio_small_09), CC0. Materials follow Google's
+  [Filament](https://google.github.io/filament/Filament.md.html) documentation.
 - Inspired by glclock and by Bartosz Ciechanowski's
   [Mechanical Watch](https://ciechanow.ski/mechanical-watch/) article.
 
