@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (v1.0 released on GitHub)
+Updated: 2026-12-06 (step 9, panning)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -26,8 +26,8 @@ Keeping it short without losing anything:
   published as a GitHub Release with a notarized app (`docs/howto.md`, "Releasing a version").
   Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
-  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Next: step 9,
-  panning.
+  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Step 9
+  (panning) is done; next: step 10, the control channel.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)

@@ -141,7 +141,8 @@ Two ways. `--render` takes `--size`, `--time HH:MM:SS[.fff]`, `--view dial|back|
 `--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
 `--antialiasing on|off` and `--depth-of-field off|f/16|f/8|f/4`; the
 window turns
-by dragging and zooms by scrolling or pinching.
+by dragging, pans by shift-dragging or right-dragging, and zooms by scrolling or pinching.
+Desktop-control drags carry no Shift and can't use the right button, so a pan is tried by hand.
 
 1. **Still frames:** render PNGs with the app's `--render` command at chosen times, from the back
    and the dial side, then look at them. This is the main check for anything visible: positions, hands

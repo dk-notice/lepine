@@ -2,7 +2,8 @@
 
 ## What it does
 
-Blurs what is nearer or farther than the movement's center, as a camera lens does in a macro
+Blurs what is nearer or farther than the point the camera turns round (the movement's center
+until panned), as a camera lens does in a macro
 photograph of a watch. Off by default; three apertures, from a little blur (f/16) to a lot (f/4).
 It works with every lighting, in the window and in `--render`.
 
@@ -13,7 +14,8 @@ It works with every lighting, in the window and in `--render`.
 ## How to use it
 
 **View → Depth of Field**: Off, f/16, f/8 or f/4, kept between launches. The focus is always the
-point the camera turns round (`OrbitCamera.target`, the middle of the movement's height), so
+point the camera turns round (`OrbitCamera.target`, the middle of the movement's height until
+panned, then wherever it was panned to), so
 zooming in leaves less in focus, as with a real lens. With View → Show Statistics on, the
 lighting line ends in the aperture (", f/8").
 

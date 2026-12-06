@@ -35,8 +35,9 @@ included.
   View → Denoiser). With ray tracing off, which takes about half the GPU time, ambient occlusion
   still darkens the gaps (View → Ambient Occlusion). Edges are antialiased (View →
   Antialiasing), and View → Depth of Field blurs what is nearer or farther than the movement's
-  center, as a macro lens does.
-- **Navigation:** drag to turn it, scroll or pinch to zoom; View → Enter Full Screen. View →
+  center (or the point panned to), as a macro lens does.
+- **Navigation:** drag to turn it, shift-drag or right-drag to move it across the window, scroll
+  or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. View →
   Show Statistics shows frames per second and the GPU's time a frame. Lepine → About Lepine
   shows the version and credits.
 

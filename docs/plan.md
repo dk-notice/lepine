@@ -5,8 +5,8 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1 done, tagged `v1.0` (8a skipped). Part 2 planned (owner, 2026-12-06): next is
-step 9, the first of batch v1.1.
+**Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
+app. Batch v1.1 in progress: step 9 done; next is step 10.
 
 ## Finished steps
 
@@ -36,6 +36,7 @@ step 9, the first of batch v1.1.
 | 7d-2 | Depth of field: a thin-lens blur from each pixel's depth after the antialiasing, gathered at half size in tiles and blended in by the tone-mapping pass, for every lighting; View → Depth of Field (Off, f/16, f/8, f/4; off by default, owner 2026-12-06), `--depth-of-field`; `DepthOfFieldTests`; 120 Hz check full screen: f/16 and f/8 fit, f/4 doesn't (accepted, owner 2026-12-06); `scripts/make-app.sh` makes `build/Lepine.app` for desktop control |
 | 8b | About panel (version, credits with links, license), version 1.0 and an icon rendered from the dial side for `build/Lepine.app` (`scripts/make-icon.swift`), README rewritten for v1.0 with screenshots; full screen checked; `AboutPanelTests` |
 | 8c | Batch-end checks (docs read against the code, fresh-eyes code review, `state.md` trimmed, Metal validation, assets); reference images re-approved and ray tracing kept as the window's default (owner, 2026-12-06); `Calibre.init` checks the hairspring's swing; tagged `v1.0` |
+| 9 | Panning: shift-drag or right-drag moves the orbit target, the grabbed point following the pointer, within 30 mm of the center; View → Reset View (⌘0); `OrbitCameraTests` |
 
 ## Batch-end checks
 
@@ -355,7 +356,7 @@ outlines: re-read with the owner before each.
 
 ### Batch v1.1 — Camera and performance
 
-- **9 — Panning:** shift-drag and right-drag move the camera sideways (plain drag still orbits);
+- **9 — Panning (done):** shift-drag and right-drag move the camera sideways (plain drag still orbits);
   View → Reset View brings it back. Panning moves the orbit target, so depth of field's focus
   moves with it. Small; `OrbitCamera` and the window's mouse handling.
 - **10 — Control channel:** with `--control`, the running app listens on a Unix socket (a local

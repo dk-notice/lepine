@@ -8,8 +8,8 @@ import SwiftUI
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, a View → Speed menu for slow motion, and
-/// View → Show Statistics for frame rate and GPU time.
+/// aperture, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
+/// and View → Show Statistics for frame rate and GPU time.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -85,6 +85,9 @@ struct LepineApp: App {
             }
             // In the View menu, above the full-screen item: submenus with a check by the choice shown.
             CommandGroup(before: .toolbar) {
+                Button("Reset View") { NotificationCenter.default.post(name: .resetView, object: nil) }
+                    .keyboardShortcut("0")
+                Divider()
                 Picker("Dial", selection: $dial) {
                     Text("Ring (Open Center)").tag(Dial.Style.ring)
                     Text("Full").tag(Dial.Style.full)

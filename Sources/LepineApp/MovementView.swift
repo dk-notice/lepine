@@ -5,7 +5,7 @@ import Renderer
 import SwiftUI
 
 /// The Metal view that fills the window, drawn by a `FrameRenderer` on every display refresh.
-/// Drag to orbit, scroll or pinch to zoom.
+/// Drag to orbit, shift-drag or right-drag to pan, scroll or pinch to zoom.
 struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
     let scene: MovementScene
@@ -43,14 +43,64 @@ struct MovementView: NSViewRepresentable {
     }
 }
 
+extension Notification.Name {
+    /// View → Reset View: the camera of the window in front goes back to where it starts.
+    static let resetView = Notification.Name("LepineResetView")
+}
+
 /// An `MTKView` that passes mouse and trackpad input to its window's camera.
 final class OrbitingMTKView: MTKView {
     weak var windowRenderer: WindowRenderer?
+    private var resetObserver: NSObjectProtocol?
+    /// Whether this drag pans rather than orbits: decided when the button goes down, so pressing
+    /// or letting go of Shift halfway doesn't switch.
+    private var dragPans = false
+
+    override func mouseDown(with event: NSEvent) {
+        dragPans = event.modifierFlags.contains(.shift)
+    }
 
     override func mouseDragged(with event: NSEvent) {
-        // Dragging right turns the watch to the right, as if pushing its near side; dragging up
-        // tilts the top away.
-        windowRenderer?.camera.drag(dx: -Double(event.deltaX), dy: -Double(event.deltaY))
+        if dragPans {
+            pan(with: event)
+        } else {
+            // Dragging right turns the watch to the right, as if pushing its near side; dragging
+            // up tilts the top away.
+            windowRenderer?.camera.drag(dx: -Double(event.deltaX), dy: -Double(event.deltaY))
+        }
+    }
+
+    // Handled here, not passed on: NSView's default hands a right press up to the SwiftUI host,
+    // which may take the drag or show a menu.
+    override func rightMouseDown(with event: NSEvent) {}
+    override func rightMouseUp(with event: NSEvent) {}
+
+    override func rightMouseDragged(with event: NSEvent) {
+        pan(with: event)
+    }
+
+    /// The movement follows the pointer: deltaY counts down the screen, so up is its negative.
+    private func pan(with event: NSEvent) {
+        windowRenderer?.camera.pan(right: Double(event.deltaX), up: -Double(event.deltaY),
+                                   viewHeight: Double(bounds.height))
+    }
+
+    // Reset View reaches every window by notification; only the main window (the one in front,
+    // whose menu was used, even while the About panel has the keyboard) acts on it. A SwiftUI
+    // menu command has no direct line to an AppKit view, and the responder chain doesn't
+    // reliably include this view.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let resetObserver { NotificationCenter.default.removeObserver(resetObserver) }
+        resetObserver = nil
+        guard window != nil else { return }
+        resetObserver = NotificationCenter.default.addObserver(forName: .resetView, object: nil, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.window?.isMainWindow == true else { return }
+                self.windowRenderer?.camera = .back
+            }
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {
