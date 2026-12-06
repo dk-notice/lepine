@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
 /// Frame showing or hiding the plates and bridges, View → Ray Tracing, View → Denoiser and View →
-/// Ambient Occlusion choosing how it is lit, and a View → Speed menu for slow motion.
+/// Ambient Occlusion choosing how it is lit, a View → Speed menu for slow motion, and View → Show
+/// Statistics for frame rate and GPU time.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -25,6 +26,9 @@ struct LepineApp: App {
     /// Whether the picture without ray tracing gets screen-space ambient occlusion (step 7b-3): on
     /// by default; off shows the plain step 7a light, for comparison. Kept between launches.
     @AppStorage("ambientOcclusion") private var ambientOcclusion = true
+    /// Whether the window shows frames per second, GPU time a frame, the lighting and the
+    /// drawable's size in a corner: off by default, a debugging aid. Kept between launches.
+    @AppStorage("showsStatistics") private var showsStatistics = false
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -41,7 +45,7 @@ struct LepineApp: App {
             case .success(let (renderer, scene)):
                 MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
-                             clock: clock)
+                             showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -73,6 +77,8 @@ struct LepineApp: App {
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)
                     Text("1/100 Speed").tag(WatchClock.Speed.hundredth)
                 }
+                Divider()
+                Toggle("Show Statistics", isOn: $showsStatistics)
             }
         }
     }

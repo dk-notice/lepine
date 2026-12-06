@@ -12,6 +12,7 @@ struct MovementView: NSViewRepresentable {
     let dial: Dial.Style
     let showsFrame: Bool
     let lighting: Lighting
+    let showsStatistics: Bool
     let clock: WatchClock
 
     func makeCoordinator() -> WindowRenderer { WindowRenderer(renderer: renderer, scene: scene) }
@@ -32,6 +33,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.showsFrame = showsFrame
         context.coordinator.lighting = lighting
         context.coordinator.clock = clock
+        context.coordinator.showStatistics(showsStatistics, in: view)
     }
 }
 
@@ -70,6 +72,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var clock = WatchClock()
     /// This window's previous frame, for ray tracing's motion vectors and denoising.
     let history = FrameHistory()
+    /// The statistics overlay while shown (View → Show Statistics), with what it sums up. Frame
+    /// times are only gathered while it shows.
+    private var overlay: StatisticsOverlay?
+    private var statistics = FrameStatistics()
+    private let gpuTimes = GPUTimeMailbox()
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -78,15 +85,43 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
+    func showStatistics(_ shows: Bool, in view: MTKView) {
+        guard shows != (overlay != nil) else { return }
+        if shows {
+            let overlay = StatisticsOverlay()
+            overlay.place(in: view)
+            self.overlay = overlay
+            statistics.reset()
+            _ = gpuTimes.collect()  // any left from the last time it showed
+        } else {
+            overlay?.removeFromSuperview()
+            overlay = nil
+        }
+    }
+
     func draw(in view: MTKView) {
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable else { return }
         let now = clock.time(at: Date())
+        var gpuTimeHandler: (@Sendable (Double) -> Void)?
+        if overlay != nil {
+            let mailbox = gpuTimes
+            gpuTimeHandler = { mailbox.post($0) }
+        }
         do {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame),
-                                     into: pass, lighting: lighting, drawable: drawable, history: history)
+                                     into: pass, lighting: lighting, drawable: drawable, history: history,
+                                     gpuTimeHandler: gpuTimeHandler)
         } catch {
             NSLog("Lepine: \(error)")
+        }
+        if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
+    }
+
+    private func updateStatistics(_ overlay: StatisticsOverlay, drawableSize: CGSize) {
+        for time in gpuTimes.collect() { statistics.recordGPUTime(time) }
+        if let summary = statistics.recordFrame(at: ProcessInfo.processInfo.systemUptime) {
+            overlay.text = StatisticsOverlay.text(for: summary, lighting: lighting, drawableSize: drawableSize)
         }
     }
 }
