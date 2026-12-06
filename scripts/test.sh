@@ -6,6 +6,14 @@
 #   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
 #   scripts/test.sh --no-gpu [<filter>]   leave out the suites listed in scripts/gpu-tests.txt
 #                                         (for a machine without a real GPU; none uses it now)
+#   scripts/test.sh --debug [<filter>]    build without optimization: slower tests, but a crash
+#                                         points at the exact line (options combine, any order)
+#
+# Tests are built optimized (`-c release`): the geometry and rendering tests then take about 30 s
+# in all, build included, against about five minutes unoptimized, though a rebuild after a change
+# takes longer (about 24 s against 3 s). `-enable-testing` lets `@testable import` see inside
+# the modules, and `-assert-config Debug` keeps `assert` and `assertionFailure` checks, which an
+# optimized build would otherwise drop.
 #
 # The filter argument is passed to `swift test --filter`, so it is a regular expression matched
 # against "<Module>.<Suite>/<test>()".
@@ -31,20 +39,25 @@ if [ ! -f Package.swift ]; then
 fi
 
 no_gpu=
-if [ "$1" = --no-gpu ]; then
-    no_gpu=1
+debug=
+while [ "$1" = --no-gpu ] || [ "$1" = --debug ]; do
+    [ "$1" = --no-gpu ] && no_gpu=1
+    [ "$1" = --debug ] && debug=1
     shift
-fi
+done
 
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [--no-gpu] [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [--debug] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
 filter=$1
 set --
+if [ -z "$debug" ]; then
+    set -- -c release -Xswiftc -enable-testing -Xswiftc -assert-config -Xswiftc Debug
+fi
 if [ -n "$filter" ]; then
-    set -- --filter "$filter"
+    set -- "$@" --filter "$filter"
 fi
 skipped=
 if [ -n "$no_gpu" ]; then
@@ -76,6 +89,12 @@ if [ -z "$runs" ]; then
     if grep -q 'No matching test cases were run' "$log"; then
         echo "No tests matched '$filter': counted as a failure."
         [ -n "$skipped" ] && echo "(--no-gpu left out:$skipped)"
+    elif grep -q 'exited with unexpected signal' "$log"; then
+        # A test crashed (a failed assert or precondition, say) and took its run with it.
+        echo "A test crashed. Last lines before the crash:"
+        grep -v -e '^\[' -e 'unexpected signal' "$log" | grep -v '^$' | tail -n 5
+        echo "For the exact line: scripts/test.sh --debug${filter:+ $filter}"
+        echo "Full log: $log"
     else
         echo "Build failed. Errors:"
         # Compiler errors start with a file path; package errors with "error:".
