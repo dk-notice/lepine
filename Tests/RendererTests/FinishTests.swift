@@ -46,7 +46,7 @@ import simd
         func spread(_ image: OffscreenImage) -> Float {
             let ring = (0..<72).map { k -> Float in
                 let a = Float(k) * 2 * .pi / 72
-                return brightness(image, at: center + 2.5 * SIMD2(cos(a), sin(a)))
+                return brightness(image, at: center + 1.0 * SIMD2(cos(a), sin(a)))
             }
             return ring.max()! - ring.min()!
         }
