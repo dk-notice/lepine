@@ -220,8 +220,9 @@ elsewhere, each with the test that guards it. -->
   window differ. Shared rules live in `MeshShading.h`, the studio light in `StudioLight.h`.
   Guarded by `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay` (and, for the
   plain and occluded studio light, `AmbientOcclusionTests.aLoneFloorKeepsTheStudioLight`).
-- The scene's item list must keep its order from frame to frame: window ray tracing matches each
-  part to last frame's by its place in the list (`FrameHistory`) for motion vectors; a change of
+- The scene's item list must keep its order from frame to frame: window ray tracing and
+  antialiased studio-lit frames match each part to last frame's by its place in the list
+  (`FrameHistory`) for motion vectors; a change of
   length starts the history again, a reordering of the same length would not. Not guarded by a
   test.
 - Metal's ray intersector calls the meshes' front faces clockwise (the rasterizer calls them

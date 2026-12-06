@@ -70,7 +70,7 @@ Ray-traced, accumulation, antialiased
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like View → Dial, Frame and the lighting items (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like View → Dial, Frame, the lighting items and Antialiasing (not Speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal).
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
@@ -112,15 +112,15 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   exactly; `--ray-tracing window` gives its look with ray tracing on.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
-  `renderFrame(_:into:lighting:drawable:)` draws a `RenderScene` into any render pass with a
+  `renderFrame(_:into:lighting:antialiasing:drawable:history:gpuTimeHandler:)` draws a `RenderScene` into any render pass with a
   color and a depth attachment (a window's drawable or a texture), lit by the studio alone,
   with ambient occlusion or ray-traced (`Lighting`), and returns the command buffers it committed. It also prepares the
   studio light once (`StudioEnvironment`), and the ray tracing on its first ray-traced frame
   ([Ray tracing](ray-tracing.md)).
 - The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
   Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
-  by its material and the studio into a high-range image, which a second pass tone-maps into the
-  target ([Materials and lighting](materials-and-lighting.md)).
+  by its material and the studio into a high-range image, antialiased
+  ([Antialiasing](antialiasing.md)), which a last pass tone-maps into the target ([Materials and lighting](materials-and-lighting.md)).
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
   `WindowRenderer` reads the clock (`WatchClock`: `Date()` in the current time zone, or slowed
   time while View → Speed is slowed; all windows share one), asks the scene for that

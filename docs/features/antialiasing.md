@@ -3,8 +3,8 @@
 ## What it does
 
 Smooths the edges of thin teeth, hairspring coils, hands and printing, which otherwise show as
-stair steps, and calms the sparkle of curved polished steel. It works in every lighting, in the
-window and in `--render`.
+stair steps, and calms the sparkle of curved polished steel, in the window and in `--render`
+(in the window MetalFX smooths edges its own way, and Denoiser → None is left raw).
 
 | Without antialiasing | With |
 |---|---|
@@ -17,10 +17,15 @@ between launches. With View → Show Statistics on, the lighting line ends in ",
 it runs.
 
 ```
-swift run Lepine --render frame.png                       # supersampled still
+swift run Lepine --render frame.png                       # ray-traced still, supersampled
 swift run Lepine --render frame.png --antialiasing off    # jagged, for comparison
 swift run Lepine --render frame.png --ray-tracing window  # window frames, antialiased over time
+swift run Lepine --render frame.png --ray-tracing off     # likewise: window frames without ray tracing
 ```
+
+`--render` draws a ray-traced still; without ray tracing it renders a run of window frames
+(as it always has, to time them), so those are antialiased over time. A supersampled still
+without ray tracing is what `renderOffscreen` gives with no `FrameHistory`, as the tests use.
 
 ## How it works
 
@@ -29,9 +34,10 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 - **Stills are supersampled** (`Supersampling`, `addStillSample`). The scene is drawn again for
   each of 16 points inside the pixel (the camera shifted by a fraction of a pixel, the Halton
   sequence in bases 2 and 3), and the 16 pictures averaged in linear light, uncovered samples
-  counting as the background's light. A ray-traced still gives each point an equal share of its
-  paths: at the default 256 samples, 16 paths at each point, the surfaces drawn again before each
-  point's batch (`RayTracedLighting.encode`), so stills of both lightings use the same points.
+  counting as the background's light. A ray-traced still shares its paths out over the points, as
+  evenly as the count allows (at the default 256 samples, 16 at each point; fewer than 16
+  samples use the first that many points), the surfaces drawn again before each point's batches
+  (`RayTracedLighting.encode`), so stills of both lightings use the same points.
   A still of one sample is drawn at the pixel's center.
 - **Window frames are antialiased over time** (`TemporalAntialiasing`, `resolveAntialiasing`). Each
   frame the camera is shifted to the next point of the same sequence (`FrameHistory.jitter`), and
@@ -39,7 +45,7 @@ Three parts, in `Antialiasing.metal` and the shading headers.
   frame through the motion vectors (in pixels; the ray-traced surface pass already wrote them for
   the denoisers, and the studio-lit passes now write them too, `Motion.h`). Before blending, the
   history is clipped into a box around this frame's 3 × 3 neighbors' colors (their mean ± one
-  standard deviation, in luma and color differences), so where a part has moved away, the old
+  standard deviation, kept within their smallest and largest, in luma and color differences), so where a part has moved away, the old
   picture can't trail behind it. Light is divided by 1 + its brightest channel before blending and
   multiplied back after, so a lamp's highlight doesn't outweigh its neighbors at an edge. A pixel
   follows the motion of its nearest neighbor (by depth), so an outline moves with its part. The
@@ -116,8 +122,8 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 - The breathing hairspring changes shape between frames without motion vectors for it, so its
   coils rely on the clip and can look softer while it moves.
 - With ambient occlusion, the half-size distances are drawn with the shifted camera but read back
-  as if at the pixels' centers: a small error that changes each frame, averaged by the
-  antialiasing.
+  as if at the pixels' centers: a small error that changes each frame (or each pass of a
+  supersampled still), averaged by the antialiasing.
 - A supersampled still without ray tracing draws the scene 16 times.
 
 ## Decisions

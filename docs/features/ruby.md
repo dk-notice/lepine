@@ -85,7 +85,7 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
     beside it through its top by total internal reflection (brightness 0.14; with internal
     reflections lost, 0.06); no pixel black.
   - `accumulatedRubyComesCloseToTheManySampleStill`: 32 window frames of the slab within 6 levels
-    of a 1024-sample still (measured 3.6).
+    of a 1024-sample still (measured 1.3 with antialiasing, step 7d-1; 3.6 before).
 - `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06). The
   other cases changed within the tolerance.
 - Faults planted one at a time: every passage lost, the shadow mask removed (both caught by the

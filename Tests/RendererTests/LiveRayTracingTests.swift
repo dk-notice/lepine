@@ -42,7 +42,7 @@ import simd
     /// half is where single samples are grainy. Accumulated or denoised, the frame comes close to
     /// the 1024-sample still; shown raw, one sample a pixel is far from it (antialiasing leaves
     /// None raw: it is a debugging aid for seeing the grain). Measured mean
-    /// differences: accumulation 4.3, MetalFX 4.2, raw 71.4: what is left after 32 frames of
+    /// differences (step 7d-1, accumulation antialiased): accumulation 3.0, MetalFX 4.1, raw 71.4: what is left after 32 frames of
     /// one sample each is grain, not error.
     @Test(arguments: [LiveDenoiser.accumulation, .metalFX])
     func shadowsComeCloseToTheManySampleStill(_ denoiser: LiveDenoiser) throws {
@@ -63,8 +63,8 @@ import simd
     /// The floor and the roof over half of it slide together at 1.2 pixels a frame, so the
     /// shadow's edge crosses the image with the floor. The accumulated frame must keep the edge
     /// where it is: the motion vectors say where each floor pixel's history is. Compared with the
-    /// 1024-sample still at the last position. Measured mean difference: 4.3, the same grain as
-    /// when still; with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
+    /// 1024-sample still at the last position. Measured mean difference: 2.5 (step 7d-1, antialiased; 4.3
+    /// before); with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
     @Test func aMovingShadowLeavesNoTrail() throws {
         let renderer = try FrameRenderer()
         let floorMesh = try renderer.upload(Extrusion.mesh(

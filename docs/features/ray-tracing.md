@@ -163,12 +163,13 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     of stopping the run.
 - `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
   - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first
-    accumulated frame against studio-lit, within 2 levels.
+    accumulated frame against studio-lit, within 2 levels (both without antialiasing: a
+    jittered frame and a supersampled still differ at the lamps' reflected edges).
   - `shadowsComeCloseToTheManySampleStill`: the floor under a roof, against a 1024-sample still:
-    mean difference under 6 levels for accumulation and MetalFX (measured 4.3 and 4.2), over 60
+    mean difference under 6 levels for accumulation and MetalFX (measured 3.0 and 4.1, step 7d-1), over 60
     raw (measured 71.4).
   - `aMovingShadowLeavesNoTrail`: floor and roof sliding together at 1.2 pixels a frame;
-    accumulated against the 1024-sample still at the last position, under 6 (measured 4.3).
+    accumulated against the 1024-sample still at the last position, under 6 (measured 2.5, step 7d-1).
   - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
@@ -222,8 +223,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - Diffuse light on a part seen in a reflection is shadowed by one ray but not reflected further.
 - The studio's lamps cast soft shadows, not crisp ones: blocked light is taken from the studio
   blurred to roughness 0.6.
-- Accumulation: after 32 frames a still shadow keeps some grain (4.3 levels mean against a
-  1024-sample still); shadows and reflections of a fast part (the balance) lag and leave a faint
+- Accumulation: after 32 frames a still shadow keeps some grain (3.0 levels mean against a
+  1024-sample still, antialiased); shadows and reflections of a fast part (the balance) lag and leave a faint
   haze behind its rim. The 32 frames and the 0.2% depth tolerance are first guesses, not tuned.
 - MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
   into a ring (it clamps very bright small spots as noise). Range compression before it removed
@@ -267,5 +268,5 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   open faces need no history, so highlights don't smear on moving parts, and a mismatch between
   the two estimates only costs lag, never a wrong picture.
 - **Jitter for MetalFX and the antialiasing** (step 7b-2, widened in 7d-1): raw frames have no
-  edge resolve, so jitter would make every edge shimmer; accumulated frames are jittered since
-  temporal antialiasing resolves them ([Antialiasing](antialiasing.md)).
+  edge resolve, so jitter would make every edge shimmer; accumulated frames are jittered when
+  temporal antialiasing is on, since it resolves them ([Antialiasing](antialiasing.md)).
