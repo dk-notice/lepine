@@ -35,10 +35,13 @@ Always `scripts/test.sh` (`CLAUDE.md`, "Testing"):
 scripts/test.sh                                   # all tests
 scripts/test.sh GoingTrainTests                                # one suite
 scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
+scripts/test.sh --debug GoingTrainTests                        # built without optimization
 ```
 
-A full run takes about 80 seconds after the build, close to a tool call's 2-minute limit: run it
-in the background and wait to be told it finished.
+Tests are built optimized: a full run takes about 20 seconds, build included (about five
+minutes unoptimized, mostly the geometry tests). A rebuild after a change takes about 24 s
+optimized against 3 s unoptimized. Asserts stay on in both. When a test crashes, the script says
+so and suggests `--debug`, whose crash report points at the exact line.
 
 The argument is passed to `swift test --filter`, a regular expression matched against
 `<Module>.<Suite>/<test>()`. On screen: each failed expectation and the summary line. Full output

@@ -7,6 +7,10 @@ forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Wri
 
 SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
+Tests are built optimized, with asserts kept: about 20 seconds for a full run, build included.
+`scripts/test.sh --debug` builds without optimization (about five minutes), for a crash report
+that points at the exact line.
+
 `scripts/test.sh --no-gpu` skips the suites in `scripts/gpu-tests.txt` (those that render
 through Metal 3) and names them in its summary. Only for a machine without a real GPU; on the
 Mac, run plain `scripts/test.sh`.
