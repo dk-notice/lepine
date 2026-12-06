@@ -6,6 +6,14 @@
 #   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
 #   scripts/test.sh --no-gpu [<filter>]   leave out the suites listed in scripts/gpu-tests.txt
 #                                         (for a machine without a real GPU; none uses it now)
+#   scripts/test.sh --debug [<filter>]    build without optimization: slower tests, but a crash
+#                                         points at the exact line (options combine, any order)
+#
+# Tests are built optimized (`-c release`): the geometry and rendering tests then take about 20 s
+# in all, build included, against about five minutes unoptimized, though a rebuild after a change
+# takes longer (about 24 s against 3 s). `-enable-testing` lets `@testable import` see inside
+# the modules, and `-assert-config Debug` keeps `assert` and `assertionFailure` checks, which an
+# optimized build would otherwise drop.
 #
 # The filter argument is passed to `swift test --filter`, so it is a regular expression matched
 # against "<Module>.<Suite>/<test>()".
@@ -31,20 +39,25 @@ if [ ! -f Package.swift ]; then
 fi
 
 no_gpu=
-if [ "$1" = --no-gpu ]; then
-    no_gpu=1
+debug=
+while [ "$1" = --no-gpu ] || [ "$1" = --debug ]; do
+    [ "$1" = --no-gpu ] && no_gpu=1
+    [ "$1" = --debug ] && debug=1
     shift
-fi
+done
 
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [--no-gpu] [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [--debug] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
 filter=$1
 set --
+if [ -z "$debug" ]; then
+    set -- -c release -Xswiftc -enable-testing -Xswiftc -assert-config -Xswiftc Debug
+fi
 if [ -n "$filter" ]; then
-    set -- --filter "$filter"
+    set -- "$@" --filter "$filter"
 fi
 skipped=
 if [ -n "$no_gpu" ]; then
@@ -72,10 +85,24 @@ status=$?
 # them up, or an early target's result is hidden behind the last one's.
 runs=$(grep -E 'Test run with [0-9]+ tests?' "$log")
 
+# A test that crashes (a failed assert or precondition, say) takes its whole run with it: that
+# run prints no summary line, only SwiftPM's "exited with unexpected signal".
+crashed() { grep -q 'exited with unexpected signal' "$log"; }
+report_crash() {
+    echo "A test crashed:"
+    # Swift's own message names the file and line ("…/X.swift:12: Fatal error: …").
+    grep -E 'Fatal error|failed: file|Precondition failed|Assertion failed' "$log" | head -n 5
+    [ -z "$debug" ] && echo "For the exact line: scripts/test.sh --debug${no_gpu:+ --no-gpu}${filter:+ $filter}"
+    return 0
+}
+
 if [ -z "$runs" ]; then
     if grep -q 'No matching test cases were run' "$log"; then
         echo "No tests matched '$filter': counted as a failure."
         [ -n "$skipped" ] && echo "(--no-gpu left out:$skipped)"
+    elif crashed; then
+        report_crash
+        echo "Full log: $log"
     else
         echo "Build failed. Errors:"
         # Compiler errors start with a file path; package errors with "error:".
@@ -87,6 +114,7 @@ fi
 
 # Each failed expectation, one line each.
 grep -E '^✘ Test .* recorded an issue' "$log" | head -n 20
+if crashed; then report_crash; status=1; fi
 count=$(printf '%s\n' "$runs" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p' | awk '{n += $1} END {print n + 0}')
 failed_runs=$(printf '%s\n' "$runs" | grep -c ' failed after')
 if [ "$failed_runs" -gt 0 ] || [ $status -ne 0 ]; then

@@ -70,7 +70,10 @@ import Testing
     /// No plate, bridge or other fitting reaches into a jewel, a shock setting, a winding-works or
     /// regulator part or a screw head: each sits in a hole, sink or recess of its own. Checked on
     /// a 0.02 mm grid over each fitting, 0.005 mm inside its edge (a jewel fills its hole exactly).
+    /// A part whose bounding box misses the fitting's can't reach into it, so it is skipped, and a
+    /// point outside a part's box is skipped before the slower exact test: same result, faster.
     @Test func fittingsSitInEmptyHoles() {
+        let slabs = Frame.parts.flatMap { part in part.slabs.map { (part.name, $0, $0.region.bounds) } }
         for fitting in Frame.fittings {
             for slab in fitting.slabs {
                 let (lo, hi) = slab.region.bounds
@@ -81,9 +84,12 @@ import Testing
                     }
                 }
                 #expect(!points.isEmpty, "\(fitting.name): no points")
-                let others = Frame.parts.filter { $0.name != fitting.name }.flatMap { part in part.slabs.map { (part.name, $0) } }
-                for (name, plate) in others where plate.bottom < slab.top && slab.bottom < plate.top {
-                    let hit = points.first { plate.region.contains($0) }
+                for (name, plate, box) in slabs where name != fitting.name
+                    && plate.bottom < slab.top && slab.bottom < plate.top
+                    && all(box.min .< hi) && all(lo .< box.max) {
+                    let hit = points.first {
+                        all(box.min .< $0) && all($0 .< box.max) && plate.region.contains($0)
+                    }
                     #expect(hit == nil, "the \(name) reaches into the \(fitting.name) at \(hit.map { "\($0)" } ?? "")")
                 }
             }
