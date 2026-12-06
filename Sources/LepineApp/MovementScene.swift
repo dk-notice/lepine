@@ -34,14 +34,16 @@ final class MovementScene {
     /// Each metal's material (step 7a). Wheels gilt; pinions and arbors polished steel. Blued
     /// steel (screws, hands, hairspring) is steel under a deep-blue oxide film (step 7c-2; the
     /// hands too, owner, 2026-12-06); with bluing off, the step 7a look: the screws plain steel,
-    /// the hands and hairspring a plain glossy light blue. Ruby without refraction until 7c-3: a
-    /// glossy, deep-red non-metal with corundum's reflectance.
+    /// the hands and hairspring a plain glossy light blue. Ruby: corundum's reflectance, clear
+    /// with ruby's absorption when ray-traced (step 7c-3); studio-lit, a glossy deep-red
+    /// non-metal.
     static func material(of metal: TrainPart.Metal, finishes: Finishes) -> Material {
         switch metal {
         case .brass: .metal(Material.gold, roughness: 0.3)
         case .steel: .metal(Material.steel, roughness: 0.15)
         case .bluedSteel: finishes.contains(.bluing) ? .bluedSteel(roughness: 0.15) : unbluedHands
-        case .ruby: .dielectric([0.55, 0.03, 0.06], roughness: 0.05, reflectance: Material.rubyReflectance)
+        case .ruby: Material.dielectric([0.55, 0.03, 0.06], roughness: 0.05, reflectance: Material.rubyReflectance)
+            .clear(absorption: Material.rubyAbsorption, fluorescence: Material.rubyFluorescence)
         }
     }
 

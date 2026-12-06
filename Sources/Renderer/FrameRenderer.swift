@@ -376,6 +376,8 @@ struct DrawUniforms {
     var finish: UInt32
     var filmThickness: Float
     var finishCenter: SIMD2<Float>
+    var absorption: SIMD3<Float>
+    var fluorescence: Float
 
     init(model: simd_float4x4, material: Material) {
         self.model = model
@@ -387,6 +389,8 @@ struct DrawUniforms {
         finish = material.finish.gpuCode
         filmThickness = material.filmThickness
         finishCenter = material.finish.center
+        absorption = material.absorption
+        fluorescence = material.fluorescence
     }
 }
 

@@ -9,8 +9,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 ## The watch
 
-- Ray-traced ruby jewels with true refraction. **Planned: step 7c-3.** (A crystal belongs with
-  the case, below.)
 - A case, crystal and crown, with the case back opening to show the movement. glclock's hinged
   lid and reflective crystal are a reference for the look (`ASSETS.md`).
 - A tick sound on each beat.

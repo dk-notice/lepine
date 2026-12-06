@@ -62,7 +62,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   instead of its light: position (32-bit floats), normal, reflectance at normal incidence (f0)
   and diffuse color (half floats); the normal's and f0's fourth channels hold a machined finish's
   groove angle and anisotropy ([Finishes](finishes.md)), the diffuse color's the oxide film's
-  thickness on blued steel ([Blued steel](blued-steel.md)), and the tracer reads roughness from the
+  thickness on blued steel ([Blued steel](blued-steel.md)) or, on a clear part, its absorption
+  and a negative marker ([Ruby jewels](ruby.md)), and the tracer reads roughness from the
   roughness image below. This is a "G-buffer". It also
   stores, for window frames' denoisers (stills write them too, unused): the **motion vector**
   (how far, in pixels, back to where the point was last frame, from each part's transform last
@@ -77,12 +78,16 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     the blurred studio is read along the mirror direction (bent across a finish's grooves)
     exactly as step 7a does (noise-free);
     if it hits a part, that part is lit the same way, one bounce further, and a path still inside
-    the movement after two reflection rays counts as dark. A part seen in a rough reflection is
+    the movement after two reflection rays (three through a ruby, [Ruby jewels](ruby.md)) counts
+    as dark. A part seen in a rough reflection is
     treated as at least as rough as the surface showing it (path regularization, Kaplanyan and
     Dachsbacher 2013), which keeps polished neighbors mirroring a lamp from speckling a rough plate.
-  - *Diffuse* (non-metals: dial, printing, rubies), on the visible surface and on a hit part: the
+  - *Diffuse* (non-metals: dial, printing), on the visible surface and on a hit part: the
     step 7a light, less the studio light (blurred to roughness 0.6) along one cosine-weighted ray
     if that ray is blocked. The open part of the estimate is exact, so open faces carry no noise.
+  - *Clear parts* (rubies): a path goes into the part, bent, absorbed and reflected inside, and
+    on to what lies beyond, and the part glows red by fluorescence ([Ruby jewels](ruby.md)).
+    Shadow rays skip clear parts (instance masks).
   - Samples: the first two dimensions of each path from the R2 sequence (Roberts, 2018), shifted per
     pixel; the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
     always give the same ray, so a render repeats exactly; window frames add the frame count to
@@ -92,7 +97,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     made: a command queue holds at most 64 uncommitted or unfinished ones, so a still of more than
     64 batches (1024 samples) would otherwise wait forever for a free one. A window frame's one path goes into a half
     float image, and the kernel also writes the visible surface's studio-only light (the step 7a
-    light, which every path gives where nothing is in the way) when the accumulation will use it.
+    light, which every path gives where nothing is in the way; on a clear part, its reflection
+    alone) when the accumulation will use it.
 - **Temporal accumulation** (`Accumulation.metal`, `TemporalAccumulation`, one per window): each
   pixel keeps a running mean, over up to 32 frames, of its *difference* from the studio-only
   light, and adds it back to this frame's exact studio-only light. On open faces the difference
@@ -121,7 +127,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   rules used by both `Shaders.metal` and `RayTracing.metal`, so the two lightings agree.
 - **Winding:** meshes are wound counterclockwise seen from outside, which is what the rasterizer
   calls front-facing; Metal's intersector calls the same faces clockwise (its default). Rays cull
-  back faces, so a ray leaving a surface never stops inside a part.
+  back faces, so a ray leaving a surface never stops inside a part (except inside a clear part,
+  where they cull none: [Ruby jewels](ruby.md)).
 
 ## Files
 
@@ -226,7 +233,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   history, which fades out over about 32 frames.
 - One GPU hang ("Caused GPU Hang Error") was seen once in about 15 window renders during step
   7b-2 and didn't repeat.
-- Ruby refraction is step 7c-3.
+- Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).
 
 ## Decisions
 

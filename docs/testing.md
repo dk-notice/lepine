@@ -116,7 +116,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   2 mm and perlage every 0.7 mm, circular graining varies round its center where a plain floor
   doesn't, and a part's sides stay plain. `BluedSteelTests`: blued steel against plain steel is
   deep blue face on and gains red at 80°, and no film is plain steel; blued floors also match
-  ray-traced in `RayTracingTests`.
+  ray-traced in `RayTracingTests`. `RubyRefractionTests`: ruby shows the floor beneath it where
+  an opaque slab hides it, a thicker slab is darker and redder, the glow adds red, a 45° prism
+  reflects totally inside, and accumulated window frames come close to a many-sample still.
   `LiveRayTracingTests`: window frames: an accumulated lone floor equals the studio-lit one from
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;

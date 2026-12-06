@@ -92,7 +92,8 @@ final class SceneAccelerationStructures {
                 MTLPackedFloat3Make(m.columns.2.x, m.columns.2.y, m.columns.2.z),
                 MTLPackedFloat3Make(m.columns.3.x, m.columns.3.y, m.columns.3.z)))
             descriptors[i].options = .opaque
-            descriptors[i].mask = 0xFF
+            // Shadow rays skip clear parts (`opaqueParts` in RayTracing.metal); others see both.
+            descriptors[i].mask = item.material.absorption == .zero ? Self.opaqueMask : Self.clearMask
             descriptors[i].accelerationStructureIndex = UInt32(item.mesh.index)
             instances[i] = InstanceData(model: m, material: item.material, mesh: UInt32(item.mesh.index))
         }
@@ -122,6 +123,10 @@ final class SceneAccelerationStructures {
     /// resident by hand.
     var builtStructures: [MTLAccelerationStructure] { meshStructures.compactMap { $0 } }
 
+    /// Instance masks: bit 0 opaque parts, bit 1 clear ones (step 7c-3).
+    static let opaqueMask: UInt32 = 1
+    static let clearMask: UInt32 = 2
+
     private static func aligned(_ size: Int) -> Int { (size + 255) & ~255 }
 }
 
@@ -137,6 +142,8 @@ struct InstanceData {
     var finish: UInt32 = 0
     var filmThickness: Float = 0
     var finishCenter: SIMD2<Float> = .zero
+    var absorption: SIMD3<Float> = .zero
+    var fluorescence: Float = 0
 
     init() {}
 
@@ -151,6 +158,8 @@ struct InstanceData {
         finish = material.finish.gpuCode
         filmThickness = material.filmThickness
         finishCenter = material.finish.center
+        absorption = material.absorption
+        fluorescence = material.fluorescence
     }
 }
 

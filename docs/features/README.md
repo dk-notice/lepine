@@ -33,4 +33,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; View → Ambient Occlusion, `--ambient-occlusion` |
 | [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; View → Finishes and `--finishes` |
 | [Blued steel](blued-steel.md) | Screws, hands and hairspring as steel under a thin oxide film, its color shifting with angle (thin-film interference); View → Finishes → Blued Steel, `--finishes bluing` |
+| [Ruby jewels](ruby.md) | Clear ruby when ray-traced: light bent into the jewels, absorbed and reflected inside, and a red fluorescent glow; the color matched to Panerai jewels |
 | [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; View → Frame and `--frame` |
