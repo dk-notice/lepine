@@ -7,3 +7,4 @@
 
 ReferenceImageTests   # whole-scene images compared with PNGs rendered on the owner's M4 Max
 OffscreenImageTests   # draws through Metal 3, which GitHub's virtual GPU lacks (tried, step 6b-2)
+MaterialTests         # renders slabs through Metal and the studio environment

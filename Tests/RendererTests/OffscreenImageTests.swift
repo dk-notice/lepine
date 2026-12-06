@@ -29,7 +29,7 @@ import simd
         let square = Outline(outer: [[-1, -1], [1, -1], [1, 1], [-1, 1]])
         let slab = try renderer.upload(Extrusion.mesh(of: square, thickness: 0.2))
         let scene = RenderScene(camera: camera, items: [
-            DrawItem(mesh: slab, transform: matrix_identity_float4x4, baseColor: [0.5, 0.5, 0.5])])
+            DrawItem(mesh: slab, transform: matrix_identity_float4x4, material: .dielectric([0.5, 0.5, 0.5], roughness: 0.5))])
         let image = try renderer.renderOffscreen(scene, width: 64, height: 48)
         let center = image.pixel(x: 32, y: 24)
         #expect(Int(center.red) > Int(FrameRenderer.backgroundSRGB.red) + 40)

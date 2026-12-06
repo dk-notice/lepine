@@ -1,0 +1,54 @@
+import Foundation
+import simd
+
+/// How a surface reflects light, in the parameters of Filament's standard material model
+/// (google.github.io/filament/Filament.md.html, "Parameterization"): a base color, how metallic it
+/// is, how rough, and, for non-metals, how much light the clear surface itself reflects.
+public struct Material: Sendable, Equatable {
+    /// Linear RGB, 0...1. A metal's reflection color; a non-metal's diffuse color.
+    public var baseColor: SIMD3<Float>
+    /// 1 for a metal, 0 for anything else (enamel, ruby).
+    public var metallic: Float
+    /// Perceptual roughness, 0 (mirror) ... 1 (fully matte); squared before use, as in Filament.
+    public var roughness: Float
+    /// Non-metals only: reflectance at normal incidence is 0.16 · reflectance² (Filament), so
+    /// 0.5 gives the 4% of glass and most plastics and enamels.
+    public var reflectance: Float
+
+    public init(baseColor: SIMD3<Float>, metallic: Float, roughness: Float, reflectance: Float = 0.5) {
+        self.baseColor = baseColor
+        self.metallic = metallic
+        self.roughness = roughness
+        self.reflectance = reflectance
+    }
+
+    public static func metal(_ color: SIMD3<Float>, roughness: Float) -> Material {
+        Material(baseColor: color, metallic: 1, roughness: roughness)
+    }
+
+    public static func dielectric(_ color: SIMD3<Float>, roughness: Float, reflectance: Float = 0.5) -> Material {
+        Material(baseColor: color, metallic: 0, roughness: roughness, reflectance: reflectance)
+    }
+
+    // Measured reflection colors of metals, linear RGB.
+
+    /// Gold (gilding): Filament's table of metal base colors, sRGB (1.00, 0.85, 0.57).
+    public static let gold = linear(fromSRGB: [1.00, 0.85, 0.57])
+    /// Steel, as iron: Filament's table, sRGB (0.77, 0.78, 0.78).
+    public static let steel = linear(fromSRGB: [0.77, 0.78, 0.78])
+    /// Rhodium plating: electroplated rhodium reflects about 77% at 579 nm, more towards the red
+    /// (Coblentz and Stair, J. Res. NBS 22, p. 93:
+    /// nvlpubs.nist.gov/nistpubs/jres/22/jresv22n1p93_a1b.pdf). Not in Filament's table; the
+    /// slope across red, green and blue is our estimate from that rise.
+    public static let rhodium: SIMD3<Float> = [0.79, 0.77, 0.74]
+
+    /// Ruby's refractive index, 1.76 (corundum), as a reflectance: 0.16 · r² = ((n−1)/(n+1))².
+    public static let rubyReflectance = Float(sqrt(pow((1.76 - 1) / (1.76 + 1), 2) / 0.16))
+
+    /// The standard sRGB decoding curve (IEC 61966-2-1), for colors given in sRGB.
+    public static func linear(fromSRGB c: SIMD3<Float>) -> SIMD3<Float> {
+        SIMD3(c.indices.map { i -> Float in
+            c[i] <= 0.04045 ? c[i] / 12.92 : pow((c[i] + 0.055) / 1.055, 2.4)
+        })
+    }
+}

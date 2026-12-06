@@ -18,14 +18,28 @@ public final class FrameRenderer {
     /// writes sRGB render targets from linear values.
     public static let backgroundSRGB: (red: UInt8, green: UInt8, blue: UInt8) = (30, 30, 32)
 
-    /// Towards the key light: from the upper left, in front of the scene (+Z, the camera's side).
-    static let lightDirection = simd_normalize(SIMD3<Float>(-0.4, 0.6, 0.7))
+    /// The scene is drawn first into this high-range format, in the light's own units, then
+    /// tone-mapped into the sRGB target: the studio's lamps reflect hundreds of times brighter
+    /// than the walls.
+    static let scenePixelFormat = MTLPixelFormat.rgba16Float
+
+    /// How the studio is turned about +Y (the camera's up), and how bright it is taken to be
+    /// before tone mapping. Chosen by eye from renders at turns 0 to 4.7 and exposures 1 to 1.3:
+    /// at 0 the polished winding wheels mirror the dark studio and come out black from the back;
+    /// at 1.0 they and the bridges catch the white backdrop, and the dial still reads white
+    /// (step 7a).
+    static let environmentTurn: Float = 1.0
+    static let exposure: Float = 1.15
 
     public let device: MTLDevice
     let commandQueue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
+    private let toneMapPipeline: MTLRenderPipelineState
     private let depthState: MTLDepthStencilState
+    private let environment: StudioEnvironment
     private var meshes: [GPUMesh] = []
+    /// The high-range images drawn into, by size: one per window size in use.
+    private var sceneTargets: [SIMD2<Int>: MTLTexture] = [:]
 
     public init() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw RendererError.noMetalDevice }
@@ -38,8 +52,12 @@ public final class FrameRenderer {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "meshVertex")
         descriptor.fragmentFunction = library.makeFunction(name: "meshFragment")
-        descriptor.colorAttachments[0].pixelFormat = Self.colorPixelFormat
+        descriptor.colorAttachments[0].pixelFormat = Self.scenePixelFormat
         descriptor.depthAttachmentPixelFormat = Self.depthPixelFormat
+        let toneMap = MTLRenderPipelineDescriptor()
+        toneMap.vertexFunction = library.makeFunction(name: "screenVertex")
+        toneMap.fragmentFunction = library.makeFunction(name: "toneMapFragment")
+        toneMap.colorAttachments[0].pixelFormat = Self.colorPixelFormat
         let depth = MTLDepthStencilDescriptor()
         depth.depthCompareFunction = .less
         depth.isDepthWriteEnabled = true
@@ -49,7 +67,9 @@ public final class FrameRenderer {
         self.device = device
         self.commandQueue = queue
         self.pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+        self.toneMapPipeline = try device.makeRenderPipelineState(descriptor: toneMap)
         self.depthState = depthState
+        self.environment = try StudioEnvironment(device: device, queue: queue, library: library)
     }
 
     /// Copies a mesh to the GPU once; draw it by its handle in any later frame.
@@ -62,24 +82,31 @@ public final class FrameRenderer {
     /// color and a depth attachment. Returns the command buffer, so a caller that reads the
     /// result can wait for it.
     ///
+    /// Two passes: the meshes are lit into a high-range image (using the pass's depth
+    /// attachment), then one screen-covering triangle tone-maps it into the pass's color
+    /// attachment. Pixels nothing covered get the background color exactly.
+    ///
     /// No frame-pacing code is needed: nothing the GPU reads is rewritten between frames (the
     /// per-frame values are copied in with each draw call), and a window's drawable pool already
     /// limits how far the CPU can run ahead.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor,
                             drawable: MTLDrawable? = nil) throws -> MTLCommandBuffer {
-        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+        guard let commandBuffer = commandQueue.makeCommandBuffer(),
+              let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("command buffer")
         }
-        let color = pass.colorAttachments[0]!
-        color.loadAction = .clear
-        color.storeAction = .store
-        color.clearColor = Self.backgroundClearColor
-        pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.storeAction = .dontCare
-        pass.depthAttachment.clearDepth = 1
-        guard let target = color.texture,
-              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+        let sceneTarget = try sceneTarget(width: target.width, height: target.height)
+        let lightPass = MTLRenderPassDescriptor()
+        lightPass.colorAttachments[0].texture = sceneTarget
+        lightPass.colorAttachments[0].loadAction = .clear
+        lightPass.colorAttachments[0].storeAction = .store
+        lightPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        lightPass.depthAttachment.texture = pass.depthAttachment.texture
+        lightPass.depthAttachment.loadAction = .clear
+        lightPass.depthAttachment.storeAction = .dontCare
+        lightPass.depthAttachment.clearDepth = 1
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: lightPass) else {
             throw RendererError.setupFailed("render encoder")
         }
 
@@ -87,16 +114,21 @@ public final class FrameRenderer {
         var frame = FrameUniforms(
             viewProjection: scene.camera.projectionMatrix(aspectRatio: aspectRatio) * scene.camera.viewMatrix,
             cameraPosition: scene.camera.position,
-            lightDirection: Self.lightDirection)
+            environmentTurn: Self.environmentTurn,
+            prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
+        var irradiance = environment.irradiance
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depthState)
         encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.back)  // meshes are closed, so back faces are never seen
         encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
         encoder.setFragmentBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+        encoder.setFragmentBytes(&irradiance, length: MemoryLayout<SIMD4<Float>>.stride * irradiance.count, index: 3)
+        encoder.setFragmentTexture(environment.prefiltered, index: 0)
+        encoder.setFragmentTexture(environment.dfg, index: 1)
         for item in scene.items {
             let mesh = meshes[item.mesh.index]
-            var draw = DrawUniforms(model: item.transform, baseColor: item.baseColor)
+            var draw = DrawUniforms(model: item.transform, material: item.material)
             encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
             encoder.setVertexBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
             encoder.setFragmentBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
@@ -105,9 +137,44 @@ public final class FrameRenderer {
                                           indexBufferOffset: 0)
         }
         encoder.endEncoding()
+
+        let color = pass.colorAttachments[0]!
+        let screenPass = MTLRenderPassDescriptor()
+        screenPass.colorAttachments[0].texture = color.texture
+        screenPass.colorAttachments[0].loadAction = .dontCare  // every pixel is written
+        screenPass.colorAttachments[0].storeAction = .store
+        guard let toneEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: screenPass) else {
+            throw RendererError.setupFailed("tone-mapping encoder")
+        }
+        let clear = Self.backgroundClearColor
+        var tone = ToneUniforms(exposure: Self.exposure,
+                                background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)))
+        toneEncoder.setRenderPipelineState(toneMapPipeline)
+        toneEncoder.setFragmentTexture(sceneTarget, index: 0)
+        toneEncoder.setFragmentBytes(&tone, length: MemoryLayout<ToneUniforms>.stride, index: 0)
+        toneEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        toneEncoder.endEncoding()
+
         if let drawable { commandBuffer.present(drawable) }
         commandBuffer.commit()
         return commandBuffer
+    }
+
+    /// The high-range image for a target of this size, made on first use. Windows resized many
+    /// times would leave old sizes behind, so the cache is emptied when it grows past a few.
+    private func sceneTarget(width: Int, height: Int) throws -> MTLTexture {
+        let size = SIMD2(width, height)
+        if let texture = sceneTargets[size] { return texture }
+        if sceneTargets.count >= 4 { sceneTargets.removeAll() }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: Self.scenePixelFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            throw RendererError.setupFailed("scene texture")
+        }
+        sceneTargets[size] = texture
+        return texture
     }
 
     static var backgroundClearColor: MTLClearColor {
@@ -127,12 +194,29 @@ public final class FrameRenderer {
 struct FrameUniforms {
     var viewProjection: simd_float4x4
     var cameraPosition: SIMD3<Float>
-    var lightDirection: SIMD3<Float>
+    var environmentTurn: Float
+    var prefilteredLevels: Float
 }
 
 struct DrawUniforms {
     var model: simd_float4x4
     var baseColor: SIMD3<Float>
+    var metallic: Float
+    var roughness: Float
+    var reflectance: Float
+
+    init(model: simd_float4x4, material: Material) {
+        self.model = model
+        baseColor = material.baseColor
+        metallic = material.metallic
+        roughness = material.roughness
+        reflectance = material.reflectance
+    }
+}
+
+struct ToneUniforms {
+    var exposure: Float
+    var background: SIMD3<Float>
 }
 
 public enum RendererError: Error, CustomStringConvertible {
