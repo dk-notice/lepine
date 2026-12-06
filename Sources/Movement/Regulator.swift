@@ -27,8 +27,9 @@ public enum Regulator {
     /// Where the spring's end is: the stud's axis (`Hairspring`).
     static var studCenter: SIMD2<Double> { polar(Hairspring.studRadius, Hairspring.studAngle) }
 
-    /// A post 0.4 mm across round the spring's end, from 0.17 up to 0.76, then a block 0.8 mm
-    /// across up to the carrier (measured: 0.17, 0.76, the carrier's underside 1.27).
+    /// A post 0.4 mm across round the spring's end, from 0.17 up to 0.76, then a block up to the
+    /// carrier (heights measured: 0.17, 0.76, the carrier's underside 1.27; the post's width
+    /// measured; the block drawn round, 0.8 mm across, where the model's is about 1.1 by 0.85).
     public static var stud: FramePart {
         FramePart("hairspring stud", [
             FramePart.Slab(.disc(studCenter, 0.2), from: 0.17, to: 0.76),
@@ -67,9 +68,9 @@ public enum Regulator {
     /// The index arm's tip, 6.78 mm out at 58° (measured), clear of the balance-cock screw.
     static let indexAngle = degrees(58), indexLength = 6.78
 
-    /// Two layers (measured): a ring with the short arm to the pins, z 1.37 to 1.47; above it a
-    /// narrower ring (to 2.32 mm) with the index arm, tapering from 0.9 mm wide to 0.3, z 1.47 to
-    /// 1.57.
+    /// Two layers (heights and ring radii measured): a ring with the short arm to the pins, z 1.37
+    /// to 1.47; above it a narrower ring (to 2.32 mm) with the index arm, z 1.47 to 1.57. The arms'
+    /// widths (0.7 mm; the index tapering from 0.9 to 0.3) are fitted to the model by eye.
     public static var regulator: FramePart {
         let along = SIMD2(cos(indexAngle), sin(indexAngle)), across = SIMD2(-along.y, along.x)
         let index = FlatRegion.polygon([
@@ -86,7 +87,7 @@ public enum Regulator {
 
     /// The parts that hold the spring itself, so stand in the circle it fills: checked against it
     /// by its true shape (`RegulatorTests`), not as that circle.
-    public static let holdingTheSpring = ["hairspring stud", "regulator pins"]
+    public static var holdingTheSpring: [String] { [stud.name, pins.name] }
 
     public static var parts: [FramePart] { [studCarrier, stud, regulator, pins] }
 }

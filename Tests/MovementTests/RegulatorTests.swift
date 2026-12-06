@@ -46,7 +46,7 @@ import simd
     }
 
     /// The strip's end, and its last 0.1 mm, are inside the stud's post at the spring's heights,
-    /// in every shape (the outer arc doesn't move).
+    /// in every shape (the outer arc doesn't move); the rest of the strip clears the post by 0.005 mm.
     @Test func studHoldsTheSpringsEnd() {
         let post = Regulator.stud.slabs.first { $0.bottom <= Hairspring.bottom && Hairspring.top <= $0.top }
         #expect(post != nil, "no part of the stud spans the spring's heights")
@@ -54,6 +54,12 @@ import simd
             let end = line.last!, before = line[line.count - 2]
             let back = end + (before - end) / simd_distance(before, end) * 0.1
             #expect(post.map { $0.region.contains(end) && $0.region.contains(back) } ?? false, "the spring's end isn't in the stud")
+            // Away from the end (beyond the post's radius and half the strip), the strip is outside it.
+            let reach = 0.2 + Hairspring.width / 2 + 0.005
+            for p in line where simd_distance(p, end) > reach + 0.05 {
+                let clear = (post?.region.distance(to: p) ?? 0) - Hairspring.width / 2
+                #expect(clear > 0.005, "the spring passes \(clear) mm from the stud at \(p)")
+            }
         }
     }
 }

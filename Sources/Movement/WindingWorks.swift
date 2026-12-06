@@ -12,9 +12,8 @@ import Foundation
 ///
 /// **Sources.** Measured from the GrabCAD model (parts 4, 25, 24 and 64 of its VRML export:
 /// ratchet wheel, crown wheel, click, click spring) on height maps and circles sampled round each
-/// wheel: tooth counts, the teeth's widths at several radii, heights, and the click's corners. The
-/// ratchet's 56 teeth are the model's; `docs/ideas.md` notes a source giving 63, which wouldn't
-/// mesh with the model's crown wheel at the model's distance.
+/// wheel: tooth counts, the teeth's widths at several radii, heights, and the click's corners. No
+/// published source gives the 6497's winding tooth counts; 56 and 35 are the model's.
 public enum WindingWorks {
     static func degrees(_ d: Double) -> Double { d * Double.pi / 180 }
     static func polar(_ center: SIMD2<Double>, _ radius: Double, _ angle: Double) -> SIMD2<Double> {
@@ -114,7 +113,7 @@ public enum WindingWorks {
     public static let click = FramePart("click", outline: clickOutline, from: clickBottom, to: clickTop,
                                         cutting: Screws.sinks(in: "click"), metal: .steel)
 
-    /// A wire bent round the click's screw, 2.22 mm round (−12.1, −2.47), open between 202° and
+    /// A wire bent round the click's screw, on an arc of radius 2.22 mm round (−12.1, −2.47), open between 202° and
     /// 243° where its end bears on the click's tail; in a groove under the click, z 0.95 to 1.15
     /// (measured: the wire's middle 0.15 mm wide).
     static let springCenter: SIMD2<Double> = [-12.1, -2.47]
@@ -130,14 +129,15 @@ public enum WindingWorks {
 
     // MARK: - What they cut from the barrel bridge
 
-    /// The click's recess, 0.05 mm round it and its screw's head, down to its underside; and the
-    /// spring's groove, 0.03 mm wider than the wire.
+    /// The click's recess, 0.05 mm round it and its screw's head, down to its underside (a little
+    /// more beside the ratchet, where the click is cut back from its teeth: `.grown` underestimates
+    /// there, under the ratchet's edge); and the spring's open groove, 0.03 mm wider than the wire.
     static var barrelBridgeCuts: [FramePart.Cut] {
         let screw = Screws.all.first { $0.bridge == "click" }!
         return [
             FramePart.Cut(.grown(.union([clickOutline, .disc(screw.center, screw.headRadius)]), by: 0.05),
                           from: clickBottom, to: .infinity),
-            FramePart.Cut(springArc(width: 0.21), from: springBottom, to: springTop),
+            FramePart.Cut(springArc(width: 0.21), from: springBottom, to: .infinity),
         ]
     }
 

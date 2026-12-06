@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import Movement
 
-/// What is set in the plates and bridges: the jewels, the balance's shock settings and the screws.
+/// What is set in or on the plates and bridges: the jewels, the balance's shock settings, the
+/// winding works, the regulator and the screws.
 /// ETA's 17 jewels, one on each pivot; each fitting in an empty hole; each screw head resting on
 /// its bridge.
 @Suite struct FrameFittingTests {

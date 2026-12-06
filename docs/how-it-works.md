@@ -25,7 +25,8 @@ Watch parts, in the order power flows through them:
   second; the 6497-1 makes 18,000). The balance's **impulse pin** drives the fork; its **safety
   roller** and the fork's **guard pin** keep the fork in place between beats. The hairspring
   **breathes**: its coils close up and open out as the balance swings. Roller table, crescent,
-  collet, the hairspring's stud and regulator pins: [balance.md](features/balance.md).
+  collet: [balance.md](features/balance.md); the hairspring's stud and regulator pins, the
+  ratchet and crown wheels and the click: [frame.md](features/frame.md).
 - **Motion works:** the small gears under the dial (cannon pinion, minute wheel, hour wheel) that
   turn the hour hand once for every twelve turns of the minute hand. The **minute wheel** turns
   on a **stud**, a short fixed post on the main plate; the **hour wheel** turns loose round the

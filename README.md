@@ -18,9 +18,10 @@ with a breathing hairspring, its impulse pin flicking the pallet fork, which let
 wheel forward half a tooth 6 times a second; on the dial side the motion works, three hands
 showing local time and a white dial with Roman numerals: an open chapter ring, a full dial or
 none (View → Dial); the main plate and bridges with their ruby jewels, the balance's shock
-settings and the screws, which View → Frame hides to show the bare train.
+settings and the screws, the winding wheels and click, and the hairspring's stud and regulator,
+which View → Frame hides to show the bare train.
 Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
-escapement. The winding wheels and materials come in later steps. Progress is tracked in the [build plan](docs/plan.md).
+escapement. Materials come in a later step. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 

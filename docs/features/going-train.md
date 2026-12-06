@@ -147,8 +147,8 @@ steel. For now the app shows brass as a darker gray than steel.
   (`GearTrain.init`, when the train is built).
 - The barrel turns once in 5 hours, which doesn't divide a day, so it jumps by a fifth of a turn
   at midnight. Every other arbor turns a whole number of times a day.
-- The barrel arbor isn't a separate part in the model; its size and length are a guess until
-  step 6 adds the ratchet wheel it carries.
+- The barrel arbor isn't a separate part in the model; its size is a guess. It turns with the
+  drum and ends at z 1.2, where the ratchet wheel (standing still, [frame.md](frame.md)) sits.
 - Window corners and tooth roots are sharp ([Wheel geometry](wheel-geometry.md)).
 
 ## Decisions
