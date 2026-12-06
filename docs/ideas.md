@@ -19,9 +19,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
 - Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
   direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
-  with ray tracing: rays sampled towards that lamp. Neither mode casts visible directional shadows
-  today: zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow
-  ray-traced, none with ambient occlusion. Fits alongside step 7c or 7d.
+  with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
+  casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
+  Zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow ray-traced,
+  none with ambient occlusion. Fits alongside step 7c or 7d.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six

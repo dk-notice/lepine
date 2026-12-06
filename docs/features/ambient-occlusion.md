@@ -81,6 +81,13 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
 - The back at 2560 × 1600 against the ray-traced still, the escapement cropped, looked at for
   radii 0.8 to 3 mm and strengths 1 to 5; the back, the dial side and the train with the frame off
   looked at with the chosen settings (one-off, step 7b-3).
+- Longer reach, against the ray-traced still (one-off, 2026-12-05): 4 mm (cap 96 pixels) and
+  5 mm (cap 128), strength 3, on the back's escapement crop and the dial side zoomed in (35 mm
+  away, tilted 25°) towards the ring's inner edge. Neither gave the soft shadow the ring throws on
+  the plate ray-traced (that shadow has a direction, which ambient occlusion lacks). Both added grey
+  streaks on the dial ring under the minute hand, mottled the plate under the balance and faded the
+  jewel sinks' rims. GPU time at 4080 × 2422: 2.2–2.5 ms at 2 mm, 2.4–2.6 ms at 4 mm, 2.7–2.9 ms
+  at 5 mm.
 - GPU time per frame, `--render` on an M4 Max with nothing else using the GPU (one-off, step 7b-3):
 
   | Size | Plain studio | With occlusion | Ray-traced, accumulation |
@@ -126,6 +133,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
 - **A 4 × 4 interleaved spiral turn, not SAO's per-pixel hash** (step 7b-3): the hash left blotches
   on the plate under the balance at strengths above 1.5.
 - **2 mm, strength 3** (step 7b-3): chosen by eye and set so the floor beside a wall darkens about
-  as much as ray-traced (11% against 14%).
+  as much as ray-traced (11% against 14%). Kept after trying 4 and 5 mm (owner, 2026-12-05): a
+  longer reach smudged the dial ring and plates, cost more, and didn't give the dial ring's shadow;
+  real cast shadows are parked in [ideas.md](../ideas.md).
 - **View → Ambient Occlusion, on by default, off for the plain studio light** (step 7b-3): a
   debugging aid to compare, like View → Denoiser's None.
