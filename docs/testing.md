@@ -118,7 +118,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   dial style and from the back with and without the frame, and the back without ray tracing,
   with ambient occlusion and with the plain studio light, against `Tests/AppTests/References/`.
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion` and `--samples` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
-  chosen, and real time again shows the real time. The window, the menu, the orbit camera and the rest of `--render`'s options are
+  chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
+  overlay's frames per second and mean and slowest GPU time each half second, and starting
+  again after a pause. The window, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 

@@ -81,7 +81,7 @@ extension FrameRenderer {
                              from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
         var image = OffscreenImage(width: width, height: height, bgraBytes: bytes)
-        image.gpuTime = commandBuffers.reduce(0) { $0 + ($1.gpuEndTime - $1.gpuStartTime) }
+        image.gpuTime = Self.gpuTime(of: commandBuffers)
         return image
     }
 }

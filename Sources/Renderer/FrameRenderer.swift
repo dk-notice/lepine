@@ -102,9 +102,14 @@ public final class FrameRenderer {
     /// put in new buffers each frame; the images drawn into are kept per size and reused, but
     /// one command queue with Metal's hazard tracking runs frames in order; and a window's
     /// drawable pool already limits how far the CPU can run ahead.
+    ///
+    /// `gpuTimeHandler`, if given, is called once the GPU has finished the frame, with how long
+    /// it worked on it (`gpuTime(of:)`), on a thread of Metal's choosing: a window reads its frame
+    /// times this way without waiting for the frame.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
-                            drawable: MTLDrawable? = nil, history: FrameHistory? = nil) throws -> [MTLCommandBuffer] {
+                            drawable: MTLDrawable? = nil, history: FrameHistory? = nil,
+                            gpuTimeHandler: (@Sendable (Double) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
@@ -150,7 +155,8 @@ public final class FrameRenderer {
         case .rayTraced where scene.items.isEmpty, .live where scene.items.isEmpty:
             // Nothing to trace (and no acceleration structure can be built): every pixel is
             // background, as the studio-lit pass gives it.
-            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable, history: history)
+            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable, history: history,
+                                   gpuTimeHandler: gpuTimeHandler)
         case .rayTraced(let samplesPerPixel):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let request = RayTracedLighting.Request(
@@ -223,8 +229,25 @@ public final class FrameRenderer {
         toneEncoder.endEncoding()
 
         if let drawable { commandBuffer.present(drawable) }
+        if let gpuTimeHandler {
+            // Added before the commit, as Metal requires. One queue runs the buffers in order, so
+            // when the last completes the earlier ones (already committed) have finished too.
+            // Metal's protocols aren't marked Sendable, but a finished command buffer's times
+            // are plain values that no one changes any more, so reading them there is safe. The
+            // last buffer comes as the handler's argument: capturing it would make it hold itself.
+            nonisolated(unsafe) let earlier = Array(commandBuffers.dropLast())
+            commandBuffer.addCompletedHandler { last in
+                gpuTimeHandler(Self.gpuTime(of: earlier + [last]))
+            }
+        }
         commandBuffer.commit()
         return commandBuffers
+    }
+
+    /// How long the GPU worked on a frame's finished command buffers, in seconds: each one's start
+    /// to end, added up. Gaps between them (when the GPU waited or did other work) don't count.
+    public static func gpuTime(of commandBuffers: [MTLCommandBuffer]) -> Double {
+        commandBuffers.reduce(0) { $0 + ($1.gpuEndTime - $1.gpuStartTime) }
     }
 
     /// The step 7a lighting: each mesh lit by the studio alone, into `light`; with the occlusion

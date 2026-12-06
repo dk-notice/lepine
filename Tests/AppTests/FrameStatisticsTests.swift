@@ -1,0 +1,71 @@
+import Testing
+@testable import LepineApp
+
+/// The statistics overlay's numbers: frames per second and GPU time a frame, summed up every half
+/// second.
+@Suite struct FrameStatisticsTests {
+    @Test func countsFramesPerSecondOverEachHalfSecond() {
+        var statistics = FrameStatistics()
+        #expect(statistics.recordFrame(at: 10) == nil)  // the first frame only starts the clock
+        // 60 more frames at 120 a second: the 60th ends the half second.
+        var summaries: [FrameStatistics.Summary] = []
+        for frame in 1...60 {
+            if let summary = statistics.recordFrame(at: 10 + Double(frame) / 120) { summaries.append(summary) }
+        }
+        #expect(summaries.count == 1)
+        #expect(abs(summaries[0].framesPerSecond - 120) < 1e-9)
+        #expect(summaries[0].meanGPUTime == nil)  // no GPU time arrived
+
+        // The next period starts where the last ended: 30 frames at 60 a second.
+        var next: FrameStatistics.Summary?
+        for frame in 1...30 {
+            next = statistics.recordFrame(at: 10.5 + Double(frame) / 60) ?? next
+        }
+        #expect(abs((next?.framesPerSecond ?? 0) - 60) < 1e-9)
+    }
+
+    @Test func givesTheMeanAndSlowestGPUTimeOfThePeriod() {
+        var statistics = FrameStatistics()
+        _ = statistics.recordFrame(at: 0)
+        for time in [0.002, 0.004, 0.009] { statistics.recordGPUTime(time) }
+        let summary = statistics.recordFrame(at: 0.5)
+        #expect(abs((summary?.meanGPUTime ?? 0) - 0.005) < 1e-12)
+        #expect(summary?.slowestGPUTime == 0.009)
+
+        // Times reported in one period don't carry over into the next.
+        statistics.recordGPUTime(0.001)
+        let next = statistics.recordFrame(at: 1.0)
+        #expect(next?.meanGPUTime == 0.001)
+        #expect(next?.slowestGPUTime == 0.001)
+    }
+
+    @Test func resetStartsTheClockAgain() {
+        var statistics = FrameStatistics()
+        _ = statistics.recordFrame(at: 0)
+        statistics.recordGPUTime(0.003)
+        statistics.reset()
+        // After a pause (the overlay hidden), the gap isn't counted as one slow frame.
+        #expect(statistics.recordFrame(at: 100) == nil)
+        let summary = statistics.recordFrame(at: 100.5)
+        #expect(summary?.framesPerSecond == 2)
+        #expect(summary?.meanGPUTime == nil)
+    }
+
+    @Test func aPauseInDrawingStartsTheClockAgain() {
+        var statistics = FrameStatistics()
+        _ = statistics.recordFrame(at: 0)
+        _ = statistics.recordFrame(at: 0.1)
+        // Ten seconds without a frame (the window minimized): not one frame in 10 s.
+        #expect(statistics.recordFrame(at: 10.1) == nil)
+        let summary = statistics.recordFrame(at: 10.6)
+        #expect(summary?.framesPerSecond == 2)
+    }
+
+    @Test func mailboxHandsOverEachTimeOnce() {
+        let mailbox = GPUTimeMailbox()
+        mailbox.post(0.001)
+        mailbox.post(0.002)
+        #expect(mailbox.collect() == [0.001, 0.002])
+        #expect(mailbox.collect().isEmpty)
+    }
+}
