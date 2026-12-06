@@ -52,7 +52,13 @@ codesign --verify --strict --deep "$app"
 zip="$out/Lepine-$tag.zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
-xcrun notarytool submit "$zip" --keychain-profile "$profile" --wait
+result=$(xcrun notarytool submit "$zip" --keychain-profile "$profile" --wait --output-format plist)
+submission=$(echo "$result" | plutil -extract id raw -)
+status=$(echo "$result" | plutil -extract status raw -)
+echo "Notary: $status (submission $submission)"
+# Apple's report says why an upload was refused, and lists warnings on an accepted one.
+xcrun notarytool log "$submission" --keychain-profile "$profile"
+[ "$status" = "Accepted" ] || { echo "Not notarized: see the report above"; exit 1; }
 xcrun stapler staple "$app"
 spctl --assess --type execute --verbose=2 "$app"
 
