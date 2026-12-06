@@ -143,8 +143,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   - Plates and bridges are told apart in the App (brass `FramePart` → rhodium with Côtes, the main
     plate the first by name; `metal:` defaults to brass): give frame parts an explicit role. The
     orbit target (z −1) and framing are 6497 numbers in `OrbitCamera`.
-  - `FrameHistory` matches items by place and count only: also keep the list of meshes and start
-    again when it changes.
   - "Clear" is decided in three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
   - Smaller: a window render error is logged every frame.
 
