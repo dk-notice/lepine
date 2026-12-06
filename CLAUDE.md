@@ -149,7 +149,8 @@ steps 6d and 6e of `docs/plan.md`).
 ## Notes on the shared rules
 
 - **No CI (owner, 2026-12-05).** The shared rules' CI bullets (`CLAUDE.md`, "Testing";
-  `/next-step`, step 5) don't apply: there is no workflow to wait for. Plain `scripts/test.sh` on
+  `/next-step`, step 5) don't apply: there is no workflow to wait for, and `/update-from-template`
+  doesn't offer to add one. Plain `scripts/test.sh` on
   the Mac before each merge is the check. Why: "Testing in this project".
 
 ## Code style for this project
