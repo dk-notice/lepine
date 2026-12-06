@@ -4,8 +4,8 @@
 
 A **calibre** is one movement design, such as the ETA 6497. The app is built so it can show
 several (owner, 2026-12-05): each is a `Calibre` value holding that movement's numbers, and one
-set of shared rules moves any of them. Today there is one, `Calibre.eta6497`; the ETA 6498 and a
-Movement menu come in step 6e (`docs/plan.md`).
+set of shared rules moves any of them. Today there is one, `Calibre.eta6497`; a second (the
+ETA 6498) and a Movement menu wait until the 6497 and the app are complete (`docs/ideas.md`).
 
 Nothing about this is visible: the 6497 looks and moves exactly as it did before calibres
 existed.
@@ -29,7 +29,7 @@ default). The older names (`Watch.parts`, `GoingTrain.angle(of:at:)`, `Escapemen
 ## How it works
 
 **What a calibre holds** (`Sources/Movement/Calibre.swift`): its name; its arbors (`Arbor` is a
-name, so each calibre lists its own; the 6498 will reuse the 6497's names for the same parts); its
+name, so each calibre lists its own; a related calibre can reuse the 6497's names for the same parts); its
 gear train; its escapement; its hairspring layout; every moving part (`TrainPart`, each on one
 arbor); every fixed part (`FramePart`, the main plate first); its tree of frames; which frames
 carry the hairspring and the dial; the dial's angle; and the subdial's center.
@@ -111,15 +111,15 @@ pixel.
 
 ## Not checked
 
-- A second calibre: nothing yet tests that the shared rules work for another layout (step 6e).
+- A second calibre: nothing yet tests that the shared rules work for another layout.
 - The frame tree with a frame that turns inside another turning frame and carries gears: the
   gear train and escapement still work in their parent's frame, which is the plate for every
   arbor of the 6497; a tourbillon would need rules for gears whose frame turns.
 
 ## Known limits
 
-- The tests still go through the 6497's older names; step 6e moves them to run against each
-  calibre.
+- The tests still go through the 6497's older names; moving them to run against each calibre
+  comes with a second calibre (`docs/ideas.md`).
 - `Arbor.allCases` lists only the 6497's arbors.
 - `Hand.arbor` names the 6497's arbors (center, hour wheel, fourth); a calibre that names them
   differently would need that to become data.
@@ -137,5 +137,5 @@ pixel.
   without changing Geometry or the Renderer (owner's brief, step 6d).
 - The App does a part's own turn in single precision, as before the tree; in double the renders
   were not byte-identical (step 6d).
-- "Calibre", the watch trade's word, in text and identifiers, and for the `--calibre` option
-  step 6e adds (owner, 2026-12-05).
+- "Calibre", the watch trade's word, in text and identifiers, and for a future `--calibre`
+  option (owner, 2026-12-05).
