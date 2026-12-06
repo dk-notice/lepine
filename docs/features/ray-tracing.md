@@ -150,7 +150,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - `RayTracingTests` (scenes of a floor seen straight down, other parts out of view, 64 samples):
   - `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`: a matte and a polished floor alone,
     a blued steel floor, a plain steel floor at the screws' roughness (0.15, where a lamp's edge
-    lies in the blurred reflection: 3 levels apart in step 7c-2, 2 since step 7d-1) and three
+    lies in the blurred reflection: 3 levels apart in step 7c-2, 2 when re-measured on 2026-12-06) and three
     floors with machined finishes, ray-traced and studio-lit, differ by at most 2 levels per
     channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the
     finished and blued floors from 45° too ([Finishes](finishes.md),
