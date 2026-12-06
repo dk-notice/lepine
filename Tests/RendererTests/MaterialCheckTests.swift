@@ -1,10 +1,11 @@
 import Testing
 @testable import Renderer
 
-/// `Material.problems`: the materials the app uses pass, and each impossible value is caught.
-/// No GPU needed. That the renderer refuses a scene with one: `OffscreenImageTests`.
+/// `Material.problems`: materials of the kinds the app uses pass, and each impossible value is
+/// caught. No GPU needed. That the renderer refuses a scene with one: `OffscreenImageTests`; the
+/// app's own materials are drawn, so checked, by `ReferenceImageTests`.
 @Suite struct MaterialCheckTests {
-    @Test func theAppsMaterialsHaveNoProblems() {
+    @Test func typicalMaterialsHaveNoProblems() {
         let materials: [Material] = [
             .metal(Material.gold, roughness: 0.3).finished(.circularGraining(center: [0.5, -0.3]), anisotropy: 0.6),
             .metal(Material.rhodium, roughness: 0.28).finished(.cotesDeGeneve, anisotropy: 0.7),
@@ -32,6 +33,7 @@ import Testing
         add("negative film") { $0.filmThickness = -5 }
         add("film not a number") { $0.filmThickness = .nan }
         add("negative absorption") { $0.absorption = [0.5, -1, 0.5] }
+        add("absorption not a number") { $0.absorption = [.nan, 1, 1] }
         add("fluorescence above 1") { $0 = $0.clear(absorption: [1, 1, 1], fluorescence: 1.5) }
         add("fluorescence on an opaque material") { $0.fluorescence = 0.3 }
         for (name, m) in cases { #expect(!m.problems.isEmpty, "\(name) not caught") }

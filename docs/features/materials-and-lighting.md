@@ -93,9 +93,9 @@ with ray tracing off, shows it alone.
   studio keeps values over 50 (its lamps).
 - `OffscreenImageTests`: the background still comes out at its stored sRGB value; a slab in
   view is drawn lit; a scene with an impossible material (a negative oxide film) is refused.
-- `MaterialCheckTests`: `Material.problems` finds nothing in the app's kinds of material and
+- `MaterialCheckTests`: `Material.problems` finds nothing in typical materials and
   catches each impossible value (a color, metallic, roughness, reflectance, anisotropy or
-  fluorescence outside 0…1, a negative or NaN film, negative absorption, fluorescence on an
+  fluorescence outside 0…1, a negative or NaN film, negative or NaN absorption, fluorescence on an
   opaque material). The renderer refuses a scene whose materials have problems.
 - `ReferenceImageTests`: all five stored images re-made at 10:08:30 and shown to the owner
   before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting.

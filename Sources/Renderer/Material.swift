@@ -99,7 +99,8 @@ public struct Material: Sendable, Equatable {
         if !(filmThickness >= 0 && filmThickness.isFinite) {
             found.append("filmThickness \(filmThickness) is not 0 or more")
         }
-        if !(absorption.min() >= 0 && absorption.max().isFinite) {
+        // Lane by lane: a SIMD reduction such as min() may pass over a NaN.
+        if !(0..<3).allSatisfy({ absorption[$0] >= 0 && absorption[$0].isFinite }) {
             found.append("absorption \(absorption) is not 0 or more")
         }
         if fluorescence > 0 && absorption == .zero {
