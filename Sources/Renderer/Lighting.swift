@@ -8,7 +8,8 @@ public enum Lighting: Sendable, Equatable {
     /// paths: few give a grainy image, many a clean one.
     case rayTraced(samplesPerPixel: Int)
 
-    /// Enough for a clean still at the window's size: the grain left is below what the
-    /// reference images' tolerance notices (chosen from renders at 64, 128, 256 and 512).
+    /// Enough for a clean still: at the window's 1280 × 800, the back at 256 samples differs from
+    /// one at 1024 in 7 pixels by more than the reference images' tolerance (64: 235 pixels), and
+    /// the whole `--render` took 1.85 s on an M4 Max against 1.74 s without ray tracing (step 7b-1).
     public static let stillSamplesPerPixel = 256
 }
