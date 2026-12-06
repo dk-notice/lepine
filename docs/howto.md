@@ -36,19 +36,31 @@ folders.
 
 ## Releasing a version
 
-A release is a tag on `main` (`v1.0`, made at a batch's end) plus a GitHub Release with a
-notarized app. Once per Mac: a "Developer ID Application" certificate in the keychain, and the
-notary's login saved with `xcrun notarytool store-credentials lepine-notary` (it asks for the
-Apple ID, an app-specific password and the team ID; nothing is written in the repository). Then:
+A release is a version tag on `main` (`v1.0`, made at a batch's end) plus a GitHub Release with
+a notarized app. Once per Mac: a "Developer ID Application" certificate in the keychain, and the
+notary's login saved in the keychain as `lepine-notary`, best from an App Store Connect API key
+(Users and Access → Integrations → Team Keys, Developer role):
 
 ```
-scripts/make-release.sh v1.0          # build/release/Lepine-v1.0.zip, notarized and stapled
-gh release create v1.0 build/release/Lepine-v1.0.zip --title "Lepine 1.0" --notes-file notes.md
+xcrun notarytool store-credentials lepine-notary --key AuthKey_<id>.p8 --key-id <id> --issuer <issuer>
 ```
 
-The script builds the tag itself, not the checkout, so a release can be made from `main` after
-later commits. Notarizing takes a few minutes, while Apple's service checks the upload. The
-script stops if `spctl` (macOS's own check of a downloaded app) doesn't accept the result.
+Without flags it asks instead, and also takes an Apple ID with an app-specific password. Nothing
+is written in the repository. `NOTARY_PROFILE` names another profile, `IDENTITY` the
+certificate when there are several. Then, for version 1.1:
+
+1. `AboutPanel.version` already says the new version (the app takes it from the tag's source;
+   the script doesn't compare the two).
+2. Tag and push the tag first, so the release points at the commit that was built:
+   `git tag v1.1 && git push origin v1.1`.
+3. `scripts/make-release.sh v1.1` makes `build/release/Lepine-v1.1.zip`.
+4. `gh release create v1.1 build/release/Lepine-v1.1.zip --title "Lepine 1.1" --notes-file <notes>`,
+   the notes a short Markdown file: what's new, the requirements, how to install.
+
+The script builds the tag, not the checkout, so it can run from `main` after later commits.
+Notarizing takes a few minutes while Apple's service checks the upload. If Apple refuses it, the
+script prints Apple's report and stops; the release zip only appears once the app is notarized,
+stapled and accepted by `spctl` (macOS's own check of a downloaded app).
 
 ## Tests
 

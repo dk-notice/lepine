@@ -80,7 +80,7 @@ GLUT, captured from a 500 × 500 window and cropped: the default style and the w
 ## Download
 
 Each release on the [Releases page](https://github.com/dk-notice/lepine/releases) has
-`Lepine-<version>.zip`: a ready-built `Lepine.app`, signed and notarized by Apple, so it opens on
+`Lepine-<tag>.zip` (as `Lepine-v1.0.zip`): a ready-built `Lepine.app`, signed and notarized by Apple, so it opens on
 any Mac that meets the requirements. Unzip it and move `Lepine.app` to `/Applications`.
 
 ## Build and run
