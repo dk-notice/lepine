@@ -3,7 +3,8 @@ import Movement
 import Renderer
 import SwiftUI
 
-/// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
+/// The window app: one window showing the movement, Lepine → About Lepine with the version and
+/// credits, a View → Dial menu choosing the dial, View →
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
@@ -79,6 +80,9 @@ struct LepineApp: App {
         }
         .defaultSize(width: CGFloat(Self.defaultSize.width), height: CGFloat(Self.defaultSize.height))
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Lepine") { AboutPanel.show() }
+            }
             // In the View menu, above the full-screen item: submenus with a check by the choice shown.
             CommandGroup(before: .toolbar) {
                 Picker("Dial", selection: $dial) {

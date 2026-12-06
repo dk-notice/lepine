@@ -12,6 +12,10 @@
 # light (Contents/Resources/Lepine_Renderer.bundle, where SwiftPM's generated `Bundle.module`
 # looks first). It is signed ad hoc, for this Mac only.
 #
+# The icon is rendered by the app itself: the dial side at 10:08:30, ray-traced, cut to the
+# macOS icon shape by scripts/make-icon.swift and packed into AppIcon.icns by iconutil. The
+# version comes from AboutPanel.version, so it is written in one place.
+#
 # Its settings (the View menu's choices) are kept under the bundle identifier below, apart from
 # those of `swift run Lepine`, which uses the domain "Lepine".
 
@@ -27,7 +31,23 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$products/Lepine" "$app/Contents/MacOS/Lepine"
 cp -R "$products/Lepine_Renderer.bundle" "$app/Contents/Resources/"
 
-cat > "$app/Contents/Info.plist" <<'EOF'
+version=$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/LepineApp/AboutPanel.swift)
+[ -n "$version" ] || { echo "No version found in Sources/LepineApp/AboutPanel.swift"; exit 1; }
+
+icon=build/icon
+rm -rf "$icon"
+mkdir -p "$icon/AppIcon.iconset"
+"$products/Lepine" --render "$icon/render.png" --size 1024x1024 --view dial --time 10:08:30 >/dev/null
+swift scripts/make-icon.swift "$icon/render.png" "$icon/icon.png"
+for size in 16 32 128 256 512; do
+    sips -z $size $size "$icon/icon.png" --out "$icon/AppIcon.iconset/icon_${size}x${size}.png" >/dev/null
+    double=$((size * 2))
+    sips -z $double $double "$icon/icon.png" --out "$icon/AppIcon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$icon/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
+
+# Unquoted EOF so $version is filled in: any other $ or backtick added below must be escaped.
+cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -41,7 +61,9 @@ cat > "$app/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1</string>
+    <string>$version</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>

@@ -29,7 +29,8 @@ command that runs the built app (`.build/release/Lepine …` with its full path)
 which makes them wait for a build (owner, 2026-12-04).
 `swift run` starts a plain executable. `scripts/make-app.sh` builds optimized and wraps the
 program as an ordinary Mac app, `build/Lepine.app` (open it with `open build/Lepine.app`), with
-the bundle identifier `io.github.dk-notice.lepine`. Its View-menu settings are kept under that
+the bundle identifier `io.github.dk-notice.lepine`, the version from `AboutPanel.version` and
+an icon it renders itself (`scripts/make-icon.swift`; the app page's "App bundle and icon"). Its View-menu settings are kept under that
 identifier, apart from those of `swift run Lepine` (domain `Lepine`). `--render` doesn't create
 folders.
 

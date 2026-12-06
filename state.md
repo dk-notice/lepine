@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 7d-2 done; step 8 is next)
+Updated: 2026-12-06 (step 8b done; step 8c is next)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -22,11 +22,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3, 7c (7c-1 machined
-  finishes, 7c-2 blued steel, 7c-3 ruby refraction) and 7d (7d-1 clean edges, 7d-2 depth of
-  field) are done. Step 8 (polish and v1.0) is next: start it with `/next-step`; it ends Part 1,
-  so the batch-end checks (`docs/howto.md`) come with it. At full screen ray-traced, every
-  depth-of-field setting fits 120 Hz but f/4 (about 14 ms a frame), accepted (owner, 2026-12-06).
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–7 and 8b (About panel, version 1.0, app icon,
+  README screenshots) are done; 8a (smooth motion and a frame-time check) was skipped (owner,
+  2026-12-06) and parked in `docs/ideas.md`. Step 8c is next: the batch-end checks
+  (`docs/howto.md`), the owner re-approving the reference images, then the `v1.0` tag. Better
+  shadows without ray tracing wait for Part 2 (`docs/plan.md`, step 8). At full screen
+  ray-traced, every depth-of-field setting fits 120 Hz but f/4 (about 14 ms a frame), accepted
+  (owner, 2026-12-06).
   Large green patches appeared once in the window while switching apertures and could not be
   made to appear again ([depth-of-field.md](docs/features/depth-of-field.md), Known limits): if
   they return, View → Depth of Field → Off tells whether depth of field (gone at once) or a
@@ -88,7 +90,9 @@ Keeping it short without losing anything:
   2026-12-04; was 18,000 for the 6497-1).
 - Drag to orbit (dial side and back), scroll to zoom.
 - Brass, steel and ruby look convincing full-screen.
-- Smooth at 120 Hz on the owner's M4 Max.
+- Smooth at 120 Hz on the owner's M4 Max. (Step 8a, the work to remove a balance judder of a
+  few milliseconds and to measure frame times over a minute, was skipped by the owner,
+  2026-12-06: this stands as View → Show Statistics measured it in step 7d-2.)
 - Tests pass, docs are current, `main` is tagged `v1.0`.
 
 ## Decisions that steer future work
@@ -202,8 +206,8 @@ elsewhere, each with the test that guards it. -->
   A screw's `bridge` must name its bridge's `FramePart` exactly
   (`screwHeadsRestOnTheirBridges`).
 - Draw a frame from one `Calibre.pose(at:)`: asking each part's angle separately repeats the
-  escapement's search per part and stalls frames during a beat. Not guarded by a test (frame
-  timing comes in step 8).
+  escapement's search per part and stalls frames during a beat. Not guarded by a test (a frame
+  check is parked in `docs/ideas.md`, "Smooth motion at 120 Hz").
 - A calibre checks its own data when built (`Calibre.init`; the list is in
   [calibres.md](docs/features/calibres.md)): frames, arbors, parts, the hairspring's frame with
   the balance's, the dial and hands turned by `dialAngle`. A broken calibre stops the
@@ -273,6 +277,8 @@ elsewhere, each with the test that guards it. -->
 - View: free orbit, the dial side showing the hands and the back showing the train (owner,
   2026-12-04).
 - macOS 27 or later only; Apple silicon M3 or later (owner, 2026-12-04).
+- The version is written once, `AboutPanel.version`; `scripts/make-app.sh` reads it, and the
+  app icon is rendered by the app when the bundle is made, never committed (step 8b).
 - A normal window app; US spelling (owner, 2026-12-04), except "calibre", the watch trade's
   word (owner, 2026-12-05).
 - MIT license, public repository (owner, 2026-12-04).
