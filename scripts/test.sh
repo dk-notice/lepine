@@ -9,7 +9,7 @@
 #   scripts/test.sh --debug [<filter>]    build without optimization: slower tests, but a crash
 #                                         points at the exact line (options combine, any order)
 #
-# Tests are built optimized (`-c release`): the geometry and rendering tests then take about 30 s
+# Tests are built optimized (`-c release`): the geometry and rendering tests then take about 20 s
 # in all, build included, against about five minutes unoptimized, though a rebuild after a change
 # takes longer (about 24 s against 3 s). `-enable-testing` lets `@testable import` see inside
 # the modules, and `-assert-config Debug` keeps `assert` and `assertionFailure` checks, which an
@@ -85,15 +85,22 @@ status=$?
 # them up, or an early target's result is hidden behind the last one's.
 runs=$(grep -E 'Test run with [0-9]+ tests?' "$log")
 
+# A test that crashes (a failed assert or precondition, say) takes its whole run with it: that
+# run prints no summary line, only SwiftPM's "exited with unexpected signal".
+crashed() { grep -q 'exited with unexpected signal' "$log"; }
+report_crash() {
+    echo "A test crashed:"
+    # Swift's own message names the file and line ("…/X.swift:12: Fatal error: …").
+    grep -E 'Fatal error|failed: file|Precondition failed|Assertion failed' "$log" | head -n 5
+    echo "For the exact line: scripts/test.sh --debug${no_gpu:+ --no-gpu}${filter:+ $filter}"
+}
+
 if [ -z "$runs" ]; then
     if grep -q 'No matching test cases were run' "$log"; then
         echo "No tests matched '$filter': counted as a failure."
         [ -n "$skipped" ] && echo "(--no-gpu left out:$skipped)"
-    elif grep -q 'exited with unexpected signal' "$log"; then
-        # A test crashed (a failed assert or precondition, say) and took its run with it.
-        echo "A test crashed. Last lines before the crash:"
-        grep -v -e '^\[' -e 'unexpected signal' "$log" | grep -v '^$' | tail -n 5
-        echo "For the exact line: scripts/test.sh --debug${filter:+ $filter}"
+    elif crashed; then
+        report_crash
         echo "Full log: $log"
     else
         echo "Build failed. Errors:"
@@ -106,6 +113,7 @@ fi
 
 # Each failed expectation, one line each.
 grep -E '^✘ Test .* recorded an issue' "$log" | head -n 20
+if crashed; then report_crash; status=1; fi
 count=$(printf '%s\n' "$runs" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p' | awk '{n += $1} END {print n + 0}')
 failed_runs=$(printf '%s\n' "$runs" | grep -c ' failed after')
 if [ "$failed_runs" -gt 0 ] || [ $status -ne 0 ]; then
