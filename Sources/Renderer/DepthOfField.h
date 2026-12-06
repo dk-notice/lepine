@@ -32,8 +32,11 @@ static inline metal::float3 lightAt(metal::texture2d<float, metal::access::read>
                                     constant DepthOfFieldUniforms &u) {
     float4 c = light.read(p);
     if (c.a == 0 && !u.carriesBackground) return u.background.rgb;
-    // The ray-traced estimate can dip just below zero, or (rarely) not be a number: dark.
-    return metal::select(metal::max(c.rgb, 0.0), metal::float3(0), metal::isnan(c.rgb) || metal::isinf(c.rgb));
+    // The ray-traced estimate can dip just below zero, or (rarely) not be a number: dark. A rare
+    // bright sample is capped below a half float's largest (65504), so the half-size images can't
+    // hold infinity, which the blend would turn into a NaN; tone-mapped, the cap is white anyway.
+    float3 clean = metal::select(metal::max(c.rgb, 0.0), metal::float3(0), metal::isnan(c.rgb) || metal::isinf(c.rgb));
+    return metal::min(clean, 60000.0);
 }
 
 static inline float depthAt(metal::texture2d<float, metal::access::read> depths, metal::uint2 p) {
@@ -53,7 +56,21 @@ static inline metal::float3 composedLight(metal::texture2d<float, metal::access:
                                           metal::texture2d<float, metal::access::read> blurred,
                                           constant DepthOfFieldUniforms &u, metal::uint2 pixel) {
     using namespace metal;
+    // The depths are drawn with the camera jittered a fraction of a pixel each frame for the
+    // antialiasing, while the light is resolved onto the pixels: at the outline of a sharp part in
+    // front of a blurred one, the pixel's own depth would flip between the two from frame to frame,
+    // and the blend with it, a flicker. So a pixel takes a neighbor's depth where that is both
+    // nearer and sharper: the sharp part's outline then holds still. (Not where the nearer part is
+    // the blurred one: its edge spreads over what lies behind anyway.)
+    int2 lastFull = int2(depths.get_width(), depths.get_height()) - 1;
     float depth = depthAt(depths, pixel);
+    float ownRadius = blurRadius(depth, u);
+    for (int i = 0; i < 4; i++) {
+        int2 step = int2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0);
+        float neighbor = depthAt(depths, uint2(clamp(int2(pixel) + step, int2(0), lastFull)));
+        float radius = blurRadius(neighbor, u);
+        if (neighbor < depth && radius < ownRadius) { depth = neighbor; ownRadius = radius; }
+    }
     float2 position = (float2(pixel) + 0.5) / 2 - 0.5;
     int2 base = int2(floor(position));
     float2 f = position - float2(base);

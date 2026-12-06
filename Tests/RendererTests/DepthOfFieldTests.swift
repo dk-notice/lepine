@@ -82,7 +82,7 @@ import simd
 
     /// A blurred slab in front veils the slab in focus behind it, as a lens does: its edge spreads
     /// both ways from where it would be sharp, its share falling as a disc's segment does. The near
-    /// slab is dark, 1 mm above the focus (a radius of 4.5 pixels), ending at x = 0; the gray one
+    /// slab is dark, 1 mm above the focus (a radius of 4.7 pixels), ending at x = 0; the gray one
     /// in focus lies across the whole image.
     @Test func aBlurredPartInFrontVeilsWhatIsBehindIt() throws {
         let renderer = try FrameRenderer()
