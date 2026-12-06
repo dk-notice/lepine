@@ -132,12 +132,12 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   the train until the main plate covers it (step 6).
 - The printing is raised 0.03 mm geometry, not a texture. Its edges are jagged until
   antialiasing (step 7d).
-- No see-through (glass) dial: it needs transparency, which belongs with the materials in step 7.
+- No see-through (glass) dial: it needs transparency, which steps 7a–7d don't include; it waits in `docs/ideas.md`.
 
 ## Decisions
 
 - **Three styles, ring by default:** the owner didn't want an opaque dial hiding the motion
-  works (owner, 2026-12-04; step 4b). A see-through dial waits for transparency (step 7).
+  works (owner, 2026-12-04; step 4b). A see-through dial waits for transparency (`docs/ideas.md`).
 - **The look:** white with black Roman numerals, IIII, no VI, a railway minute track, and a
   subdial numbered 10–60 (owner, 2026-12-04; step 4b). Other looks stay in `docs/ideas.md`.
 - **Switched by View → Dial and `--dial`,** kept in the app's user defaults, until a settings

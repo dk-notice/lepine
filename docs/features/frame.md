@@ -126,7 +126,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - `Sources/Movement/FlatRegion.swift`: also the grown and toothed regions.
 - `Sources/Geometry/RegionContour.swift`: marching squares, thinning, holes.
 - `Sources/Geometry/FramePartShape.swift`: slabs to meshes.
-- `Sources/LepineApp/MovementScene.swift` (drawing, colors), `LepineApp.swift` (View → Frame),
+- `Sources/LepineApp/MovementScene.swift` (drawing, materials), `LepineApp.swift` (View → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
 - `Tests/MovementTests/FrameFittingTests.swift`, `WindingWorksTests.swift`, `RegulatorTests.swift`;
   `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points

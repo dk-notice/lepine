@@ -143,7 +143,7 @@ shifts with angle comes in step 7c ([Materials and lighting](materials-and-light
   `GoingTrain`'s or `MotionWorks`' lists, put together in `ETA6497.swift`) to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
-- The hands are a flat blue, not blued steel (step 7c).
+- The hands are a light, glossy blue metal, not blued steel with its color that shifts with angle (step 7c).
 
 ## Decisions
 
@@ -160,6 +160,7 @@ shifts with angle comes in step 7c ([Materials and lighting](materials-and-light
   mesh and clearance tests cover the motion works for free (step 4a).
 - **A hand is a part on its arbor with a mounting angle,** not a separately posed object, so the
   app draws every part with one rule: arbor angle + mounting angle (step 4a).
-- **Hands a light flat blue until step 7c:** first drawn near black, they vanished against the
-  dark background wherever they reached past the gears (owner, 2026-12-04; step 4a).
+- **Hands a light blue until step 7c:** first drawn near black, they vanished against the
+  dark background wherever they reached past the gears (owner, 2026-12-04; step 4a). Since
+  step 7a a glossy blue metal of the same color.
 - **Hand outlines traced as one loop,** because `Outline` has no union of shapes (step 4a).
