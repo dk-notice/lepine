@@ -67,6 +67,20 @@ import simd
         #expect(redOverBlue(traced) > 1.5 * redOverBlue(studio))
     }
 
+    /// A fresh renderer with no meshes still renders an empty scene ray-traced, all background:
+    /// there is nothing to build an acceleration structure from.
+    @Test func anEmptySceneRayTracedIsAllBackground() throws {
+        let image = try FrameRenderer().renderOffscreen(RenderScene(camera: camera, items: []),
+                                                        width: 16, height: 12, lighting: Self.lighting)
+        let background = FrameRenderer.backgroundSRGB
+        for y in 0..<12 {
+            for x in 0..<16 {
+                let p = image.pixel(x: x, y: y)
+                #expect(p.red == background.red && p.green == background.green && p.blue == background.blue)
+            }
+        }
+    }
+
     // MARK: - Scenes and measurements
 
     /// A 40 mm square floor, its top face at z = 0.

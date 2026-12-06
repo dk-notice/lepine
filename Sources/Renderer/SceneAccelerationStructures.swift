@@ -75,10 +75,12 @@ final class SceneAccelerationStructures {
         let instances: MTLBuffer
     }
 
-    /// Encodes the build of a frame's instance structure from `items` into `commandBuffer`.
+    /// Encodes the build of a frame's instance structure from `items` (at least one) into
+    /// `commandBuffer`.
     /// New buffers each frame, so nothing an earlier frame still reads is rewritten.
     func encodeFrame(_ items: [DrawItem], into commandBuffer: MTLCommandBuffer) throws -> Frame {
-        let count = max(items.count, 1)
+        precondition(!items.isEmpty, "a frame's acceleration structure needs at least one item")
+        let count = items.count
         var descriptors = [MTLAccelerationStructureInstanceDescriptor](
             repeating: MTLAccelerationStructureInstanceDescriptor(), count: count)
         var instances = [InstanceData](repeating: InstanceData(), count: count)
@@ -94,8 +96,6 @@ final class SceneAccelerationStructures {
             descriptors[i].accelerationStructureIndex = UInt32(item.mesh.index)
             instances[i] = InstanceData(model: m, material: item.material, mesh: UInt32(item.mesh.index))
         }
-        // An empty scene still gets one instance, hidden by a zero mask, so the structure exists.
-        if items.isEmpty { descriptors[0].mask = 0 }
 
         guard let descriptorBuffer = device.makeBuffer(
                   bytes: descriptors, length: MemoryLayout<MTLAccelerationStructureInstanceDescriptor>.stride * count),

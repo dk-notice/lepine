@@ -91,10 +91,10 @@ public final class FrameRenderer {
     /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
     /// the pass's color attachment. Pixels nothing covered get the background color exactly.
     ///
-    /// No frame-pacing code is needed: nothing the GPU reads is rewritten between frames (the
-    /// per-frame values are copied in with each draw call, and the ray tracing makes new
-    /// buffers each frame), and a window's drawable pool already limits how far the CPU can run
-    /// ahead.
+    /// No frame-pacing code is needed: the per-frame values are copied in with each draw call or
+    /// put in new buffers each frame; the images drawn into are kept per size and reused, but
+    /// one command queue with Metal's hazard tracking runs frames in order; and a window's
+    /// drawable pool already limits how far the CPU can run ahead.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             drawable: MTLDrawable? = nil) throws -> [MTLCommandBuffer] {
@@ -119,6 +119,10 @@ public final class FrameRenderer {
             try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
                                   commandBuffer: commandBuffer)
             commandBuffers = [commandBuffer]
+        case .rayTraced where scene.items.isEmpty:
+            // Nothing to trace (and no acceleration structure can be built): every pixel is
+            // background, as the studio-lit pass gives it.
+            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable)
         case .rayTraced(let samplesPerPixel):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             (light, commandBuffers) = try rayTracing!.encode(

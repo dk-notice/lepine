@@ -47,8 +47,9 @@ final class RayTracedLighting {
     }
 
     /// Encodes the whole lighting of one frame, in as many command buffers as its samples need,
-    /// committing all but the last; returns the light image and the command buffers, the last
-    /// still open for the tone-mapping pass.
+    /// committing all but the last once every one is encoded (so a failure part-way commits
+    /// nothing); returns the light image and the command buffers, the last still open for the
+    /// tone-mapping pass. `scene` must have items: the acceleration structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,
                 samplesPerPixel: Int, queue: MTLCommandQueue,
@@ -71,7 +72,6 @@ final class RayTracedLighting {
             if start == 0 {
                 commandBuffer = first
             } else {
-                commandBuffers.last!.commit()
                 guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
@@ -99,6 +99,7 @@ final class RayTracedLighting {
             encoder.endEncoding()
             start += Int(uniforms.sampleCount)
         } while start < Int(uniforms.totalSamples)
+        commandBuffers.dropLast().forEach { $0.commit() }
         return (targets.light, commandBuffers)
     }
 

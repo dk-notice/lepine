@@ -105,11 +105,18 @@ static uint pcg(uint v) {
     return (word >> 22u) ^ word;
 }
 
-// The i-th point of the R2 sequence (Roberts, 2018), evenly spread for every count, shifted by
-// the pixel's own offset for this dimension (Cranley-Patterson rotation) so neighboring pixels
-// don't repeat each other's pattern.
+// A point on the unit square for path `i`'s use number `dimension`. The first two dimensions
+// (the visible surface's diffuse and reflection rays, most of the image) take the i-th point of
+// the R2 sequence (Roberts, 2018), evenly spread for every count, shifted by the pixel's own
+// offset for that dimension (Cranley-Patterson rotation) so neighboring pixels don't repeat each
+// other's pattern. Later dimensions take independent random points: the same sequence again
+// would tie the second reflection's direction to the first's, and a path multiplies the two.
 static float2 samplePoint(uint i, uint2 pixel, uint dimension) {
     uint h = pcg(pixel.x + pcg(pixel.y + pcg(dimension)));
+    if (dimension >= 2) {
+        uint a = pcg(h ^ i), b = pcg(a);
+        return float2(a >> 8, b >> 8) / 16777216.0;
+    }
     float2 shift = float2(h & 0xffffu, h >> 16) / 65536.0;
     return fract(float2(0.5) + float(i) * float2(0.7548776662466927, 0.5698402909980532) + shift);
 }
@@ -157,6 +164,9 @@ static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray
     s.position = r.origin + r.direction * hit.distance;
     s.normal = normalize((instance.model * float4(objectNormal, 0)).xyz);
     s.toViewer = -r.direction;
+    // Near a curved part's outline the smoothed normal can face away from the ray that hit it;
+    // a reflection from it would start inside the part and leak out through its culled faces.
+    if (dot(s.normal, s.toViewer) < 0) s.normal = -s.normal;
     s.specular = specularColor(instance.baseColor, instance.metallic, instance.reflectance);
     s.diffuse = diffuseColor(instance.baseColor, instance.metallic);
     s.roughness = clampedRoughness(instance.roughness);
@@ -171,9 +181,12 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
     intersector<triangle_data, instancing> closest;
     closest.assume_geometry_type(geometry_type::triangle);
     closest.force_opacity(forced_opacity::opaque);
-    // Meshes are closed and wound counterclockwise seen from outside, as the rasterizer
-    // assumes, so a ray leaving a surface never stops at a part's inside.
-    closest.set_triangle_front_facing_winding(winding::counterclockwise);
+    // Meshes are closed, so culling back faces keeps a ray from stopping at a part's inside.
+    // The rasterizer calls their front faces counterclockwise (seen on screen, y up); Metal's
+    // intersector names the same faces clockwise, its default. Found in step 7b-1: set to
+    // counterclockwise, rays hit the inside of each part's far face, which shadows still
+    // survive but reflections don't (`aPolishedFloorReflectsAPartBesideIt` fails).
+    closest.set_triangle_front_facing_winding(winding::clockwise);
     closest.set_triangle_cull_mode(triangle_cull_mode::back);
     intersector<triangle_data, instancing> blocked = closest;
     blocked.accept_any_intersection(true);
