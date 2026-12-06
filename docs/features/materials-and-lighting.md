@@ -38,7 +38,7 @@ with ray tracing off, shows it alone.
   | Main plate | rhodium metal, linear (0.79, 0.77, 0.74) | 0.45 |
   | Bridges and cock | rhodium metal | 0.28 |
   | Screws, hands, hairspring (blued steel) | steel under a 60 nm oxide film ([Blued steel](blued-steel.md)); with bluing off, screws steel, hands and hairspring metal linear (0.18, 0.38, 0.95) at 0.25 | 0.15 |
-  | Jewels, pallet stones, impulse pin | non-metal, deep red, reflectance from n = 1.76 | 0.05 |
+  | Jewels, pallet stones, impulse pin | non-metal, deep red, reflectance from n = 1.76; clear ruby when ray-traced ([Ruby jewels](ruby.md)) | 0.05 |
   | Dial | non-metal, white (0.80, 0.80, 0.78), reflectance 0.5 | 0.12 |
   | Printing | non-metal, near black | 0.35 |
 
@@ -117,7 +117,8 @@ with ray tracing off, shows it alone.
 - No shadows or reflections between parts: gaps are lit as brightly as open faces. Ambient
   occlusion darkens them ([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and
   reflections ([Ray tracing](ray-tracing.md)).
-- Ruby has no refraction (step 7c-3). Machined finishes: [Finishes](finishes.md).
+- Ruby is opaque in the studio light; ray-traced, it is clear ([Ruby jewels](ruby.md)). Machined
+  finishes: [Finishes](finishes.md).
 - Near straight up and down, the blurred studio's sampling uses the average texel size, though
   the image's texels are smaller there: rough reflections facing the poles may be a little
   noisier.

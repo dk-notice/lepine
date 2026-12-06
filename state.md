@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 7c-2 done; step 7c-3 is next)
+Updated: 2026-12-06 (step 7c-3 done; step 7d is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,11 +22,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3, 7c-1 and 7c-2 are done; step
-  7c was split into 7c-1 machined finishes, 7c-2 blued steel and 7c-3 ruby refraction (owner,
-  2026-12-05). Step 7c-3 (ruby refraction) is next: start it with `/next-step`. Open question for the owner after 7b-3: whether
-  the window's default becomes ray tracing off (ambient occlusion, about half the GPU time) to keep
-  the Mac cool; ray tracing stays the default until they decide. Step 6e (the ETA 6498 and a Movement menu) moved
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 and 7c (7c-1 machined
+  finishes, 7c-2 blued steel, 7c-3 ruby refraction) are done. Step 7d (clean edges, depth of
+  field, frame rate) is next: start it with `/next-step`. Open question for the owner after 7b-3:
+  whether the window's default becomes ray tracing off (ambient occlusion, about half the GPU
+  time) to keep the Mac cool; ray tracing stays the default until they decide. With it off the
+  rubies are opaque: refraction is ray-traced only. Step 6e (the ETA 6498 and a Movement menu) moved
   to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
   (owner, 2026-12-05).
 - No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
@@ -45,7 +46,8 @@ Keeping it short without losing anything:
   ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), with Côtes de
   Genève on the bridges, perlage on the plate and circular graining on the wheels
   ([finishes.md](docs/features/finishes.md); View → Finishes, `--finishes`), blued steel
-  screws, hands and hairspring ([blued-steel.md](docs/features/blued-steel.md)), all in
+  screws, hands and hairspring ([blued-steel.md](docs/features/blued-steel.md)), clear ruby
+  jewels with a red fluorescent glow when ray-traced ([ruby.md](docs/features/ruby.md)), all in
   physically based materials lit by a photographed studio
   ([materials-and-lighting.md](docs/features/materials-and-lighting.md)), ray-traced in the
   window and in `--render`, so parts reflect and shadow each other
@@ -60,7 +62,7 @@ Keeping it short without losing anything:
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off), so each of steps 7c-3 to 7d changes them: show the owner the
+  tracing off), so step 7d changes them: show the owner the
   new images before replacing the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -102,8 +104,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
   placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
-- Ruby jewels get true refraction through ray tracing in step 7c-3 (follows from allowing ray
-  tracing, 2026-12-04).
+- Ray-traced rubies are clear, with an estimated red fluorescence, colored to match Panerai
+  jewels; the studio-lit picture keeps them opaque (owner, 2026-12-06). Details:
+  [ruby.md](docs/features/ruby.md).
 - Machined finishes as a decorated 6497 (Côtes de Genève on bridges, perlage on the plate,
   circular graining on the wheels), each switched in View → Finishes, all on by default (owner,
   2026-12-05); drawn as grooves worked out per pixel, not textures. Details:
@@ -227,6 +230,11 @@ elsewhere, each with the test that guards it. -->
   thickness from the alpha of the G-buffer's diffuse color, so nothing else may use that alpha
   (MetalFX gets the same image as its diffuse albedo; it looked right with a blued screw).
   The agreement is guarded by `RayTracingTests` (blued floors); the constant's match is not.
+- A clear part (ruby) puts its absorption in the G-buffer's diffuse color and −1 − fluorescence
+  in its alpha (negative marks it clear); shadow rays skip clear parts by instance mask
+  (`SceneAccelerationStructures.opaqueMask`, `opaqueParts` in `RayTracing.metal`), so a new mask
+  bit must keep opaque parts on bit 0. The studio-lit picture draws clear parts opaque, so the
+  two lightings disagree on them by design. Guarded by `RubyRefractionTests`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

@@ -169,11 +169,6 @@ import simd
         return sum / Float(rows.count * columns.count)
     }
 
-    /// Mean linear brightness of whole columns, top to bottom.
-    private func brightness(_ image: OffscreenImage, columns: Range<Int>) -> Float {
-        simd_dot(meanColor(image, rows: 0..<Self.size.height, columns: columns), [0.2126, 0.7152, 0.0722])
-    }
-
     /// Mean difference per channel, in 8-bit sRGB levels.
     private func meanDifference(_ a: OffscreenImage, _ b: OffscreenImage) -> Double {
         var sum = 0

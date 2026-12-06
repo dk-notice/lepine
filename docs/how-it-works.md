@@ -117,6 +117,12 @@ Code terms:
   colored by **thin-film interference**, light reflected from the film's top and from the steel
   beneath cancelling some wavelengths; the color depends on the film's thickness and the
   viewing angle.
+- **Clear material** (`Material.absorption`, `Material.clear`): one light passes through when
+  ray-traced, as ruby. **Refraction:** light bending as it crosses a face (Snell's law), and
+  **total internal reflection** when it meets a face from inside beyond the critical angle.
+  **Absorption** (Beer–Lambert): the share of light lost per millimeter inside, per color.
+  **Fluorescence:** light absorbed at one color given back at another; ruby's chromium gives
+  back green and blue as red.
 - **Motion vector:** how far, in pixels, back to where a point was last frame, so earlier frames
   can be reused where the point was. **Temporal accumulation** (`TemporalAccumulation`): a running
   mean of each pixel over recent frames, followed through the motion vectors, which turns a grainy

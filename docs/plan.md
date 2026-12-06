@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3, 7c-1 and 7c-2 done; step 7c-3 is next.
+**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3 and 7c done; step 7d is next.
 
 ## Finished steps
 
@@ -30,6 +30,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7b-3 | A good-looking picture without ray tracing: screen-space ambient occlusion (SAO at half size, specular occlusion), on with ray tracing off; View → Ambient Occlusion, `--ambient-occlusion`; `--ray-tracing off` prints GPU time; `AmbientOcclusionTests`, `back-ring-occlusion` reference |
 | 7c-1 | Machined finishes: Côtes de Genève on the bridges, perlage on the main plate, circular graining on the gilt and winding wheels, as anisotropic grooves worked out per pixel in both lightings; View → Finishes and `--finishes`; `FinishTests`, `FinishAssignmentTests` |
 | 7c-2 | Blued steel: screw heads, hands and hairspring under a 60 nm oxide film, thin-film interference (Belcour and Barla, as glTF's iridescence) in both lightings; hands deep blue (owner, 2026-12-06); View → Finishes → Blued Steel, `--finishes bluing`; `BluedSteelTests` |
+| 7c-3 | Ruby refraction: ray-traced jewels, pallet stones and impulse pin as clear ruby (Snell's law in, Beer–Lambert absorption, Fresnel reflection inside and out) with an estimated red fluorescence; shadow rays skip clear parts; color matched by eye to Panerai jewels (owner, 2026-12-06); `RubyRefractionTests` |
 
 ## Batch-end checks
 
@@ -274,7 +275,9 @@ rendering technique with its own tests and reference images:
 - **7c-2 — Blued steel** (done): screws, hands and hairspring under a thin oxide film whose
   color shifts with the viewing angle; all deep blue, the hands included (owner, 2026-12-06)
   ([Blued steel](features/blued-steel.md)).
-- **7c-3 — Ruby refraction:** jewels with true refraction, by ray tracing.
+- **7c-3 — Ruby refraction** (done): ray-traced jewels are clear ruby, bent, absorbed and
+  reflected inside, with a red fluorescent glow; the color matched to Panerai jewels (owner,
+  2026-12-06) ([Ruby jewels](features/ruby.md)).
 
 #### 7d — Clean edges, depth of field, frame rate
 

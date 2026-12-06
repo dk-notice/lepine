@@ -24,7 +24,8 @@ steel, ruby, white enamel), with the machined finishes of a decorated movement (
 stripes on the bridges, perlage on the plate, circular graining on the wheels) and blued steel
 screws, hands and hairspring whose blue shifts with the viewing angle (View → Finishes),
 lit by a photographed studio and ray-traced, in the window and in
-still frames, so the parts reflect and shadow each other (View → Ray Tracing and View → Denoiser).
+still frames, so the parts reflect and shadow each other and the ruby jewels are clear and glow
+red (View → Ray Tracing and View → Denoiser).
 With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
 the gaps and the plate under the parts (View → Ambient Occlusion). View → Show Statistics shows
 frames per second and the GPU's time a frame in a corner of the window. Progress is tracked in the [build plan](docs/plan.md).

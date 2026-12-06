@@ -78,7 +78,7 @@ shaped to the impulse pin's path, [balance.md](balance.md)), a guard pin under t
 and for each
 stone a 0.4 mm arm ending in jaws that grip the stone's outer half. The jaws are built from the
 stone's corners, so they follow it. Lever and arms are steel at z −1.22 … −0.97; the stones are
-ruby (drawn deep red for now) at z −1.55 … −1.05, reaching down past the escape wheel
+ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, reaching down past the escape wheel
 (−1.35 … −1.25).
 
 ## Files
