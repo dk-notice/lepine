@@ -22,7 +22,7 @@ Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/1
 escapement. The parts are drawn in physically based materials (gilt wheels, silver bridges,
 steel, ruby, white enamel) lit by a photographed studio and ray-traced, in the window and in
 still frames, so the parts reflect and shadow each other (View → Ray Tracing and View → Denoiser).
-With ray tracing off, which takes about a third of the GPU time, ambient occlusion still darkens
+With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
 the gaps and the plate under the parts (View → Ambient Occlusion). Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements

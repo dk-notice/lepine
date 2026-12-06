@@ -19,7 +19,8 @@ frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, o
 ## How to use it
 
 In the window: **View → Ray Tracing** switches it on (the default) or off (the studio light
-with ambient occlusion, about a third of the GPU time: [Ambient occlusion](ambient-occlusion.md)). **View → Denoiser** picks how the grain is cleaned up: Accumulation
+with ambient occlusion unless View → Ambient Occlusion is off, about half the GPU time:
+[Ambient occlusion](ambient-occlusion.md)). **View → Denoiser** picks how the grain is cleaned up: Accumulation
 (the default), MetalFX or None. Both are kept between launches; Denoiser is greyed out while
 ray tracing is off.
 
@@ -47,8 +48,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## How it works
 
-- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a), `.rayTraced(samplesPerPixel:)`
-  for stills, or `.live(LiveDenoiser)` for window frames, passed to `FrameRenderer.renderFrame`
+- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a), `.studioWithOcclusion`
+  (step 7b-3, [Ambient occlusion](ambient-occlusion.md)), `.rayTraced(samplesPerPixel:)` for stills, or `.live(LiveDenoiser)` for window frames, passed to `FrameRenderer.renderFrame`
   and `renderOffscreen`. A ray-traced scene with no parts is drawn with `.studio` (there is
   nothing to trace).
 - **Acceleration structures** (`SceneAccelerationStructures`): what the ray-tracing hardware
@@ -160,7 +161,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   and failed (one-off, step 7b-2).
 - The back at 1280 × 800, against one at 1024 samples: 64 samples differ in 235 pixels by more
   than the reference tolerance, 128 in 80, 256 in 7, 512 in none. A whole `--render` at 256
-  samples took 1.85 s on an M4 Max, against 1.74 s with `--ray-tracing off` (one-off, step 7b-1).
+  samples took 1.85 s on an M4 Max, against 1.74 s with the plain studio light (one-off, step 7b-1).
 - GPU time per window frame, `--ray-tracing window` on an M4 Max with nothing else using the GPU
   (one-off, step 7b-2):
 

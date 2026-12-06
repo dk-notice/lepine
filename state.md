@@ -24,7 +24,7 @@ Keeping it short without losing anything:
 
 - Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 are done; step 7c (finishes
   and rubies) is next: start it with `/next-step`. Open question for the owner after 7b-3: whether
-  the window's default becomes ray tracing off (ambient occlusion, a third of the GPU time) to keep
+  the window's default becomes ray tracing off (ambient occlusion, about half the GPU time) to keep
   the Mac cool; ray tracing stays the default until they decide. Step 6e (the ETA 6498 and a Movement menu) moved
   to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
   (owner, 2026-12-05).

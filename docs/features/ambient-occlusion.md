@@ -6,7 +6,7 @@ Without ray tracing, the studio light reaches every surface as if it stood alone
 overhangs and the plate under a wheel are as bright as open faces. Screen-space ambient occlusion
 darkens each point by how enclosed it is by the surfaces the image shows near it: the plate
 under the wheels and the balance, the jewel settings in their sinks, the screws' slots, the roots
-of teeth. It gives the picture depth for a fraction of ray tracing's GPU time. It can't show
+of teeth. It gives the picture depth for about half of ray tracing's GPU time in a large window (4080 × 2422). It can't show
 reflections of other parts: steel still mirrors the studio, not the gilt wheels beside it.
 
 It is the window's picture with View → Ray Tracing off, and `--render`'s with `--ray-tracing off`.
@@ -60,7 +60,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
 - `Sources/LepineApp/RenderCommand.swift` (`--ambient-occlusion`, the timing for
   `--ray-tracing off`), `LepineApp.swift` (View → Ambient Occlusion)
 - `Tests/RendererTests/AmbientOcclusionTests.swift`; `Tests/AppTests/ReferenceImageTests.swift`
-  (`back-ring-occlusion`), `RenderCommandTests.swift`
+  (`back-ring-occlusion`), `RenderCommandTests.swift`; `scripts/render-references.sh`,
+  `scripts/gpu-tests.txt`
 
 ## How it was checked
 
@@ -85,18 +86,19 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
   | Size | Plain studio | With occlusion | Ray-traced, accumulation |
   |---|---|---|---|
   | 2560 × 1600 (the default window, Retina) | 0.6–0.9 ms | 0.8 ms | 2.1 ms |
-  | 4080 × 2422 (the owner's window) | 1.5 ms | 2.2 ms | 4.5 ms |
+  | 4080 × 2422 (a large window, Retina) | 1.5 ms | 2.2 ms | 4.5 ms |
 
   A first version drew four full-size images (diffuse and specular light, normal, distance) and
-  applied the occlusion in a compute pass: 3.0 ms at 4080 × 2422, so it was rebuilt at half size.
+  applied the occlusion in a compute pass: 2.8 to 3.0 ms at 4080 × 2422, against 1.7 ms plain in
+  the same runs (1.2 ms more), so it was rebuilt at half size.
 
 ## Not checked
 
 - How it looks in the running window while turning the movement: screen-space occlusion changes
   as parts come into and leave the image, so an edge's shade can shift as the view turns. It is
   tried by hand.
-- The fans and the Mac's heat: GPU time is measured, the power the GPU draws isn't (the owner can
-  watch it with `sudo powermetrics --samplers gpu_power`).
+- The fans and the Mac's heat: GPU time is measured, the power the GPU draws isn't (it can be
+  watched with `sudo powermetrics --samplers gpu_power`).
 
 ## Known limits
 
