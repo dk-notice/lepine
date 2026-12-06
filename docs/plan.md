@@ -283,6 +283,15 @@ rendering technique with its own tests and reference images:
 
 Antialiasing for thin teeth and hairspring coils, an optional macro-lens depth of field, and a
 check that 120 Hz holds on the owner's M4 Max with everything on. Result: the finished look.
+Split in two (owner, 2026-12-06), each its own technique with its own tests and reference images:
+
+- **7d-1 — Clean edges:** temporal antialiasing in the window (a sub-pixel camera jitter each
+  frame, resolved against last frame's picture through the motion vectors, in every lighting but
+  MetalFX, which smooths edges itself); stills supersampled (each batch of samples drawn at its own
+  point in the pixel); geometric specular antialiasing against sparkle on curved polished parts;
+  View → Antialiasing and `--antialiasing` to compare.
+- **7d-2 — Depth of field, then the 120 Hz check** with everything on (depth of field adds GPU
+  time, so the check comes last).
 
 ### 8 — Polish and v1.0
 
