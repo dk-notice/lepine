@@ -28,7 +28,7 @@ struct GBuffer {
     float4 position [[color(0)]];        // world position; w 1 where a mesh covers the pixel
     float4 normal [[color(1)]];          // world normal; w the finish's groove angle (grooveAngle)
     float4 specular [[color(2)]];        // reflectance at normal incidence (f0); w the anisotropy
-    float4 diffuse [[color(3)]];         // diffuse color
+    float4 diffuse [[color(3)]];         // diffuse color; w blued steel's film thickness (nm)
     // The rest are for the MetalFX denoiser (step 7b-2); stills write them too, unused.
     float2 motion [[color(4)]];          // pixels from here to where this point was last frame
     float roughness [[color(5)]];        // perceptual roughness, as MetalFX reads it and the tracing too
@@ -116,10 +116,11 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     out.position = float4(in.worldPosition, 1);
     out.normal = float4(n, grooves.anisotropy > 0 ? grooveAngle(grooves.grooves, n) : 0);
     out.specular = float4(f0, grooves.anisotropy);
-    out.diffuse = float4(diffuseColor(draw.baseColor, draw.metallic), 1);
+    out.diffuse = float4(diffuseColor(draw.baseColor, draw.metallic), draw.filmThickness);
     out.motion = pixelFromClip(in.previousClip, motion.targetSize) - pixelFromClip(in.clip, motion.targetSize);
     out.roughness = draw.roughness;
-    out.specularAlbedo = float4(mix(dfg.xxx, dfg.yyy, f0) * (1 + f0 * (1 / dfg.y - 1)), 1);
+    SpecularWeight weight = specularWeight(f0, draw.filmThickness, dfg, NoV);
+    out.specularAlbedo = float4(weight.reflected * weight.energyCompensation, 1);
     out.depths = float2(in.clip.w, in.previousClip.w);  // clip w is the distance along the view
     return out;
 }
@@ -135,6 +136,7 @@ struct InstanceData {
     uint mesh;
     float anisotropy;
     uint finish;
+    float filmThickness;
     float2 finishCenter;
 };
 
@@ -165,6 +167,7 @@ struct Surface {
     float3 diffuse;
     float roughness;  // perceptual, clamped
     Brushing grooves; // its finish, if any (step 7c-1)
+    float filmThickness; // blued steel's oxide, nm (step 7c-2)
 };
 
 // Everything the lighting reads besides the surface.
@@ -269,6 +272,7 @@ static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray
     s.specular = specularColor(instance.baseColor, instance.metallic, instance.reflectance);
     s.diffuse = diffuseColor(instance.baseColor, instance.metallic);
     s.roughness = clampedRoughness(instance.roughness);
+    s.filmThickness = instance.filmThickness;
     // The finish is laid out in the part's own frame: the hit point taken back into it (the
     // transform is a rotation and a translation, so its inverse is the transposed rotation).
     float3x3 rotation = float3x3(instance.model[0].xyz, instance.model[1].xyz, instance.model[2].xyz);
@@ -285,12 +289,11 @@ static float3 studioOnlyLight(Surface s, Studio studio) {
     constexpr sampler table(filter::linear, address::clamp_to_edge);
     float NoV = max(dot(s.normal, s.toViewer), 1e-4);
     float2 dfg = studio.dfgTable.sample(table, float2(NoV, s.roughness)).xy;
-    float3 reflected = mix(dfg.xxx, dfg.yyy, s.specular);
-    float3 energyCompensation = 1 + s.specular * (1 / dfg.y - 1);
+    SpecularWeight weight = specularWeight(s.specular, s.filmThickness, dfg, NoV);
     float lod = s.roughness * (studio.levels - 1);
-    float3 diffuse = s.diffuse * (1 - reflected) * irradiance(inStudio(s.normal, studio.turn), studio.irradianceTerms);
+    float3 diffuse = s.diffuse * (1 - weight.reflected) * irradiance(inStudio(s.normal, studio.turn), studio.irradianceTerms);
     float3 r = specularDirection(s.normal, s.toViewer, s.grooves, s.roughness);
-    return diffuse + reflected * energyCompensation * blurredStudio(studio, r, lod);
+    return diffuse + weight.reflected * weight.energyCompensation * blurredStudio(studio, r, lod);
 }
 
 // One random path's light leaving the visible surface `first` towards the camera.
@@ -321,8 +324,8 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         // direction, bent across a finish's grooves exactly as the studio-only light reads it.
         float3 mirror = specularDirection(n, v, s.grooves, s.roughness);
         float2 dfg = studio.dfgTable.sample(table, float2(NoV, s.roughness)).xy;
-        float3 reflected = mix(dfg.xxx, dfg.yyy, s.specular);
-        float3 energyCompensation = 1 + s.specular * (1 / dfg.y - 1);
+        SpecularWeight specular = specularWeight(s.specular, s.filmThickness, dfg, NoV);
+        float3 reflected = specular.reflected;
         float lod = s.roughness * (studio.levels - 1);
         float3 origin = s.position + n * rayOffset;
 
@@ -336,7 +339,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             light += throughput * s.diffuse * (1 - reflected) * diffuseLight;
         }
 
-        float3 weight = reflected * energyCompensation;
+        float3 weight = reflected * specular.energyCompensation;
         float2 u = samplePoint(sampleIndex, pixel, 2 * bounce + 1);
         float a = s.roughness * s.roughness;
         float3 h = s.grooves.anisotropy > 0 ? anisotropicHalfVector(u, a, s.grooves, n) : ggxHalfVector(u, a, n);
@@ -394,7 +397,9 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     s.toViewer = normalize(trace.cameraPosition - position.xyz);
     float4 specular = gSpecular.read(pixel);
     s.specular = specular.rgb;
-    s.diffuse = gDiffuse.read(pixel).rgb;
+    float4 diffuse = gDiffuse.read(pixel);
+    s.diffuse = diffuse.rgb;
+    s.filmThickness = diffuse.w;
     s.roughness = clampedRoughness(gRoughness.read(pixel).r);
     s.grooves.anisotropy = specular.w;
     s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);

@@ -26,10 +26,15 @@ import simd
         Material.metal(Material.rhodium, roughness: 0.45).finished(.perlage, anisotropy: 0.6),
         Material.metal(Material.gold, roughness: 0.3).finished(.circularGraining(center: [0.5, -0.3]), anisotropy: 0.6),
     ]
+    /// Blued steel (step 7c-2): the tracing reads the film from the G-buffer and the parts it
+    /// hits, the studio light from the draw; the two must agree. As polished as `mirror`: at
+    /// the screws' roughness, 0.15, plain steel too differs by 3 levels at one lamp's edge
+    /// straight down (`docs/bugs.md`).
+    static let blued = Material.bluedSteel(roughness: 0.05)
 
     /// With nothing but the floor, no ray finds anything: the ray-traced image must be the
     /// studio-lit one. Fails if the two shaders' materials or light drift apart.
-    @Test(arguments: [matteWhite, mirror] + finished)
+    @Test(arguments: [matteWhite, mirror, blued] + finished)
     func rayTracedLightMatchesTheStudioWhereNothingIsInTheWay(_ floor: Material) throws {
         let renderer = try FrameRenderer()
         let items = [try floorItem(floor, renderer)]
@@ -42,7 +47,7 @@ import simd
     /// The same for the finished floors seen from 45° above, where a finish's grooves turn the
     /// reflection most: looking straight down, Côtes de Genève barely changes it, so the test
     /// above would miss the tracing losing its grooves.
-    @Test(arguments: finished)
+    @Test(arguments: finished + [blued])
     func finishedFloorsMatchTheStudioFromAnAngle(_ floor: Material) throws {
         let renderer = try FrameRenderer()
         let oblique = Camera(position: [0, -3, 3], target: [0, 0, 0], fieldOfView: 0.8, near: 0.1, far: 100)

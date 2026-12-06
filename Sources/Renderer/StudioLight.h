@@ -32,13 +32,12 @@ static inline StudioLight studioLight(Fragment in, constant FrameUniforms &frame
     // Split-sum specular with Filament's energy compensation for light scattered more than once
     // among the microfacets, which keeps rough metals from going dark.
     float2 dfg = dfgTable.sample(table, float2(NoV, roughness)).xy;
-    float3 reflected = mix(dfg.xxx, dfg.yyy, f0);
-    float3 energyCompensation = 1 + f0 * (1 / dfg.y - 1);
+    SpecularWeight weight = specularWeight(f0, draw.filmThickness, dfg, NoV);
     float lod = roughness * (frame.prefilteredLevels - 1);
     StudioLight light;
-    light.specular = reflected * energyCompensation
+    light.specular = weight.reflected * weight.energyCompensation
         * prefiltered.sample(environment, equirectFromDirection(inStudio(r, frame.environmentTurn)), level(lod)).rgb;
-    light.diffuse = albedo * (1 - reflected) * irradiance(inStudio(n, frame.environmentTurn), irradianceTerms);
+    light.diffuse = albedo * (1 - weight.reflected) * irradiance(inStudio(n, frame.environmentTurn), irradianceTerms);
     return light;
 }
 

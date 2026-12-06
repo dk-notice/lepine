@@ -374,6 +374,7 @@ struct DrawUniforms {
     var reflectance: Float
     var anisotropy: Float
     var finish: UInt32
+    var filmThickness: Float
     var finishCenter: SIMD2<Float>
 
     init(model: simd_float4x4, material: Material) {
@@ -384,6 +385,7 @@ struct DrawUniforms {
         reflectance = material.reflectance
         anisotropy = material.anisotropy
         finish = material.finish.gpuCode
+        filmThickness = material.filmThickness
         finishCenter = material.finish.center
     }
 }

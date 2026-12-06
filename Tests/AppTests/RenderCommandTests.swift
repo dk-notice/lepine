@@ -13,6 +13,7 @@ import Renderer
         #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "perlage"])).finishes == .perlage)
         #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "cotes,graining"])).finishes
             == [.cotesDeGeneve, .circularGraining])
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--finishes", "bluing"])).finishes == .bluing)
         for bad in ["shiny", "cotes,", "cotes,,perlage", ""] {
             #expect(RenderCommand.parse(["--render", "a.png", "--finishes", bad]) == nil, "\(bad)")
         }

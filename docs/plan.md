@@ -270,10 +270,11 @@ rendering technique with its own tests and reference images:
 
 - **7c-1 — Machined finishes** (done): Côtes de Genève, perlage and circular graining as grooves
   that stretch reflections; View → Finishes switches each ([Finishes](features/finishes.md)).
-- **7c-2 — Blued steel:** screws, hands and hairspring with a color that shifts with the
-  viewing angle (thin-film). To settle with the owner: true blued steel is a deep blue, darker
-  than the light blue chosen for the hands so they read against the background (owner,
-  2026-12-04).
+- **7c-2 — Blued steel:** the 11 screw heads, the hands and the hairspring as steel under a
+  thin oxide film, its color shifting with the viewing angle (thin-film interference, as glTF's
+  `KHR_materials_iridescence`). All deep blue, the hands included, replacing their light blue
+  (owner, 2026-12-06). View → Finishes → Blued Steel and `--finishes bluing` switch it; off
+  gives the step 7a look (steel screws, light-blue hands and hairspring).
 - **7c-3 — Ruby refraction:** jewels with true refraction, by ray tracing.
 
 #### 7d — Clean edges, depth of field, frame rate

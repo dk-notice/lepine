@@ -12,3 +12,4 @@ RayTracingTests       # traces rays through Metal's hardware ray tracing
 LiveRayTracingTests   # traces rays and runs MetalFX's denoiser
 AmbientOcclusionTests # renders through Metal with screen-space ambient occlusion
 FinishTests           # renders finished floors through Metal
+BluedSteelTests       # renders blued and plain steel floors through Metal
