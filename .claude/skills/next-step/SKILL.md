@@ -13,7 +13,7 @@ If `TEMPLATE.md` still exists, the project hasn't been set up: run `/start-proje
 
 ## 1. Read first (before saying anything about the plan)
 
-Every step:
+First, start from GitHub's latest (`CLAUDE.md`, "How we work"). Then, every step:
 
 - `state.md` in full: current status, decisions, open questions, known limits.
 - `CLAUDE.md` (rules), the step's own section of `docs/plan.md` and the top of its part (how
@@ -102,11 +102,10 @@ Kind of session, from the arguments or the plan:
   branch with `git branch -d <branch>` (lower-case `-d` refuses a branch with work `main` lacks).
   The git rules (no force-push, no `-D`, a refused push
   stops the session): `CLAUDE.md`, "Git".
-- **CI:** after the push, wait for GitHub's run on it with `gh run watch` (or check
-  `gh run list --limit 1`); if `gh` isn't available, ask the owner to look at the repository's
-  Actions tab. If the run fails, fix it before anything else, on a new branch, merged the same
-  way. If it fails because CI itself is set up wrong (a missing tool, not a failing test), say so
-  and fix the workflow in a commit of its own.
+- **CI** (if the project has it): don't wait for GitHub's run: it's slow, and the next session looks at the result when
+  it starts (`CLAUDE.md`, "Start from GitHub's latest"). In the report, CI was started, not
+  passed. A run that fails is fixed on a new branch, merged the same way; if CI itself is set up
+  wrong (a missing tool, not a failing test), say so and fix the workflow in a commit of its own.
 - Only in a worktree session (parallel work, rare): merge from where you are, don't `cd` out. The
   first line of `git worktree list` is the main checkout's path; use `git -C <main checkout> …`
   for the merge, test and push, the merge on its own and checked first, as above. If the main
@@ -114,7 +113,7 @@ Kind of session, from the arguments or the plan:
 - Tell the owner what changed and what to try, with the one command that runs it (the built
   result, from `main` after the merge, not a command that builds first; how: `docs/howto.md`,
   "Build and run"), and which
-  checks ran (tests, CI, doc checks, fact-check, checking it works) and which didn't
+  checks ran (tests, doc checks, fact-check, checking it works; CI started, if any) and which didn't
   (`CLAUDE.md`, "Report only what happened").
 - If this step ends a batch: run every check in `docs/howto.md`, "Batch-end checks", and deal
   with what they find; then suggest tagging `main` (`v1.1`, …) and picking the next batch with the
