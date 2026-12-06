@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-06 (step 7d-2 done; step 8 is next)
-Last workflow retro: 2026-12-05
+Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -299,6 +299,10 @@ Each feature page lists its own; none yet that cuts across features.
 
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
+
+- Docs for a step: record what the owner wished for or noticed after the merge, and the advice
+  given, in the ideas, bugs or tweaks list before the session ends (`docs/howto.md`, "Project
+  additions"). Could live in the shared wrap-up step instead.
 
 ## Where things are
 

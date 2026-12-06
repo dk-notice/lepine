@@ -303,6 +303,10 @@ credits, README screenshots. Batch-end checks (`docs/howto.md`), then tag `v1.0`
 finished first version. Tests: frame-time check over a minute of running; all reference images
 re-approved by the owner.
 
+Owner asked (2026-12-06), not yet agreed: better shadows without ray tracing ("Real cast
+shadows" in `docs/ideas.md`, with three options). To settle: whether it joins step 8, gets a
+step of its own, or waits for Part 2.
+
 # Part 2 — improving a working version
 
 How it works (keep this; adjust with the owner):
