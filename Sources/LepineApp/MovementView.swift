@@ -52,9 +52,16 @@ extension Notification.Name {
 final class OrbitingMTKView: MTKView {
     weak var windowRenderer: WindowRenderer?
     private var resetObserver: NSObjectProtocol?
+    /// Whether this drag pans rather than orbits: decided when the button goes down, so pressing
+    /// or letting go of Shift halfway doesn't switch.
+    private var dragPans = false
+
+    override func mouseDown(with event: NSEvent) {
+        dragPans = event.modifierFlags.contains(.shift)
+    }
 
     override func mouseDragged(with event: NSEvent) {
-        if event.modifierFlags.contains(.shift) {
+        if dragPans {
             pan(with: event)
         } else {
             // Dragging right turns the watch to the right, as if pushing its near side; dragging
@@ -62,6 +69,11 @@ final class OrbitingMTKView: MTKView {
             windowRenderer?.camera.drag(dx: -Double(event.deltaX), dy: -Double(event.deltaY))
         }
     }
+
+    // Handled here, not passed on: NSView's default hands a right press up to the SwiftUI host,
+    // which may take the drag or show a menu.
+    override func rightMouseDown(with event: NSEvent) {}
+    override func rightMouseUp(with event: NSEvent) {}
 
     override func rightMouseDragged(with event: NSEvent) {
         pan(with: event)
@@ -73,8 +85,8 @@ final class OrbitingMTKView: MTKView {
                                    viewHeight: Double(bounds.height))
     }
 
-    // Reset View reaches every window by notification; only the key window (the one in front,
-    // whose menu was used) acts on it. A SwiftUI menu command has no direct line to an AppKit
+    // Reset View reaches every window by notification; only the main window (the one in front,
+    // whose menu was used, even while the About panel has the keyboard) acts on it. A SwiftUI menu command has no direct line to an AppKit
     // view, and the responder chain doesn't reliably include this view.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -84,7 +96,7 @@ final class OrbitingMTKView: MTKView {
         resetObserver = NotificationCenter.default.addObserver(forName: .resetView, object: nil, queue: .main) {
             [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.window?.isKeyWindow == true else { return }
+                guard let self, self.window?.isMainWindow == true else { return }
                 self.windowRenderer?.camera = .back
             }
         }
