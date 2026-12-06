@@ -109,10 +109,14 @@ Code terms:
   **Acceleration structure** (`SceneAccelerationStructures`): the boxes-within-boxes index of the
   scene's triangles the hardware searches. **G-buffer:** images holding each pixel's surface
   (position, normal, colors) instead of its light, for a later pass to light.
-- **Machined finishes** (`Material.Finish`, `Finishes`): patterns of fine grooves on a part's flat
+- **Machined finishes** (`Material.Finish`; switched with bluing in `Finishes`): patterns of fine grooves on a part's flat
   faces. **Côtes de Genève:** parallel stripes of arc-shaped grooves; **perlage:** overlapping
   circular spots; **circular graining:** rings round a wheel's axis. **Anisotropy:** a surface
   rougher across its grooves than along them, which stretches its reflections across them.
+- **Blued steel** (`Material.bluedSteel`, `Finishes.bluing`): steel under a thin oxide film,
+  colored by **thin-film interference**, light reflected from the film's top and from the steel
+  beneath cancelling some wavelengths; the color depends on the film's thickness and the
+  viewing angle.
 - **Motion vector:** how far, in pixels, back to where a point was last frame, so earlier frames
   can be reused where the point was. **Temporal accumulation** (`TemporalAccumulation`): a running
   mean of each pixel over recent frames, followed through the motion vectors, which turns a grainy

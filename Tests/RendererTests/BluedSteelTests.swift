@@ -20,9 +20,9 @@ import simd
         #expect(ratio.x < 0.1 * ratio.z && ratio.y < 0.5 * ratio.z, "\(ratio)")
     }
 
-    /// At a slant the light's path through the film is shorter, so the color slides from blue
-    /// towards purple: red gains on blue. (The film model gives red / blue 0 face on, about 0.6 at
-    /// 80°: `docs/features/blued-steel.md`.)
+    /// At a slant the two reflections' paths differ by less, so the color slides from blue
+    /// towards purple: red gains on blue. (The film model's linear reflectance gives red / blue 0
+    /// face on, about 0.6 at 80°.)
     @Test func bluedSteelTurnsPurpleAtASlant() throws {
         let faceOn = try filmRatio(viewedFrom: 0)
         let slant = try filmRatio(viewedFrom: 80 * .pi / 180)

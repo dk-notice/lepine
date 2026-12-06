@@ -76,9 +76,8 @@ with a short tail.
 | Minute | 16 | 12.4, 0.95 / 0.6 | −3.98 … −3.88 |
 | Seconds | 3.6 (tail 1) | none | −3.05 … −2.97 |
 
-Hands are drawn as a glossy blue metal (`TrainPart.Metal.bluedSteel`, linear RGB 0.18, 0.38,
-0.95), lighter than real blued steel so they read against the dark background; its color that
-shifts with angle comes in step 7c-2 ([Materials and lighting](materials-and-lighting.md)).
+Hands are blued steel (`TrainPart.Metal.bluedSteel`): deep blue under a thin oxide film whose
+color shifts with the viewing angle ([Blued steel](blued-steel.md)).
 
 ## Files
 
@@ -143,7 +142,6 @@ shifts with angle comes in step 7c-2 ([Materials and lighting](materials-and-lig
   `GoingTrain`'s or `MotionWorks`' lists, put together in `ETA6497.swift`) to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
-- The hands are a light, glossy blue metal, not blued steel with its color that shifts with angle (step 7c-2).
 
 ## Decisions
 
@@ -160,7 +158,7 @@ shifts with angle comes in step 7c-2 ([Materials and lighting](materials-and-lig
   mesh and clearance tests cover the motion works for free (step 4a).
 - **A hand is a part on its arbor with a mounting angle,** not a separately posed object, so the
   app draws every part with one rule: arbor angle + mounting angle (step 4a).
-- **Hands a light blue until step 7c-2:** first drawn near black, they vanished against the
-  dark background wherever they reached past the gears (owner, 2026-12-04; step 4a). Since
-  step 7a a glossy blue metal of the same color.
+- **Hands deep blued steel since step 7c-2** (owner, 2026-12-06), like the screws and hairspring.
+  Before, a light blue (owner, 2026-12-04; step 4a), because near-black hands vanished against
+  the dark background where they reached past the gears.
 - **Hand outlines traced as one loop,** because `Outline` has no union of shapes (step 4a).

@@ -12,24 +12,25 @@ decorated movement:
 | **Circular graining** | Gilt wheels (every toothed brass part), ratchet and crown wheels | Rings round the wheel's axis: a highlight along a radius that turns with the wheel |
 
 The highlights move across the patterns as the watch is turned. Sides, edges, screws, jewels,
-pinions, the balance and the hands stay plain.
+pinions, the balance and the hands stay ungrooved; the screws, hands and hairspring are blued
+instead ([Blued steel](blued-steel.md), switched in the same menu).
 
 ![Côtes de Genève on the bridges, perlage on the plate, graining on the winding wheels](../images/finishes-back.png)
 ![Perlage on the dial side, with no dial](../images/finishes-dial.png)
 
 ## How to use it
 
-**View → Finishes** has a switch for each: Côtes de Genève, Perlage, Circular Graining. All
-three are on by default; a part whose finish is off goes back to its plain look. The switches
+**View → Finishes** has a switch for each: Côtes de Genève, Perlage, Circular Graining (and
+Blued Steel, [its own page](blued-steel.md)). All are on by default; a part whose finish is off goes back to its plain look. The switches
 are kept between launches.
 
 ```
-swift run Lepine --render frame.png --finishes none           # every part plain
-swift run Lepine --render frame.png --finishes cotes,perlage  # no graining
+swift run Lepine --render frame.png --finishes none           # every part plain, steel unblued
+swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or bluing
 ```
 
-`--finishes` takes `all` (the default), `none`, or names from `cotes`, `perlage` and `graining`
-joined by commas.
+`--finishes` takes `all` (the default), `none`, or names from `cotes`, `perlage`, `graining` and
+`bluing` joined by commas.
 
 ## How it works
 
@@ -145,8 +146,9 @@ joined by commas.
   circular graining on the gilt and winding wheels (owner, 2026-12-05; step 7c-1).
 - **One switch per finish in View → Finishes, all on by default** (owner asked, 2026-12-05). A
   per-part choice of finish is part of the customization idea in `docs/ideas.md`.
-- **Finishes don't change roughness or color**, only add grooves, so a switched-off finish is
-  exactly the step 7a material (step 7c-1).
+- **The grooved finishes don't change roughness or color**, only add grooves, so a switched-off
+  finish is exactly the step 7a material (step 7c-1). Bluing, in the same menu, does change
+  color ([Blued steel](blued-steel.md)).
 - **Côtes laid out in the main plate's frame**, so the stripes run across the bridges as one
   pattern, as on a real movement (step 7c-1).
 - **The G-buffer keeps the grooves in spare channels** (the angle in the normal image's fourth

@@ -20,8 +20,9 @@ end, and the **regulator** with its long **index** arm and the two **regulator p
 passes between.
 
 The plate and bridges are rhodium-plated (silver), the plate rougher than the bridges so their
-edges show; the screws, settings, winding works and regulator are polished steel and the jewels
-ruby ([Materials and lighting](materials-and-lighting.md)).
+edges show; the settings, winding works and regulator are polished steel, the screws blued
+steel ([Blued steel](blued-steel.md)) and the jewels ruby
+([Materials and lighting](materials-and-lighting.md)).
 
 ## How to use it
 

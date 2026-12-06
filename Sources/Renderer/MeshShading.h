@@ -71,8 +71,8 @@ static inline metal::float3 diffuseColor(metal::float3 baseColor, float metallic
 //
 // Blued steel is polished steel heated until a thin film of oxide (mostly magnetite, Fe3O4) grows
 // on it. Light reflected from the film's top and from the steel beneath interferes, so some
-// wavelengths cancel: at about 70 nm the reflection is a deep blue. Seen at a slant, the light's
-// path through the film is shorter, so the color slides towards purple.
+// wavelengths cancel: in this model a film of about 60 nm reflects a deep blue (70 nm, teal). Seen
+// at a slant, the two reflections' paths differ by less, so the color slides towards purple.
 //
 // The film's Fresnel term is Belcour and Barla's ("A Practical Extension to Microfacet Theory for
 // the Modeling of Varying Iridescence", SIGGRAPH 2017), as glTF's KHR_materials_iridescence and
