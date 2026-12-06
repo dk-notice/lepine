@@ -8,15 +8,18 @@ white enamel dial with black printing, and blue hands and hairspring. The light 
 photographed studio all round the movement, so smooth parts show crisp reflections of its
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
-background stays plain dark gray. This page is the studio light alone, as View → Ray Tracing off and `--ray-tracing off` give it
-and `--render --ray-tracing off` gives it: parts don't shadow or reflect each other. `--render`
-adds both by ray tracing ([Ray tracing](ray-tracing.md)), from the same materials.
+background stays plain dark gray. This page is the studio light alone, as View → Ambient
+Occlusion off (with ray tracing off) and `--ray-tracing off --ambient-occlusion off` give it:
+parts don't shadow or reflect each other. Ambient occlusion darkens the gaps
+([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and reflections
+([Ray tracing](ray-tracing.md)), from the same materials.
 
 ![The back at 10:08:30](../images/materials-back.png)
 
 ## How to use it
 
-Nothing to set: the window uses it with View → Ray Tracing off, and ray tracing builds on it.
+Nothing to set: ambient occlusion and ray tracing both build on it; View → Ambient Occlusion off,
+with ray tracing off, shows it alone.
 
 ## How it works
 
@@ -109,8 +112,9 @@ Nothing to set: the window uses it with View → Ray Tracing off, and ray tracin
 
 ## Known limits
 
-- No shadows or reflections between parts: gaps are lit as brightly as open faces. Ray tracing
-  adds them in the window and `--render` ([Ray tracing](ray-tracing.md)).
+- No shadows or reflections between parts: gaps are lit as brightly as open faces. Ambient
+  occlusion darkens them ([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and
+  reflections ([Ray tracing](ray-tracing.md)).
 - Brushed finishes are only rougher surfaces, without the streaked highlights of real brushing;
   blued steel is a plain blue metal, not the thin-film color that shifts with angle; ruby has no
   refraction (all step 7c).

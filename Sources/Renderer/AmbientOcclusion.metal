@@ -103,7 +103,7 @@ kernel void estimateOcclusion(texture2d<float, access::read> distances [[texture
     for (int i = 0; i < spiralSamples; i++) {
         float alpha = (i + 0.5) / spiralSamples;
         float angle = alpha * spiralTurns * 2 * M_PI_F + spin;
-        int2 s = int2(float2(q) + 0.5 + alpha * pixelRadius * float2(cos(angle), sin(angle)));
+        int2 s = int2(floor(float2(q) + 0.5 + alpha * pixelRadius * float2(cos(angle), sin(angle))));
         if (s.x < 0 || s.y < 0 || s.x >= int(size.x) || s.y >= int(size.y)) continue;
         float ds = distances.read(uint2(s)).r;
         if (ds == 0) continue;  // background: open
@@ -150,14 +150,16 @@ fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
                                      constant float4 *irradianceTerms [[buffer(3)]],
                                      texture2d<float> prefiltered [[texture(0)]],
                                      texture2d<float> dfgTable [[texture(1)]],
-                                     texture2d<float, access::read> occlusion [[texture(2)]]) {
+                                     texture2d<float, access::read> occlusion [[texture(2)]],
+                                     constant float2 &targetSize [[buffer(4)]]) {
     StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable);
     float3 toCamera = frame.cameraPosition - in.worldPosition;
     float d = length(toCamera);
-    // The four half-size samples around this pixel (half-size pixel q is centered on full-size
-    // 2q + 1), weighted by nearness and by how close their distance is to this pixel's.
+    // The four half-size samples around this pixel, weighted by nearness and by how close their
+    // distance is to this pixel's. Both images span the same view, so a point's place scales by
+    // their sizes' ratio (not quite 2 when a side is odd).
     int2 halfSize = int2(occlusion.get_width(), occlusion.get_height());
-    float2 h = in.position.xy / 2 - 0.5;
+    float2 h = in.position.xy * float2(halfSize) / targetSize - 0.5;
     int2 base = int2(floor(h));
     float2 f = h - floor(h);
     float sum = 0, weights = 0;

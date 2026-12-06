@@ -27,7 +27,7 @@ swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a se
 swift run Lepine --render frame.png --view dial              # from the dial side (default: back)
 swift run Lepine --render frame.png --dial full              # ring (default), full or none
 swift run Lepine --render frame.png --frame off              # without the plates and bridges
-swift run Lepine --render frame.png --ray-tracing off        # studio light only
+swift run Lepine --render frame.png --ray-tracing off        # no ray tracing: ambient occlusion
 swift run Lepine --render frame.png --ray-tracing window     # as the window draws it
 swift run Lepine --render frame.png --samples 64             # fewer ray-traced samples a pixel
 ```
@@ -74,7 +74,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so
   pictures match the ones from before the tree ([calibres.md](calibres.md)). The window and `--render` use the
   same scene, so a still frame shows the window's parts and positions at that time; `--render`
-  ray-traces it unless `--ray-tracing off`, which gives the window's look exactly.
+  ray-traces it unless `--ray-tracing off`, which gives the window's look with ray tracing off
+  exactly; `--ray-tracing window` gives its look with ray tracing on.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
   `renderFrame(_:into:lighting:drawable:)` draws a `RenderScene` into any render pass with a

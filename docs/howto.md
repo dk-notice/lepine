@@ -11,7 +11,8 @@ swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
-swift run Lepine --render frame.png --ray-tracing off    # studio light only (View → Ray Tracing off)
+swift run Lepine --render frame.png --ray-tracing off    # no ray tracing, ambient occlusion (View → Ray Tracing off); prints GPU time
+swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
 swift run Lepine --render frame.png --ray-tracing window # as the window draws it; prints GPU time per frame
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
@@ -98,7 +99,8 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 
 Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
-`--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none` and `--samples <count>`; the
+`--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`
+and `--samples <count>`; the
 window turns
 by dragging and zooms by scrolling or pinching.
 

@@ -8,7 +8,7 @@ import Renderer
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
-/// unless `--ray-tracing off` (the step 7a look), at `Lighting.stillSamplesPerPixel` samples a
+/// unless `--ray-tracing off` (no ray tracing: ambient occlusion), at `Lighting.stillSamplesPerPixel` samples a
 /// pixel unless `--samples` says otherwise. `--ray-tracing window` renders as the window does
 /// (`Lighting.live`): a run of `windowFrames` frames, 1/120 s of watch time apart and ending at
 /// the time asked for, through one `FrameHistory`, cleaned up by `--denoiser` (accumulation unless

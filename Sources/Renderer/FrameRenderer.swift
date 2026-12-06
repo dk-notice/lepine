@@ -93,7 +93,8 @@ public final class FrameRenderer {
     /// motion vectors and the denoiser (without one, each frame starts afresh); any other
     /// lighting makes it forget, so a later live frame doesn't take a stale frame for the last.
     ///
-    /// The scene is lit into a high-range image (with the studio alone, or ray-traced; the pass's
+    /// The scene is lit into a high-range image (with the studio alone, with ambient occlusion, or
+    /// ray-traced; the pass's
     /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
     /// the pass's color attachment. Pixels nothing covered get the background color exactly.
     ///
@@ -139,6 +140,7 @@ public final class FrameRenderer {
                              pass: try occlusion.distancePass(width: target.width, height: target.height),
                              pipeline: occlusion.distancePipeline, commandBuffer: commandBuffer)
             let occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
+                                                      width: target.width, height: target.height,
                                                       commandBuffer: commandBuffer)
             light = try sceneTarget(width: target.width, height: target.height)
             try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
@@ -264,6 +266,10 @@ public final class FrameRenderer {
         encoder.setFragmentTexture(environment.prefiltered, index: 0)
         encoder.setFragmentTexture(environment.dfg, index: 1)
         encoder.setFragmentTexture(occlusion, index: 2)
+        // The target's size, for reading the half-size occlusion at the right place.
+        var targetSize = SIMD2<Float>(Float(pass.colorAttachments[0].texture?.width ?? 1),
+                                      Float(pass.colorAttachments[0].texture?.height ?? 1))
+        encoder.setFragmentBytes(&targetSize, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
         for item in scene.items {
             let mesh = meshes[item.mesh.index]
             var draw = DrawUniforms(model: item.transform, material: item.material)

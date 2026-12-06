@@ -26,13 +26,12 @@ final class ScreenSpaceOcclusion {
     private let estimatePipeline: MTLComputePipelineState
     private let blurPipeline: MTLComputePipelineState
     private let device: MTLDevice
-    /// The half-size images for the last size drawn; a new size replaces them.
-    private var images: Images?
+    /// The half-size images, by the full-size target's size: one set per window size in use, so
+    /// two windows of different sizes don't remake them every frame. Emptied past a few sizes,
+    /// as a window being resized leaves old ones behind.
+    private var images: [SIMD2<Int>: Images] = [:]
 
     struct Images {
-        /// The full-size target these are for.
-        let width: Int
-        let height: Int
         let distance: MTLTexture
         let depth: MTLTexture
         /// (occlusion, distance): estimated into the first, blurred across into the second and
@@ -77,10 +76,11 @@ final class ScreenSpaceOcclusion {
         return pass
     }
 
-    /// Encodes the estimate and the blur from the distances drawn this frame; returns the
-    /// occlusion for `occludedPipeline` to read.
-    func encode(camera: Camera, aspectRatio: Float, commandBuffer: MTLCommandBuffer) throws -> MTLTexture {
-        guard let images, let encoder = commandBuffer.makeComputeCommandEncoder() else {
+    /// Encodes the estimate and the blur from the distances drawn this frame for a target of this
+    /// size; returns the occlusion for `occludedPipeline` to read.
+    func encode(camera: Camera, aspectRatio: Float, width: Int, height: Int,
+                commandBuffer: MTLCommandBuffer) throws -> MTLTexture {
+        guard let images = images[SIMD2(width, height)], let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("ambient occlusion encoder")
         }
         let forward = simd_normalize(camera.target - camera.position)
@@ -112,7 +112,9 @@ final class ScreenSpaceOcclusion {
     }
 
     private func images(width: Int, height: Int) throws -> Images {
-        if let images, images.width == width, images.height == height { return images }
+        let key = SIMD2(width, height)
+        if let images = images[key] { return images }
+        if images.count >= 4 { images.removeAll() }
         let halfWidth = max((width + 1) / 2, 1), halfHeight = max((height + 1) / 2, 1)
         func make(_ format: MTLPixelFormat, usage: MTLTextureUsage,
                   storage: MTLStorageMode = .private) throws -> MTLTexture {
@@ -126,12 +128,11 @@ final class ScreenSpaceOcclusion {
             return texture
         }
         let made = Images(
-            width: width, height: height,
             distance: try make(.r32Float, usage: [.renderTarget, .shaderRead]),
             depth: try make(FrameRenderer.depthPixelFormat, usage: .renderTarget, storage: .memoryless),
             // Half floats: the blur and the upsampling only compare distances within 2%.
             occlusion: try (0..<2).map { _ in try make(.rg16Float, usage: [.shaderRead, .shaderWrite]) })
-        images = made
+        images[key] = made
         return made
     }
 }
