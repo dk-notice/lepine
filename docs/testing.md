@@ -111,7 +111,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   studio image is the right way up and keeps its bright lamps. `RayTracingTests`: with nothing
   in the way the ray-traced image equals the studio-lit one; a roof shadows the floor beneath
   it; a polished floor reflects a red block beside it; an empty scene ray-traces to background;
-  a 2000-sample still (more than a queue's 64 command buffers) finishes.
+  a 2000-sample still (more than a queue's 64 command buffers) finishes; finished floors match
+  too, seen straight down and from 45°. `FinishTests`: Côtes de Genève stripes repeat every
+  2 mm and perlage every 0.7 mm, circular graining varies round its center where a plain floor
+  doesn't, and a part's sides stay plain.
   `LiveRayTracingTests`: window frames: an accumulated lone floor equals the studio-lit one from
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
@@ -122,7 +125,8 @@ Planned, by the step that adds them (`docs/plan.md`):
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
   dial style and from the back with and without the frame, and the back without ray tracing,
   with ambient occlusion and with the plain studio light, against `Tests/AppTests/References/`.
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion` and `--samples` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples` and `--finishes` parsing. `FinishAssignmentTests`: which part
+  gets which finish, each switched off alone. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause. The window, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are

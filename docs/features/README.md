@@ -31,4 +31,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Materials and lighting](materials-and-lighting.md) | Physically based materials (gilt, rhodium, steel, ruby, enamel), the photographed studio that lights them, tone mapping |
 | [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in the window and `--render`; temporal accumulation and MetalFX; View → Ray Tracing, View → Denoiser, `--ray-tracing`, `--denoiser`, `--samples` |
 | [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; View → Ambient Occlusion, `--ambient-occlusion` |
+| [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; View → Finishes and `--finishes` |
 | [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; View → Frame and `--frame` |
