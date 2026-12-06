@@ -251,6 +251,16 @@ tracing itself:
   frame and softened the picture, so temporal accumulation became the default and MetalFX a menu
   choice (owner, 2026-12-05).
 
+#### 7b-3 — A good-looking picture without ray tracing
+
+Ray tracing in the window keeps the GPU busy enough to run the fans (owner, 2026-12-05), so the
+non-ray-traced picture should look as good as it can: screen-space ambient occlusion (darkening
+from the depth image in gaps, under wheels and at tooth roots, applied to the studio light and to
+metal's reflections). First, `--render` prints the GPU time of the non-ray-traced picture too, so
+both can be compared; the cost of each is reported. Ray tracing stays the window's default until
+the owner has seen the result and the numbers (owner, 2026-12-05). The still-parts sharpening and
+per-effect switches are parked in `docs/ideas.md`.
+
 #### 7c — Finishes and rubies
 
 Brushed bridges with highlights that follow the brush lines, Côtes de Genève stripes, perlage,
