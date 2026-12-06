@@ -143,14 +143,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   - Plates and bridges are told apart in the App (brass `FramePart` → rhodium with Côtes, the main
     plate the first by name; `metal:` defaults to brass): give frame parts an explicit role. The
     orbit target (z −1) and framing are 6497 numbers in `OrbitCamera`.
-  - Reference images allow 512 changed pixels at 640 × 400, enough to miss a hand a few seconds
-    off: a direct test that the hands point the right way at 10:08:30.
-  - `FrameHistory` matches items by place and count only: also keep the list of meshes and start
-    again when it changes.
-  - `Material` checks nothing (film thickness ≥ 0, absorption ≥ 0), and "clear" is decided in
-    three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
-  - Smaller: `GPUMesh` zips positions and normals (a length mismatch writes too few vertices);
-    a window render error is logged every frame.
+  - `FrameHistory` matches items by place and count only. Matching the list of meshes too was
+    tried and reverted (light session, 2026-12-06): the hairspring swaps between its prebuilt
+    shapes as the balance swings, so the list changes nearly every frame and the antialiasing
+    restarted each time (two reference images failed along every edge). Needs a part's
+    identity, not its mesh, in `DrawItem`.
+  - "Clear" is decided in three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
 
 ## Not taken
 

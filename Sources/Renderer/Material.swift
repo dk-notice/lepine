@@ -82,6 +82,33 @@ public struct Material: Sendable, Equatable {
         return m
     }
 
+    /// What's impossible about this material, empty if nothing. The shaders take every value as
+    /// given, so a negative absorption (light growing inside a ruby) or a roughness past 1 would
+    /// draw something odd without any error; `FrameRenderer.renderFrame` refuses such a scene.
+    public var problems: [String] {
+        var found: [String] = []
+        func unit(_ value: Float, _ name: String) {
+            if !(0...1).contains(value) { found.append("\(name) \(value) is outside 0...1") }
+        }
+        for i in 0..<3 { unit(baseColor[i], "baseColor[\(i)]") }
+        unit(metallic, "metallic")
+        unit(roughness, "roughness")
+        unit(reflectance, "reflectance")
+        unit(anisotropy, "anisotropy")
+        unit(fluorescence, "fluorescence")
+        if !(filmThickness >= 0 && filmThickness.isFinite) {
+            found.append("filmThickness \(filmThickness) is not 0 or more")
+        }
+        // Lane by lane: a SIMD reduction such as min() may pass over a NaN.
+        if !(0..<3).allSatisfy({ absorption[$0] >= 0 && absorption[$0].isFinite }) {
+            found.append("absorption \(absorption) is not 0 or more")
+        }
+        if fluorescence > 0 && absorption == .zero {
+            found.append("fluorescence without absorption: only clear materials fluoresce")
+        }
+        return found
+    }
+
     /// Blued steel: polished steel under an oxide film `filmThickness` nm thick. The shader takes
     /// the steel under a film as `steel` always (`steelUnderFilm` in `MeshShading.h`).
     public static func bluedSteel(roughness: Float, filmThickness: Float = bluingFilmThickness) -> Material {

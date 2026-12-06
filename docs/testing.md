@@ -94,7 +94,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   parts on one axis fit inside each other's holes (the fork against the escape arbor and the
   balance is left to `EscapementClearanceTests` and `BalanceClearanceTests`). `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
-  its ring and hub holes there.
+  its ring and hub holes there; at 10:08:30 each hand's tip, placed by the calibre, is at the
+  right clock position seen from the dial.
   `DialShapeTests`: the "none" style has no plate, the ring and full plates are closed and hold their volume, every printing
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
@@ -110,6 +111,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
+  A scene with an impossible material is refused (`MaterialCheckTests`: each impossible
+  value is caught, typical materials pass). `GPUMeshTests`: uploading refuses a mesh with a normal missing, an index past its last
+  vertex, or a stray index.
   `MaterialTests`: a rough surface blurs the studio, a metal tints its reflections and a
   non-metal doesn't, the diffuse light's nine terms match a direct sum over the studio, the
   studio image is the right way up and keeps its bright lamps. `RayTracingTests`: with nothing

@@ -112,7 +112,9 @@ color shifts with the viewing angle ([Blued steel](blued-steel.md)).
   pipe) fit inside each other's holes with more than 0.02 mm to spare.
 - `HandShapeTests`: each hand's mesh is closed, has no bad values or slivers, and holds its
   outline's area × thickness. Its tip is at its length on +X, its outline is mirror-symmetric,
-  and the ring and hub holes are there.
+  and the ring and hub holes are there. At 10:08:30 each hand's tip, placed by the calibre, is at
+  the right clock position seen from the dial (mirroring the view made the hour and minute hands
+  fail, one-off, light session 2026-12-06).
 - Turning the minute wheel half a tooth out of place made the cannon pinion–minute wheel overlap
   test fail; turning the hour wheel a quarter of a tooth made the minute pinion–hour wheel one
   fail (one-off, step 4a).

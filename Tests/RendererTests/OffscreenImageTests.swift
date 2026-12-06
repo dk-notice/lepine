@@ -36,6 +36,17 @@ import simd
         expectBackground(image, at: [(0, 0), (63, 0), (0, 47), (63, 47)])
     }
 
+    /// A material with an impossible value (here a negative oxide film) is refused rather than
+    /// drawn oddly.
+    @Test func anImpossibleMaterialIsRefused() throws {
+        let renderer = try FrameRenderer()
+        let square = Outline(outer: [[-1, -1], [1, -1], [1, 1], [-1, 1]])
+        let slab = try renderer.upload(Extrusion.mesh(of: square, thickness: 0.2))
+        let scene = RenderScene(camera: camera, items: [
+            DrawItem(mesh: slab, transform: matrix_identity_float4x4, material: .bluedSteel(roughness: 0.1, filmThickness: -5))])
+        #expect(throws: RendererError.self) { try renderer.renderOffscreen(scene, width: 64, height: 48) }
+    }
+
     private func expectBackground(_ image: OffscreenImage, at points: [(Int, Int)]) {
         let expected = FrameRenderer.backgroundSRGB
         for (x, y) in points {

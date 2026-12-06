@@ -42,6 +42,34 @@ import simd
         }
     }
 
+    /// The whole chain, as a dial reader sees it: at 10:08:30 each hand's mesh, placed by the
+    /// calibre, has its tip at the right clock position seen from the dial side. Catches a hand
+    /// mirrored, mounted a quarter turn off, or turning the wrong way, which the angle tests in
+    /// `HandTests` can't see and the reference images might miss (512 pixels may change).
+    @Test(arguments: Hand.allCases)
+    func handTipPointsAtTheTimeSeenFromTheDial(hand: Hand) throws {
+        let calibre = Calibre.eta6497
+        let part = try #require(calibre.parts.first { $0.name == "\(hand) hand" })
+        let pose = calibre.pose(at: WatchTime(secondsSinceMidnight: 10 * 3600 + 8 * 60 + 30))
+        let m = calibre.transform(of: part, in: pose)
+        func placed(_ p: SIMD3<Double>) -> SIMD3<Double> {
+            let q = m * SIMD4(p, 1)
+            return SIMD3(q.x, q.y, q.z)
+        }
+        let mesh = TrainPartShape.mesh(for: part)
+        let tip = try #require(mesh.positions.max { $0.x * $0.x + $0.y * $0.y < $1.x * $1.x + $1.y * $1.y })
+        let d = placed(SIMD3<Double>(tip)) - placed(.zero)
+        // Seen from the dial side (looking towards +Z), +X is on the left: right is −X, up is +Y.
+        let clockwise = atan2(-d.x, d.y) / (2 * .pi)
+        let turns = clockwise < 0 ? clockwise + 1 : clockwise
+        let expected: Double = switch hand {
+        case .hour: (10 + 8.5 / 60) / 12
+        case .minute: 8.5 / 60
+        case .seconds: 0.5
+        }
+        #expect(abs(turns - expected) < 1e-4, "\(hand): \(turns) turns from 12, expected \(expected)")
+    }
+
     /// A Breguet hand's ring is open: the outline has a hole for it, plus the hub's hole if any.
     @Test(arguments: Hand.allCases)
     func ringAndHubHolesAreOpen(hand: Hand) {

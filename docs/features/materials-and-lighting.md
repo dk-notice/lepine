@@ -79,7 +79,7 @@ with ray tracing off, shows it alone.
   `Shaders.metal`, `FrameRenderer.swift`,
   `Resources/studio_small_09_2k.hdr`
 - `Sources/LepineApp/MovementScene.swift` (which part gets which material)
-- `Tests/RendererTests/MaterialTests.swift`, `OffscreenImageTests.swift`;
+- `Tests/RendererTests/MaterialTests.swift`, `MaterialCheckTests.swift`, `OffscreenImageTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`
 
 ## How it was checked
@@ -92,7 +92,11 @@ with ray tracing off, shows it alone.
   under a fifth as bright as the band above the horizon (read the right way up); the decoded
   studio keeps values over 50 (its lamps).
 - `OffscreenImageTests`: the background still comes out at its stored sRGB value; a slab in
-  view is drawn lit.
+  view is drawn lit; a scene with an impossible material (a negative oxide film) is refused.
+- `MaterialCheckTests`: `Material.problems` finds nothing in typical materials and
+  catches each impossible value (a color, metallic, roughness, reflectance, anisotropy or
+  fluorescence outside 0…1, a negative or NaN film, negative or NaN absorption, fluorescence on an
+  opaque material). The renderer refuses a scene whose materials have problems.
 - `ReferenceImageTests`: all five stored images re-made at 10:08:30 and shown to the owner
   before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting.
 - Faults planted one at a time, each failing its test: the blurred studio always read at
