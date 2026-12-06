@@ -60,7 +60,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   starts the SwiftUI app (`LepineApp`).
 - `MovementScene` (App module) is built once: it asks Geometry for each part's mesh and uploads
   it, for one calibre (the 6497 unless another is given). For any `WatchTime` and camera it
-  returns a `RenderScene`: the camera, and each part's mesh, placement and color, plus the
+  returns a `RenderScene`: the camera, and each part's mesh, placement and material, plus the
   hairspring's mesh nearest the balance's angle and the dial in the style asked for. Each is
   placed through the calibre's tree of frames from one `Calibre.pose(at:)` per frame; the
   part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so

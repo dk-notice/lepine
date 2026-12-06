@@ -56,7 +56,7 @@ static float3 inStudio(float3 d, float turn) {
     return float3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
 }
 
-// The diffuse light from the studio for a surface facing n, over π (StudioImage.irradianceTerms).
+// The diffuse light from the studio for a surface facing n, over π (StudioEnvironment.irradianceTerms).
 static float3 irradiance(float3 n, constant float4 *t) {
     return max(t[0].rgb + t[1].rgb * n.y + t[2].rgb * n.z + t[3].rgb * n.x
                + t[4].rgb * (n.x * n.y) + t[5].rgb * (n.y * n.z) + t[6].rgb * (3 * n.z * n.z - 1)

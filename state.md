@@ -111,7 +111,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
   layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are a
-  light flat blue so they read against the dark background (owner, 2026-12-04).
+  light blue so they read against the dark background (owner, 2026-12-04), a glossy metal since
+  step 7a.
 - Dial: ring (open center, default), full or none, so the motion works can stay in view; white
   with Roman numerals and a railway track (owner, 2026-12-04). Details:
   [dial.md](docs/features/dial.md).
@@ -163,7 +164,7 @@ elsewhere, each with the test that guards it. -->
   it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
   tolerate such changes.
 - The direction-to-image mapping in `EnvironmentMapping.h` (both shader files) must match
-  `StudioImage.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
+  `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
   Not guarded by a test (`MaterialTests` checks the Swift side only).
 - The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field, and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.

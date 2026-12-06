@@ -42,7 +42,8 @@ Nothing to set: the window and `--render` both use it.
   once through ImageIO as 32-bit floats and prepares it at start-up on the GPU
   (`Environment.metal`), by Karis's split sum as Filament uses it:
   - **blurred studio:** six mip levels of 1024 × 512 down, level i the studio as reflected by
-    roughness i / 5, each texel from 512 GGX samples; filtered importance sampling (reading the
+    roughness i / 5: level 0 is the studio's own 1024 × 512 mip, and each texel of levels 1–5
+    comes from 512 GGX samples; filtered importance sampling (reading the
     source at a coarser level where samples are sparse) keeps the small lamps from speckling;
   - **DFG table:** 128 × 128, how much a surface reflects for each viewing angle and roughness,
     in Filament's multiple-scattering form, 1024 samples a texel;
@@ -50,16 +51,18 @@ Nothing to set: the window and `--render` both use it.
     the CPU from the studio's 256 × 128 mip level.
   The image's top row is straight up (+Y, towards 12 o'clock), and the studio is turned
   `FrameRenderer.environmentTurn` (1.0 rad) about +Y. `EnvironmentMapping.h` holds the
-  direction-to-image mapping both shader files use; `StudioImage.irradianceTerms` repeats it in
-  Swift.
+  direction-to-image mapping both shader files use; `StudioEnvironment.irradianceTerms` repeats it
+  in Swift.
 - **Shading** (`Shaders.metal`, `meshFragment`): the specular part reads the blurred studio in
   the reflected direction at the level for the surface's roughness, times the DFG term, with
   Filament's energy compensation so rough metals don't go dark; the diffuse part (non-metals)
-  is the base color times the spherical-harmonic light.
+  is the base color times the spherical-harmonic light, times one less what the specular part
+  reflects.
 - **Two passes** (`FrameRenderer.renderFrame`): the meshes are lit into a half-float image
   (`rgba16Float`, one per target size, kept in `sceneTargets`), then one screen-covering
   triangle tone-maps it into the sRGB target: exposure 1.15, then Khronos PBR Neutral, which
-  leaves colors below about 0.76 unchanged and rolls brighter ones off towards white. Pixels
+  leaves colors below about 0.76 unchanged apart from a small offset (at most 0.04) and rolls
+  brighter ones off towards white. Pixels
   no mesh covered (alpha 0) get the background color exactly, so the background is unchanged.
 
 ## Files
@@ -75,8 +78,9 @@ Nothing to set: the window and `--render` both use it.
 
 - `MaterialTests`: a rough steel slab's brightness varies under a third as much as a smooth
   one's (the blur works); a gold slab reflects much less blue for its red than a glossy black
-  non-metal (metals tint, non-metals don't); the nine diffuse terms give within 15% of a direct
-  sum over the studio's pixels for the six axis directions; the studio's top eighth (ceiling) is
+  non-metal (metals tint, non-metals don't); for the six axis directions, the nine diffuse
+  terms (from a 128 × 64 sample of the studio) give within 15% of the six directions' average
+  of a direct sum over the same sample; the studio's top eighth (ceiling) is
   under a fifth as bright as the band above the horizon (read the right way up); the decoded
   studio keeps values over 50 (its lamps).
 - `OffscreenImageTests`: the background still comes out at its stored sRGB value; a slab in
@@ -130,7 +134,7 @@ Nothing to set: the window and `--render` both use it.
   explicit level, the seam needs no care, and there are no face conventions to get wrong
   (step 7a).
 - **Khronos PBR Neutral tone mapping,** made for product rendering: base colors below 0.76 pass
-  unchanged, where ACES would shift and desaturate them (step 7a).
+  unchanged but for a small offset, where ACES would shift and desaturate them (step 7a).
 - **Studio turned 1.0 rad, exposure 1.15,** chosen by eye: at 0 the polished winding wheels
   mirror a dark part of the studio and come out black from the back (step 7a).
 - **The studio is decoded as 32-bit floats and its diffuse light summed from a 256 × 128 mip,**
