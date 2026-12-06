@@ -21,14 +21,19 @@ struct FrameStatistics {
     var period = 0.5
     /// When the current period started; nil before the first frame.
     private var start: Double?
+    private var lastFrame = 0.0
     private var frames = 0
     private var gpuTimes: [Double] = []
 
     /// Notes a frame drawn at `time` (seconds, any steady clock). Returns a summary when this
-    /// frame ends a period, and starts the next one.
+    /// frame ends a period, and starts the next one. A gap longer than a period (the window
+    /// minimized or covered, so not drawing) starts the clock again rather than counting as one
+    /// very slow frame.
     mutating func recordFrame(at time: Double) -> Summary? {
-        guard let start else {
+        defer { lastFrame = time }
+        guard let start, time - lastFrame <= period else {
             self.start = time  // the first frame only starts the clock: frames are counted as intervals
+            frames = 0
             return nil
         }
         frames += 1

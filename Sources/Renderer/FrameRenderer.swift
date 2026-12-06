@@ -233,10 +233,11 @@ public final class FrameRenderer {
             // Added before the commit, as Metal requires. One queue runs the buffers in order, so
             // when the last completes the earlier ones (already committed) have finished too.
             // Metal's protocols aren't marked Sendable, but a finished command buffer's times
-            // are plain values that no one changes any more, so reading them there is safe.
-            nonisolated(unsafe) let finished = commandBuffers
-            commandBuffer.addCompletedHandler { _ in
-                gpuTimeHandler(Self.gpuTime(of: finished))
+            // are plain values that no one changes any more, so reading them there is safe. The
+            // last buffer comes as the handler's argument: capturing it would make it hold itself.
+            nonisolated(unsafe) let earlier = Array(commandBuffers.dropLast())
+            commandBuffer.addCompletedHandler { last in
+                gpuTimeHandler(Self.gpuTime(of: earlier + [last]))
             }
         }
         commandBuffer.commit()

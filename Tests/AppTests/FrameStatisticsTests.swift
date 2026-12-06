@@ -51,6 +51,16 @@ import Testing
         #expect(summary?.meanGPUTime == nil)
     }
 
+    @Test func aPauseInDrawingStartsTheClockAgain() {
+        var statistics = FrameStatistics()
+        _ = statistics.recordFrame(at: 0)
+        _ = statistics.recordFrame(at: 0.1)
+        // Ten seconds without a frame (the window minimized): not one frame in 10 s.
+        #expect(statistics.recordFrame(at: 10.1) == nil)
+        let summary = statistics.recordFrame(at: 10.6)
+        #expect(summary?.framesPerSecond == 2)
+    }
+
     @Test func mailboxHandsOverEachTimeOnce() {
         let mailbox = GPUTimeMailbox()
         mailbox.post(0.001)

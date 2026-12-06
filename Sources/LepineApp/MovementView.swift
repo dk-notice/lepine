@@ -112,10 +112,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame),
                                      into: pass, lighting: lighting, drawable: drawable, history: history,
                                      gpuTimeHandler: gpuTimeHandler)
+            if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
         } catch {
             NSLog("Lepine: \(error)")
         }
-        if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
     }
 
     private func updateStatistics(_ overlay: StatisticsOverlay, drawableSize: CGSize) {
