@@ -131,6 +131,26 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Working on the project
 
 - A screen saver version of the app.
+- Hardening from the v1.0 fresh-eyes code review (2026-12-06), each a place where a later change
+  breaks something silently; worth a cleanup step:
+  - Swift and Metal struct twins (`*Uniforms`, `InstanceData`, `MeshReference`), the texture and
+    buffer index lists and the G-buffer order are matched by hand: a GPU test writing the shader
+    structs' sizes and offsets into a buffer, compared with `MemoryLayout`.
+  - Shader constants copied from Swift (`steelUnderFilm` = `Material.steel`, the `Finish` codes,
+    `opaqueParts` = `opaqueMask`): pass them as function constants or uniforms.
+  - `MovementScene` re-does `Calibre.transform` in single precision: a test that each drawn part
+    sits where `Calibre.transform(of:in:)` puts it, within 1e-5.
+  - Plates and bridges are told apart in the App (brass `FramePart` → rhodium with Côtes, the main
+    plate the first by name; `metal:` defaults to brass): give frame parts an explicit role. The
+    orbit target (z −1) and framing are 6497 numbers in `OrbitCamera`.
+  - Reference images allow 512 changed pixels at 640 × 400, enough to miss a hand a few seconds
+    off: a direct test that the hands point the right way at 10:08:30.
+  - `FrameHistory` matches items by place and count only: also keep the list of meshes and start
+    again when it changes.
+  - `Material` checks nothing (film thickness ≥ 0, absorption ≥ 0), and "clear" is decided in
+    three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
+  - Smaller: `GPUMesh` zips positions and normals (a length mismatch writes too few vertices);
+    a window render error is logged every frame.
 
 ## Not taken
 

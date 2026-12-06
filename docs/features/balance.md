@@ -120,8 +120,7 @@ clock.
 
 ## Not checked
 
-- View → Speed in the running app: desktop-control tools can't drive the bare executable, so the
-  menu is tried by hand.
+- View → Speed in the running app: tried by hand only.
 - How smooth the balance and the breathing look at real speed: judged by eye only.
 - The clearance test samples one period at one time of day; every period is the same motion.
 

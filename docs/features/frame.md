@@ -172,8 +172,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame with its jewels,
   settings and screws (approved by the owner, step 6b; `back-ring` again with the winding works
   and regulator, step 6c);
-  `back-ring-no-frame` is the image stored before the frame existed, so frame-off draws
-  exactly the old scene. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
+  `back-ring-no-frame` is the back with the frame off, re-made with each lighting change since. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
 - `RegionContourTests.eachLoopStartsAtItsLowestPoint`: a ring with a tab traces into one
   outer boundary and one hole, each starting within a grid step of its lowest point. Loops used
   to start at a dictionary's first key, which Swift's per-process hash seed reorders, so two

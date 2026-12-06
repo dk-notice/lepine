@@ -16,7 +16,7 @@ final class TemporalAccumulation {
     private var current = 0
 
     /// Frames in the running mean at most: a first guess, not tuned. More is smoother but lags
-    /// more; after 32 frames a still shadow is within 4.3 levels of a 1024-sample still
+    /// more; after 32 frames a still shadow is a mean of 3.0 levels from a 1024-sample still
     /// (`LiveRayTracingTests`).
     static let maxFrames: Float = 32
     /// Depths within 0.2% count as the same surface: 0.16 mm at the window's starting distance

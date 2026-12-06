@@ -132,7 +132,7 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
 - The clearance test samples two beats at one time of day. Other beats differ only by which
   teeth are used, and all teeth are alike.
 - How smooth a beat looks at real speed: about one frame at 120 Hz, judged by eye only.
-- Frame time with the search running is not measured; step 8 adds frame timing.
+- Frame time with the search running has no test; View → Show Statistics shows it.
 
 ## Known limits
 

@@ -117,7 +117,8 @@ steel. The app draws brass parts gilt and steel ones polished steel
     teeth enter the outline of the gear it meshes with by 0.001 mm or more.
   - Meshing teeth reach into each other's gaps.
   - Parts on different arbors at overlapping heights are more than 0.02 mm apart, unless they
-    mesh or are the pallet fork and the escape arbor (`EscapementClearanceTests` checks those).
+    mesh or are the pallet fork and the escape arbor (`EscapementClearanceTests` checks those) or
+    the pallet fork and the balance (`BalanceClearanceTests`).
 - `WheelShapeTests` builds every wheel and pinion of the train (closed mesh, volume, tooth count,
   pitch circle for all but the escape wheel).
 - Turning each driven gear half a tooth out of place, then a quarter of a tooth, made all four

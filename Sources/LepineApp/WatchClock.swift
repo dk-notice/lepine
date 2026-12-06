@@ -8,6 +8,8 @@ import Movement
 ///
 /// Still a time, not a running total: each frame's time is worked out from the clock and the one
 /// moment the speed last changed, so even slowed it can't drift (`CLAUDE.md`, "Architecture").
+/// The time zone is read on every call as `autoupdatingCurrent`, the form Apple gives for
+/// tracking the Mac's zone (not checked by changing the zone while Lepine runs).
 struct WatchClock {
     enum Speed: Double, CaseIterable {
         case realTime = 1, tenth = 0.1, hundredth = 0.01
@@ -17,14 +19,14 @@ struct WatchClock {
     /// While slowed: the real moment the speed last changed, and the watch time shown then.
     private var anchor: (date: Date, seconds: Double)?
 
-    func time(at date: Date, in timeZone: TimeZone = .current) -> WatchTime {
+    func time(at date: Date, in timeZone: TimeZone = .autoupdatingCurrent) -> WatchTime {
         guard let anchor else { return WatchTime(date: date, timeZone: timeZone) }
         return WatchTime(secondsSinceMidnight: anchor.seconds + date.timeIntervalSince(anchor.date) * speed.rawValue)
     }
 
     /// Changes speed at `date`, carrying on from the time shown then; back to real time, it
     /// shows the real time again.
-    mutating func setSpeed(_ newSpeed: Speed, at date: Date, in timeZone: TimeZone = .current) {
+    mutating func setSpeed(_ newSpeed: Speed, at date: Date, in timeZone: TimeZone = .autoupdatingCurrent) {
         guard newSpeed != speed else { return }
         anchor = newSpeed == .realTime ? nil : (date, time(at: date, in: timeZone).secondsSinceMidnight)
         speed = newSpeed

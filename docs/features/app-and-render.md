@@ -74,7 +74,7 @@ Ray-traced, accumulation, antialiased
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like View → Dial, Frame, the lighting items, Antialiasing and Depth of Field (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like View → Dial, Frame, Finishes, the lighting items, Antialiasing and Depth of Field (not Speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
 for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 
@@ -85,7 +85,8 @@ parts sit against each other, such as the escapement's stones and teeth). `--dia
 `ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`;
 `--ray-tracing` takes `on` (the default), `off` or `window`, `--denoiser` (with `window` only)
 `accumulation`, `metalFX` or `none`, `--ambient-occlusion` (with `off` only) `on` (the default)
-or `off`, `--samples` a whole number from 1 to 16384 (default 256), `--antialiasing` `on`
+or `off`, `--finishes` `all` (the default), `none` or names from `cotes,perlage,graining,bluing`
+joined by commas ([Finishes](finishes.md)), `--samples` a whole number from 1 to 16384 (default 256), `--antialiasing` `on`
 (the default) or `off`, and `--depth-of-field` `off` (the default), `f/16`, `f/8` or `f/4`
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
 [Antialiasing](antialiasing.md), [Depth of field](depth-of-field.md)). `--time` takes hours, minutes
@@ -97,7 +98,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 `back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` other
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
-a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the usage and exits with 2. If
+a bad `--finishes`, a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -159,7 +160,7 @@ for the render.
   view direction. The view (`OrbitingMTKView`, an `MTKView`) turns mouse drags into yaw and
   pitch (0.01 rad a point) and scroll and pinch into zoom. `--view` picks the `dial`, `back` or
   `back-flat` preset.
-- Offscreen, `renderOffscreen(_:width:height:lighting:)` draws into a shared-memory texture,
+- Offscreen, `renderOffscreen(_:width:height:lighting:antialiasing:history:)` draws into a shared-memory texture,
   with a depth texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU
   error from any of the frame's command buffers) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
   through ImageIO.
@@ -189,8 +190,8 @@ for the render.
 - `ReferenceImageTests`: the whole scene, built by `MovementScene` and rendered by
   `RenderCommand.render` exactly as `--render` does, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
-  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--samples`, `--antialiasing` and
-  `--depth-of-field` parsing.
+  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`,
+  `--finishes`, `--samples`, `--antialiasing` and `--depth-of-field` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time

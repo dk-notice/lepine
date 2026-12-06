@@ -126,8 +126,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
 ## Decisions
 
 - **A non-ray-traced picture that looks as good as possible** (owner, 2026-12-05): ray tracing in
-  the window ran the fans. Ray tracing stays the window's default until the owner has seen this
-  and the timings (owner, 2026-12-05).
+  the window ran the fans. Ray tracing stays the window's default, decided after seeing this
+  and the timings (owner, 2026-12-06).
 - **Screen-space ambient occlusion, not shadows baked once at start-up** (step 7b-3): the plates
   and bridges have too few vertices to hold baked shading, and moving parts would need it
   recomputed. SAO is the standard, cheap way.

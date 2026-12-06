@@ -13,8 +13,8 @@ stair steps, and calms the sparkle of curved polished steel, in the window and i
 ## How to use it
 
 On by default. **View → Antialiasing** turns it off in the window, for comparison; it is kept
-between launches. With View → Show Statistics on, the lighting line ends in ", antialiased" while
-it runs.
+between launches. With View → Show Statistics on, the lighting line includes ", antialiased" while
+it runs (before the aperture when depth of field is on).
 
 ```
 swift run Lepine --render frame.png                       # ray-traced still, supersampled
@@ -73,7 +73,8 @@ Three parts, in `Antialiasing.metal` and the shading headers.
   `OffscreenImage.swift`
 - `Sources/LepineApp/LepineApp.swift` (View → Antialiasing), `MovementView.swift`,
   `RenderCommand.swift` (`--antialiasing`, `RenderCommand.render`), `StatisticsOverlay.swift`
-- `Tests/RendererTests/AntialiasingTests.swift`; `Tests/AppTests/RenderCommandTests.swift`
+- `Tests/RendererTests/AntialiasingTests.swift`, `LiveRayTracingTests.swift`;
+  `Tests/AppTests/RenderCommandTests.swift`, `ReferenceImageTests.swift`
 
 ## How it was checked
 

@@ -70,7 +70,8 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
   `FrameRenderer.swift` (`DrawUniforms`), `SceneAccelerationStructures.swift` (`InstanceData`,
   instance masks)
 - `Sources/LepineApp/MovementScene.swift` (the ruby material)
-- `Tests/RendererTests/RubyRefractionTests.swift`, listed in `scripts/gpu-tests.txt`
+- `Tests/RendererTests/RubyRefractionTests.swift`, listed in `scripts/gpu-tests.txt`;
+  `Tests/AppTests/ReferenceImageTests.swift`
 
 ## How it was checked
 

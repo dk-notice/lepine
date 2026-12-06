@@ -110,7 +110,7 @@ import simd
     }
 
     /// A still of more samples than a command queue's 64 waiting command buffers can hold in
-    /// 16-sample batches (2000 samples: 125 batches) finishes. It once hung forever: every batch
+    /// 16-sample batches (2000 samples over 16 points: 128 batches) finishes. It once hung forever: every batch
     /// was made before any was committed, and the 65th waited for a free slot that never came.
     /// The render runs on its own thread so a hang fails this test after a minute instead of
     /// stopping the whole run (the stuck thread is left behind).

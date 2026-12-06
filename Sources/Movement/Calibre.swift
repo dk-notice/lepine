@@ -91,6 +91,8 @@ public struct Calibre: Sendable {
         precondition(spring.turning == .fixed && spring.parent == balance.parent && spring.origin == balance.origin
                      && spring.orientation.vector == balance.orientation.vector,
                      "\(name): the hairspring's frame must sit where the balance's does, in the same parent")
+        precondition(hairspring.amplitude == escapement.balanceAmplitude,
+                     "\(name): the hairspring's shapes must span the balance's swing")
         let dial = placements[index[dialFrame]!]
         precondition(dial.turning == .fixed
                      && dial.orientation.vector == simd_quatd(angle: dialAngle, axis: [0, 0, 1]).vector,

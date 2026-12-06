@@ -128,8 +128,8 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
 - Every dial size is chosen; nothing is measured from a real 6497 dial.
 - If Times New Roman were missing, Core Text would substitute another font without a word;
   `LetteringTests.timesNewRomanIsInstalled` would fail.
-- The dial's back is drawn the same white as its front. From the back, a white ring shows round
-  the train until the main plate covers it (step 6).
+- The dial's back is drawn the same white as its front; from the back it shows round the train
+  only with View → Frame off (the main plate covers it otherwise).
 - The printing is raised 0.03 mm geometry, not a texture; its edges are smoothed by antialiasing
   ([Antialiasing](antialiasing.md)).
 - No see-through (glass) dial: it needs transparency, which steps 7a–7d don't include; it waits in `docs/ideas.md`.
