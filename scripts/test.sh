@@ -92,7 +92,8 @@ report_crash() {
     echo "A test crashed:"
     # Swift's own message names the file and line ("…/X.swift:12: Fatal error: …").
     grep -E 'Fatal error|failed: file|Precondition failed|Assertion failed' "$log" | head -n 5
-    echo "For the exact line: scripts/test.sh --debug${no_gpu:+ --no-gpu}${filter:+ $filter}"
+    [ -z "$debug" ] && echo "For the exact line: scripts/test.sh --debug${no_gpu:+ --no-gpu}${filter:+ $filter}"
+    return 0
 }
 
 if [ -z "$runs" ]; then
