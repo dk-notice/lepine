@@ -6,7 +6,8 @@ import Testing
 import Movement
 import Renderer
 
-/// The whole scene, as `--render` draws it, compared with stored pictures a person has looked at
+/// The whole scene, as `--render` draws it (`RenderCommand.render`: a still ray-traced, the last of
+/// a run of window frames without ray tracing), compared with stored pictures a person has looked at
 /// and approved: dial side in each dial style, and the back with and without the frame, at
 /// 10:08:30, ray-traced; and the back without ray tracing, with screen-space ambient occlusion
 /// (`--ray-tracing off`, the window's look with View → Ray Tracing off) and without
@@ -63,10 +64,11 @@ import Renderer
     @Test(arguments: cases)
     func sceneMatchesItsReferenceImage(_ testCase: Case) throws {
         let (renderer, scene) = try Self.shared.get()
-        let image = try renderer.renderOffscreen(
-            scene.scene(at: Self.time, camera: testCase.view.camera, dial: testCase.dial,
-                        showsFrame: testCase.showsFrame, finishes: .all),
-            width: Self.size.width, height: Self.size.height, lighting: testCase.lighting)
+        let options = RenderCommand.Options(output: "", width: Self.size.width, height: Self.size.height,
+                                            time: Self.time.secondsSinceMidnight, view: testCase.view,
+                                            dial: testCase.dial, showsFrame: testCase.showsFrame,
+                                            finishes: .all, lighting: testCase.lighting)
+        let image = try RenderCommand.render(options, at: Self.time, renderer: renderer, scene: scene).image
 
         try FileManager.default.createDirectory(at: Self.outputFolder, withIntermediateDirectories: true)
         let actualURL = Self.outputFolder.appendingPathComponent("\(testCase.name).png")

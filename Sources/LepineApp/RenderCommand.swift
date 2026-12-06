@@ -55,30 +55,10 @@ enum RenderCommand {
             let scene = try MovementScene(renderer: renderer)
             let time = options.time.map { WatchTime(secondsSinceMidnight: $0) }
                 ?? WatchTime(date: Date(), timeZone: .current)
-            func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
-                try renderer.renderOffscreen(
-                    scene.scene(at: time, camera: options.view.camera, dial: options.dial,
-                                showsFrame: options.showsFrame, finishes: options.finishes),
-                    width: options.width, height: options.height, lighting: options.lighting,
-                    antialiasing: options.antialiasing, history: history)
-            }
-            let image: OffscreenImage
-            // Window lightings render a run of frames as the window would and time them; a
-            // ray-traced still is one long frame, so its time says nothing about the window.
-            if options.lighting.isWindowLighting {
-                let history = FrameHistory()
-                var frames: [OffscreenImage] = []
-                for k in 0..<windowFrames {
-                    let earlier = Double(windowFrames - 1 - k) / 120
-                    frames.append(try render(at: WatchTime(secondsSinceMidnight: time.secondsSinceMidnight - earlier),
-                                             history: history))
-                }
-                image = frames.last!
-                let times = frames.dropFirst(untimedFrames).map { $0.gpuTime * 1000 }
+            let (image, frameTimes) = try render(options, at: time, renderer: renderer, scene: scene)
+            if !frameTimes.isEmpty {
                 print(String(format: "GPU time per frame: %.2f ms mean, %.2f ms slowest, over %d frames",
-                             times.reduce(0, +) / Double(times.count), times.max()!, times.count))
-            } else {
-                image = try render(at: time)
+                             frameTimes.reduce(0, +) / Double(frameTimes.count), frameTimes.max()!, frameTimes.count))
             }
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
@@ -88,6 +68,31 @@ enum RenderCommand {
             FileHandle.standardError.write(Data("Lepine: \(error)\n".utf8))
             return 1
         }
+    }
+
+    /// The image `--render` writes for `options` at `time`, and for a window lighting the GPU time
+    /// of each timed frame in milliseconds (none for a still). Window lightings render a run of
+    /// frames as the window would and time them; a ray-traced still is one long frame, so its time
+    /// says nothing about the window. Also how `ReferenceImageTests` renders, so the stored images
+    /// are exactly what `--render` gives.
+    static func render(_ options: Options, at time: WatchTime, renderer: FrameRenderer,
+                       scene: MovementScene) throws -> (image: OffscreenImage, frameTimes: [Double]) {
+        func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
+            try renderer.renderOffscreen(
+                scene.scene(at: time, camera: options.view.camera, dial: options.dial,
+                            showsFrame: options.showsFrame, finishes: options.finishes),
+                width: options.width, height: options.height, lighting: options.lighting,
+                antialiasing: options.antialiasing, history: history)
+        }
+        guard options.lighting.isWindowLighting else { return (try render(at: time), []) }
+        let history = FrameHistory()
+        var frames: [OffscreenImage] = []
+        for k in 0..<windowFrames {
+            let earlier = Double(windowFrames - 1 - k) / 120
+            frames.append(try render(at: WatchTime(secondsSinceMidnight: time.secondsSinceMidnight - earlier),
+                                     history: history))
+        }
+        return (frames.last!, frames.dropFirst(untimedFrames).map { $0.gpuTime * 1000 })
     }
 
     static func parse(_ arguments: [String]) -> Options? {
