@@ -86,6 +86,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private var overlay: StatisticsOverlay?
     private var statistics = FrameStatistics()
     private let gpuTimes = GPUTimeMailbox()
+    /// The render error last logged, so a failure repeated every frame is logged once (and again
+    /// when it changes or comes back after a good frame), not 120 times a second.
+    private var loggedError: String?
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -124,8 +127,13 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                      history: history,
                                      gpuTimeHandler: gpuTimeHandler)
             if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
+            loggedError = nil
         } catch {
-            NSLog("Lepine: \(error)")
+            let text = "\(error)"
+            if text != loggedError {
+                NSLog("Lepine: \(text) (logged once while it repeats)")
+                loggedError = text
+            }
         }
     }
 

@@ -144,7 +144,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     plate the first by name; `metal:` defaults to brass): give frame parts an explicit role. The
     orbit target (z −1) and framing are 6497 numbers in `OrbitCamera`.
   - "Clear" is decided in three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
-  - Smaller: a window render error is logged every frame.
 
 ## Not taken
 
