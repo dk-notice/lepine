@@ -115,7 +115,7 @@ import simd
                                              antialiasing: antialiasing, history: history)
         }
         func previous(_ lighting: Lighting, antialiased: Bool = true) -> Bool {
-            history.previousFrame(size: size, meshes: scene.items.map(\.mesh), lighting: lighting, antialiased: antialiased) != nil
+            history.previousFrame(size: size, itemCount: 1, lighting: lighting, antialiased: antialiased) != nil
         }
         try render(.live(.accumulation))
         #expect(previous(.live(.accumulation)))

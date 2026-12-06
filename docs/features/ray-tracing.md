@@ -122,7 +122,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Frame history** (`FrameHistory`, one per window): last frame's camera and each part's
   transform (matched by their place in the scene's list), the frame count, and the window's
   accumulation, MetalFX denoiser and antialiasing. A frame lit another way, a change of size, of
-  the list of meshes drawn (a part added, removed or swapped), of denoiser or of antialiasing starts the history again, and a still
+  the number of parts, of denoiser or of antialiasing starts the history again, and a still
   drawn with it makes it forget.
 - **Antialiasing** ([Antialiasing](antialiasing.md)): a still draws each point's batch of paths
   with the surfaces shifted to that point in the pixel; window frames with accumulation are
