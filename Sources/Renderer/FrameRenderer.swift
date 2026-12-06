@@ -112,8 +112,9 @@ public final class FrameRenderer {
     /// still, and makes it forget, so a later window frame doesn't take a stale frame for the last.
     ///
     /// `antialiasing` smooths edges (step 7d-1): a window frame by temporal antialiasing, the
-    /// camera shifted a little each frame and the frames blended (except with MetalFX, which
-    /// does that itself); a still by supersampling, drawn at several points in each pixel and
+    /// camera shifted a little each frame and the frames blended (studio-lit, with ambient
+    /// occlusion, or ray-traced with accumulation; MetalFX does that itself, and None stays raw);
+    /// a still by supersampling, drawn at several points in each pixel and
     /// averaged (`Supersampling`).
     ///
     /// The scene is lit into a high-range image (with the studio alone, with ambient occlusion, or
@@ -175,7 +176,9 @@ public final class FrameRenderer {
                                                      antialiased: antialiasing)
                 light = try sceneTarget(width: width, height: height)
                 if antialiasing {
-                    frame.viewProjection = Self.jittered(unjittered, by: history.jitter, width: width, height: height)
+                    // Not on a frame that starts afresh: shown alone, it would sit off the pixels' centers.
+                    let jitter = previous != nil ? history.jitter : .zero
+                    frame.viewProjection = Self.jittered(unjittered, by: jitter, width: width, height: height)
                     let antialiased = try history.antialiasing(width: width, height: height, device: device)
                     let motion = MotionUniforms(viewProjection: unjittered,
                                                 previousViewProjection: previous?.viewProjection ?? unjittered,
@@ -238,11 +241,13 @@ public final class FrameRenderer {
             // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
             let metalFX = denoiser == .metalFX
                 ? try history.metalFX(width: width, height: height, device: device) : nil
-            // MetalFX smooths edges itself; the others are antialiased after the denoising.
-            let temporal = antialiasing && denoiser != .metalFX
+            // Antialiased after the accumulation. MetalFX smooths edges itself, and None shows the
+            // raw grain, a debugging aid the antialiasing would average away.
+            let temporal = antialiasing && denoiser == .accumulation
             // Jittered for MetalFX or the antialiasing, which turn the moving samples into smooth
-            // edges; shown without either, the jitter would make every edge shimmer.
-            let jitter = metalFX != nil || temporal ? history.jitter : .zero
+            // edges; shown without either, the jitter would make every edge shimmer. Not on a
+            // frame that starts afresh: shown alone, it would sit off the pixels' centers.
+            let jitter = previous != nil && (metalFX != nil || temporal) ? history.jitter : .zero
             frame.viewProjection = Self.jittered(unjittered, by: jitter, width: width, height: height)
             let request = RayTracedLighting.Request(
                 samplesPerPixel: Lighting.liveSamplesPerPixel,

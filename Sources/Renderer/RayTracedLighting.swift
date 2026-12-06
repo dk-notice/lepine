@@ -109,24 +109,31 @@ final class RayTracedLighting {
         let light = request.live ? targets.liveLight : targets.light
         guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
         let frameStructure = try structures.encodeFrame(scene.items, into: first)
-        // A supersampled still spreads its samples over the same points as a studio-lit one, a
-        // batch at each in turn (so the two lightings agree on edges), in smaller batches when
-        // there are few samples.
+        // The batches, each at one point in the pixel. A supersampled still spreads its samples
+        // evenly over the same points as a studio-lit one (so the two lightings agree on edges),
+        // each point's share split into batches of at most `samplesPerBatch`.
         let totalSamples = max(request.samplesPerPixel, 1)
         let points = request.supersampled ? min(Supersampling.stillPoints, totalSamples) : 1
-        let batchSize = min(Self.samplesPerBatch, (totalSamples + points - 1) / points)
-        func encodeSurfaces(batch: Int, into commandBuffer: MTLCommandBuffer) throws {
+        var batches: [(point: Int, samples: Int)] = []
+        for point in 0..<points {
+            var left = totalSamples / points + (point < totalSamples % points ? 1 : 0)
+            while left > 0 {
+                batches.append((point, min(Self.samplesPerBatch, left)))
+                left -= batches.last!.samples
+            }
+        }
+        func encodeSurfaces(point: Int, into commandBuffer: MTLCommandBuffer) throws {
             var shifted = frame
             if request.supersampled {
                 shifted.viewProjection = FrameRenderer.jittered(frame.viewProjection,
-                                                                by: Supersampling.offset(batch % points, of: points),
+                                                                by: Supersampling.offset(point, of: points),
                                                                 width: width, height: height)
             }
             try self.encodeSurfaces(scene, meshes: meshes, environment: environment, frame: shifted,
                                     depth: request.live ? targets.depth : depth, targets: targets, request: request,
                                     depthState: depthState, into: commandBuffer)
         }
-        try encodeSurfaces(batch: 0, into: first)
+        try encodeSurfaces(point: 0, into: first)
 
         var uniforms = TraceUniforms(cameraPosition: frame.cameraPosition, environmentTurn: frame.environmentTurn,
                                      prefilteredLevels: frame.prefilteredLevels, firstSample: 0, sampleCount: 0,
@@ -138,19 +145,20 @@ final class RayTracedLighting {
         var irradiance = environment.irradiance
         var commandBuffers = [first]
         var start = 0
-        repeat {
+        for (index, batch) in batches.enumerated() {
             let commandBuffer: MTLCommandBuffer
-            if start == 0 {
+            if index == 0 {
                 commandBuffer = first
             } else {
                 commandBuffers.last!.commit()
                 guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
-                if request.supersampled { try encodeSurfaces(batch: commandBuffers.count - 1, into: next) }
+                // The surfaces again, only when this batch is at another point than the last.
+                if batch.point != batches[index - 1].point { try encodeSurfaces(point: batch.point, into: next) }
             }
             uniforms.firstSample = UInt32(start)
-            uniforms.sampleCount = UInt32(min(batchSize, totalSamples - start))
+            uniforms.sampleCount = UInt32(batch.samples)
             guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
                 throw RendererError.setupFailed("ray-tracing encoder")
             }
@@ -171,8 +179,8 @@ final class RayTracedLighting {
             encoder.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
                                     threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
             encoder.endEncoding()
-            start += Int(uniforms.sampleCount)
-        } while start < Int(uniforms.totalSamples)
+            start += batch.samples
+        }
         return (targets, commandBuffers)
     }
 

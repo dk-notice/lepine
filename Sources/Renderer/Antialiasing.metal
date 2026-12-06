@@ -23,7 +23,9 @@ static float3 lightAt(texture2d<float, access::read> light, int2 p, float3 backg
     p = clamp(p, int2(0), int2(light.get_width(), light.get_height()) - 1);
     float4 c = light.read(uint2(p));
     // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
-    return c.a == 0 ? background : max(c.rgb, 0.0);
+    // A value that isn't finite would stay in the history for good: taken as dark.
+    if (c.a == 0) return background;
+    return select(max(c.rgb, 0.0), float3(0), isnan(c.rgb) || isinf(c.rgb));
 }
 
 // Twin of StillSampleUniforms in Supersampling.swift.

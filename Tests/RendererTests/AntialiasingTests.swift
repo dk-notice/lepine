@@ -47,9 +47,9 @@ import simd
     }
 
     /// Window frames of a still scene, antialiased over time, come close to the truth after
-    /// `frames` frames, studio-lit, with ambient occlusion or ray-traced; without antialiasing
+    /// `frames` frames, studio-lit, with ambient occlusion or ray-traced with accumulation; without antialiasing
     /// they are as jagged as a plain still.
-    @Test(arguments: [Lighting.studio, .studioWithOcclusion, .live(.accumulation), .live(.none)])
+    @Test(arguments: [Lighting.studio, .studioWithOcclusion, .live(.accumulation)])
     func windowFramesSmoothTheEdges(_ lighting: Lighting) throws {
         let renderer = try FrameRenderer()
         let scene = RenderScene(camera: camera, items: [try slab(renderer, at: .zero)])

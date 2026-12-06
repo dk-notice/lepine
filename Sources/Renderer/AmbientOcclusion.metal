@@ -172,10 +172,11 @@ static float4 occludedLight(Fragment in, constant FrameUniforms &frame, constant
     }
     // No sample on this surface (a part thinner than a half-size pixel): left open.
     float a = weights > 0 ? sum / weights : 1;
-    float NoV = saturate(dot(normalize(in.normal), toCamera / d));
+    float3 n = normalize(in.normal);
+    float NoV = saturate(dot(n, toCamera / d));
     // Lagarde and de Rousiers 2014: a polished surface keeps more of its reflection than its
     // diffuse light when looked at square on; a rough one darkens as its diffuse light does.
-    float specularOcclusion = saturate(pow(NoV + a, exp2(-16 * clampedRoughness(draw.roughness) - 1)) - 1 + a);
+    float specularOcclusion = saturate(pow(NoV + a, exp2(-16 * clampedRoughness(filteredRoughness(draw.roughness, n)) - 1)) - 1 + a);
     return float4(light.diffuse * a + light.specular * specularOcclusion, 1);
 }
 

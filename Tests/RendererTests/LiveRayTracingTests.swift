@@ -40,8 +40,8 @@ import simd
 
     /// The floor under a roof, still (the roof is above the camera, out of view): its shadowed
     /// half is where single samples are grainy. Accumulated or denoised, the frame comes close to
-    /// the 1024-sample still; shown raw (and without antialiasing, which would also average the
-    /// grain away), one sample a pixel is far from it. Measured mean
+    /// the 1024-sample still; shown raw, one sample a pixel is far from it (antialiasing leaves
+    /// None raw: it is a debugging aid for seeing the grain). Measured mean
     /// differences: accumulation 4.3, MetalFX 4.2, raw 71.4: what is left after 32 frames of
     /// one sample each is grain, not error.
     @Test(arguments: [LiveDenoiser.accumulation, .metalFX])
@@ -55,7 +55,7 @@ import simd
                                                  width: Self.size.width, height: Self.size.height,
                                                  lighting: .rayTraced(samplesPerPixel: 1024))
         let cleaned = try renderLive(renderer, denoiser) { _ in items }
-        let raw = try renderLive(renderer, .none, antialiasing: false) { _ in items }
+        let raw = try renderLive(renderer, .none) { _ in items }
         #expect(meanDifference(cleaned, still) < 6)
         #expect(meanDifference(raw, still) > 60)
     }
@@ -159,15 +159,14 @@ import simd
     // MARK: - Scenes and measurements
 
     /// Runs `frames` live frames through one history, frame k showing `items(k)`; returns the last.
-    private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser, antialiasing: Bool = true,
+    private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser,
                             _ items: (Int) -> [DrawItem]) throws -> OffscreenImage {
         let history = FrameHistory()
         var last: OffscreenImage?
         for k in 0..<Self.frames {
             last = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(k)),
                                                 width: Self.size.width, height: Self.size.height,
-                                                lighting: .live(denoiser), antialiasing: antialiasing,
-                                                history: history)
+                                                lighting: .live(denoiser), history: history)
         }
         return last!
     }
