@@ -4,7 +4,7 @@ import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
-/// [--samples <count>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--ambient-occlusion on|off] [--samples <count>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
@@ -14,9 +14,10 @@ import Renderer
 /// the time asked for, through one `FrameHistory`, cleaned up by `--denoiser` (accumulation unless
 /// it says `metalFX` or `none`); it writes
 /// the last and prints the GPU time per frame, a debugging aid for the frame rate. `--ray-tracing off`
-/// is also how the window draws with ray tracing off, so it renders and times the same run.
+/// is also how the window draws with ray tracing off, so it renders and times the same run, with
+/// screen-space ambient occlusion unless `--ambient-occlusion off` (the plain step 7a look).
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--samples <count>]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).
@@ -91,6 +92,7 @@ enum RenderCommand {
         var showsFrame = true
         var rayTracing = "on"
         var denoiser: LiveDenoiser?
+        var occlusion: Bool?
         var samples = Lighting.stillSamplesPerPixel
         var rest = arguments[...]
         while let argument = rest.popFirst() {
@@ -129,6 +131,12 @@ enum RenderCommand {
             case "--denoiser":
                 guard let value = rest.popFirst(), let choice = LiveDenoiser(rawValue: value) else { return nil }
                 denoiser = choice
+            case "--ambient-occlusion":
+                switch rest.popFirst() {
+                case "on": occlusion = true
+                case "off": occlusion = false
+                default: return nil
+                }
             case "--samples":
                 guard let value = rest.popFirst(), value.allSatisfy({ $0.isASCII && $0.isNumber }),
                       let count = Int(value), (1...16_384).contains(count) else { return nil }
@@ -138,9 +146,11 @@ enum RenderCommand {
             }
         }
         // A denoiser cleans up window frames only; with a still it would silently do nothing.
-        guard let output, denoiser == nil || rayTracing == "window" else { return nil }
+        // Likewise ambient occlusion, which only the non-ray-traced picture uses.
+        guard let output, denoiser == nil || rayTracing == "window", occlusion == nil || rayTracing == "off"
+        else { return nil }
         let lighting: Lighting = switch rayTracing {
-        case "off": .studio
+        case "off": occlusion == false ? .studio : .studioWithOcclusion
         case "window": .live(denoiser ?? .accumulation)
         default: .rayTraced(samplesPerPixel: samples)
         }
@@ -169,7 +179,7 @@ extension Lighting {
     /// Whether the window can draw with this lighting, so `--render` times it over a run of frames.
     var isWindowLighting: Bool {
         switch self {
-        case .studio, .live: true
+        case .studio, .studioWithOcclusion, .live: true
         case .rayTraced: false
         }
     }

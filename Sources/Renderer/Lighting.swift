@@ -3,6 +3,10 @@ public enum Lighting: Sendable, Equatable {
     /// The studio's light alone, as image-based lighting (step 7a): no part shadows or reflects
     /// another. Fast enough for every window frame.
     case studio
+    /// The studio's light darkened where the image shows a point enclosed by nearby parts:
+    /// screen-space ambient occlusion (step 7b-3, `ScreenSpaceOcclusion`). No ray tracing, so it
+    /// costs a fraction of `live`; it can't show reflections of other parts.
+    case studioWithOcclusion
     /// The studio's light traced through the movement with hardware ray tracing (step 7b-1):
     /// parts reflect each other and shadow the studio. Each pixel averages this many random
     /// paths: few give a grainy image, many a clean one.

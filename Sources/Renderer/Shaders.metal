@@ -5,10 +5,12 @@
 // base color, metallic, roughness and reflectance; the light is image-based only, the
 // environment prefiltered by Environment.metal.
 //
-// The structs and material rules are in MeshShading.h, shared with RayTracing.metal.
+// The structs and material rules are in MeshShading.h, shared with RayTracing.metal; the studio
+// light itself in StudioLight.h, shared with AmbientOcclusion.metal.
 #include <metal_stdlib>
 #include "EnvironmentMapping.h"
 #include "MeshShading.h"
+#include "StudioLight.h"
 using namespace metal;
 
 vertex Fragment meshVertex(uint id [[vertex_id]],
@@ -31,27 +33,8 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
                              constant float4 *irradianceTerms [[buffer(3)]],
                              texture2d<float> prefiltered [[texture(0)]],
                              texture2d<float> dfgTable [[texture(1)]]) {
-    constexpr sampler environment(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge);
-    constexpr sampler table(filter::linear, address::clamp_to_edge);
-    float3 n = normalize(in.normal);
-    float3 v = normalize(frame.cameraPosition - in.worldPosition);
-    float NoV = max(dot(n, v), 1e-4);
-    float3 r = reflect(-v, n);
-
-    float roughness = clampedRoughness(draw.roughness);
-    float3 f0 = specularColor(draw.baseColor, draw.metallic, draw.reflectance);
-    float3 albedo = diffuseColor(draw.baseColor, draw.metallic);
-
-    // Split-sum specular with Filament's energy compensation for light scattered more than once
-    // among the microfacets, which keeps rough metals from going dark.
-    float2 dfg = dfgTable.sample(table, float2(NoV, roughness)).xy;
-    float3 reflected = mix(dfg.xxx, dfg.yyy, f0);
-    float3 energyCompensation = 1 + f0 * (1 / dfg.y - 1);
-    float lod = roughness * (frame.prefilteredLevels - 1);
-    float3 specular = reflected * energyCompensation
-        * prefiltered.sample(environment, equirectFromDirection(inStudio(r, frame.environmentTurn)), level(lod)).rgb;
-    float3 diffuse = albedo * (1 - reflected) * irradiance(inStudio(n, frame.environmentTurn), irradianceTerms);
-    return float4(diffuse + specular, 1);
+    StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable);
+    return float4(light.diffuse + light.specular, 1);
 }
 
 // The tone-mapping pass: one triangle covering the screen.
