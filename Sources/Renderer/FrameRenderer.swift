@@ -87,6 +87,10 @@ public final class FrameRenderer {
     /// committed, in order, so a caller that reads the result can wait for the last and check
     /// each for errors.
     ///
+    /// `history` is the window's own record of its previous frame. `Lighting.live` needs it for
+    /// motion vectors and the denoiser (without one, each frame starts afresh); any other
+    /// lighting makes it forget, so a later live frame doesn't take a stale frame for the last.
+    ///
     /// The scene is lit into a high-range image (with the studio alone, or ray-traced; the pass's
     /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
     /// the pass's color attachment. Pixels nothing covered get the background color exactly.
@@ -97,19 +101,23 @@ public final class FrameRenderer {
     /// drawable pool already limits how far the CPU can run ahead.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
-                            drawable: MTLDrawable? = nil) throws -> [MTLCommandBuffer] {
+                            drawable: MTLDrawable? = nil, history: FrameHistory? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
         let aspectRatio = Float(target.width) / Float(max(target.height, 1))
-        let frame = FrameUniforms(
-            viewProjection: scene.camera.projectionMatrix(aspectRatio: aspectRatio) * scene.camera.viewMatrix,
+        let view = scene.camera.viewMatrix
+        let projection = scene.camera.projectionMatrix(aspectRatio: aspectRatio)
+        var frame = FrameUniforms(
+            viewProjection: projection * view,
             cameraPosition: scene.camera.position,
             environmentTurn: Self.environmentTurn,
             prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
 
         let light: MTLTexture
         var commandBuffers: [MTLCommandBuffer]
+        var denoisedLight = false
+        if case .live = lighting {} else { history?.forget() }
         switch lighting {
         case .studio:
             guard let commandBuffer = commandQueue.makeCommandBuffer() else {
@@ -119,16 +127,61 @@ public final class FrameRenderer {
             try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
                                   commandBuffer: commandBuffer)
             commandBuffers = [commandBuffer]
-        case .rayTraced where scene.items.isEmpty:
+        case .rayTraced where scene.items.isEmpty, .live where scene.items.isEmpty:
             // Nothing to trace (and no acceleration structure can be built): every pixel is
             // background, as the studio-lit pass gives it.
-            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable)
+            return try renderFrame(scene, into: pass, lighting: .studio, drawable: drawable, history: history)
         case .rayTraced(let samplesPerPixel):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
-            (light, commandBuffers) = try rayTracing!.encode(
+            let request = RayTracedLighting.Request(
+                samplesPerPixel: samplesPerPixel, viewProjection: frame.viewProjection,
+                previousViewProjection: frame.viewProjection, previousTransforms: scene.items.map(\.transform))
+            let targets: RayTracedLighting.Targets
+            (targets, commandBuffers) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
-                width: target.width, height: target.height, samplesPerPixel: samplesPerPixel,
+                width: target.width, height: target.height, request: request,
                 queue: commandQueue, depthState: depthState)
+            light = targets.light
+        case .live(let denoiser):
+            if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
+            let history = history ?? FrameHistory()
+            let size = SIMD2(target.width, target.height)
+            let transforms = scene.items.map(\.transform)
+            let unjittered = frame.viewProjection
+            let previous = history.previousFrame(size: size, itemCount: transforms.count, denoiser: denoiser)
+            // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
+            let metalFX = denoiser == .metalFX
+                ? try history.metalFX(width: target.width, height: target.height, device: device) : nil
+            // Jittered only for MetalFX, which turns the moving samples into smooth edges; shown
+            // raw or accumulated, the jitter would make every edge shimmer or blur.
+            let jitter = metalFX != nil ? history.jitter : .zero
+            frame.viewProjection = Self.jittered(projection, by: jitter, width: target.width, height: target.height) * view
+            let request = RayTracedLighting.Request(
+                samplesPerPixel: Lighting.liveSamplesPerPixel,
+                sequenceOffset: Int(history.frameIndex) * Lighting.liveSamplesPerPixel, live: true,
+                backgroundLight: metalFX != nil ? Self.backgroundLight : nil,
+                writesStudioLight: denoiser == .accumulation, viewProjection: unjittered,
+                previousViewProjection: previous?.viewProjection ?? unjittered,
+                previousTransforms: previous?.transforms ?? transforms)
+            let targets: RayTracedLighting.Targets
+            (targets, commandBuffers) = try rayTracing!.encode(
+                scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
+                width: target.width, height: target.height, request: request,
+                queue: commandQueue, depthState: depthState)
+            if denoiser == .accumulation {
+                let accumulation = try history.accumulation(width: target.width, height: target.height, device: device)
+                try accumulation.encode(targets, reset: previous == nil, pipeline: rayTracing!.accumulatePipeline,
+                                        into: commandBuffers.last!)
+                light = accumulation.light
+            } else if let metalFX {
+                metalFX.encode(targets, jitter: jitter, view: view, projection: projection,
+                               resetHistory: previous == nil, into: commandBuffers.last!)
+                light = metalFX.output
+                denoisedLight = true
+            } else {
+                light = targets.liveLight
+            }
+            history.record(viewProjection: unjittered, transforms: transforms, size: size, denoiser: denoiser)
         }
 
         let commandBuffer = commandBuffers.last!
@@ -141,7 +194,8 @@ public final class FrameRenderer {
         }
         let clear = Self.backgroundClearColor
         var tone = ToneUniforms(exposure: Self.exposure,
-                                background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)))
+                                background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)),
+                                fromDenoiser: denoisedLight ? 1 : 0)
         toneEncoder.setRenderPipelineState(toneMapPipeline)
         toneEncoder.setFragmentTexture(light, index: 0)
         toneEncoder.setFragmentBytes(&tone, length: MemoryLayout<ToneUniforms>.stride, index: 0)
@@ -209,6 +263,28 @@ public final class FrameRenderer {
         return texture
     }
 
+    /// `projection` with the image shifted by `jitter` pixels (+x right, +y down, as MetalFX
+    /// counts them): a translation in clip space, scaled by w so it is the same at every depth.
+    static func jittered(_ projection: simd_float4x4, by jitter: SIMD2<Float>, width: Int, height: Int) -> simd_float4x4 {
+        var shift = matrix_identity_float4x4
+        shift.columns.3 = SIMD4(2 * jitter.x / Float(width), -2 * jitter.y / Float(height), 0, 1)
+        return shift * projection
+    }
+
+    /// The light that tone-maps exactly to the background color: the denoiser's output has no
+    /// marker for "nothing here", so the background is written into the light itself.
+    /// The background is in PBR Neutral's toe (every channel under 0.04 linear), where the curve
+    /// only subtracts an offset set by the smallest channel x, 6.25 x² less than x: so
+    /// x = √(smallest / 6.25), and each channel gets that offset back, all over the exposure.
+    static var backgroundLight: SIMD4<Float> {
+        let clear = backgroundClearColor
+        let target = SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue))
+        let smallest = target.min()
+        let x = (smallest / 6.25).squareRoot()
+        let light = (target + (x - smallest)) / exposure
+        return SIMD4(light, 1)
+    }
+
     static var backgroundClearColor: MTLClearColor {
         let (r, g, b) = backgroundSRGB
         return MTLClearColor(red: linear(fromSRGB: r), green: linear(fromSRGB: g),
@@ -249,6 +325,7 @@ struct DrawUniforms {
 struct ToneUniforms {
     var exposure: Float
     var background: SIMD3<Float>
+    var fromDenoiser: UInt32
 }
 
 public enum RendererError: Error, CustomStringConvertible {

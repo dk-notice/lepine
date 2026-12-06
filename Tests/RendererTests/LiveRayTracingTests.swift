@@ -1,0 +1,189 @@
+import Geometry
+import Testing
+import simd
+@testable import Renderer
+
+/// Ray tracing for the window (step 7b-2): one sample a pixel each frame, cleaned up from earlier
+/// frames by temporal accumulation (the default) or MetalFX's denoiser, using motion vectors.
+///
+/// The scenes are seen straight down from 2 mm, as in `RayTracingTests`: 4 mm of floor fill the
+/// image's 96 rows, so 1 mm is 24 pixels. Each runs `frames` frames through one `FrameHistory`,
+/// as a window would, and looks at the last.
+@Suite struct LiveRayTracingTests {
+    let camera = Camera(position: [0, 0, 2], target: [0, 0, 0], fieldOfView: .pi / 2, near: 0.1, far: 100)
+    static let size = (width: 128, height: 96)
+    static let frames = 32
+
+    static let matteWhite = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)
+    static let gilt = Material.metal(Material.gold, roughness: 0.3)
+
+    /// Where no ray can find a part, an accumulated frame is the studio light, grain-free from the
+    /// very first frame: a lone floor matches the studio-lit one to within 2 levels (measured 1
+    /// and 2). It doesn't check that the kernel's studio-only light matches the paths' estimate:
+    /// a mismatch is corrected by the averaged difference itself and would cost only some lag
+    /// (dropping the energy compensation from `studioOnlyLight` still passes, one-off, step 7b-2).
+    @Test(arguments: [matteWhite, gilt])
+    func accumulatedOpenFacesMatchTheStudioFromTheFirstFrame(_ material: Material) throws {
+        let renderer = try FrameRenderer()
+        let items = [try floor(material, renderer)]
+        let studio = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                  width: Self.size.width, height: Self.size.height)
+        let first = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .live(.accumulation), history: FrameHistory())
+        #expect(largestDifference(first, studio) <= 2)
+    }
+
+    /// The floor under a roof, still (the roof is above the camera, out of view): its shadowed
+    /// half is where single samples are grainy. Accumulated or denoised, the frame comes close to
+    /// the 1024-sample still; shown raw, one sample a pixel is far from it. Measured mean
+    /// differences: accumulation 4.3, MetalFX 4.2, raw 71.4: what is left after 32 frames of
+    /// one sample each is grain, not error.
+    @Test(arguments: [LiveDenoiser.accumulation, .metalFX])
+    func shadowsComeCloseToTheManySampleStill(_ denoiser: LiveDenoiser) throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roof = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5)),
+                            transform: translation(0, 0, 3.25), material: Self.matteWhite)
+        let items = [try floor(Self.matteWhite, renderer), roof]
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let cleaned = try renderLive(renderer, denoiser) { _ in items }
+        let raw = try renderLive(renderer, .none) { _ in items }
+        #expect(meanDifference(cleaned, still) < 6)
+        #expect(meanDifference(raw, still) > 60)
+    }
+
+    /// The floor and the roof over half of it slide together at 1.2 pixels a frame, so the
+    /// shadow's edge crosses the image with the floor. The accumulated frame must keep the edge
+    /// where it is: the motion vectors say where each floor pixel's history is. Compared with the
+    /// 1024-sample still at the last position. Measured mean difference: 4.3, the same grain as
+    /// when still; with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
+    @Test func aMovingShadowLeavesNoTrail() throws {
+        let renderer = try FrameRenderer()
+        let floorMesh = try renderer.upload(Extrusion.mesh(
+            of: Outline(outer: [[-20, -20], [20, -20], [20, 20], [-20, 20]]), thickness: 1))
+        let roofMesh = try renderer.upload(Extrusion.mesh(
+            of: Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]]), thickness: 0.5))
+        let step: Float = 0.05  // mm a frame: 1.2 pixels
+        func items(_ frame: Int) -> [DrawItem] {
+            let x = Float(frame - Self.frames + 1) * step
+            return [DrawItem(mesh: floorMesh, transform: translation(x, 0, -0.5), material: Self.matteWhite),
+                    DrawItem(mesh: roofMesh, transform: translation(x, 0, 3.25), material: Self.matteWhite)]
+        }
+        let accumulated = try renderLive(renderer, .accumulation, items)
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(Self.frames - 1)),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        #expect(meanDifference(accumulated, still) < 6)
+    }
+
+    /// The background around the movement keeps its color through MetalFX, which carries it as
+    /// light (`FrameRenderer.backgroundLight`): every corner within 1 of `backgroundSRGB`.
+    /// Accumulation leaves it to the tone-mapping pass, so it is exact there too.
+    @Test(arguments: [LiveDenoiser.metalFX, .accumulation])
+    func backgroundKeepsItsColor(_ denoiser: LiveDenoiser) throws {
+        let renderer = try FrameRenderer()
+        let items = [DrawItem(mesh: try blockMesh(renderer), transform: translation(0, 0, 0.5), material: Self.gilt)]
+        let image = try renderLive(renderer, denoiser) { _ in items }
+        let background = FrameRenderer.backgroundSRGB
+        for (x, y) in [(0, 0), (Self.size.width - 1, 0), (0, Self.size.height - 1),
+                       (Self.size.width - 1, Self.size.height - 1)] {
+            let p = image.pixel(x: x, y: y)
+            #expect(abs(Int(p.red) - Int(background.red)) <= 1)
+            #expect(abs(Int(p.green) - Int(background.green)) <= 1)
+            #expect(abs(Int(p.blue) - Int(background.blue)) <= 1)
+        }
+    }
+
+    /// The history starts again after a frame lit another way, or when the denoiser changes
+    /// (each keeps its own past), rather than take something else for the last frame.
+    @Test func historyStartsAgainAfterAChange() throws {
+        let renderer = try FrameRenderer()
+        let scene = RenderScene(camera: camera, items: [try floor(Self.matteWhite, renderer)])
+        let size = SIMD2(Self.size.width, Self.size.height)
+        let history = FrameHistory()
+        func render(_ lighting: Lighting) throws {
+            _ = try renderer.renderOffscreen(scene, width: size.x, height: size.y, lighting: lighting, history: history)
+        }
+        try render(.live(.accumulation))
+        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .accumulation) != nil)
+        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .metalFX) == nil)
+        try render(.studio)
+        #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .accumulation) == nil)
+    }
+
+    /// After a resize, MetalFX's denoiser (120 ms or more to make) is made again only once the
+    /// size has held for `settleFrames` frames; until then there is none and frames show raw.
+    /// The first one is made at once.
+    @Test func metalFXWaitsForTheSizeToSettle() throws {
+        let device = try FrameRenderer().device
+        let history = FrameHistory()
+        #expect(try history.metalFX(width: 64, height: 48, device: device) != nil)
+        for _ in 1..<FrameHistory.settleFrames {
+            #expect(try history.metalFX(width: 80, height: 48, device: device) == nil)
+        }
+        #expect(try history.metalFX(width: 80, height: 48, device: device)?.width == 80)
+    }
+
+    /// MetalFX's camera jitter covers each pixel evenly: every offset within ±0.5, and over a
+    /// cycle they average out near the pixel's center.
+    @Test func jitterStaysInsideThePixelAndAveragesToItsCenter() {
+        var sum = SIMD2<Float>.zero
+        for i in 1...Int(FrameHistory.jitterCycle) {
+            let point = SIMD2(FrameHistory.halton(i, base: 2), FrameHistory.halton(i, base: 3)) - 0.5
+            #expect(abs(point.x) <= 0.5 && abs(point.y) <= 0.5)
+            sum += point
+        }
+        let mean = sum / Float(FrameHistory.jitterCycle)
+        #expect(abs(mean.x) < 0.05 && abs(mean.y) < 0.05)
+    }
+
+    // MARK: - Scenes and measurements
+
+    /// Runs `frames` live frames through one history, frame k showing `items(k)`; returns the last.
+    private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser,
+                            _ items: (Int) -> [DrawItem]) throws -> OffscreenImage {
+        let history = FrameHistory()
+        var last: OffscreenImage?
+        for k in 0..<Self.frames {
+            last = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(k)),
+                                                width: Self.size.width, height: Self.size.height,
+                                                lighting: .live(denoiser), history: history)
+        }
+        return last!
+    }
+
+    /// Mean difference per channel, in 8-bit sRGB levels.
+    private func meanDifference(_ a: OffscreenImage, _ b: OffscreenImage) -> Double {
+        var sum = 0
+        for i in 0..<(a.width * a.height) {
+            for c in 0..<3 { sum += abs(Int(a.bgraBytes[i * 4 + c]) - Int(b.bgraBytes[i * 4 + c])) }
+        }
+        return Double(sum) / Double(a.width * a.height * 3)
+    }
+
+    private func largestDifference(_ a: OffscreenImage, _ b: OffscreenImage) -> Int {
+        zip(a.bgraBytes, b.bgraBytes).map { abs(Int($0) - Int($1)) }.max() ?? 0
+    }
+
+    /// A 2 × 1.5 mm block 1 mm thick, its top at z = 1 when placed at height 0.5.
+    private func blockMesh(_ renderer: FrameRenderer) throws -> MeshHandle {
+        let outline = Outline(outer: [[-1, -0.75], [1, -0.75], [1, 0.75], [-1, 0.75]])
+        return try renderer.upload(Extrusion.mesh(of: outline, thickness: 1))
+    }
+
+    /// A 40 mm square floor, its top face at z = 0.
+    private func floor(_ material: Material, _ renderer: FrameRenderer) throws -> DrawItem {
+        let square = Outline(outer: [[-20, -20], [20, -20], [20, 20], [-20, 20]])
+        return DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: square, thickness: 1)),
+                        transform: translation(0, 0, -0.5), material: material)
+    }
+
+    private func translation(_ x: Float, _ y: Float, _ z: Float) -> simd_float4x4 {
+        var m = matrix_identity_float4x4
+        m.columns.3 = SIMD4(x, y, z, 1)
+        return m
+    }
+}
