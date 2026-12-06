@@ -25,12 +25,9 @@ Keeping it short without losing anything:
 - Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6d are done (6b-2 and 6d before 6c, owner,
   2026-12-05); 6e is next (the ETA 6498 and a Movement menu): start it with `/next-step`; then
   step 7. Step 6 was split into 6a, 6b and 6c, and 6b-2, 6d and 6e added (owner, 2026-12-05).
-- CI runs on GitHub for every push to `main` and every pull request, without the GPU suites
-  ([testing.md](docs/testing.md#ci-on-github)). A new suite that renders goes in
-  `scripts/gpu-tests.txt`.
-- CI on step 6c's merge (f93c2aa) was cancelled during its Tests step at the owner's request, so
-  6c has no CI result: the next push runs it. The last finished run (6b-2) took its Tests step
-  4 min 16 s; if the next run fails or hangs, look at it before new work.
+- No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
+  is the check ([testing.md](docs/testing.md#no-ci)). A new suite that renders still goes in
+  `scripts/gpu-tests.txt`, for `--no-gpu`.
 - The movement is `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)); the older names
   (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497. 6e moves the tests off them
   (its plan section lists them). The winding works and regulator (`WindingWorks`, `Regulator`)

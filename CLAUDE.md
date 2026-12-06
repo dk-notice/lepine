@@ -148,11 +148,10 @@ steps 6d and 6e of `docs/plan.md`).
 
 ## Notes on the shared rules
 
-- **CI runs on pushes to `main` and on pull requests, without the GPU suites** (step 6b-2). A
-  push to another branch runs it only when started by hand (`gh workflow run ci.yml --ref
-  <branch>`). GitHub's Macs have no real GPU, so CI runs
-  `scripts/test.sh --no-gpu`, which skips the suites in `scripts/gpu-tests.txt`. A green CI run
-  doesn't cover them: a session still runs plain `scripts/test.sh` on the Mac before merging.
+- **No CI (owner, 2026-12-05).** The shared rules' CI bullets (`CLAUDE.md`, "Testing";
+  `/next-step`, step 5) don't apply: there is no workflow to wait for, and `/update-from-template`
+  doesn't offer to add one. Plain `scripts/test.sh` on
+  the Mac before each merge is the check. Why: "Testing in this project".
 
 ## Code style for this project
 
@@ -168,3 +167,5 @@ steps 6d and 6e of `docs/plan.md`).
 ## Testing in this project
 
 - Tests use Swift Testing (`import Testing`), not XCTest.
+- No CI (owner, 2026-12-05): GitHub's Macs are slow, virtual and have no real GPU, so CI ran only
+  part of the tests (`--no-gpu`) and made each step wait for it. CI ran from step 6b-2 until then.

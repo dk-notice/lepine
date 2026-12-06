@@ -7,38 +7,23 @@ forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Wri
 
 SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
-`scripts/test.sh --no-gpu` skips the suites in `scripts/gpu-tests.txt` and names them in its
-summary.
+`scripts/test.sh --no-gpu` skips the suites in `scripts/gpu-tests.txt` (those that render
+through Metal 3) and names them in its summary. Only for a machine without a real GPU; on the
+Mac, run plain `scripts/test.sh`.
 
-## CI on GitHub
+## No CI
 
-Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub's
-`xcode-27` runner (macOS 27, Xcode 27, Apple silicon). It installs the Metal compiler if the
-runner lacks it, runs `scripts/test.sh --no-gpu` and `scripts/check-docs.py`, and keeps
-`build/test.log` as a download when a run fails. It can also be started by hand on any branch:
-`gh workflow run ci.yml --ref <branch>`. Results: the check mark beside each commit, the README's
-badge, or `gh run list`.
+There is no CI (owner, 2026-12-05): every session runs `scripts/test.sh` and
+`scripts/check-docs.py` on the Mac before merging. Why: GitHub's Macs are slow, virtual and have
+no real GPU, so a CI run (step 6b-2 until then) left out the GPU suites and took over 4 minutes,
+and steps waited for it.
 
-Not covered by CI: the suites in `scripts/gpu-tests.txt` (now `ReferenceImageTests` and
-`OffscreenImageTests`). Sessions run them on the Mac before every merge.
+What CI showed while it ran: GitHub's virtual GPU doesn't support Metal 3 (all three
+`OffscreenImageTests` failed with "This Mac's GPU doesn't support Metal 3"), so nothing that
+draws can run there.
 
-How it was checked:
-- On the Mac, `scripts/test.sh --no-gpu` ran 97 tests and plain `scripts/test.sh` 101; the log of
-  the first shows both GPU suites empty, and `--no-gpu OffscreenImageTests` fails as "no tests
-  ran" (one-off, step 6b-2).
-- The first run on `main` passed: 97 tests, docs check, 4 min 20 s in all; the runner's image
-  already had the Metal compiler (one-off, step 6b-2).
-- On a throwaway branch, one `WatchTimeTests` expectation broken on purpose turned the run red
-  and `build/test.log` was kept. The same run tried `OffscreenImageTests` on GitHub: all three
-  failed with "This Mac's GPU doesn't support Metal 3", so it stays on the list (one-off,
-  step 6b-2).
-
-Decisions:
-- GPU suites are skipped by a written list, not by detecting a GPU at run time: a test that
-  silently skips itself on the Mac would hide a broken renderer (step 6b-2).
-- `ReferenceImageTests` stays off CI even if the runner could render: its stored images are exact
-  to one Mac's GPU. GitHub's virtual GPU doesn't support Metal 3 anyway, so nothing that draws
-  can run there (step 6b-2).
+Decision: GPU suites are skipped by a written list, not by detecting a GPU at run time: a test
+that silently skips itself on the Mac would hide a broken renderer (step 6b-2).
 
 ## Kinds of test
 

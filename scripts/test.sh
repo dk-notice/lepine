@@ -5,7 +5,7 @@
 #   scripts/test.sh <Suite>               one suite, e.g. scripts/test.sh GoingTrainTests
 #   scripts/test.sh <Suite>/<test>        one test,  e.g. scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour
 #   scripts/test.sh --no-gpu [<filter>]   leave out the suites listed in scripts/gpu-tests.txt
-#                                         (CI on GitHub uses this: its Macs have no real GPU)
+#                                         (for a machine without a real GPU; none uses it now)
 #
 # The filter argument is passed to `swift test --filter`, so it is a regular expression matched
 # against "<Module>.<Suite>/<test>()".

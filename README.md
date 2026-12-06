@@ -1,7 +1,5 @@
 # Lepine
 
-[![CI](https://github.com/dk-notice/lepine/actions/workflows/ci.yml/badge.svg)](https://github.com/dk-notice/lepine/actions/workflows/ci.yml)
-
 A Mac app, being built, that shows an open pocket-watch movement in brass, steel and ruby,
 rendered in real time. The goal: every wheel turns at its true speed, the balance beats 21,600
 times an hour, and the hands show the actual time. Drag to turn the watch over: the dial on one

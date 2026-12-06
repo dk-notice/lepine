@@ -112,7 +112,6 @@ Code terms:
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test; `--no-gpu` skips the suites in `gpu-tests.txt`), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them) |
 | `docs/` | Plan, feature pages, how-tos |
-| `.github/workflows/` | `ci.yml`: the checks GitHub runs on every push to `main` and every pull request ([testing.md](testing.md#ci-on-github)) |
 | `reference/` | Not in git: CAD models for measuring (`ASSETS.md`) |
 | `build/` | Not in git: build output and test logs |
 
