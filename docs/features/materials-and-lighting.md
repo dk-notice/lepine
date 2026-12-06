@@ -8,14 +8,15 @@ white enamel dial with black printing, and blue hands and hairspring. The light 
 photographed studio all round the movement, so smooth parts show crisp reflections of its
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
-background stays plain dark gray. No ray tracing yet (step 7b): parts don't shadow or reflect
-each other.
+background stays plain dark gray. This page is the studio light alone, as the window draws it
+and `--render --ray-tracing off` gives it: parts don't shadow or reflect each other. `--render`
+adds both by ray tracing ([Ray tracing](ray-tracing.md)), from the same materials.
 
 ![The back at 10:08:30](../images/materials-back.png)
 
 ## How to use it
 
-Nothing to set: the window and `--render` both use it.
+Nothing to set: the window uses it, and `--render` builds on it.
 
 ## How it works
 
@@ -51,7 +52,8 @@ Nothing to set: the window and `--render` both use it.
     the CPU from the studio's 256 × 128 mip level.
   The image's top row is straight up (+Y, towards 12 o'clock), and the studio is turned
   `FrameRenderer.environmentTurn` (1.0 rad) about +Y. `EnvironmentMapping.h` holds the
-  direction-to-image mapping both shader files use; `StudioEnvironment.irradianceTerms` repeats it
+  direction-to-image mapping all three shader files use (`Environment.metal`, `Shaders.metal`,
+  `RayTracing.metal`); `StudioEnvironment.irradianceTerms` repeats it
   in Swift.
 - **Shading** (`Shaders.metal`, `meshFragment`): the specular part reads the blurred studio in
   the reflected direction at the level for the surface's roughness, times the DFG term, with
@@ -68,7 +70,8 @@ Nothing to set: the window and `--render` both use it.
 ## Files
 
 - `Sources/Renderer/Material.swift`, `StudioEnvironment.swift`, `Environment.metal`,
-  `EnvironmentMapping.h`, `Shaders.metal`, `FrameRenderer.swift`,
+  `EnvironmentMapping.h`, `MeshShading.h` (material rules shared with the ray tracing),
+  `Shaders.metal`, `FrameRenderer.swift`,
   `Resources/studio_small_09_2k.hdr`
 - `Sources/LepineApp/MovementScene.swift` (which part gets which material)
 - `Tests/RendererTests/MaterialTests.swift`, `OffscreenImageTests.swift`;
@@ -86,7 +89,7 @@ Nothing to set: the window and `--render` both use it.
 - `OffscreenImageTests`: the background still comes out at its stored sRGB value; a slab in
   view is drawn lit.
 - `ReferenceImageTests`: all five stored images re-made at 10:08:30 and shown to the owner
-  before replacing them.
+  before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting.
 - Faults planted one at a time, each failing its test: the blurred studio always read at
   level 0 (`roughSurfaceBlursTheStudio`); f0 fixed at 4% for metals too
   (`metalTintsItsReflectionsButANonMetalDoesNot`); the diffuse sum's directions turned upside
@@ -106,8 +109,8 @@ Nothing to set: the window and `--render` both use it.
 
 ## Known limits
 
-- No shadows or ambient occlusion: gaps between parts are lit as brightly as open faces, so
-  bridges sit flat on the plate (step 7b).
+- No shadows or reflections between parts: gaps are lit as brightly as open faces. Ray tracing
+  adds them in `--render` ([Ray tracing](ray-tracing.md)); the window gets them in step 7b-2.
 - Brushed finishes are only rougher surfaces, without the streaked highlights of real brushing;
   blued steel is a plain blue metal, not the thin-film color that shifts with angle; ruby has no
   refraction (all step 7c).

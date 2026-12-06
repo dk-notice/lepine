@@ -4,7 +4,7 @@
 #   scripts/render-references.sh
 #
 # Writes build/new-refs/<case>.png for each case of ReferenceImageTests (same size, time, views,
-# dials and frame setting) and prints "matches" or "differs" against
+# dials, frame setting and lighting) and prints "matches" or "differs" against
 # Tests/AppTests/References/, judged as the test judges them (scripts/compare-images.swift). Use
 # it when a step changes the scene: look at the ones that differ, show them to the owner, and only
 # then copy them over the stored ones (docs/howto.md, "Writing a test"). Keep the list below in
@@ -17,14 +17,15 @@ cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
 mkdir -p build/new-refs
 
-render() {   # name view dial frame
+render() {   # name view dial frame ray-tracing
     .build/release/Lepine --render "build/new-refs/$1.png" --size 640x400 --time 10:08:30 \
-        --view "$2" --dial "$3" --frame "$4" >/dev/null
+        --view "$2" --dial "$3" --frame "$4" --ray-tracing "$5" >/dev/null
     echo "$1: $(swift scripts/compare-images.swift "build/new-refs/$1.png" "Tests/AppTests/References/$1.png" || true)"
 }
 
-render dial-ring dial ring on
-render dial-full dial full on
-render dial-none dial none on
-render back-ring back ring on
-render back-ring-no-frame back ring off
+render dial-ring dial ring on on
+render dial-full dial full on on
+render dial-none dial none on on
+render back-ring back ring on on
+render back-ring-no-frame back ring off on
+render back-ring-studio back ring on off

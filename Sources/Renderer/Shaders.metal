@@ -5,37 +5,11 @@
 // base color, metallic, roughness and reflectance; the light is image-based only, the
 // environment prefiltered by Environment.metal.
 //
-// The structs below must match their Swift twins in FrameRenderer.swift field for field (float3
-// takes 16 bytes on both sides).
+// The structs and material rules are in MeshShading.h, shared with RayTracing.metal.
 #include <metal_stdlib>
 #include "EnvironmentMapping.h"
+#include "MeshShading.h"
 using namespace metal;
-
-struct MeshVertex {
-    packed_float3 position;
-    packed_float3 normal;
-};
-
-struct FrameUniforms {
-    float4x4 viewProjection;
-    float3 cameraPosition;
-    float environmentTurn;   // radians the studio is turned about +Y
-    float prefilteredLevels; // mip levels in the blurred environment
-};
-
-struct DrawUniforms {
-    float4x4 model;          // rotation and translation only, so it also turns normals
-    float3 baseColor;        // linear RGB
-    float metallic;
-    float roughness;         // perceptual
-    float reflectance;
-};
-
-struct Fragment {
-    float4 position [[position]];
-    float3 worldPosition;
-    float3 normal;
-};
 
 vertex Fragment meshVertex(uint id [[vertex_id]],
                            const device MeshVertex *vertices [[buffer(0)]],
@@ -48,19 +22,6 @@ vertex Fragment meshVertex(uint id [[vertex_id]],
     out.worldPosition = world.xyz;
     out.normal = (draw.model * float4(float3(v.normal), 0)).xyz;
     return out;
-}
-
-// A world direction in the studio's own frame (the studio turned by `turn` about +Y).
-static float3 inStudio(float3 d, float turn) {
-    float c = cos(turn), s = sin(turn);
-    return float3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
-}
-
-// The diffuse light from the studio for a surface facing n, over π (StudioEnvironment.irradianceTerms).
-static float3 irradiance(float3 n, constant float4 *t) {
-    return max(t[0].rgb + t[1].rgb * n.y + t[2].rgb * n.z + t[3].rgb * n.x
-               + t[4].rgb * (n.x * n.y) + t[5].rgb * (n.y * n.z) + t[6].rgb * (3 * n.z * n.z - 1)
-               + t[7].rgb * (n.x * n.z) + t[8].rgb * (n.x * n.x - n.y * n.y), 0.0);
 }
 
 // Light in the scene's own units; alpha 1 marks a covered pixel for the tone-mapping pass.
@@ -77,10 +38,9 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
     float NoV = max(dot(n, v), 1e-4);
     float3 r = reflect(-v, n);
 
-    // Filament's limit: below it a GGX highlight is too small to sample.
-    float roughness = clamp(draw.roughness, 0.045, 1.0);
-    float3 f0 = 0.16 * draw.reflectance * draw.reflectance * (1 - draw.metallic) + draw.baseColor * draw.metallic;
-    float3 diffuseColor = (1 - draw.metallic) * draw.baseColor;
+    float roughness = clampedRoughness(draw.roughness);
+    float3 f0 = specularColor(draw.baseColor, draw.metallic, draw.reflectance);
+    float3 albedo = diffuseColor(draw.baseColor, draw.metallic);
 
     // Split-sum specular with Filament's energy compensation for light scattered more than once
     // among the microfacets, which keeps rough metals from going dark.
@@ -90,7 +50,7 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
     float lod = roughness * (frame.prefilteredLevels - 1);
     float3 specular = reflected * energyCompensation
         * prefiltered.sample(environment, equirectFromDirection(inStudio(r, frame.environmentTurn)), level(lod)).rgb;
-    float3 diffuse = diffuseColor * (1 - reflected) * irradiance(inStudio(n, frame.environmentTurn), irradianceTerms);
+    float3 diffuse = albedo * (1 - reflected) * irradiance(inStudio(n, frame.environmentTurn), irradianceTerms);
     return float4(diffuse + specular, 1);
 }
 
@@ -134,5 +94,6 @@ fragment float4 toneMapFragment(ScreenFragment in [[stage_in]],
                                 constant ToneUniforms &tone [[buffer(0)]]) {
     float4 light = scene.read(uint2(in.position.xy));
     if (light.a == 0) return float4(tone.background, 1);
-    return float4(pbrNeutral(light.rgb * tone.exposure), 1);
+    // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
+    return float4(pbrNeutral(max(light.rgb, 0.0) * tone.exposure), 1);
 }

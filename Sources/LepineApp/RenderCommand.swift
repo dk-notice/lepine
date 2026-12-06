@@ -3,13 +3,15 @@ import Movement
 import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
-/// [--dial ring|full|none] [--frame on|off]`: renders one frame offscreen and writes it as a PNG.
-/// The main way to check a visible change without a window (docs/howto.md). Without `--time` it
-/// shows the current local time; without `--view`, the back, as the window opens; without
-/// `--dial`, the ring dial (`Dial.defaultStyle`), and without `--frame`, the plates and bridges,
-/// whatever the window's settings.
+/// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off] [--samples <count>]`: renders one
+/// frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
+/// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
+/// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
+/// unless `--ray-tracing off` (the step 7a look), at `Lighting.stillSamplesPerPixel` samples a
+/// pixel unless `--samples` says otherwise.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off] [--samples <count>]"
 
     struct Options: Equatable {
         var output: String
@@ -20,6 +22,7 @@ enum RenderCommand {
         var view: OrbitCamera
         var dial: Dial.Style
         var showsFrame: Bool
+        var lighting: Lighting
     }
 
     /// Returns the process exit code.
@@ -36,7 +39,7 @@ enum RenderCommand {
             let image = try renderer.renderOffscreen(
                 scene.scene(at: time, camera: options.view.camera, dial: options.dial,
                             showsFrame: options.showsFrame),
-                width: options.width, height: options.height)
+                width: options.width, height: options.height, lighting: options.lighting)
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
             print("Wrote \(options.width)x\(options.height) frame to \(url.path)")
@@ -54,6 +57,8 @@ enum RenderCommand {
         var view = OrbitCamera.back
         var dial = Dial.defaultStyle
         var showsFrame = true
+        var rayTraced = true
+        var samples = Lighting.stillSamplesPerPixel
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -85,13 +90,24 @@ enum RenderCommand {
                 case "off": showsFrame = false
                 default: return nil
                 }
+            case "--ray-tracing":
+                switch rest.popFirst() {
+                case "on": rayTraced = true
+                case "off": rayTraced = false
+                default: return nil
+                }
+            case "--samples":
+                guard let value = rest.popFirst(), value.allSatisfy({ $0.isASCII && $0.isNumber }),
+                      let count = Int(value), (1...16_384).contains(count) else { return nil }
+                samples = count
             default:
                 return nil
             }
         }
         guard let output else { return nil }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
-                       showsFrame: showsFrame)
+                       showsFrame: showsFrame,
+                       lighting: rayTraced ? .rayTraced(samplesPerPixel: samples) : .studio)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

@@ -46,8 +46,9 @@ public struct OffscreenImage {
 }
 
 extension FrameRenderer {
-    /// Renders `scene` into a texture of the given size and reads it back.
-    public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int) throws -> OffscreenImage {
+    /// Renders `scene` into a texture of the given size, lit as `lighting` asks, and reads it back.
+    public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int,
+                                lighting: Lighting = .studio) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
@@ -63,9 +64,9 @@ extension FrameRenderer {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.depthAttachment.texture = depth
-        let commandBuffer = try renderFrame(scene, into: pass)
-        commandBuffer.waitUntilCompleted()
-        if let error = commandBuffer.error {
+        let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting)
+        commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
+        if let error = commandBuffers.lazy.compactMap(\.error).first {
             throw RendererError.gpuFailed(error.localizedDescription)
         }
 

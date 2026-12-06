@@ -40,7 +40,8 @@ Planned, by the step that adds them (`docs/plan.md`):
 - **Geometry** (Geometry, from step 2): meshes have no gaps or bad values, the right tooth count,
   and the right size.
 - **Rendering** (Renderer, from step 1): offscreen frames have the expected size; from step 7a,
-  materials and the studio light behave as light does.
+  materials and the studio light behave as light does; from step 7b-1, ray-traced shadows and
+  reflections appear, and match the studio light where nothing is in the way.
 - **Reference images** (App, from step 4b): the whole scene at fixed times and camera angles,
   compared with stored images within a tolerance (`docs/howto.md`, "Writing a test").
 
@@ -103,10 +104,13 @@ Planned, by the step that adds them (`docs/plan.md`):
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
   `MaterialTests`: a rough surface blurs the studio, a metal tints its reflections and a
   non-metal doesn't, the diffuse light's nine terms match a direct sum over the studio, the
-  studio image is the right way up and keeps its bright lamps.
-- **App:** `ReferenceImageTests`: the scene at 10:08:30 from the dial side with each dial style
-  and from the back with and without the frame, against `Tests/AppTests/References/`.
-  `RenderCommandTests`: `--dial`, `--view` and `--frame` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
+  studio image is the right way up and keeps its bright lamps. `RayTracingTests`: with nothing
+  in the way the ray-traced image equals the studio-lit one; a roof shadows the floor beneath
+  it; a polished floor reflects a red block beside it; an empty scene ray-traces to background.
+- **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
+  dial style and from the back with and without the frame, and the back lit by the studio alone,
+  against `Tests/AppTests/References/`.
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing` and `--samples` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. The window, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.

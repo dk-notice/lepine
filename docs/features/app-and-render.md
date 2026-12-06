@@ -27,6 +27,8 @@ swift run Lepine --render frame.png --time 10:08:30.25       # fractions of a se
 swift run Lepine --render frame.png --view dial              # from the dial side (default: back)
 swift run Lepine --render frame.png --dial full              # ring (default), full or none
 swift run Lepine --render frame.png --frame off              # without the plates and bridges
+swift run Lepine --render frame.png --ray-tracing off        # studio light only, as the window
+swift run Lepine --render frame.png --samples 64             # fewer ray-traced samples a pixel
 ```
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
@@ -42,14 +44,16 @@ example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and th
 ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
 back, tilted 35°, as the window opens) or `back-flat` (straight at the back, for judging how flat
 parts sit against each other, such as the escapement's stones and teeth). `--dial` takes `ring`, `full` or `none` (default
-`ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`. `--time` takes hours, minutes
+`ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`;
+`--ray-tracing` takes `on` (the default) or `off`, and `--samples` a whole number from 1 to 16384
+(default 256) ([Ray tracing](ray-tracing.md)). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
 unknown or extra argument, a missing file name, a file name starting with `--`, a bad `--size` or
 a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other than `dial`,
-`back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, or a `--frame` other
-than `on` or `off` prints the usage and exits with 2. If
+`back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` or
+`--ray-tracing` other than `on` or `off`, or a bad `--samples` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -65,12 +69,15 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   placed through the calibre's tree of frames from one `Calibre.pose(at:)` per frame; the
   part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so
   pictures match the ones from before the tree ([calibres.md](calibres.md)). The window and `--render` use the
-  same scene, so a still frame shows exactly what the window shows at that time.
+  same scene, so a still frame shows the window's parts and positions at that time; `--render`
+  ray-traces it unless `--ray-tracing off`, which gives the window's look exactly.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
-  `renderFrame(_:into:drawable:)` draws a `RenderScene` into any render pass with a color and a
-  depth attachment: a window's drawable or a texture. It also prepares the studio light once
-  (`StudioEnvironment`).
+  `renderFrame(_:into:lighting:drawable:)` draws a `RenderScene` into any render pass with a
+  color and a depth attachment (a window's drawable or a texture), lit by the studio alone or
+  ray-traced (`Lighting`), and returns the command buffers it committed. It also prepares the
+  studio light once (`StudioEnvironment`), and the ray tracing on its first ray-traced frame
+  ([Ray tracing](ray-tracing.md)).
 - The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
   Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
   by its material and the studio into a high-range image, which a second pass tone-maps into the
@@ -86,9 +93,9 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   view direction. The view (`OrbitingMTKView`, an `MTKView`) turns mouse drags into yaw and
   pitch (0.01 rad a point) and scroll and pinch into zoom. `--view` picks the `dial`, `back` or
   `back-flat` preset.
-- Offscreen, `renderOffscreen(_:width:height:)` draws into a shared-memory texture, with a depth
-  texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU error if there
-  was one) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
+- Offscreen, `renderOffscreen(_:width:height:lighting:)` draws into a shared-memory texture,
+  with a depth texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU
+  error from any of the frame's command buffers) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
   through ImageIO.
 - `WatchTime` (Movement module) turns a moment and a time zone into the dial reading: seconds
   since local midnight.
@@ -110,8 +117,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
   lit in the middle of the frame while the corners stay background.
 - `ReferenceImageTests`: the whole scene, built by `MovementScene`, matches stored images
-  ([Dial](dial.md), [Frame](frame.md)). `RenderCommandTests`: `--dial`, `--view` and `--frame`
-  parsing.
+  ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
+  `--dial`, `--view`, `--frame`, `--ray-tracing` and `--samples` parsing.
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -130,8 +137,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 ## Not checked
 
 - Frame rate: nothing measures it yet (step 8).
-- Argument parsing other than `--dial`, `--view` and `--frame`, and the orbit camera, have no
-  test.
+- Argument parsing other than `--dial`, `--view`, `--frame`, `--ray-tracing` and `--samples`,
+  and the orbit camera, have no test.
 - Drag, scroll and pinch in the window: desktop-control tools can't drive the app while it is a
   bare executable rather than a `.app`, so these are tried by hand.
 
@@ -166,7 +173,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   the module's resource bundle), not from a source string at run time, so shader errors stop the
   build (step 2).
 - **One scene for the window and `--render`** (`MovementScene`), so a still frame is a faithful
-  check of what the window shows (step 2).
+  check of the window's parts and positions (step 2); its lighting matches the window's only with
+  `--ray-tracing off` until step 7b-2.
 - **Orbit camera round the movement's center, (0, 0, −1),** starting at the back tilted 35°, so
   the train side and the wheels' thickness show; 30° field of view, 80 mm away, so the whole
   Ø 36.6 mm movement (ETA) will fit. The dial preset looks straight on, as a watch is
