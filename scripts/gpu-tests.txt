@@ -9,3 +9,4 @@ ReferenceImageTests   # whole-scene images compared with PNGs rendered on the ow
 OffscreenImageTests   # draws through Metal 3, which GitHub's virtual GPU lacks (tried, step 6b-2)
 MaterialTests         # renders slabs through Metal and the studio environment
 RayTracingTests       # traces rays through Metal's hardware ray tracing
+LiveRayTracingTests   # traces rays and runs MetalFX's denoiser

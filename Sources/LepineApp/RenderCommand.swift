@@ -3,15 +3,26 @@ import Movement
 import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
-/// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off] [--samples <count>]`: renders one
-/// frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
+/// [--samples <count>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
 /// unless `--ray-tracing off` (the step 7a look), at `Lighting.stillSamplesPerPixel` samples a
-/// pixel unless `--samples` says otherwise.
+/// pixel unless `--samples` says otherwise. `--ray-tracing window` renders as the window does
+/// (`Lighting.live`): a run of `windowFrames` frames, 1/120 s of watch time apart and ending at
+/// the time asked for, through one `FrameHistory`, cleaned up by `--denoiser` (accumulation unless
+/// it says `metalFX` or `none`); it writes
+/// the last and prints the GPU time per frame, a debugging aid for the frame rate.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off] [--samples <count>]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--samples <count>]"
+
+    /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
+    /// (half a second at 120 Hz).
+    static let windowFrames = 60
+    /// The first frames of that run, left out of the timing: the first builds every mesh's
+    /// acceleration structure.
+    static let untimedFrames = 4
 
     struct Options: Equatable {
         var output: String
@@ -36,10 +47,28 @@ enum RenderCommand {
             let scene = try MovementScene(renderer: renderer)
             let time = options.time.map { WatchTime(secondsSinceMidnight: $0) }
                 ?? WatchTime(date: Date(), timeZone: .current)
-            let image = try renderer.renderOffscreen(
-                scene.scene(at: time, camera: options.view.camera, dial: options.dial,
-                            showsFrame: options.showsFrame),
-                width: options.width, height: options.height, lighting: options.lighting)
+            func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
+                try renderer.renderOffscreen(
+                    scene.scene(at: time, camera: options.view.camera, dial: options.dial,
+                                showsFrame: options.showsFrame),
+                    width: options.width, height: options.height, lighting: options.lighting, history: history)
+            }
+            let image: OffscreenImage
+            if case .live = options.lighting {
+                let history = FrameHistory()
+                var frames: [OffscreenImage] = []
+                for k in 0..<windowFrames {
+                    let earlier = Double(windowFrames - 1 - k) / 120
+                    frames.append(try render(at: WatchTime(secondsSinceMidnight: time.secondsSinceMidnight - earlier),
+                                             history: history))
+                }
+                image = frames.last!
+                let times = frames.dropFirst(untimedFrames).map { $0.gpuTime * 1000 }
+                print(String(format: "GPU time per frame: %.2f ms mean, %.2f ms slowest, over %d frames",
+                             times.reduce(0, +) / Double(times.count), times.max()!, times.count))
+            } else {
+                image = try render(at: time)
+            }
             let url = URL(fileURLWithPath: options.output)
             try image.writePNG(to: url)
             print("Wrote \(options.width)x\(options.height) frame to \(url.path)")
@@ -57,7 +86,8 @@ enum RenderCommand {
         var view = OrbitCamera.back
         var dial = Dial.defaultStyle
         var showsFrame = true
-        var rayTraced = true
+        var rayTracing = "on"
+        var denoiser = LiveDenoiser.accumulation
         var samples = Lighting.stillSamplesPerPixel
         var rest = arguments[...]
         while let argument = rest.popFirst() {
@@ -91,11 +121,11 @@ enum RenderCommand {
                 default: return nil
                 }
             case "--ray-tracing":
-                switch rest.popFirst() {
-                case "on": rayTraced = true
-                case "off": rayTraced = false
-                default: return nil
-                }
+                guard let value = rest.popFirst(), ["on", "off", "window"].contains(value) else { return nil }
+                rayTracing = value
+            case "--denoiser":
+                guard let value = rest.popFirst(), let choice = LiveDenoiser(rawValue: value) else { return nil }
+                denoiser = choice
             case "--samples":
                 guard let value = rest.popFirst(), value.allSatisfy({ $0.isASCII && $0.isNumber }),
                       let count = Int(value), (1...16_384).contains(count) else { return nil }
@@ -105,9 +135,13 @@ enum RenderCommand {
             }
         }
         guard let output else { return nil }
+        let lighting: Lighting = switch rayTracing {
+        case "off": .studio
+        case "window": .live(denoiser)
+        default: .rayTraced(samplesPerPixel: samples)
+        }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
-                       showsFrame: showsFrame,
-                       lighting: rayTraced ? .rayTraced(samplesPerPixel: samples) : .studio)
+                       showsFrame: showsFrame, lighting: lighting)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

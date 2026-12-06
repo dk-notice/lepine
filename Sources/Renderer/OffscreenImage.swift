@@ -11,6 +11,9 @@ public struct OffscreenImage {
     public let height: Int
     /// BGRA, 8 bits per channel, sRGB-encoded, rows top to bottom with no padding.
     public let bgraBytes: [UInt8]
+    /// How long the GPU worked on the frame, in seconds (each command buffer's start to end,
+    /// added up); zero for an image not rendered. A debugging aid for timing window frames.
+    public var gpuTime: Double = 0
 
     /// Also for images made from pixels directly, such as a test's difference image.
     public init(width: Int, height: Int, bgraBytes: [UInt8]) {
@@ -47,8 +50,10 @@ public struct OffscreenImage {
 
 extension FrameRenderer {
     /// Renders `scene` into a texture of the given size, lit as `lighting` asks, and reads it back.
+    /// `history` as for `renderFrame`: pass the same one to a run of frames to render them as a
+    /// window would.
     public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int,
-                                lighting: Lighting = .studio) throws -> OffscreenImage {
+                                lighting: Lighting = .studio, history: FrameHistory? = nil) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
@@ -64,7 +69,7 @@ extension FrameRenderer {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.depthAttachment.texture = depth
-        let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting)
+        let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting, history: history)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
         if let error = commandBuffers.lazy.compactMap(\.error).first {
             throw RendererError.gpuFailed(error.localizedDescription)
@@ -75,6 +80,8 @@ extension FrameRenderer {
             texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
                              from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
-        return OffscreenImage(width: width, height: height, bgraBytes: bytes)
+        var image = OffscreenImage(width: width, height: height, bgraBytes: bytes)
+        image.gpuTime = commandBuffers.reduce(0) { $0 + ($1.gpuEndTime - $1.gpuStartTime) }
+        return image
     }
 }

@@ -4,11 +4,15 @@ import simd
 /// Lights a frame by hardware ray tracing (RayTracing.metal says how): a raster pass writes
 /// each pixel's surface, then a compute kernel traces paths from it in batches, adding up the
 /// light in a 32-bit float image that the tone-mapping pass then reads in place of the
-/// studio-lit one.
+/// studio-lit one. Window frames (`Lighting.live`, step 7b-2) use the same passes at a few samples
+/// a pixel, with motion vectors and the images MetalFX's denoiser reads.
 final class RayTracedLighting {
     static let positionFormat = MTLPixelFormat.rgba32Float
     static let surfaceFormat = MTLPixelFormat.rgba16Float
     static let lightFormat = MTLPixelFormat.rgba32Float
+    /// Window frames' light: the format the denoiser takes.
+    static let liveLightFormat = TemporalDenoiser.colorFormat
+    static let depthsFormat = MTLPixelFormat.rg32Float
 
     /// Paths per pixel in one command buffer. A long command buffer can trip macOS's GPU
     /// watchdog, so a still of hundreds of samples a pixel is split into many short ones.
@@ -17,6 +21,7 @@ final class RayTracedLighting {
     private let device: MTLDevice
     private let gBufferPipeline: MTLRenderPipelineState
     private let tracePipeline: MTLComputePipelineState
+    let accumulatePipeline: MTLComputePipelineState
     let structures: SceneAccelerationStructures
     /// The surface images and the light image, by size: one set per target size in use.
     private var targets: [SIMD2<Int>: Targets] = [:]
@@ -26,44 +31,87 @@ final class RayTracedLighting {
         let normal: MTLTexture
         let specular: MTLTexture
         let diffuse: MTLTexture
+        let motion: MTLTexture
+        let roughness: MTLTexture
+        let specularAlbedo: MTLTexture
+        /// View depth now and last frame, for the accumulation; 0 where nothing is drawn.
+        let depths: MTLTexture
+        /// Kept after the surface pass, for the denoiser (a still's depth needn't outlive it).
+        let depth: MTLTexture
         let light: MTLTexture
+        let liveLight: MTLTexture
+        /// Window frames' studio-only light of the visible surface, for the accumulation.
+        let studioLight: MTLTexture
+    }
+
+    /// What one frame asks of the tracing besides the scene.
+    struct Request {
+        var samplesPerPixel: Int
+        /// Added to each path's number, so each window frame traces new rays.
+        var sequenceOffset = 0
+        /// A window frame: traced into `liveLight` (half floats, as the denoiser takes them)
+        /// with the depth kept in `depth`; a still: `light` (full floats) and the pass's depth.
+        var live = false
+        /// Written to uncovered pixels in place of nothing, so the denoiser's output carries the
+        /// background (it doesn't keep the marker the tone-mapping pass looks for).
+        var backgroundLight: SIMD4<Float>?
+        /// Also write the studio-only light, for the accumulation.
+        var writesStudioLight = false
+        /// This frame's unjittered camera, last frame's, and each item's transform last frame
+        /// (in the items' order); for a still, this frame's again, so motion is zero.
+        var viewProjection: simd_float4x4
+        var previousViewProjection: simd_float4x4
+        var previousTransforms: [simd_float4x4]
     }
 
     init(device: MTLDevice, library: MTLLibrary) throws {
         guard device.supportsRaytracing else { throw RendererError.noRayTracing }
         let gBuffer = MTLRenderPipelineDescriptor()
-        gBuffer.vertexFunction = library.makeFunction(name: "meshVertex")
+        gBuffer.vertexFunction = library.makeFunction(name: "surfaceVertex")
         gBuffer.fragmentFunction = library.makeFunction(name: "gBufferFragment")
         gBuffer.colorAttachments[0].pixelFormat = Self.positionFormat
         for i in 1...3 { gBuffer.colorAttachments[i].pixelFormat = Self.surfaceFormat }
+        gBuffer.colorAttachments[4].pixelFormat = TemporalDenoiser.motionFormat
+        gBuffer.colorAttachments[5].pixelFormat = TemporalDenoiser.roughnessFormat
+        gBuffer.colorAttachments[6].pixelFormat = Self.surfaceFormat
+        gBuffer.colorAttachments[7].pixelFormat = Self.depthsFormat
         gBuffer.depthAttachmentPixelFormat = FrameRenderer.depthPixelFormat
-        guard let trace = library.makeFunction(name: "traceStudioLight") else {
-            throw RendererError.setupFailed("ray-tracing kernel")
+        guard let trace = library.makeFunction(name: "traceStudioLight"),
+              let accumulate = library.makeFunction(name: "accumulateLight") else {
+            throw RendererError.setupFailed("ray-tracing kernels")
         }
         self.device = device
         gBufferPipeline = try device.makeRenderPipelineState(descriptor: gBuffer)
         tracePipeline = try device.makeComputePipelineState(function: trace)
+        accumulatePipeline = try device.makeComputePipelineState(function: accumulate)
         structures = SceneAccelerationStructures(device: device)
     }
 
     /// Encodes the whole lighting of one frame, in as many command buffers as its samples need,
     /// committing all but the last once every one is encoded (so a failure part-way commits
     /// nothing); returns the light image and the command buffers, the last still open for the
-    /// tone-mapping pass. `scene` must have items: the acceleration structure needs one.
+    /// tone-mapping pass, and the images it used. `scene` must have items: the acceleration
+    /// structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,
-                samplesPerPixel: Int, queue: MTLCommandQueue,
-                depthState: MTLDepthStencilState) throws -> (light: MTLTexture, commandBuffers: [MTLCommandBuffer]) {
+                request: Request, queue: MTLCommandQueue,
+                depthState: MTLDepthStencilState) throws -> (targets: Targets, commandBuffers: [MTLCommandBuffer]) {
         try structures.buildMissing(for: meshes, queue: queue)
         let targets = try targets(width: width, height: height)
+        let light = request.live ? targets.liveLight : targets.light
         guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
         let frameStructure = try structures.encodeFrame(scene.items, into: first)
-        try encodeSurfaces(scene, meshes: meshes, frame: frame, depth: depth, targets: targets,
+        try encodeSurfaces(scene, meshes: meshes, environment: environment, frame: frame,
+                           depth: request.live ? targets.depth : depth, targets: targets, request: request,
                            depthState: depthState, into: first)
 
         var uniforms = TraceUniforms(cameraPosition: frame.cameraPosition, environmentTurn: frame.environmentTurn,
                                      prefilteredLevels: frame.prefilteredLevels, firstSample: 0, sampleCount: 0,
-                                     totalSamples: UInt32(max(samplesPerPixel, 1)))
+                                     totalSamples: UInt32(max(request.samplesPerPixel, 1)),
+                                     sequenceOffset: UInt32(truncatingIfNeeded: request.sequenceOffset),
+                                     forDenoiser: request.backgroundLight == nil ? 0 : 1,
+                                     writesStudioLight: request.writesStudioLight ? 1 : 0,
+                                     background: request.backgroundLight ?? .zero)
         var irradiance = environment.irradiance
         var commandBuffers = [first]
         var start = 0
@@ -83,7 +131,7 @@ final class RayTracedLighting {
             }
             encoder.setComputePipelineState(tracePipeline)
             for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse,
-                                 targets.light, environment.prefiltered, environment.dfg].enumerated() {
+                                 light, environment.prefiltered, environment.dfg, targets.studioLight].enumerated() {
                 encoder.setTexture(texture, index: i)
             }
             encoder.setBytes(&uniforms, length: MemoryLayout<TraceUniforms>.stride, index: 0)
@@ -100,15 +148,16 @@ final class RayTracedLighting {
             start += Int(uniforms.sampleCount)
         } while start < Int(uniforms.totalSamples)
         commandBuffers.dropLast().forEach { $0.commit() }
-        return (targets.light, commandBuffers)
+        return (targets, commandBuffers)
     }
 
     /// The raster pass writing each pixel's surface.
-    private func encodeSurfaces(_ scene: RenderScene, meshes: [GPUMesh], frame: FrameUniforms, depth: MTLTexture?,
-                                targets: Targets, depthState: MTLDepthStencilState,
-                                into commandBuffer: MTLCommandBuffer) throws {
+    private func encodeSurfaces(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
+                                frame: FrameUniforms, depth: MTLTexture?, targets: Targets, request: Request,
+                                depthState: MTLDepthStencilState, into commandBuffer: MTLCommandBuffer) throws {
         let pass = MTLRenderPassDescriptor()
-        for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse].enumerated() {
+        for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse, targets.motion,
+                             targets.roughness, targets.specularAlbedo, targets.depths].enumerated() {
             pass.colorAttachments[i].texture = texture
             pass.colorAttachments[i].loadAction = .clear
             pass.colorAttachments[i].storeAction = .store
@@ -116,23 +165,32 @@ final class RayTracedLighting {
         }
         pass.depthAttachment.texture = depth
         pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.storeAction = .dontCare
+        pass.depthAttachment.storeAction = request.live ? .store : .dontCare
         pass.depthAttachment.clearDepth = 1
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             throw RendererError.setupFailed("surface encoder")
         }
         var frame = frame
+        var motion = MotionUniforms(viewProjection: request.viewProjection,
+                                    previousViewProjection: request.previousViewProjection,
+                                    previousModel: matrix_identity_float4x4,
+                                    targetSize: SIMD2(Float(targets.position.width), Float(targets.position.height)))
         encoder.setRenderPipelineState(gBufferPipeline)
         encoder.setDepthStencilState(depthState)
         encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.back)
         encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
-        for item in scene.items {
+        encoder.setFragmentBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+        encoder.setFragmentTexture(environment.dfg, index: 0)
+        for (i, item) in scene.items.enumerated() {
             let mesh = meshes[item.mesh.index]
             var draw = DrawUniforms(model: item.transform, material: item.material)
+            motion.previousModel = request.previousTransforms[i]
             encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
             encoder.setVertexBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
             encoder.setFragmentBytes(&draw, length: MemoryLayout<DrawUniforms>.stride, index: 2)
+            encoder.setVertexBytes(&motion, length: MemoryLayout<MotionUniforms>.stride, index: 3)
+            encoder.setFragmentBytes(&motion, length: MemoryLayout<MotionUniforms>.stride, index: 3)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: .uint32,
                                           indexBuffer: mesh.indices, indexBufferOffset: 0)
         }
@@ -155,11 +213,19 @@ final class RayTracedLighting {
             }
             return texture
         }
-        let made = Targets(position: try make(Self.positionFormat, [.renderTarget, .shaderRead]),
-                           normal: try make(Self.surfaceFormat, [.renderTarget, .shaderRead]),
-                           specular: try make(Self.surfaceFormat, [.renderTarget, .shaderRead]),
-                           diffuse: try make(Self.surfaceFormat, [.renderTarget, .shaderRead]),
-                           light: try make(Self.lightFormat, [.shaderRead, .shaderWrite]))
+        let surface: MTLTextureUsage = [.renderTarget, .shaderRead]
+        let made = Targets(position: try make(Self.positionFormat, surface),
+                           normal: try make(Self.surfaceFormat, surface),
+                           specular: try make(Self.surfaceFormat, surface),
+                           diffuse: try make(Self.surfaceFormat, surface),
+                           motion: try make(TemporalDenoiser.motionFormat, surface),
+                           roughness: try make(TemporalDenoiser.roughnessFormat, surface),
+                           specularAlbedo: try make(Self.surfaceFormat, surface),
+                           depths: try make(Self.depthsFormat, surface),
+                           depth: try make(FrameRenderer.depthPixelFormat, surface),
+                           light: try make(Self.lightFormat, [.shaderRead, .shaderWrite]),
+                           liveLight: try make(Self.liveLightFormat, [.shaderRead, .shaderWrite]),
+                           studioLight: try make(Self.liveLightFormat, [.shaderRead, .shaderWrite]))
         targets[size] = made
         return made
     }
@@ -173,4 +239,16 @@ struct TraceUniforms {
     var firstSample: UInt32
     var sampleCount: UInt32
     var totalSamples: UInt32
+    var sequenceOffset: UInt32
+    var forDenoiser: UInt32
+    var writesStudioLight: UInt32
+    var background: SIMD4<Float>
+}
+
+/// Twin of `MotionUniforms` in RayTracing.metal.
+struct MotionUniforms {
+    var viewProjection: simd_float4x4
+    var previousViewProjection: simd_float4x4
+    var previousModel: simd_float4x4
+    var targetSize: SIMD2<Float>
 }

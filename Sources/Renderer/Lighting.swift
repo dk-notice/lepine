@@ -7,9 +7,32 @@ public enum Lighting: Sendable, Equatable {
     /// parts reflect each other and shadow the studio. Each pixel averages this many random
     /// paths: few give a grainy image, many a clean one.
     case rayTraced(samplesPerPixel: Int)
+    /// Ray tracing for a running window (step 7b-2): `liveSamplesPerPixel` paths a pixel, a new
+    /// set each frame, at the target's full resolution, cleaned up from earlier frames as
+    /// `denoiser` says. Needs a `FrameHistory`, one per window, which carries what the previous
+    /// frame drew.
+    case live(LiveDenoiser)
 
     /// Enough for a clean still: at the window's 1280 × 800, the back at 256 samples differs from
     /// one at 1024 in 7 pixels by more than the reference images' tolerance (64: 235 pixels), and
     /// the whole `--render` took 1.85 s on an M4 Max against 1.74 s without ray tracing (step 7b-1).
     public static let stillSamplesPerPixel = 256
+
+    /// Paths a pixel in each window frame.
+    public static let liveSamplesPerPixel = 1
+}
+
+/// How a ray-traced window frame's grain is cleaned up (step 7b-2).
+public enum LiveDenoiser: String, CaseIterable, Sendable {
+    /// A running mean over the last frames of each pixel's difference from the studio-only light,
+    /// followed through the motion vectors (Accumulation.metal). Open faces stay exact and sharp;
+    /// shadows and reflections of other parts smooth out over a few frames. The default (owner,
+    /// 2026-12-05): MetalFX's denoiser took 13 to 25 ms a frame on an M4 Max and softened the
+    /// picture.
+    case accumulation
+    /// MetalFX's temporal denoiser at full resolution, with the camera jittered so it also
+    /// smooths edges (`TemporalDenoiser`).
+    case metalFX
+    /// None: the grain shows, for comparison.
+    case none
 }

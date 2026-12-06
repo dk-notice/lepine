@@ -69,6 +69,7 @@ vertex ScreenFragment screenVertex(uint id [[vertex_id]]) {
 struct ToneUniforms {
     float exposure;
     float3 background;      // linear RGB, written unchanged where nothing was drawn
+    uint fromDenoiser;      // nonzero: the image carries its own background (MetalFX's output)
 };
 
 // Khronos PBR Neutral tone mapping (Khronos 3D Commerce, 2024): colors below about 0.76 pass
@@ -93,7 +94,7 @@ fragment float4 toneMapFragment(ScreenFragment in [[stage_in]],
                                 texture2d<float, access::read> scene [[texture(0)]],
                                 constant ToneUniforms &tone [[buffer(0)]]) {
     float4 light = scene.read(uint2(in.position.xy));
-    if (light.a == 0) return float4(tone.background, 1);
+    if (light.a == 0 && !tone.fromDenoiser) return float4(tone.background, 1);
     // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
     return float4(pbrNeutral(max(light.rgb, 0.0) * tone.exposure), 1);
 }

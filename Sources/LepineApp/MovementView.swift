@@ -11,6 +11,7 @@ struct MovementView: NSViewRepresentable {
     let scene: MovementScene
     let dial: Dial.Style
     let showsFrame: Bool
+    let lighting: Lighting
     let clock: WatchClock
 
     func makeCoordinator() -> WindowRenderer { WindowRenderer(renderer: renderer, scene: scene) }
@@ -29,6 +30,7 @@ struct MovementView: NSViewRepresentable {
     func updateNSView(_ view: OrbitingMTKView, context: Context) {
         context.coordinator.dial = dial
         context.coordinator.showsFrame = showsFrame
+        context.coordinator.lighting = lighting
         context.coordinator.clock = clock
     }
 }
@@ -64,7 +66,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var camera = OrbitCamera.back
     var dial = Dial.defaultStyle
     var showsFrame = true
+    var lighting = Lighting.studio
     var clock = WatchClock()
+    /// This window's previous frame, for ray tracing's motion vectors and denoising.
+    let history = FrameHistory()
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -78,7 +83,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
               let drawable = view.currentDrawable else { return }
         let now = clock.time(at: Date())
         do {
-            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame), into: pass, drawable: drawable)
+            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame),
+                                     into: pass, lighting: lighting, drawable: drawable, history: history)
         } catch {
             NSLog("Lepine: \(error)")
         }

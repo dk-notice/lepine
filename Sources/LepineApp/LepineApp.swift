@@ -4,7 +4,8 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
-/// Frame showing or hiding the plates and bridges, and a View → Speed menu for slow motion.
+/// Frame showing or hiding the plates and bridges, View → Ray Tracing and View → Denoiser
+/// choosing how it is lit, and a View → Speed menu for slow motion.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -15,6 +16,12 @@ struct LepineApp: App {
     /// Whether the plates and bridges are drawn: on by default; off shows the bare train, which
     /// the bridges mostly cover from the back. Kept between launches.
     @AppStorage("showsFrame") private var showsFrame = true
+    /// Whether the window ray-traces (step 7b-2): on by default; off shows the step 7a studio
+    /// light alone. Kept between launches.
+    @AppStorage("rayTracing") private var rayTracing = true
+    /// How a ray-traced frame's grain is cleaned up; accumulation by default (owner,
+    /// 2026-12-05). Kept between launches.
+    @AppStorage("denoiser") private var denoiser = LiveDenoiser.accumulation
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -29,7 +36,8 @@ struct LepineApp: App {
         WindowGroup("Lepine") {
             switch drawing {
             case .success(let (renderer, scene)):
-                MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame, clock: clock)
+                MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
+                             lighting: rayTracing ? .live(denoiser) : .studio, clock: clock)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -47,6 +55,13 @@ struct LepineApp: App {
                     Text("None").tag(Dial.Style.none)
                 }
                 Toggle("Frame", isOn: $showsFrame)
+                Toggle("Ray Tracing", isOn: $rayTracing)
+                Picker("Denoiser", selection: $denoiser) {
+                    Text("Accumulation").tag(LiveDenoiser.accumulation)
+                    Text("MetalFX").tag(LiveDenoiser.metalFX)
+                    Text("None").tag(LiveDenoiser.none)
+                }
+                .disabled(!rayTracing)
                 Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
                     Text("Real Time").tag(WatchClock.Speed.realTime)
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)
