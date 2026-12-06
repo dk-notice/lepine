@@ -28,6 +28,9 @@ Keeping it short without losing anything:
 - CI runs on GitHub for every push to `main` and every pull request, without the GPU suites
   ([testing.md](docs/testing.md#ci-on-github)). A new suite that renders goes in
   `scripts/gpu-tests.txt`.
+- CI on step 6c's merge (f93c2aa) was cancelled during its Tests step at the owner's request, so
+  6c has no CI result: the next push runs it. The last finished run (6b-2) took its Tests step
+  4 min 16 s; if the next run fails or hangs, look at it before new work.
 - The movement is `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)); the older names
   (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497. 6e moves the tests off them
   (its plan section lists them). The winding works and regulator (`WindingWorks`, `Regulator`)
