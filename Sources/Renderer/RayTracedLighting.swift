@@ -23,7 +23,8 @@ final class RayTracedLighting {
     private let tracePipeline: MTLComputePipelineState
     let accumulatePipeline: MTLComputePipelineState
     let structures: SceneAccelerationStructures
-    /// The surface images and the light image, by size: one set per target size in use.
+    /// The surface and light images for the size last drawn: about 98 bytes a pixel, near 1 GB
+    /// for a 4080 × 2422 window, so only one size is kept (a resize drag passes through many).
     private var targets: [SIMD2<Int>: Targets] = [:]
 
     struct Targets {
@@ -89,8 +90,9 @@ final class RayTracedLighting {
 
     /// Encodes the whole lighting of one frame, in as many command buffers as its samples need,
     /// committing all but the last once every one is encoded (so a failure part-way commits
-    /// nothing); returns the light image and the command buffers, the last still open for the
-    /// tone-mapping pass, and the images it used. `scene` must have items: the acceleration
+    /// nothing); returns the images it used (the light is in `light` for a still, `liveLight`
+    /// for a window frame) and the command buffers, the last still open for the tone-mapping
+    /// pass. `scene` must have items: the acceleration
     /// structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,
@@ -202,7 +204,7 @@ final class RayTracedLighting {
     private func targets(width: Int, height: Int) throws -> Targets {
         let size = SIMD2(width, height)
         if let existing = targets[size] { return existing }
-        if targets.count >= 4 { targets.removeAll() }
+        targets.removeAll()
         func make(_ format: MTLPixelFormat, _ usage: MTLTextureUsage) throws -> MTLTexture {
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width,
                                                                       height: height, mipmapped: false)

@@ -15,7 +15,9 @@ final class TemporalAccumulation {
     /// Which of the two sets holds the last frame.
     private var current = 0
 
-    /// Frames in the running mean at most. Chosen by eye on the running window: (to be measured).
+    /// Frames in the running mean at most: a first guess, not tuned. More is smoother but lags
+    /// more; after 32 frames a still shadow is within 4.3 levels of a 1024-sample still
+    /// (`LiveRayTracingTests`).
     static let maxFrames: Float = 32
     /// Depths within 0.2% count as the same surface: 0.16 mm at the window's starting distance
     /// of 80 mm, under the gap between a wheel and the plate below it, yet more than a sloping

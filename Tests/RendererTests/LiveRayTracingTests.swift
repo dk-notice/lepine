@@ -114,6 +114,19 @@ import simd
         #expect(history.previousFrame(size: size, itemCount: 1, denoiser: .accumulation) == nil)
     }
 
+    /// After a resize, MetalFX's denoiser (120 ms or more to make) is made again only once the
+    /// size has held for `settleFrames` frames; until then there is none and frames show raw.
+    /// The first one is made at once.
+    @Test func metalFXWaitsForTheSizeToSettle() throws {
+        let device = try FrameRenderer().device
+        let history = FrameHistory()
+        #expect(try history.metalFX(width: 64, height: 48, device: device) != nil)
+        for _ in 1..<FrameHistory.settleFrames {
+            #expect(try history.metalFX(width: 80, height: 48, device: device) == nil)
+        }
+        #expect(try history.metalFX(width: 80, height: 48, device: device)?.width == 80)
+    }
+
     /// MetalFX's camera jitter covers each pixel evenly: every offset within ±0.5, and over a
     /// cycle they average out near the pixel's center.
     @Test func jitterStaysInsideThePixelAndAveragesToItsCenter() {

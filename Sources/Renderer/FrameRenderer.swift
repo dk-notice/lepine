@@ -149,14 +149,17 @@ public final class FrameRenderer {
             let transforms = scene.items.map(\.transform)
             let unjittered = frame.viewProjection
             let previous = history.previousFrame(size: size, itemCount: transforms.count, denoiser: denoiser)
+            // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
+            let metalFX = denoiser == .metalFX
+                ? try history.metalFX(width: target.width, height: target.height, device: device) : nil
             // Jittered only for MetalFX, which turns the moving samples into smooth edges; shown
             // raw or accumulated, the jitter would make every edge shimmer or blur.
-            let jitter = denoiser == .metalFX ? history.jitter : .zero
+            let jitter = metalFX != nil ? history.jitter : .zero
             frame.viewProjection = Self.jittered(projection, by: jitter, width: target.width, height: target.height) * view
             let request = RayTracedLighting.Request(
                 samplesPerPixel: Lighting.liveSamplesPerPixel,
                 sequenceOffset: Int(history.frameIndex) * Lighting.liveSamplesPerPixel, live: true,
-                backgroundLight: denoiser == .metalFX ? Self.backgroundLight : nil,
+                backgroundLight: metalFX != nil ? Self.backgroundLight : nil,
                 writesStudioLight: denoiser == .accumulation, viewProjection: unjittered,
                 previousViewProjection: previous?.viewProjection ?? unjittered,
                 previousTransforms: previous?.transforms ?? transforms)
@@ -165,19 +168,17 @@ public final class FrameRenderer {
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
                 width: target.width, height: target.height, request: request,
                 queue: commandQueue, depthState: depthState)
-            switch denoiser {
-            case .accumulation:
+            if denoiser == .accumulation {
                 let accumulation = try history.accumulation(width: target.width, height: target.height, device: device)
                 try accumulation.encode(targets, reset: previous == nil, pipeline: rayTracing!.accumulatePipeline,
                                         into: commandBuffers.last!)
                 light = accumulation.light
-            case .metalFX:
-                let metalFX = try history.metalFX(width: target.width, height: target.height, device: device)
+            } else if let metalFX {
                 metalFX.encode(targets, jitter: jitter, view: view, projection: projection,
                                resetHistory: previous == nil, into: commandBuffers.last!)
                 light = metalFX.output
                 denoisedLight = true
-            case .none:
+            } else {
                 light = targets.liveLight
             }
             history.record(viewProjection: unjittered, transforms: transforms, size: size, denoiser: denoiser)

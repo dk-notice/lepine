@@ -16,6 +16,8 @@ public final class FrameHistory {
     private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], size: SIMD2<Int>,
                            denoiser: LiveDenoiser)?
     private var metalFX: TemporalDenoiser?
+    /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
+    private var pendingSize: (size: SIMD2<Int>, frames: Int)?
     private var accumulation: TemporalAccumulation?
 
     public init() {}
@@ -42,13 +44,26 @@ public final class FrameHistory {
         previous = nil
     }
 
-    /// The MetalFX denoiser for this size, made (with a fresh history) when the size changes.
-    func metalFX(width: Int, height: Int, device: MTLDevice) throws -> TemporalDenoiser {
+    /// The MetalFX denoiser for this size, or nil while the window is being resized. Making one
+    /// takes 120 to 340 ms on an M4 Max (2560 × 1600 to 4080 × 2422, one-off, step 7b-2), so
+    /// after a size change it is made only once the size has held for `settleFrames`; until
+    /// then the frames are shown undenoised. The first one is made at once.
+    func metalFX(width: Int, height: Int, device: MTLDevice) throws -> TemporalDenoiser? {
+        let size = SIMD2(width, height)
         if let metalFX, metalFX.width == width, metalFX.height == height { return metalFX }
+        if metalFX != nil {
+            let frames = pendingSize?.size == size ? pendingSize!.frames + 1 : 1
+            pendingSize = (size, frames)
+            guard frames >= Self.settleFrames else { return nil }
+        }
+        pendingSize = nil
         let made = try TemporalDenoiser(width: width, height: height, device: device)
         metalFX = made
         return made
     }
+
+    /// An eighth of a second at 120 Hz.
+    static let settleFrames = 15
 
     /// The accumulation images for this size, made when the size changes (a size change also
     /// means no previous frame, so they start afresh).

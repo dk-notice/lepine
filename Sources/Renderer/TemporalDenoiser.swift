@@ -13,6 +13,8 @@ final class TemporalDenoiser {
     private let scaler: MTLFXTemporalDenoisedScaler
     /// The clean frame, read by the tone-mapping pass.
     let output: MTLTexture
+    /// No frame denoised yet: the first must start a history of its own.
+    private var isFresh = true
 
     static let colorFormat = MTLPixelFormat.rgba16Float
     static let motionFormat = MTLPixelFormat.rg16Float
@@ -73,7 +75,8 @@ final class TemporalDenoiser {
         scaler.isDepthReversed = false  // Lepine's depth runs from 0 (near) to 1 (far)
         scaler.worldToViewMatrix = view
         scaler.viewToClipMatrix = projection
-        scaler.shouldResetHistory = resetHistory
+        scaler.shouldResetHistory = resetHistory || isFresh
+        isFresh = false
         scaler.encode(commandBuffer: commandBuffer)
     }
 

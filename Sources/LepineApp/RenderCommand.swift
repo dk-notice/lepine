@@ -87,7 +87,7 @@ enum RenderCommand {
         var dial = Dial.defaultStyle
         var showsFrame = true
         var rayTracing = "on"
-        var denoiser = LiveDenoiser.accumulation
+        var denoiser: LiveDenoiser?
         var samples = Lighting.stillSamplesPerPixel
         var rest = arguments[...]
         while let argument = rest.popFirst() {
@@ -134,10 +134,11 @@ enum RenderCommand {
                 return nil
             }
         }
-        guard let output else { return nil }
+        // A denoiser cleans up window frames only; with a still it would silently do nothing.
+        guard let output, denoiser == nil || rayTracing == "window" else { return nil }
         let lighting: Lighting = switch rayTracing {
         case "off": .studio
-        case "window": .live(denoiser)
+        case "window": .live(denoiser ?? .accumulation)
         default: .rayTraced(samplesPerPixel: samples)
         }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
