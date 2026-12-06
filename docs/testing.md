@@ -142,7 +142,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   gets which finish, each switched off alone, and which parts are blued. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
-  again after a pause. The window, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are
+  again after a pause. `AboutPanelTests`: every link in the About panel's credits arrives as a
+  link, and the paragraphs stay apart. The window, the About panel itself, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 

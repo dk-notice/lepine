@@ -1,36 +1,49 @@
 # Lepine
 
-A Mac app, being built, that shows an open pocket-watch movement in brass, steel and ruby,
-rendered in real time. The goal: every wheel turns at its true speed, the balance beats 21,600
-times an hour, and the hands show the actual time. Drag to turn the watch over: the dial on one
-side, the going train and escapement on the other.
+A Mac app that shows an open pocket-watch movement in brass, steel and ruby, rendered in real
+time. Every wheel turns at its true speed, the balance beats 21,600 times an hour, and the hands
+show the actual time. Drag to turn the watch over: the dial on one side, the going train and
+escapement on the other.
+
+![The back of the movement at 10:08:30, ray-traced](docs/images/readme-back.png)
 
 The movement follows the ETA 6497-2, a classic hand-wound pocket-watch caliber in the Lépine
 layout: the small-seconds dial sits directly opposite the crown (in the hunter, or savonnette,
-layout it sits at a right angle to it).
-Every part is generated from code; no CAD files are included.
+layout it sits at a right angle to it). Every part is generated from code; no CAD files are
+included.
 
-**Status:** early. The app shows the going train (barrel, center, third, fourth and escape
-wheels with their pinions), each turning at its true rate with the clock; the balance swinging
-with a breathing hairspring, its impulse pin flicking the pallet fork, which lets the escape
-wheel forward half a tooth 6 times a second; on the dial side the motion works, three hands
-showing local time and a white dial with Roman numerals: an open chapter ring, a full dial or
-none (View → Dial); the main plate and bridges with their ruby jewels, the balance's shock
-settings and the screws, the winding wheels and click, and the hairspring's stud and regulator,
-which View → Frame hides to show the bare train.
-Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
-escapement. The parts are drawn in physically based materials (gilt wheels, silver bridges,
-steel, ruby, white enamel), with the machined finishes of a decorated movement (Côtes de Genève
-stripes on the bridges, perlage on the plate, circular graining on the wheels) and blued steel
-screws, hands and hairspring whose blue shifts with the viewing angle (View → Finishes),
-lit by a photographed studio and ray-traced, in the window and in
-still frames, so the parts reflect and shadow each other and the ruby jewels are clear and glow
-red (View → Ray Tracing and View → Denoiser).
-With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
-the gaps and the plate under the parts (View → Ambient Occlusion). View → Show Statistics shows
-frames per second and the GPU's time a frame in a corner of the window. Edges are antialiased in
-the window and in still frames (View → Antialiasing), and View → Depth of Field blurs what is
-nearer or farther than the movement's center, as a macro lens does. Progress is tracked in the [build plan](docs/plan.md).
+![The dial side at 10:08:30, with the open chapter ring showing the motion works](docs/images/readme-dial.png)
+
+**Version 1.0.** What it shows:
+
+- **The going train** (barrel, center, third, fourth and escape wheels with their pinions), each
+  turning at its true rate with the clock, stepping 6 times a second.
+- **The escapement and balance:** the balance swinging with a breathing hairspring, its impulse
+  pin flicking the pallet fork, which lets the escape wheel forward half a tooth at each beat.
+  View → Speed slows it to 1/10 or 1/100 to watch.
+- **The dial side:** the motion works, three blued hands showing local time, and a white dial
+  with Roman numerals: an open chapter ring, a full dial or none (View → Dial).
+- **The frame:** the main plate and bridges with their ruby jewels, the balance's shock
+  settings and the screws, the winding wheels and click, and the hairspring's stud and
+  regulator. View → Frame hides them to show the bare train.
+- **Materials:** gilt wheels, rhodium-plated bridges, steel, ruby and white enamel, with the
+  machined finishes of a decorated movement (Côtes de Genève stripes on the bridges, perlage on
+  the plate, circular graining on the wheels) and blued steel whose blue shifts with the viewing
+  angle (View → Finishes).
+- **Light:** a photographed studio, ray-traced in the window and in still frames, so parts
+  reflect and shadow each other and the ruby jewels are clear and glow red (View → Ray Tracing,
+  View → Denoiser). With ray tracing off, which takes about half the GPU time, ambient occlusion
+  still darkens the gaps (View → Ambient Occlusion). Edges are antialiased (View →
+  Antialiasing), and View → Depth of Field blurs what is nearer or farther than the movement's
+  center, as a macro lens does.
+- **Navigation:** drag to turn it, scroll or pinch to zoom; View → Enter Full Screen. View →
+  Show Statistics shows frames per second and the GPU's time a frame. Lepine → About Lepine
+  shows the version and credits.
+
+![The going train with the frame hidden (View → Frame off)](docs/images/readme-train.png)
+
+Known limits are listed on each feature's page ([Features](docs/features/README.md)); later
+plans are in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -39,7 +52,18 @@ nearer or farther than the movement's center, as a macro lens does. Progress is 
 
 ## Build and run
 
-From the repository folder:
+To make an ordinary Mac app, `build/Lepine.app` (with its icon and its own Dock entry), from the
+repository folder:
+
+```
+scripts/make-app.sh
+open build/Lepine.app
+```
+
+It can be copied to `/Applications`. It is signed for this Mac only ("ad hoc"), so it isn't
+meant to be passed to other Macs.
+
+Or run it straight from the source, which also gives the `--render` command for still frames:
 
 ```
 swift run Lepine                                  # open the window
@@ -57,9 +81,7 @@ swift run Lepine --render frame.png --antialiasing off   # jagged edges, for com
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4
 ```
 
-The first run builds the app, which takes a minute. To have an ordinary Mac app instead
-(`build/Lepine.app`, with its own Dock icon), run `scripts/make-app.sh`, then
-`open build/Lepine.app`. See
+The first run builds the app, which takes a minute. See
 [App window and offscreen render](docs/features/app-and-render.md).
 
 Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).

@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–7 done; step 8 is next.
+**Status:** Part 1; steps 1–7 and 8b done (8a skipped); step 8c is next.
 
 ## Finished steps
 
@@ -33,6 +33,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7c-3 | Ruby refraction: ray-traced jewels, pallet stones and impulse pin as clear ruby (Snell's law in, Beer–Lambert absorption, Fresnel reflection inside and out) with an estimated red fluorescence; shadow rays skip clear parts; color matched by eye to Panerai jewels (owner, 2026-12-06); `RubyRefractionTests` |
 | 7d-1 | Clean edges: stills supersampled at 16 points a pixel (ray-traced stills a share of paths at each), temporal antialiasing in window frames (jittered camera, history through motion vectors clipped to the neighbors) in every lighting but MetalFX and None, motion vectors from the studio-lit passes, geometric specular antialiasing in both lightings; View → Antialiasing, `--antialiasing`; `AntialiasingTests`; reference images re-made (owner approved, 2026-12-06) |
 | 7d-2 | Depth of field: a thin-lens blur from each pixel's depth after the antialiasing, gathered at half size in tiles and blended in by the tone-mapping pass, for every lighting; View → Depth of Field (Off, f/16, f/8, f/4; off by default, owner 2026-12-06), `--depth-of-field`; `DepthOfFieldTests`; 120 Hz check full screen: f/16 and f/8 fit, f/4 doesn't (accepted, owner 2026-12-06); `scripts/make-app.sh` makes `build/Lepine.app` for desktop control |
+| 8b | About panel (version, credits with links, license), version 1.0 and an icon rendered from the dial side for `build/Lepine.app` (`scripts/make-icon.swift`), README rewritten for v1.0 with screenshots; full screen checked; `AboutPanelTests` |
 
 ## Batch-end checks
 
@@ -298,14 +299,20 @@ Split in two (owner, 2026-12-06), each its own technique with its own tests and 
 
 ### 8 — Polish and v1.0
 
-Steady 120 frames per second on a ProMotion display, full-screen mode, an About window with
-credits, README screenshots. Batch-end checks (`docs/howto.md`), then tag `v1.0`. Result: the
-finished first version. Tests: frame-time check over a minute of running; all reference images
-re-approved by the owner.
+Split in three (2026-12-06):
 
-Owner asked (2026-12-06), not yet agreed: better shadows without ray tracing ("Real cast
-shadows" in `docs/ideas.md`, with three options). To settle: whether it joins step 8, gets a
-step of its own, or waits for Part 2.
+- **8a — Smoothness** (skipped, owner 2026-12-06): each frame posed at the moment it reaches the
+  screen, and a one-minute frame-time check. Parked in `docs/ideas.md`; "Smooth at 120 Hz" in
+  `state.md`'s done-list stands as measured in step 7d-2 by View → Show Statistics, with no
+  frame-time test.
+- **8b — About and v1.0 dressing:** an About panel with credits, version 1.0 and an icon for
+  `Lepine.app`, README screenshots; full-screen mode checked.
+- **8c — v1.0:** batch-end checks (`docs/howto.md`), reference images re-approved by the owner,
+  tag `v1.0`.
+
+Better shadows without ray tracing (owner asked 2026-12-05/06; "Real cast shadows" in
+`docs/ideas.md`) wait for Part 2: a feature with options to weigh, not polish (Claude's
+recommendation, left to Claude by the owner, 2026-12-06).
 
 # Part 2 — improving a working version
 

@@ -45,7 +45,8 @@ smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth o
 what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
 ([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
-second (below). Closing the last window quits the app. If Metal can't start (for
+second (below). Lepine → About Lepine shows the icon, the version, what Lepine is, the credits
+(with links) and the license. View → Enter Full Screen fills the screen. Closing the last window quits the app. If Metal can't start (for
 example, on a GPU without Metal 3), the window shows "Lepine can't draw:" and the reason.
 
 ### Statistics overlay
@@ -100,6 +101,17 @@ a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
+
+### App bundle and icon
+
+`scripts/make-app.sh` makes `build/Lepine.app`: the release build, the renderer's resources, an
+Info.plist with the version and the icon, signed ad hoc for this Mac. The version is written
+once, as `AboutPanel.version`; the script reads it from that line. The icon is rendered by the
+app itself each time: the dial side at 10:08:30, 1024 × 1024, ray-traced, which
+`scripts/make-icon.swift` shrinks into an 824 × 824 rounded square of the background color on a
+transparent 1024 canvas (Apple's macOS icon grid), and `iconutil` packs into `AppIcon.icns` at
+16 to 1024 pixels. Nothing of the icon is committed. Building the app takes a few seconds more
+for the render.
 
 ## How it works
 
@@ -158,14 +170,16 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
-  `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`
+  `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`,
+  `AboutPanel.swift`
+- `scripts/make-app.sh`, `scripts/make-icon.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
   [Materials and lighting](materials-and-lighting.md)
 - `Sources/Movement/WatchTime.swift`
 - `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
   `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`,
-  `Tests/AppTests/FrameStatisticsTests.swift`
+  `Tests/AppTests/FrameStatisticsTests.swift`, `Tests/AppTests/AboutPanelTests.swift`
 
 ## How it was checked
 
@@ -185,6 +199,12 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
   readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
   3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
   turned on with `defaults write` (one-off, 2026-12-05). The menu item itself was tried by hand.
+- `AboutPanelTests`: every link written in the credits' Markdown arrives as a clickable link
+  (none left as raw Markdown), and the paragraphs stay apart.
+- `build/Lepine.app` opened through desktop control: Lepine → About Lepine showed the icon,
+  "Version 1.0", the credits with two links visible and the license line, readable in dark mode;
+  View → Enter Full Screen filled the screen with the movement drawing; the Info.plist's
+  version read 1.0 (one-off, step 8b).
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -202,18 +222,21 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 
 ## Not checked
 
-- Frame rate in the window: View → Show Statistics shows it, but no test checks it (step 8);
+- Frame rate in the window: View → Show Statistics shows it, but no test checks it;
   `--ray-tracing window` prints offscreen GPU times ([Ray tracing](ray-tracing.md)).
-- Argument parsing other than `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser` and
-  `--samples`,
-  and the orbit camera, have no test.
-- Drag, scroll and pinch in the window: desktop-control tools can't drive the app while it is a
-  bare executable rather than a `.app`, so these are tried by hand.
+- `--render`'s file name, `--size` and `--time` parsing, and the orbit camera, have no test
+  (`RenderCommandTests` covers the other options).
+- Drag, scroll and pinch in the window have no test: they are tried by hand, or through
+  desktop control on `build/Lepine.app`.
 
 ## Known limits
 
-- Runs from `swift run`, not as a double-clickable `Lepine.app`. There is no icon or About
-  window yet; the About window is planned for step 8.
+- `build/Lepine.app` is signed ad hoc, for the Mac that built it: not notarized, so another Mac
+  would refuse to open it. Run from `swift run` there is no bundle, so no icon.
+- The About panel's credits are a short version of the README's; a new outside source must be
+  added to both by hand (`ASSETS.md` lists them all).
+- On macOS 26 and later the system draws its own rim round the icon; whether a future macOS
+  puts it on a gray tile (as it does with icons off Apple's grid) can only be seen by looking.
 - Errors while drawing a window frame go only to the system log.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
@@ -222,7 +245,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
   The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
   minute, but enough to make a fast part (the balance) judder. Posing at the display's
-  presentation time belongs to step 8's smoothness work.
+  presentation time was planned for step 8a, which was skipped (owner, 2026-12-06); it is
+  parked in `docs/ideas.md`.
 
 ## Decisions
 
@@ -251,7 +275,15 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - **Yaw and pitch, pitch stopped at ±90°,** so dragging up and down never flips the picture
   over; zoom kept between 25 mm (the nearest part stays well in front of the 1 mm near plane)
   and 250 mm (step 4a).
-- **No app bundle yet.** `swift run` is enough to work on it. When run without a
-  bundle, the app sets itself to a regular app (Dock icon, window in front) at launch (step 1).
+- **A script-made bundle, not an Xcode project** (`scripts/make-app.sh`, step 7d-2; version and
+  icon step 8b): the package stays the one build description. When run without a bundle
+  (`swift run`), the app sets itself to a regular app (Dock icon, window in front) at launch
+  (step 1).
+- **The standard About panel** (`orderFrontStandardAboutPanel`), given its name, version and
+  credits explicitly so it reads the same without a bundle; not a SwiftUI window of our own
+  (step 8b).
+- **The icon is rendered by the app, not drawn by hand or committed:** it always shows the
+  movement as the app draws it, and needs no outside artwork. Dial side, ring dial, 10:08:30:
+  the hands apart, the gilt motion works in the open center (step 8b).
 - **`WatchTime` is built from the wall-clock offset,** not from time elapsed since midnight, so
   the dial follows daylight-saving changes (step 1).
