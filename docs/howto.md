@@ -83,6 +83,9 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 - Assert relations ("inside", "larger than", "changed", "unchanged after undo") rather than exact
   values we chose, so changing a default doesn't break tests that aren't about it.
 - A bug fix comes with a test that fails before the fix.
+- To prove a test catches a fault, commit the work first, then plant the fault, see the test fail,
+  and undo it with `git checkout <file>`. Never `git checkout` a file with uncommitted edits: it
+  throws them away.
 - Where the project can be driven without its interface (`CLAUDE.md`, "Architecture"), test
   features through that route: it is the same path a user's action takes.
 <!-- template:end writing-a-test -->

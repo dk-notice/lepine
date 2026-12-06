@@ -14,7 +14,7 @@ The owner does not read or review the code. They decide *what* gets built and ch
 using it. Claude owns *how*. So the code's real reader is the next Claude session: keep the project
 organized enough that a fresh session can pick it up cleanly.
 
-Read `state.md` at the start of every session. Start a step with `/next-step`
+Start every session from GitHub's latest (below, "How we work"), then read `state.md`. Start a step with `/next-step`
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
 hold in every session, with or without it. Small work (tweaks, small bugs) starts with
 `/light-step` instead: Claude reads, offers a menu, and the owner picks. A new project starts with
@@ -22,6 +22,12 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 
 ## How we work
 
+- **Start from GitHub's latest.** Other sessions (on another computer, or in the cloud) push to
+  GitHub too. At the start of every session, before reading `state.md`: `git fetch`, and if
+  `origin/main` is ahead of `main`, `git pull --ff-only` on `main`. If the two have diverged or
+  the checkout has uncommitted changes, stop and tell the owner. Then, if the project has CI,
+  look at the last run on `main` (`gh run list --branch main --limit 1`): if it failed, tell the
+  owner; fixing it comes before anything else.
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
 - **Plan first:** before writing code, explain in plain language what will change and what the
   owner will see when it's done, then wait for approval. Code-level details are Claude's call.
@@ -61,8 +67,12 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 - **Buttons for choices.** When the owner has to approve, choose, or pick what comes next, ask
   with the question tool (clickable options) if the session has one: two to four options, the
   recommended one first and marked "(Recommended)", each a short label with a one-line effect.
-  Ask in plain text only when there's no such tool or the answer is open-ended (a name, a
-  description). Don't hand the owner a prompt to copy unless it's meant for a different session.
+  The box can hide what was written before it, so explain first and make each question and its
+  options make sense on their own. Buttons are for a quick pick between things already explained:
+  when the owner asks a question or needs a recommendation, answer it in the reply, and ask in
+  plain text. Ask in plain text too when there's no such tool or the answer is open-ended (a
+  name, a description). Don't hand the owner a prompt to copy unless it's meant for a different
+  session.
 - **Look facts up; ask for decisions.** When a fact is uncertain (a spec, an API, a measurement),
   look it up online first and use it if a source is convincing, saying where it came from. Ask the
   owner only for decisions, or when sources conflict.
@@ -103,9 +113,12 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   a test is a change of its own, agreed with the owner, that names each test removed.
 - How to write a good test: `docs/howto.md`, "Writing a test". What is tested and what isn't:
   `docs/testing.md`.
-- **CI:** every push and pull request on GitHub runs `scripts/test.sh` and
-  `scripts/check-docs.py` (`.github/workflows/ci.yml`), on GitHub's machines. Its result is the
-  independent check that the tests pass. A red run on `main` is fixed before anything else.
+- **CI, if the project has it** ("Testing in this project" says whether): every push and pull
+  request on GitHub runs `scripts/test.sh` and `scripts/check-docs.py`
+  (`.github/workflows/ci.yml`), on GitHub's machines: an independent check that the tests pass.
+  Sessions don't wait for it (it's slow); the next session looks at the result when it starts
+  ("Start from GitHub's latest"). A red run on `main` is fixed before anything else. Without CI,
+  the full `scripts/test.sh` run before each merge is the check.
 
 ## Where things are
 
@@ -148,10 +161,7 @@ steps 6d and 6e of `docs/plan.md`).
 
 ## Notes on the shared rules
 
-- **No CI (owner, 2026-12-05).** The shared rules' CI bullets (`CLAUDE.md`, "Testing";
-  `/next-step`, step 5) don't apply: there is no workflow to wait for, and `/update-from-template`
-  doesn't offer to add one. Plain `scripts/test.sh` on
-  the Mac before each merge is the check. Why: "Testing in this project".
+- **No CI (owner, 2026-12-05).** Why: "Testing in this project".
 
 ## Code style for this project
 

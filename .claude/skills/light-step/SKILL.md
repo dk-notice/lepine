@@ -15,6 +15,7 @@ If `TEMPLATE.md` still exists, run `/start-project` instead.
 
 ## 1. Read (short)
 
+- First, start from GitHub's latest (`CLAUDE.md`, "How we work").
 - `state.md`, `CLAUDE.md`.
 - `docs/tweaks.md`, `docs/bugs.md`, `docs/ideas.md` (skim for anything one session could do).
 - `docs/plan.md`: the status line and any "Owner asked … not yet agreed" lines.
@@ -77,7 +78,7 @@ works"), ask for it in the same message. **Wait for the owner's OK.** Then renam
 
 ## 6. Merge
 
-Exactly as in `/next-step`, step 5 (the merge, test, push and CI bullets), with the merge message
+Exactly as in `/next-step`, step 5 (the merge, test, push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
 starting "Light: …" and listing what was done. Then tell the owner what changed, what to try,
 and which checks ran and which didn't.
 Don't start anything else unasked.
