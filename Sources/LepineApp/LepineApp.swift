@@ -6,7 +6,8 @@ import SwiftUI
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
-/// it is lit, View → Antialiasing smoothing edges, a View → Speed menu for slow motion, and
+/// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
+/// aperture, a View → Speed menu for slow motion, and
 /// View → Show Statistics for frame rate and GPU time.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
@@ -36,6 +37,9 @@ struct LepineApp: App {
     /// Whether edges are smoothed by temporal antialiasing (step 7d-1): on by default; off shows
     /// the jagged edges, for comparison. Kept between launches.
     @AppStorage("antialiasing") private var antialiasing = true
+    /// Depth of field (step 7d-2): off by default (owner, 2026-12-06), or an f-number. Kept
+    /// between launches.
+    @AppStorage("aperture") private var aperture = Aperture.off
     /// Whether the window shows frames per second, GPU time a frame, the lighting and the
     /// drawable's size in a corner: off by default, a debugging aid. Kept between launches.
     @AppStorage("showsStatistics") private var showsStatistics = false
@@ -65,7 +69,7 @@ struct LepineApp: App {
                 MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
                              finishes: finishes,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
-                             antialiasing: antialiasing, showsStatistics: showsStatistics, clock: clock)
+                             antialiasing: antialiasing, aperture: aperture, showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -99,6 +103,12 @@ struct LepineApp: App {
                 Toggle("Ambient Occlusion", isOn: $ambientOcclusion)
                     .disabled(rayTracing)
                 Toggle("Antialiasing", isOn: $antialiasing)
+                Picker("Depth of Field", selection: $aperture) {
+                    Text("Off").tag(Aperture.off)
+                    Text("f/16").tag(Aperture.f16)
+                    Text("f/8").tag(Aperture.f8)
+                    Text("f/4").tag(Aperture.f4)
+                }
                 Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
                     Text("Real Time").tag(WatchClock.Speed.realTime)
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)

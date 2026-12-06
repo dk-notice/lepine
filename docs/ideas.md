@@ -15,6 +15,9 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - The balance's swing shrinking as the mainspring runs down (running time: 53 hours,
   ETA's CT 6497-2; the -1's document gives 46 hours minimum), with a way to wind it.
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
+- Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
+  could set the focus to its depth (read back from the depth image), easing there over a fraction
+  of a second as a camera's focus does.
 - Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
   direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
   with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
@@ -113,10 +116,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Working on the project
 
 - A screen saver version of the app.
-- Wrap the built binary in a minimal `.app` (an `Info.plist` in `build/`) so desktop-control
-  tools can drive menus and dragging, and Claude can check View → Frame, Dial and Speed itself
-  instead of the owner trying them by hand after each step. Untested guess that this is enough
-  (workflow retro, 2026-12-05).
 
 ## Not taken
 

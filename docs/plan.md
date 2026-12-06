@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3, 7c and 7d-1 done; step 7d-2 is next.
+**Status:** Part 1; steps 1–7 done; step 8 is next.
 
 ## Finished steps
 
@@ -32,6 +32,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7c-2 | Blued steel: screw heads, hands and hairspring under a 60 nm oxide film, thin-film interference (Belcour and Barla, as glTF's iridescence) in both lightings; hands deep blue (owner, 2026-12-06); View → Finishes → Blued Steel, `--finishes bluing`; `BluedSteelTests` |
 | 7c-3 | Ruby refraction: ray-traced jewels, pallet stones and impulse pin as clear ruby (Snell's law in, Beer–Lambert absorption, Fresnel reflection inside and out) with an estimated red fluorescence; shadow rays skip clear parts; color matched by eye to Panerai jewels (owner, 2026-12-06); `RubyRefractionTests` |
 | 7d-1 | Clean edges: stills supersampled at 16 points a pixel (ray-traced stills a share of paths at each), temporal antialiasing in window frames (jittered camera, history through motion vectors clipped to the neighbors) in every lighting but MetalFX and None, motion vectors from the studio-lit passes, geometric specular antialiasing in both lightings; View → Antialiasing, `--antialiasing`; `AntialiasingTests`; reference images re-made (owner approved, 2026-12-06) |
+| 7d-2 | Depth of field: a thin-lens blur from each pixel's depth after the antialiasing, gathered at half size in tiles and blended in by the tone-mapping pass, for every lighting; View → Depth of Field (Off, f/16, f/8, f/4; off by default, owner 2026-12-06), `--depth-of-field`; `DepthOfFieldTests`; 120 Hz check full screen: f/16 and f/8 fit, f/4 doesn't (accepted, owner 2026-12-06); `scripts/make-app.sh` makes `build/Lepine.app` for desktop control |
 
 ## Batch-end checks
 
@@ -291,8 +292,9 @@ Split in two (owner, 2026-12-06), each its own technique with its own tests and 
   MetalFX, which smooths edges itself, and Denoiser → None, kept raw); stills supersampled (each batch of samples drawn at its own
   point in the pixel); geometric specular antialiasing against sparkle on curved polished parts;
   View → Antialiasing and `--antialiasing` to compare.
-- **7d-2 — Depth of field, then the 120 Hz check** with everything on (depth of field adds GPU
-  time, so the check comes last).
+- **7d-2 — Depth of field, then the 120 Hz check** (done, [Depth of field](features/depth-of-field.md)):
+  a macro lens's blur, View → Depth of Field and `--depth-of-field`; at full screen everything
+  fits 120 Hz but f/4 (accepted, owner 2026-12-06).
 
 ### 8 — Polish and v1.0
 

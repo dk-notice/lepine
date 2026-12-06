@@ -17,16 +17,21 @@ swift run Lepine --render frame.png --ray-tracing window # as the window draws i
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
+swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
 ```
 
-`swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
+`swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` and `scripts/make-app.sh` build into `build/spm`.
 For the owner to try a change: after the merge, on `main`, `swift build -c release`, then give the
 command that runs the built app (`.build/release/Lepine …` with its full path), not `swift run`,
 which makes them wait for a build (owner, 2026-12-04).
-The app is a plain executable, not a `.app` bundle. `--render` doesn't create folders.
+`swift run` starts a plain executable. `scripts/make-app.sh` builds optimized and wraps the
+program as an ordinary Mac app, `build/Lepine.app` (open it with `open build/Lepine.app`), with
+the bundle identifier `io.github.dk-notice.lepine`. Its View-menu settings are kept under that
+identifier, apart from those of `swift run Lepine` (domain `Lepine`). `--render` doesn't create
+folders.
 
 ## Tests
 
@@ -104,8 +109,8 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
 `--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
-`--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing` and
-`--antialiasing on|off`; the
+`--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
+`--antialiasing on|off` and `--depth-of-field off|f/16|f/8|f/4`; the
 window turns
 by dragging and zooms by scrolling or pinching.
 
@@ -120,9 +125,10 @@ by dragging and zooms by scrolling or pinching.
    tests orbit and scrolling tests zoom. One window can be captured without desktop control:
    find its number with `CGWindowListCopyWindowInfo` (owner name "Lepine"), then
    `screencapture -x -o -l <number> build/window.png`. Sending keys with `osascript` is refused
-   unless the terminal has accessibility permission. Desktop-control tools can't find the app
-   while it is a bare executable rather than a `.app`, so drag, scroll and pinch are tried by
-   hand for now.
+   unless the terminal has accessibility permission. Desktop-control tools need the `.app`
+   (`scripts/make-app.sh`, above): with it they read and press the View menu, drag, scroll and
+   capture the window, in the background. Open it from outside Claude Code's command sandbox,
+   which stops the window drawing (it shows "Measuring…" and nothing else).
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
 judged by eye on the running app. From step 8 the app measures its own frame timing.

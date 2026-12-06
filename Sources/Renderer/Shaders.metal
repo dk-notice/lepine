@@ -10,6 +10,7 @@
 #include <metal_stdlib>
 #include "EnvironmentMapping.h"
 #include "MeshShading.h"
+#include "DepthOfField.h"
 #include "Motion.h"
 #include "StudioLight.h"
 using namespace metal;
@@ -97,4 +98,17 @@ fragment float4 toneMapFragment(ScreenFragment in [[stage_in]],
     if (light.a == 0 && !tone.carriesBackground) return float4(tone.background, 1);
     // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
     return float4(pbrNeutral(max(light.rgb, 0.0) * tone.exposure), 1);
+}
+
+// The tone mapping with depth of field (step 7d-2): each pixel's light blended with the blurred
+// light first (`composedLight`, DepthOfField.h). The result has the background in it.
+fragment float4 toneMapDepthOfFieldFragment(ScreenFragment in [[stage_in]],
+                                            texture2d<float, access::read> scene [[texture(0)]],
+                                            texture2d<float, access::read> depths [[texture(1)]],
+                                            texture2d<float, access::read> halved [[texture(2)]],
+                                            texture2d<float, access::read> blurred [[texture(3)]],
+                                            constant ToneUniforms &tone [[buffer(0)]],
+                                            constant DepthOfFieldUniforms &lens [[buffer(1)]]) {
+    float3 light = composedLight(scene, depths, halved, blurred, lens, uint2(in.position.xy));
+    return float4(pbrNeutral(light * tone.exposure), 1);
 }
