@@ -56,11 +56,12 @@ static float3 pointAt(int2 pixel, float distance, uint2 size, constant Occlusion
 // pixel at a part's outline takes its slope from its own part, not the one behind it.
 static float3 slope(int2 pixel, int2 axis, float3 p, float d, texture2d<float, access::read> distances,
                     uint2 size, constant OcclusionUniforms &u) {
-    int2 a = clamp(pixel + axis, int2(0), int2(size) - 1), b = clamp(pixel - axis, int2(0), int2(size) - 1);
-    float da = distances.read(uint2(a)).r, db = distances.read(uint2(b)).r;
-    bool useA = da != 0 && (db == 0 || abs(da - d) <= abs(db - d));
-    if (useA && any(a != pixel)) return pointAt(a, da, size, u) - p;
-    if (db != 0 && any(b != pixel)) return p - pointAt(b, db, size, u);
+    int2 a = pixel + axis, b = pixel - axis;
+    // A neighbor counts if it is inside the image and shows something.
+    float da = all(a < int2(size)) ? distances.read(uint2(a)).r : 0;
+    float db = all(b >= 0) ? distances.read(uint2(b)).r : 0;
+    if (da != 0 && (db == 0 || abs(da - d) <= abs(db - d))) return pointAt(a, da, size, u) - p;
+    if (db != 0) return p - pointAt(b, db, size, u);
     return 0;
 }
 

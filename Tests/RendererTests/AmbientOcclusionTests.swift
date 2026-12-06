@@ -1,0 +1,90 @@
+import Geometry
+import Testing
+import simd
+@testable import Renderer
+
+/// Screen-space ambient occlusion (step 7b-3): without ray tracing, the floor beside a wall goes
+/// dark where the ray-traced light goes dark, and open faces keep the plain studio light.
+///
+/// Each scene is a floor seen straight down from 10 mm above it, with a 90° vertical field: the
+/// image spans y = -10 (bottom) to 10 (top) and x = ±13.3, about 0.21 mm a pixel, x = 0 at
+/// column 64.
+@Suite struct AmbientOcclusionTests {
+    let camera = Camera(position: [0, 0, 10], target: [0, 0, 0], fieldOfView: .pi / 2, near: 0.1, far: 100)
+    static let size = (width: 128, height: 96)
+
+    static let matteWhite = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)
+    static let mirror = Material.metal(Material.steel, roughness: 0.05)
+
+    /// A floor alone has nothing near it to occlude it: with occlusion it must look exactly as
+    /// without. Fails if a flat face shades itself (the bias, the rebuilt normals) or the
+    /// occluded shading drifts from the plain one.
+    @Test(arguments: [matteWhite, mirror])
+    func aLoneFloorKeepsTheStudioLight(_ floor: Material) throws {
+        let renderer = try FrameRenderer()
+        let items = [try floorItem(floor, renderer)]
+        let plain = try render(items, .studio, renderer)
+        let occluded = try render(items, .studioWithOcclusion, renderer)
+        let largest = zip(plain.bgraBytes, occluded.bgraBytes).map { abs(Int($0) - Int($1)) }.max() ?? 0
+        #expect(largest <= 2)
+    }
+
+    /// A block 1 mm high on the right half (x > 0; its side faces stand edge-on to the camera):
+    /// the floor just left of it goes darker with occlusion, as it does ray-traced, while the
+    /// floor far from it and the block's open top keep their plain light (within 1%; measured
+    /// unchanged), so occlusion doesn't bleed across the block's edge.
+    @Test func theFloorBesideAWallGoesDarkAndOpenFacesDoNot() throws {
+        let renderer = try FrameRenderer()
+        let blockOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let block = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: blockOutline, thickness: 1)),
+                             transform: translation(0, 0, 0.5), material: Self.matteWhite)
+        let items = [try floorItem(Self.matteWhite, renderer), block]
+        let plain = try render(items, .studio, renderer)
+        let occluded = try render(items, .studioWithOcclusion, renderer)
+        let traced = try render(items, .rayTraced(samplesPerPixel: 64), renderer)
+        // Columns 58..<63: the floor 0.2 to 1.3 mm from the wall; 4..<24: 8 to 12.5 mm away;
+        // 72..<124: the block's top, 1.5 mm and more from its edge.
+        let beside = 58..<63, far = 4..<24, top = 72..<124
+        func ratio(_ image: OffscreenImage, _ columns: Range<Int>) -> Float {
+            brightness(image, columns: columns) / brightness(plain, columns: columns)
+        }
+        // Measured: ray-traced 14% darker beside the wall, with occlusion 11%; at least half as
+        // much is asked, since occlusion seen from the image alone is an estimate.
+        #expect(ratio(traced, beside) < 0.9)       // the scene really has a shadow there
+        #expect(1 - ratio(occluded, beside) > 0.5 * (1 - ratio(traced, beside)))
+        #expect(abs(ratio(occluded, far) - 1) < 0.01)
+        #expect(abs(ratio(occluded, top) - 1) < 0.01)
+    }
+
+    // MARK: - Scenes and measurements
+
+    /// A 40 mm square floor, its top face at z = 0.
+    private func floorItem(_ material: Material, _ renderer: FrameRenderer) throws -> DrawItem {
+        let square = Outline(outer: [[-20, -20], [20, -20], [20, 20], [-20, 20]])
+        return DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: square, thickness: 1)),
+                        transform: translation(0, 0, -0.5), material: material)
+    }
+
+    private func translation(_ x: Float, _ y: Float, _ z: Float) -> simd_float4x4 {
+        var m = matrix_identity_float4x4
+        m.columns.3 = SIMD4(x, y, z, 1)
+        return m
+    }
+
+    private func render(_ items: [DrawItem], _ lighting: Lighting, _ renderer: FrameRenderer) throws -> OffscreenImage {
+        try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                     width: Self.size.width, height: Self.size.height, lighting: lighting)
+    }
+
+    /// Mean linear brightness of whole columns, top to bottom.
+    private func brightness(_ image: OffscreenImage, columns: Range<Int>) -> Float {
+        var sum = SIMD3<Float>.zero
+        for y in 0..<Self.size.height {
+            for x in columns {
+                let p = image.pixel(x: x, y: y)
+                sum += Material.linear(fromSRGB: SIMD3(Float(p.red), Float(p.green), Float(p.blue)) / 255)
+            }
+        }
+        return simd_dot(sum / Float(Self.size.height * columns.count), [0.2126, 0.7152, 0.0722])
+    }
+}

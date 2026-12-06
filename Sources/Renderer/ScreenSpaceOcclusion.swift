@@ -8,11 +8,12 @@ import simd
 /// and where the technique comes from: AmbientOcclusion.metal.
 final class ScreenSpaceOcclusion {
     /// How far a surface can occlude a point, in millimeters, and how strongly. Chosen by eye on
-    /// the back at 2560 × 1600 against the ray-traced still, from 0.8 to 3 mm and strengths 1 to 2
-    /// (step 7b-3): 0.8 only rimmed the sinks; 3 at 2 darkened the plate under the balance in
-    /// blotches; 2 at 1.5 puts the wheels, cock and jewel settings in their own shade.
+    /// the back at 2560 × 1600 against the ray-traced still, from 0.8 to 3 mm (step 7b-3): 0.8 only
+    /// rimmed the sinks, 3 darkened broad patches of plate. The strength makes the floor beside a
+    /// wall go about as dark as ray-traced (`AmbientOcclusionTests`: 11% darker at 3, 4.5% at 1.5,
+    /// 20% at 5, against 14% ray-traced).
     static let radius: Float = 2
-    static let intensity: Float = 1.5
+    static let intensity: Float = 3
     /// Height above a surface's tangent plane that doesn't count, in millimeters: keeps a curved
     /// part's flat triangles from shading themselves.
     static let bias: Float = 0.01
