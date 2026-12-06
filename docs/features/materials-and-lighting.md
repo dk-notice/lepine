@@ -107,6 +107,11 @@ Nothing to set: the window and `--render` both use it.
 - Brushed finishes are only rougher surfaces, without the streaked highlights of real brushing;
   blued steel is a plain blue metal, not the thin-film color that shifts with angle; ruby has no
   refraction (all step 7c).
+- Near straight up and down, the blurred studio's sampling uses the average texel size, though
+  the image's texels are smaller there: rough reflections facing the poles may be a little
+  noisier.
+- Each window size in use keeps its own half-float image; past four sizes at once (five windows
+  of different sizes) they evict each other every frame.
 - Polished parts show specular aliasing (sparkling edges) until antialiasing (step 7d).
 - Much of the studio is dark (its ceiling and the room behind the backdrop), so a polished face
   that mirrors those parts comes out dark; the turn was chosen to suit the back and dial views.

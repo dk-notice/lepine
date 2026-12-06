@@ -63,7 +63,9 @@ kernel void prefilterEnvironment(texture2d<float, access::sample> source [[textu
     float2 uv = (float2(gid) + 0.5) / float2(target.get_width(), target.get_height());
     float3 n = directionFromEquirect(uv);
     if (p.roughness == 0) {
-        target.write(source.sample(linear, uv, level(0)), gid);
+        // The source's level 1 is this level's size, each texel the average of four, so no lamp
+        // falls between samples.
+        target.write(source.sample(linear, uv, level(1)), gid);
         return;
     }
     float a = p.roughness * p.roughness;

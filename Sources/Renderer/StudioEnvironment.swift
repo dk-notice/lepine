@@ -31,7 +31,9 @@ struct StudioEnvironment {
         let image = try Self.studioImage.get()
         // Full floats: the lamps are brighter than half floats would blur well, and converting
         // two million pixels on the CPU is slow; every M3 or later filters 32-bit floats.
-        guard device.supports32BitFloatFiltering else { throw RendererError.setupFailed("float textures") }
+        guard device.supports32BitFloatFiltering else {
+            throw RendererError.setupFailed("studio light: this GPU can't filter 32-bit float textures")
+        }
         let sourceDescriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba32Float, width: image.width, height: image.height, mipmapped: true)
         sourceDescriptor.usage = .shaderRead
