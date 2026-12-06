@@ -13,6 +13,7 @@ struct MovementView: NSViewRepresentable {
     let showsFrame: Bool
     let finishes: Finishes
     let lighting: Lighting
+    let antialiasing: Bool
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -34,6 +35,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.showsFrame = showsFrame
         context.coordinator.finishes = finishes
         context.coordinator.lighting = lighting
+        context.coordinator.antialiasing = antialiasing
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -72,8 +74,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var showsFrame = true
     var finishes = Finishes.all
     var lighting = Lighting.studio
+    var antialiasing = true
     var clock = WatchClock()
-    /// This window's previous frame, for ray tracing's motion vectors and denoising.
+    /// This window's previous frames, for motion vectors, denoising and antialiasing.
     let history = FrameHistory()
     /// The statistics overlay while shown (View → Show Statistics), with what it sums up. Frame
     /// times are only gathered while it shows.
@@ -114,7 +117,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         do {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame,
                                                  finishes: finishes),
-                                     into: pass, lighting: lighting, drawable: drawable, history: history,
+                                     into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
+                                     history: history,
                                      gpuTimeHandler: gpuTimeHandler)
             if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
         } catch {
@@ -125,7 +129,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private func updateStatistics(_ overlay: StatisticsOverlay, drawableSize: CGSize) {
         for time in gpuTimes.collect() { statistics.recordGPUTime(time) }
         if let summary = statistics.recordFrame(at: ProcessInfo.processInfo.systemUptime) {
-            overlay.text = StatisticsOverlay.text(for: summary, lighting: lighting, drawableSize: drawableSize)
+            overlay.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
+                                                  drawableSize: drawableSize)
         }
     }
 }

@@ -46,8 +46,10 @@ final class StatisticsOverlay: NSView {
     }
 
     /// The overlay's text, one line each: e.g. "120 fps", "GPU 4.5 ms, slowest 6.1 ms",
-    /// "Ray-traced, accumulation", "2560 × 1600 px".
-    static func text(for summary: FrameStatistics.Summary, lighting: Lighting, drawableSize: CGSize) -> String {
+    /// "Ray-traced, accumulation, antialiased", "2560 × 1600 px". "Antialiased" when the window's
+    /// temporal antialiasing runs: not with MetalFX, which smooths edges itself.
+    static func text(for summary: FrameStatistics.Summary, lighting: Lighting, antialiasing: Bool,
+                     drawableSize: CGSize) -> String {
         let fps = String(format: "%.0f fps", summary.framesPerSecond)
         let gpu: String
         if let mean = summary.meanGPUTime, let slowest = summary.slowestGPUTime {
@@ -56,7 +58,8 @@ final class StatisticsOverlay: NSView {
             gpu = "GPU –"
         }
         let size = "\(Int(drawableSize.width)) × \(Int(drawableSize.height)) px"
-        return [fps, gpu, name(of: lighting), size].joined(separator: "\n")
+        let antialiased = antialiasing && lighting != .live(.metalFX)
+        return [fps, gpu, name(of: lighting) + (antialiased ? ", antialiased" : ""), size].joined(separator: "\n")
     }
 
     static func name(of lighting: Lighting) -> String {
