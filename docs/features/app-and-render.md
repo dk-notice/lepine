@@ -114,6 +114,13 @@ background color (a 50-pixel margin) on a transparent 1024 canvas (Apple's macOS
 16 to 1024 pixels. Nothing of the icon is committed. Building the app takes a few seconds more
 for the render.
 
+`scripts/make-release.sh <tag>` makes the downloadable app for a GitHub Release,
+`build/release/Lepine-<tag>.zip`: it builds the tag in a scratch checkout with that tag's own
+`make-app.sh`, re-signs with the Developer ID certificate and the hardened runtime, has Apple's
+notary service check it, staples the approval to the app and zips it. How to run it:
+`docs/howto.md`, "Releasing a version". It needs the network, the Developer ID certificate and a
+tag whose source has `scripts/make-app.sh`; it has no automated test.
+
 ## How it works
 
 - `LepineMain` checks the command line. With `--render` it runs `RenderCommand`; otherwise it
@@ -206,6 +213,9 @@ for the render.
   "Version 1.0", the credits with two links visible and the license line, readable in dark mode;
   View → Enter Full Screen filled the screen with the movement drawing; the Info.plist's
   version read 1.0 (one-off, step 8b).
+- `scripts/make-release.sh v1.0`: Apple accepted the upload with no issues; the zip, unzipped
+  and marked as downloaded (a quarantine flag), passed `stapler validate` and `spctl` ("Notarized
+  Developer ID"), read version 1.0 and rendered the dial side (one-off, 2026-12-06).
 - `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
   clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
   values outside one day.
@@ -233,7 +243,8 @@ for the render.
 ## Known limits
 
 - `build/Lepine.app` is signed ad hoc, for the Mac that built it: not notarized, so macOS on
-  another Mac blocks it by default. Run from `swift run` there is no bundle, so no icon.
+  another Mac blocks it by default. A release's zip, made by `scripts/make-release.sh`, is
+  signed with a Developer ID and notarized. Run from `swift run` there is no bundle, so no icon.
 - The About panel's credits are a short version of the README's; a new outside source must be
   added to both by hand (`ASSETS.md` lists them all).
 - On macOS 26 and later the system draws its own rim round the icon; whether a future macOS

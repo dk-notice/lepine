@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (Part 2 planned)
+Updated: 2026-12-06 (v1.0 released on GitHub)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -22,7 +22,9 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner). Part 2's
+- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner), and
+  published as a GitHub Release with a notarized app (`docs/howto.md`, "Releasing a version").
+  Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Next: step 9,
   panning.
@@ -233,6 +235,9 @@ elsewhere, each with the test that guards it. -->
 - View: free orbit, the dial side showing the hands and the back showing the train (owner,
   2026-12-04).
 - macOS 27 or later only; Apple silicon M3 or later (owner, 2026-12-04).
+- Releases are notarized: a GitHub Release per version tag, with `Lepine-<tag>.zip` made by
+  `scripts/make-release.sh` (Developer ID, notarized through an App Store Connect API key saved
+  in the keychain as `lepine-notary`, never in the repository) (owner, 2026-12-06).
 - The version is written once, `AboutPanel.version`; `scripts/make-app.sh` reads it, and the
   app icon is rendered by the app when the bundle is made, never committed (step 8b).
 - A normal window app; US spelling (owner, 2026-12-04), except "calibre", the watch trade's
