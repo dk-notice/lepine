@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (Part 1 done: v1.0)
+Updated: 2026-12-06 (Part 2 planned)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -22,9 +22,10 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner). Next:
-  choose Part 2's first batch with the owner from `docs/ideas.md` (`docs/plan.md`, Part 2, "How
-  it works"); better shadows without ray tracing is the owner's open wish there.
+- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner). Part 2's
+  order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
+  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Next: step 9,
+  panning.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)

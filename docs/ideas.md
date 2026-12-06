@@ -18,7 +18,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
   could set the focus to its depth (read back from the depth image), easing there over a fraction
   of a second as a camera's focus does.
-- Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
+- **Planned: step 13.** Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
   direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
   with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
   casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
@@ -32,7 +32,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   lamps that dominate the studio, the usual game technique: crisp, directional, cheap, but soft
   shadows need extra filtering. (3) A better ambient occlusion (GTAO): darker crevices, still no
   cast shadows.
-- Smooth motion at 120 Hz (was step 8a, skipped by the owner, 2026-12-06): pose each window
+- **Planned: step 11.** Smooth motion at 120 Hz (was step 8a, skipped by the owner, 2026-12-06): pose each window
   frame at the moment it reaches the screen rather than when it is prepared (a display link
   driving the `MTKView`, its target time passed to the clock), which removes a judder of a few
   milliseconds in the balance ([app-and-render.md](features/app-and-render.md), Known limits);
@@ -58,7 +58,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   takes a time. Small enough to be one step, perhaps late in Part 1 to help check the
   escapement.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
-- A moving light (owner, 2026-12-05): a slow sweep, or a sunbeam through a window, dragging
+- **Planned: step 15.** A moving light (owner, 2026-12-05): a slow sweep, or a sunbeam through a window, dragging
   highlights across the polished parts. Shows off step 7's materials best; do it right after
   step 7.
 - An escapement close-up mode (owner, 2026-12-05): a camera preset on the fork, paused and
@@ -110,19 +110,19 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     driving two gears, two assemblies on the center axis) is data for the 6d engine.
   - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
     16, date ring 31, ratchet wheel 63).
-- Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
+- **Planned: step 14.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
   2026-12-05: the rest looks very clean). The escape wheel's half-tooth jumps and the balance's
   swing keep uncovering pixels there, which start again from one sample. Fixes: more samples a
   pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
   for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
   ([ray-tracing.md](features/ray-tracing.md)).
-- Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
+- **Planned: step 14.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
   past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
   recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
-- Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
+- **Planned: step 13.** Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
   occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
   blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:
   Shadows (a hit darkens, the part isn't shaded) and Shadows and Reflections. Saves little GPU time
@@ -132,7 +132,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 - A screen saver version of the app.
 - Hardening from the v1.0 fresh-eyes code review (2026-12-06), each a place where a later change
-  breaks something silently; worth a cleanup step:
+  breaks something silently. **Planned: step 12**, all but the frame-part roles and `OrbitCamera`'s
+  6497 numbers, which go in the cleanup before a second calibre (`plan.md`, "Later batches"):
   - Swift and Metal struct twins (`*Uniforms`, `InstanceData`, `MeshReference`), the texture and
     buffer index lists and the G-buffer order are matched by hand: a GPU test writing the shader
     structs' sizes and offsets into a buffer, compared with `MemoryLayout`.
