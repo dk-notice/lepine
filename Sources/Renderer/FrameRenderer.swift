@@ -41,6 +41,8 @@ public final class FrameRenderer {
     private var meshes: [GPUMesh] = []
     /// Made on the first ray-traced frame, so a window that never asks for it pays nothing.
     private var rayTracing: RayTracedLighting?
+    /// Made on the first frame lit with occlusion, likewise.
+    private var occlusion: ScreenSpaceOcclusion?
     /// The high-range images drawn into, by size: one per window size in use.
     private var sceneTargets: [SIMD2<Int>: MTLTexture] = [:]
 
@@ -91,7 +93,8 @@ public final class FrameRenderer {
     /// motion vectors and the denoiser (without one, each frame starts afresh); any other
     /// lighting makes it forget, so a later live frame doesn't take a stale frame for the last.
     ///
-    /// The scene is lit into a high-range image (with the studio alone, or ray-traced; the pass's
+    /// The scene is lit into a high-range image (with the studio alone, with ambient occlusion, or
+    /// ray-traced; the pass's
     /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
     /// the pass's color attachment. Pixels nothing covered get the background color exactly.
     ///
@@ -125,6 +128,23 @@ public final class FrameRenderer {
             }
             light = try sceneTarget(width: target.width, height: target.height)
             try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
+                                  pipeline: pipeline, commandBuffer: commandBuffer)
+            commandBuffers = [commandBuffer]
+        case .studioWithOcclusion:
+            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+                throw RendererError.setupFailed("command buffer")
+            }
+            if occlusion == nil { occlusion = try ScreenSpaceOcclusion(device: device, library: library) }
+            let occlusion = occlusion!
+            try encodeMeshes(scene, frame: frame,
+                             pass: try occlusion.distancePass(width: target.width, height: target.height),
+                             pipeline: occlusion.distancePipeline, commandBuffer: commandBuffer)
+            let occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
+                                                      width: target.width, height: target.height,
+                                                      commandBuffer: commandBuffer)
+            light = try sceneTarget(width: target.width, height: target.height)
+            try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
+                                  pipeline: occlusion.occludedPipeline, occlusion: occlusionImage,
                                   commandBuffer: commandBuffer)
             commandBuffers = [commandBuffer]
         case .rayTraced where scene.items.isEmpty, .live where scene.items.isEmpty:
@@ -207,9 +227,11 @@ public final class FrameRenderer {
         return commandBuffers
     }
 
-    /// The step 7a lighting: each mesh lit by the studio alone, into `light`.
+    /// The step 7a lighting: each mesh lit by the studio alone, into `light`; with the occlusion
+    /// pipeline and its `occlusion` image, darkened by it.
     private func encodeStudioLight(_ scene: RenderScene, frame: FrameUniforms, depth: MTLTexture?,
-                                   into light: MTLTexture, commandBuffer: MTLCommandBuffer) throws {
+                                   into light: MTLTexture, pipeline: MTLRenderPipelineState,
+                                   occlusion: MTLTexture? = nil, commandBuffer: MTLCommandBuffer) throws {
         let lightPass = MTLRenderPassDescriptor()
         lightPass.colorAttachments[0].texture = light
         lightPass.colorAttachments[0].loadAction = .clear
@@ -219,7 +241,17 @@ public final class FrameRenderer {
         lightPass.depthAttachment.loadAction = .clear
         lightPass.depthAttachment.storeAction = .dontCare
         lightPass.depthAttachment.clearDepth = 1
-        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: lightPass) else {
+        try encodeMeshes(scene, frame: frame, pass: lightPass, pipeline: pipeline, occlusion: occlusion,
+                         commandBuffer: commandBuffer)
+    }
+
+    /// Draws every item of `scene` into `pass` with a pipeline whose fragment function takes the
+    /// studio-lit shading's inputs, or some of them (`meshFragment`, `meshOccludedFragment`, which
+    /// also reads `occlusion`, or `meshDistanceFragment`).
+    private func encodeMeshes(_ scene: RenderScene, frame: FrameUniforms, pass: MTLRenderPassDescriptor,
+                              pipeline: MTLRenderPipelineState, occlusion: MTLTexture? = nil,
+                              commandBuffer: MTLCommandBuffer) throws {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             throw RendererError.setupFailed("render encoder")
         }
         var frame = frame
@@ -233,6 +265,11 @@ public final class FrameRenderer {
         encoder.setFragmentBytes(&irradiance, length: MemoryLayout<SIMD4<Float>>.stride * irradiance.count, index: 3)
         encoder.setFragmentTexture(environment.prefiltered, index: 0)
         encoder.setFragmentTexture(environment.dfg, index: 1)
+        encoder.setFragmentTexture(occlusion, index: 2)
+        // The target's size, for reading the half-size occlusion at the right place.
+        var targetSize = SIMD2<Float>(Float(pass.colorAttachments[0].texture?.width ?? 1),
+                                      Float(pass.colorAttachments[0].texture?.height ?? 1))
+        encoder.setFragmentBytes(&targetSize, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
         for item in scene.items {
             let mesh = meshes[item.mesh.index]
             var draw = DrawUniforms(model: item.transform, material: item.material)

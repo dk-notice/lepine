@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 7b-2 done; step 7c is next)
+Updated: 2026-12-05 (step 7b-3 done; step 7c is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,8 +22,10 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a and 7b are done; step 7c (finishes and
-  rubies) is next: start it with `/next-step`. Step 6e (the ETA 6498 and a Movement menu) moved
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 are done; step 7c (finishes
+  and rubies) is next: start it with `/next-step`. Open question for the owner after 7b-3: whether
+  the window's default becomes ray tracing off (ambient occlusion, about half the GPU time) to keep
+  the Mac cool; ray tracing stays the default until they decide. Step 6e (the ETA 6498 and a Movement menu) moved
   to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
   (owner, 2026-12-05).
 - No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
@@ -44,11 +46,15 @@ Keeping it short without losing anything:
   ([materials-and-lighting.md](docs/features/materials-and-lighting.md)), ray-traced in the
   window and in `--render`, so parts reflect and shadow each other
   ([ray-tracing.md](docs/features/ray-tracing.md); View → Ray Tracing and View → Denoiser,
-  `--ray-tracing window` renders as the window does and prints GPU time per frame); drag to orbit,
+  `--ray-tracing window` renders as the window does and prints GPU time per frame), or, with ray
+  tracing off, with screen-space ambient occlusion
+  ([ambient-occlusion.md](docs/features/ambient-occlusion.md); View → Ambient Occlusion,
+  `--ambient-occlusion`); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
-  `back-ring-studio`, the window's look), so each of steps 7c–7d changes them: show the owner the
+  `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
+  tracing off), so each of steps 7c–7d changes them: show the owner the
   new images before replacing the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -95,8 +101,13 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Ray tracing: stills average 256 samples a pixel (7b-1); the window traces one a pixel at full
   resolution and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
   none being View-menu choices (MetalFX took 13 to 25 ms a frame and softened the picture);
-  `--ray-tracing off` and View → Ray Tracing keep the 7a look as the fallback (owner,
+  `--ray-tracing off` and View → Ray Tracing keep a non-ray-traced fallback (owner,
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
+- Without ray tracing the picture should look as good as possible, because ray tracing ran the
+  fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
+  window's default until the owner has seen it and the timings (owner, 2026-12-05). Per-effect
+  ray-tracing switches and still parts sharpening over time are parked in `docs/ideas.md`
+  (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
 - Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
@@ -178,14 +189,15 @@ elsewhere, each with the test that guards it. -->
   vertex layout in `GPUMesh` (stride 24, position then normal, which the acceleration structures
   also read) must match `MeshShading.h`, `InstanceData`, `MeshReference`, `TraceUniforms` and
   `MotionUniforms` (Swift) must match `RayTracing.metal`, `AccumulationUniforms` must match
-  `Accumulation.metal`, and
+  `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`, and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.
 - The two lightings must agree where nothing is in the way: a material rule changed in
   `Shaders.metal` alone, or the surface pass in `RayTracing.metal` alone, makes stills and the
-  window differ. Shared rules live in `MeshShading.h`. Guarded by
-  `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`.
+  window differ. Shared rules live in `MeshShading.h`, the studio light in `StudioLight.h`.
+  Guarded by `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay` (and, for the
+  plain and occluded studio light, `AmbientOcclusionTests.aLoneFloorKeepsTheStudioLight`).
 - The scene's item list must keep its order from frame to frame: window ray tracing matches each
   part to last frame's by its place in the list (`FrameHistory`) for motion vectors; a change of
   length starts the history again, a reordering of the same length would not. Not guarded by a

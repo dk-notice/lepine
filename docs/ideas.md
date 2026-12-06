@@ -94,6 +94,17 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
   for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
   ([ray-tracing.md](features/ray-tracing.md)).
+- Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
+  past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
+  recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
+  as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
+  reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
+  as one accumulation-tuning step.
+- Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
+  occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
+  blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:
+  Shadows (a hit darkens, the part isn't shaded) and Shadows and Reflections. Saves little GPU time
+  (tracing is 2 to 4 ms a frame); a look choice more than a speed one.
 
 ## Working on the project
 

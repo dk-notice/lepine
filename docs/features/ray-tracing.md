@@ -19,14 +19,15 @@ frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, o
 ## How to use it
 
 In the window: **View → Ray Tracing** switches it on (the default) or off (the studio light
-alone, the step 7a look). **View → Denoiser** picks how the grain is cleaned up: Accumulation
+with ambient occlusion unless View → Ambient Occlusion is off, about half the GPU time:
+[Ambient occlusion](ambient-occlusion.md)). **View → Denoiser** picks how the grain is cleaned up: Accumulation
 (the default), MetalFX or None. Both are kept between launches; Denoiser is greyed out while
 ray tracing is off.
 
 ```
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
 swift run Lepine --render frame.png --samples 1024        # cleaner, slower
-swift run Lepine --render frame.png --ray-tracing off     # the studio light alone (step 7a)
+swift run Lepine --render frame.png --ray-tracing off     # no ray tracing: ambient occlusion
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX   # or none
 ```
@@ -47,8 +48,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## How it works
 
-- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a), `.rayTraced(samplesPerPixel:)`
-  for stills, or `.live(LiveDenoiser)` for window frames, passed to `FrameRenderer.renderFrame`
+- **Lighting choice** (`Lighting`, Renderer): `.studio` (step 7a), `.studioWithOcclusion`
+  (step 7b-3, [Ambient occlusion](ambient-occlusion.md)), `.rayTraced(samplesPerPixel:)` for stills, or `.live(LiveDenoiser)` for window frames, passed to `FrameRenderer.renderFrame`
   and `renderOffscreen`. A ray-traced scene with no parts is drawn with `.studio` (there is
   nothing to trace).
 - **Acceleration structures** (`SceneAccelerationStructures`): what the ray-tracing hardware
@@ -149,7 +150,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
     `jitterStaysInsideThePixelAndAveragesToItsCenter`.
-- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look).
+- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look) and
+  `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
   The stills were unchanged by step 7b-2 (the suite passed unchanged).
 - `RenderCommandTests`: `--ray-tracing`, `--samples` and `--denoiser` parsing.
 - Faults planted one at a time, each failing its test: the blocked light not subtracted (roof
@@ -159,7 +161,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   and failed (one-off, step 7b-2).
 - The back at 1280 × 800, against one at 1024 samples: 64 samples differ in 235 pixels by more
   than the reference tolerance, 128 in 80, 256 in 7, 512 in none. A whole `--render` at 256
-  samples took 1.85 s on an M4 Max, against 1.74 s with `--ray-tracing off` (one-off, step 7b-1).
+  samples took 1.85 s on an M4 Max, against 1.74 s with the plain studio light (one-off, step 7b-1).
 - GPU time per window frame, `--ray-tracing window` on an M4 Max with nothing else using the GPU
   (one-off, step 7b-2):
 
@@ -225,9 +227,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   less what is blocked,** rather than sampling the studio directly: the studio's lamps are over
   500 times its average, and direct samples speckle; this way open faces have no noise and match
   step 7a exactly (step 7b-1).
-- **`--ray-tracing on|off` keeps the 7a look reachable**, as the fallback the plan promises; the
-  reference case `back-ring-studio` guards it, and View → Ray Tracing does the same in the window
-  (owner, 2026-12-05).
+- **`--ray-tracing on|off` keeps a non-ray-traced picture reachable**, as the fallback the plan
+  promises, and View → Ray Tracing does the same in the window (owner, 2026-12-05). Since step
+  7b-3 that picture has ambient occlusion; `--ambient-occlusion off` and the reference case
+  `back-ring-studio` keep the plain 7a look.
 - **256 samples a pixel for stills:** within 7 pixels of a 1024-sample render at 1280 × 800, for
   0.1 s more than no ray tracing (step 7b-1).
 - **The window traces every pixel, one path each** (owner, 2026-12-05: full resolution first,

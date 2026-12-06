@@ -8,8 +8,9 @@ import Renderer
 
 /// The whole scene, as `--render` draws it, compared with stored pictures a person has looked at
 /// and approved: dial side in each dial style, and the back with and without the frame, at
-/// 10:08:30, ray-traced; and the back lit by the studio alone (`--ray-tracing off`), as the
-/// window draws it until step 7b-2.
+/// 10:08:30, ray-traced; and the back without ray tracing, with screen-space ambient occlusion
+/// (`--ray-tracing off`, the window's look with View → Ray Tracing off) and without
+/// (`--ambient-occlusion off`, the plain step 7a light).
 ///
 /// A mismatch means "look at it", not "it's broken" (CLAUDE.md, "Testing"). The new image and a
 /// difference image go to build/reference-images/; replace the stored one only after showing the
@@ -34,6 +35,7 @@ import Renderer
         Case(name: "back-ring", view: .back, dial: .ring),
         Case(name: "back-ring-no-frame", view: .back, dial: .ring, showsFrame: false),
         Case(name: "back-ring-studio", view: .back, dial: .ring, lighting: .studio),
+        Case(name: "back-ring-occlusion", view: .back, dial: .ring, lighting: .studioWithOcclusion),
     ]
 
     /// Small enough to keep the stored files small, large enough to show the printing.

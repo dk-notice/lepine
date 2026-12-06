@@ -41,9 +41,22 @@ import Renderer
         let still = Lighting.rayTraced(samplesPerPixel: Lighting.stillSamplesPerPixel)
         #expect(try #require(RenderCommand.parse(["--render", "a.png"])).lighting == still)
         #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "on"])).lighting == still)
-        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off"])).lighting == .studio)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off"])).lighting
+            == .studioWithOcclusion)
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "yes"]) == nil)
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing"]) == nil)
+    }
+
+    /// Without ray tracing the picture has ambient occlusion unless `--ambient-occlusion off`
+    /// (the plain step 7a light); the option means nothing with ray tracing, so it is refused there.
+    @Test func ambientOcclusionCanBeTurnedOffWithoutRayTracing() throws {
+        let off = ["--render", "a.png", "--ray-tracing", "off"]
+        #expect(try #require(RenderCommand.parse(off + ["--ambient-occlusion", "on"])).lighting == .studioWithOcclusion)
+        #expect(try #require(RenderCommand.parse(off + ["--ambient-occlusion", "off"])).lighting == .studio)
+        #expect(RenderCommand.parse(off + ["--ambient-occlusion", "maybe"]) == nil)
+        #expect(RenderCommand.parse(off + ["--ambient-occlusion"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ambient-occlusion", "off"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window", "--ambient-occlusion", "on"]) == nil)
     }
 
     @Test func samplesSetHowManyPathsEachPixelAverages() throws {

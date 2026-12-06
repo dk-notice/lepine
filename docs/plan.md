@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6 and 7a–7b done; step 7c is next.
+**Status:** Part 1; steps 1–6, 7a and 7b-1 to 7b-3 done; step 7c is next.
 
 ## Finished steps
 
@@ -27,6 +27,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7a | Materials and studio lighting: Filament's material model (gilt wheels, rhodium plates and bridges, steel, ruby, enamel, blue hands); Poly Haven's "Studio Small 09" (2k, CC0) prefiltered on the GPU for image-based light; a half-float pass tone-mapped with Khronos PBR Neutral; `MaterialTests` |
 | 7b-1 | Ray tracing in still images: per-mesh and per-frame acceleration structures, a surface pass (G-buffer) and a compute kernel tracing reflections between parts and shadows of the studio, 256 samples a pixel averaged in `--render`; `--ray-tracing on\|off` and `--samples`; the window keeps the 7a look; `RayTracingTests` |
 | 7b-2 | Ray tracing in the window: one path a pixel at full resolution, with motion vectors; temporal accumulation of the difference from the studio-only light (default, owner 2026-12-05), MetalFX's denoiser or none, by View → Denoiser; View → Ray Tracing; `--ray-tracing window`, `--denoiser`, GPU time per frame; `LiveRayTracingTests` |
+| 7b-3 | A good-looking picture without ray tracing: screen-space ambient occlusion (SAO at half size, specular occlusion), on with ray tracing off; View → Ambient Occlusion, `--ambient-occlusion`; `--ray-tracing off` prints GPU time; `AmbientOcclusionTests`, `back-ring-occlusion` reference |
 
 ## Batch-end checks
 
@@ -250,6 +251,16 @@ tracing itself:
   ray tracing and the denoiser; the frame rate checked. MetalFX's denoiser measured 13 to 25 ms a
   frame and softened the picture, so temporal accumulation became the default and MetalFX a menu
   choice (owner, 2026-12-05).
+
+#### 7b-3 — A good-looking picture without ray tracing
+
+Ray tracing in the window keeps the GPU busy enough to run the fans (owner, 2026-12-05), so the
+non-ray-traced picture should look as good as it can: screen-space ambient occlusion (darkening
+from the depth image in gaps, under wheels and at tooth roots, applied to the studio light and to
+metal's reflections). First, `--render` prints the GPU time of the non-ray-traced picture too, so
+both can be compared; the cost of each is reported. Ray tracing stays the window's default until
+the owner has seen the result and the numbers (owner, 2026-12-05). The still-parts sharpening and
+per-effect switches are parked in `docs/ideas.md`.
 
 #### 7c — Finishes and rubies
 

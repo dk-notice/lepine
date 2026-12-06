@@ -111,11 +111,13 @@ Planned, by the step that adds them (`docs/plan.md`):
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
   the background keeps its color; the history starts again after a change; MetalFX waits for a
-  resize to settle; the jitter stays in the pixel.
+  resize to settle; the jitter stays in the pixel. `AmbientOcclusionTests`: a lone floor keeps
+  the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
+  ray-traced, while the floor far away and the wall's top don't.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
-  dial style and from the back with and without the frame, and the back lit by the studio alone,
-  against `Tests/AppTests/References/`.
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser` and `--samples` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
+  dial style and from the back with and without the frame, and the back without ray tracing,
+  with ambient occlusion and with the plain studio light, against `Tests/AppTests/References/`.
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion` and `--samples` parsing. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. The window, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
