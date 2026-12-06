@@ -16,6 +16,10 @@ import simd
     /// Ruby as the movement's jewels are: corundum's reflectance, ruby's absorption and glow.
     static let ruby = Material.dielectric([0.55, 0.03, 0.06], roughness: 0.05, reflectance: Material.rubyReflectance)
         .clear(absorption: Material.rubyAbsorption, fluorescence: Material.rubyFluorescence)
+    /// Ruby as pale as the color measured by Yuan, Guo and Liu (`Material.rubyAbsorption`'s
+    /// starting point), without its glow, so light that crosses it is not all absorbed.
+    static let paleRuby = Material.dielectric([0.55, 0.03, 0.06], roughness: 0.05, reflectance: Material.rubyReflectance)
+        .clear(absorption: [0.08, 0.70, 0.38])
     static let matteWhite = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)
     static let matteBlack = Material.dielectric([0.02, 0.02, 0.02], roughness: 1)
 
@@ -75,23 +79,36 @@ import simd
         #expect(glowing.x / glowing.z > 1.2 * (plain.x / plain.z))
     }
 
-    /// Seen from 60° off straight down, many paths meet the slab's far faces beyond the critical
-    /// angle (about 35° in ruby) and reflect inside: no pixel may come out black or uncovered, as
-    /// it would if such paths were lost or produced a NaN.
-    @Test func aSlantedViewThroughRubyHasNoHoles() throws {
+    /// A ruby prism seen straight down: light entering its flat top meets its 45° face beyond
+    /// the critical angle (about 35° in ruby), reflects in full and leaves through its upright
+    /// side, so the view through the top shows the studio beside it. If such reflections were
+    /// lost, the top would show only its own faint reflection. Pale ruby without its glow, so
+    /// the light that crosses it isn't all absorbed. Also no pixel may be black (a lost path or
+    /// a NaN).
+    @Test func aPrismReflectsLightInsideIt() throws {
         let renderer = try FrameRenderer()
-        let slanted = Camera(position: [0, -3.46, 2], target: [0, 0, 0], fieldOfView: 0.5, near: 0.1, far: 100)
-        let items = [try floor(Self.matteWhite, x: -20..<20, renderer), try slab(Self.ruby, thickness: 0.5, renderer)]
-        let image = try renderer.renderOffscreen(RenderScene(camera: slanted, items: items),
-                                                 width: Self.size.width, height: Self.size.height, lighting: Self.lighting)
+        // Cross-section in x and z, extruded 40 mm along y: top face at z = 1, the 45° face
+        // from (−1.5, 1) down to (1.5, −2), the upright side at x = 1.5.
+        let triangle = Outline(outer: [[-1.5, 1], [1.5, -2], [1.5, 1]])
+        var standUp = matrix_identity_float4x4  // turns the outline's y into z
+        standUp.columns.1 = [0, 0, 1, 0]
+        standUp.columns.2 = [0, -1, 0, 0]
+        let prism = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: triangle, thickness: 40)),
+                             transform: standUp, material: Self.paleRuby)
+        let image = try render([prism], renderer)
+        // The middle of the top face, where every pixel's ray meets the 45° face.
+        let middle = meanColor(image, rows: 24..<72, columns: 32..<96)
         var darkest = Float.infinity
-        for y in 0..<Self.size.height {
-            for x in 0..<Self.size.width {
+        for y in 24..<72 {
+            for x in 32..<96 {
                 let p = image.pixel(x: x, y: y)
                 darkest = min(darkest, Float(p.red) + Float(p.green) + Float(p.blue))
             }
         }
-        #expect(darkest > 60)
+        // Measured: brightness 0.14 (red 0.26), darkest pixel 52; with internal reflections
+        // lost, 0.06 and 8 (one-off, step 7c-3).
+        #expect(simd_dot(middle, [0.2126, 0.7152, 0.0722]) > 0.1)
+        #expect(darkest > 30)
     }
 
     /// In the window, ruby's refracted light can't be had noise-free each frame (the studio-only
