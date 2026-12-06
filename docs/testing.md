@@ -94,7 +94,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   parts on one axis fit inside each other's holes (the fork against the escape arbor and the
   balance is left to `EscapementClearanceTests` and `BalanceClearanceTests`). `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
-  its ring and hub holes there.
+  its ring and hub holes there; at 10:08:30 each hand's tip, placed by the calibre, is at the
+  right clock position seen from the dial.
   `DialShapeTests`: the "none" style has no plate, the ring and full plates are closed and hold their volume, every printing
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
