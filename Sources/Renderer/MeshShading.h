@@ -60,4 +60,3 @@ static inline metal::float3 specularColor(metal::float3 baseColor, float metalli
 static inline metal::float3 diffuseColor(metal::float3 baseColor, float metallic) {
     return (1 - metallic) * baseColor;
 }
-

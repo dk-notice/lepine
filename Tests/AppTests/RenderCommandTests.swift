@@ -54,4 +54,18 @@ import Renderer
         }
         #expect(RenderCommand.parse(["--render", "a.png", "--samples"]) == nil)
     }
+
+    /// `--ray-tracing window` renders as the window does, accumulated unless `--denoiser` picks
+    /// MetalFX or none; `--denoiser` takes only those three names.
+    @Test func windowRayTracingTakesADenoiser() throws {
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window"])).lighting
+            == .live(.accumulation))
+        for denoiser in LiveDenoiser.allCases {
+            let options = try #require(RenderCommand.parse(
+                ["--render", "a.png", "--ray-tracing", "window", "--denoiser", denoiser.rawValue]))
+            #expect(options.lighting == .live(denoiser))
+        }
+        #expect(RenderCommand.parse(["--render", "a.png", "--denoiser", "off"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--denoiser"]) == nil)
+    }
 }
