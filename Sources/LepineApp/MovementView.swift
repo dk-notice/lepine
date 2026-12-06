@@ -14,6 +14,7 @@ struct MovementView: NSViewRepresentable {
     let finishes: Finishes
     let lighting: Lighting
     let antialiasing: Bool
+    let aperture: Aperture
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -36,6 +37,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.finishes = finishes
         context.coordinator.lighting = lighting
         context.coordinator.antialiasing = antialiasing
+        context.coordinator.aperture = aperture
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -75,6 +77,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var finishes = Finishes.all
     var lighting = Lighting.studio
     var antialiasing = true
+    var aperture = Aperture.off
     var clock = WatchClock()
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
     let history = FrameHistory()
@@ -115,7 +118,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             gpuTimeHandler = { mailbox.post($0) }
         }
         do {
-            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame,
+            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
                                                  finishes: finishes),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
                                      history: history,
@@ -130,7 +133,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         for time in gpuTimes.collect() { statistics.recordGPUTime(time) }
         if let summary = statistics.recordFrame(at: ProcessInfo.processInfo.systemUptime) {
             overlay.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
-                                                  drawableSize: drawableSize)
+                                                  aperture: aperture, drawableSize: drawableSize)
         }
     }
 }

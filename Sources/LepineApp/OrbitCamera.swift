@@ -47,13 +47,14 @@ struct OrbitCamera: Equatable {
         distance = min(max(distance / factor, Self.distanceRange.lowerBound), Self.distanceRange.upperBound)
     }
 
-    /// The renderer's camera. The offset from the target is +Z turned by pitch about X, then yaw
-    /// about Y; "up" is +Y turned the same way, so it is never parallel to the view direction.
-    var camera: Camera {
+    /// The renderer's camera, its lens at `aperture`. The offset from the target is +Z turned by
+    /// pitch about X, then yaw about Y; "up" is +Y turned the same way, so it is never parallel to
+    /// the view direction.
+    func camera(aperture: Aperture = .off) -> Camera {
         let turn = simd_quatd(angle: yaw, axis: [0, 1, 0]) * simd_quatd(angle: pitch, axis: [1, 0, 0])
         let offset = SIMD3<Float>(turn.act([0, 0, distance]))
         let up = SIMD3<Float>(turn.act([0, 1, 0]))
         return Camera(position: Self.target + offset, target: Self.target, up: up,
-                      fieldOfView: 30 * .pi / 180, near: 1, far: 500)
+                      fieldOfView: 30 * .pi / 180, near: 1, far: 500, fNumber: aperture.fNumber)
     }
 }

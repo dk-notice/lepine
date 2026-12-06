@@ -10,15 +10,19 @@ public struct Camera: Sendable {
     public var fieldOfView: Float
     public var near: Float
     public var far: Float
+    /// The lens's f-number, for depth of field focused on `target` (step 7d-2, `DepthOfField`):
+    /// smaller is a wider aperture and less in focus. Nil: everything sharp, as a pinhole sees it.
+    public var fNumber: Float?
 
     public init(position: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float> = [0, 1, 0],
-                fieldOfView: Float, near: Float, far: Float) {
+                fieldOfView: Float, near: Float, far: Float, fNumber: Float? = nil) {
         self.position = position
         self.target = target
         self.up = up
         self.fieldOfView = fieldOfView
         self.near = near
         self.far = far
+        self.fNumber = fNumber
     }
 
     /// World to view space: right-handed, the camera looking down its own -Z.

@@ -4,7 +4,8 @@ import Renderer
 
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
-/// [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|<names>] [--antialiasing on|off]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|<names>] [--antialiasing on|off]
+/// [--depth-of-field off|f/16|f/8|f/4]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
@@ -20,8 +21,10 @@ import Renderer
 /// default), `none`, or names from `cotes`, `perlage`, `graining` and `bluing` joined by commas.
 /// `--antialiasing off` leaves edges jagged, for comparison: on by default, a still is supersampled
 /// and a run of window frames antialiased over time, as the window does (step 7d-1).
+/// `--depth-of-field` blurs what is nearer or farther than the movement's center, as a lens at that
+/// f-number would (step 7d-2); off by default, as in the window.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).
@@ -42,6 +45,7 @@ enum RenderCommand {
         var finishes: Finishes
         var lighting: Lighting
         var antialiasing = true
+        var aperture = Aperture.off
     }
 
     /// Returns the process exit code.
@@ -79,7 +83,7 @@ enum RenderCommand {
                        scene: MovementScene) throws -> (image: OffscreenImage, frameTimes: [Double]) {
         func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
             try renderer.renderOffscreen(
-                scene.scene(at: time, camera: options.view.camera, dial: options.dial,
+                scene.scene(at: time, camera: options.view.camera(aperture: options.aperture), dial: options.dial,
                             showsFrame: options.showsFrame, finishes: options.finishes),
                 width: options.width, height: options.height, lighting: options.lighting,
                 antialiasing: options.antialiasing, history: history)
@@ -108,6 +112,7 @@ enum RenderCommand {
         var samples = Lighting.stillSamplesPerPixel
         var finishes = Finishes.all
         var antialiasing = true
+        var aperture = Aperture.off
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -161,6 +166,9 @@ enum RenderCommand {
                 case "off": antialiasing = false
                 default: return nil
                 }
+            case "--depth-of-field":
+                guard let value = rest.popFirst(), let choice = Aperture(rawValue: value) else { return nil }
+                aperture = choice
             case "--finishes":
                 guard let value = rest.popFirst(), let choice = Finishes(argument: value) else { return nil }
                 finishes = choice
@@ -178,7 +186,8 @@ enum RenderCommand {
         default: .rayTraced(samplesPerPixel: samples)
         }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
-                       showsFrame: showsFrame, finishes: finishes, lighting: lighting, antialiasing: antialiasing)
+                       showsFrame: showsFrame, finishes: finishes, lighting: lighting, antialiasing: antialiasing,
+                       aperture: aperture)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

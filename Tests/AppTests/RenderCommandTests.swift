@@ -14,6 +14,19 @@ import Renderer
         #expect(RenderCommand.parse(["--render", "a.png", "--antialiasing"]) == nil)
     }
 
+    /// `--depth-of-field`: off by default, as in the window; `off`, `f/16`, `f/8` or `f/4`, which
+    /// reach the camera as its f-number; anything else, or nothing, is refused.
+    @Test func depthOfFieldIsOffUnlessAsked() throws {
+        let plain = try #require(RenderCommand.parse(["--render", "a.png"]))
+        #expect(plain.aperture == .off)
+        #expect(plain.view.camera(aperture: plain.aperture).fNumber == nil)
+        let f8 = try #require(RenderCommand.parse(["--render", "a.png", "--depth-of-field", "f/8"]))
+        #expect(f8.view.camera(aperture: f8.aperture).fNumber == 8)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--depth-of-field", "off"])).aperture == .off)
+        #expect(RenderCommand.parse(["--render", "a.png", "--depth-of-field", "8"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--depth-of-field"]) == nil)
+    }
+
     /// `--finishes`: all by default, `none`, or names joined by commas; anything else is refused.
     @Test func finishesTakeAllNoneOrNames() throws {
         #expect(try #require(RenderCommand.parse(["--render", "a.png"])).finishes == .all)
