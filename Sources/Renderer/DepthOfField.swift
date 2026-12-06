@@ -11,7 +11,7 @@ final class DepthOfField {
     /// field of view at the focus distance: the look of a macro photograph of a movement.
     static let sensorHeight: Float = 24
     /// No disc is larger than this share of the image's height, so the look is the same at any
-    /// size; at 4080 × 2422 it is 38 pixels. It must stay within two tiles of the gather
+    /// size; at 4080 × 2422 it is 38 pixels. It must fit in one tile of the gather
     /// (`tileSize` in DepthOfField.metal: 20 half-size pixels, so 40 full-size).
     static let largestRadiusShare: Float = 1 / 64
     static let largestRadiusLimit: Float = 40

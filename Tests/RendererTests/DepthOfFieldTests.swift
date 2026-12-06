@@ -32,8 +32,8 @@ import simd
     }
 
     /// A slab behind the focus blurs its edge over the width the lens predicts, in each way a frame
-    /// is drawn: a studio-lit still, a ray-traced still, and window frames studio-lit and
-    /// ray-traced with accumulation. 0.5 mm and 1 mm behind: radii of 2.2 and 4.3 pixels.
+    /// is drawn: a studio-lit still, a ray-traced still, and window frames ray-traced with
+    /// accumulation. 0.5 mm and 1 mm behind: radii of 2.2 and 4.3 pixels.
     @Test(arguments: [Lighting.studio, .rayTraced(samplesPerPixel: 16), .live(.accumulation)])
     func edgesBlurAsTheLensPredicts(_ lighting: Lighting) throws {
         let renderer = try FrameRenderer()

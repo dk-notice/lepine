@@ -74,7 +74,8 @@ Ray-traced, accumulation, antialiased
   scale).
 
 Like View → Dial, Frame, the lighting items, Antialiasing and Depth of Field (not Speed), it is kept between launches (`showsStatistics` in the app's user
-defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal).
+defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
+for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
 ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
@@ -124,7 +125,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - The shaders (`Shaders.metal`) are compiled at build time into the Renderer's resource bundle.
   Each vertex is turned by its part's transform and projected by the `Camera`. Each pixel is lit
   by its material and the studio into a high-range image, antialiased
-  ([Antialiasing](antialiasing.md)), which a last pass tone-maps into the target ([Materials and lighting](materials-and-lighting.md)).
+  ([Antialiasing](antialiasing.md)), optionally blurred by depth of field ([Depth of field](depth-of-field.md),
+  blended in as the last pass reads it), which a last pass tone-maps into the target ([Materials and lighting](materials-and-lighting.md)).
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
   `WindowRenderer` reads the clock (`WatchClock`: `Date()` in the current time zone, or slowed
   time while View → Speed is slowed; all windows share one), asks the scene for that
@@ -156,7 +158,7 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
-  `FrameStatistics.swift`, `StatisticsOverlay.swift`
+  `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
   [Materials and lighting](materials-and-lighting.md)

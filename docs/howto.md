@@ -23,7 +23,7 @@ swift build -c release                                   # an optimized build, r
 .build/release/Lepine --render frame.png --time 10:08:30
 ```
 
-`swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` builds into `build/spm`.
+`swift run` and `swift build` build into `.build/` (ignored by git); `scripts/test.sh` and `scripts/make-app.sh` build into `build/spm`.
 For the owner to try a change: after the merge, on `main`, `swift build -c release`, then give the
 command that runs the built app (`.build/release/Lepine …` with its full path), not `swift run`,
 which makes them wait for a build (owner, 2026-12-04).

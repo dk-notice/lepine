@@ -28,7 +28,7 @@ usage and exits with 2.
 ## How it works
 
 A post-process on the finished picture, using each pixel's distance from the camera (its view
-depth, which every lighting already draws). It runs after the antialiasing, so the antialiasing's
+depth). It runs after the antialiasing, so the antialiasing's
 history stays sharp and the blur needn't follow motion.
 
 - **The lens.** A point at depth d spreads into a disc, its **circle of confusion**, of radius
@@ -36,7 +36,7 @@ history stays sharp and the blur needn't follow motion.
   full-frame camera's (a 24 mm high sensor) seeing the camera's field of view at the focus
   distance: magnification m = 24 / the field's height there, focal length f = distance × m /
   (1 + m), aperture f / N (`DepthOfField.uniforms`). At the default distance (80 mm) and f/8,
-  about 2 to 3 mm of depth is sharp. No disc is wider than 1/64 of the image's height, at most 40
+  about 2 to 3 mm of depth is sharp. No disc's radius is more than 1/64 of the image's height, at most 40
   pixels, so the look is the same at any window size.
 - **Three passes at half size** (`DepthOfField.metal`). `halveForDepthOfField` averages each 2 × 2
   block's light and keeps the block's nearest depth, so an outline keeps its part's depth.
@@ -57,7 +57,7 @@ history stays sharp and the blur needn't follow motion.
   `toneMapDepthOfFieldFragment`), which saves writing and reading a full-size image. A blurred
   pixel takes the half-size blur, read from the four half-size pixels round it; a sharp one keeps
   its own full-size light, changed only as much as the gather changed its half-size light (a veil
-  from in front); between a disc of 1 and 2 pixels it blends. Of the four half-size pixels, a sharp
+  from in front); between a disc radius of 1 and 2 pixels it blends. Of the four half-size pixels, a sharp
   one counts only if its depth is near the pixel's (a bilateral upsample), so a sharp part's color
   doesn't bleed onto the blurred background beside it.
 - **Steady outlines.** The depths are drawn with the antialiasing's jitter, a fraction of a pixel
@@ -68,8 +68,10 @@ history stays sharp and the blur needn't follow motion.
   both ways. It is left out of the tiles' largest disc: nothing lies behind it to be gathered, and
   counted, it would send every background pixel round the largest spiral.
 
-Studio-lit stills and window frames without antialiasing draw no depths of their own; with depth
-of field on, their light pass also draws depths, into images `DepthOfField` keeps for that.
+A studio-lit picture (with or without ambient occlusion) that isn't antialiased over time (a
+still, or a window frame with antialiasing off) draws no depths of its own; with depth of field
+on, its light pass also draws depths, into images `DepthOfField` keeps for that. Ray-traced
+pictures and antialiased window frames have depths anyway.
 
 ## Files
 
@@ -79,12 +81,13 @@ of field on, their light pass also draws depths, into images `DepthOfField` keep
 - `Sources/LepineApp/Aperture.swift`; changes in `LepineApp.swift` (View → Depth of Field),
   `MovementView.swift`, `OrbitCamera.swift` (`camera(aperture:)`), `RenderCommand.swift`
   (`--depth-of-field`), `StatisticsOverlay.swift`
-- `Tests/RendererTests/DepthOfFieldTests.swift`; `Tests/AppTests/RenderCommandTests.swift`
+- `Tests/RendererTests/DepthOfFieldTests.swift` (listed in `scripts/gpu-tests.txt`);
+  `Tests/AppTests/RenderCommandTests.swift`
 
 ## How it was checked
 
-- `DepthOfFieldTests`: flat gray slabs seen straight down from 20 mm, focused at their plane, at
-  f/4, 512 × 384; the expected blur is worked out from the thin lens in the test itself, not from
+- `DepthOfFieldTests`: flat slabs (gray or dark) seen straight down from 20 mm, focused at
+  z = 0, at f/4, 512 × 384; the expected blur is worked out from the thin lens in the test itself, not from
   the renderer's code.
   - `edgesBlurAsTheLensPredicts` (studio-lit still, ray-traced still, window frames ray-traced
     with accumulation): a slab 0.5 mm and 1 mm behind the focus; its edge rises from 10% to 90%
@@ -124,7 +127,7 @@ of field on, their light pass also draws depths, into images `DepthOfField` keep
 - Once, early in the step, large green patches appeared in the window while apertures were being
   switched, grew over a second or two and stayed; they could not be made to appear again, by
   hand or in a test switching apertures over hundreds of frames.
-- A disc is no wider than 40 pixels; blur farther out of focus is capped there.
+- A disc's radius is at most 40 pixels; blur farther out of focus is capped there.
 - The focus is fixed at the orbit target; there's no clicking to focus.
 - Blur is gathered at half size: a very thin part far out of focus can lose its color into what
   is behind it.
