@@ -52,9 +52,28 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   switch between.
 - A see-through (smoked sapphire) dial, the third option the owner raised for 4b: needs
   transparency, so after step 7's materials (owner, 2026-12-04).
+- A second calibre, the ETA 6498 (hunter), and a Movement menu: was step 6e, moved here (owner,
+  2026-12-05): no second movement until the 6497 and the app's features are complete. The menu
+  switches calibres and remembers the choice, `--calibre` picks one for `--render`, and the 6498
+  should need only data, not changes to the shared engine ([calibres.md](features/calibres.md)). What research found
+  (2026-12-05):
+  - The 6498 is not the 6497 with its dial turned. Its seconds is 90° from the crown (6497:
+    opposite it), and it has its own main plate, barrel bridge, third and fourth wheels; the
+    ratchet wheel, crown wheel and click sit elsewhere. Balance and escapement seem unchanged.
+    Sources: [Caliber Corner](https://calibercorner.com/eta-unitas-caliber-6497-vs-6498/),
+    [Monochrome Watches](https://monochrome-watches.com/history-eta-unitas-6497-and-6498-hand-wound-lepine-savonette-movements-technical-guide).
+    No tooth counts or positions in either.
+  - Measurements needed: GrabCAD lists an "ETA 6498-1 complete watch movement", seemingly by the
+    6497 model's author, converted from it (to download into `reference/grabcad/`). ETA's
+    CT 6498-2 ([PDF](https://patrimoine.bourgognefranchecomte.fr/documents/ETA_6498-2.pdf))
+    for its parts list.
+  - First, with no visible change: move the tests off the 6497's older names (`Watch`,
+    `GoingTrain`, `Escapement`, `Hairspring`, `Balance.forkAngle`/`impulsePin`, `Hand.part`,
+    `Arbor.allCases`, `HairspringShape.mesh(balanceAngle:)`) so each runs against every
+    calibre, then drop the names nothing uses. `Hand.arbor` names the 6497's arbors.
 - A third calibre, the ETA 2824-2 (or the compatible Sellita SW200-1), an automatic with a
   date and center seconds (owner's research, 2026-12-05: `reference/research/eta-2824-2-research.md`,
-  not in git). Best after 6e, once two calibres have been used for a while. Open before planning:
+  not in git). Best after the 6498 (above), once two calibres have been used for a while. Open before planning:
   - Which going train is right: two sources disagree (20- or 15-tooth escape wheel, 108 or 96
     teeth on the seconds wheel). One close photo of a real movement's seconds wheel settles it,
     before any code.

@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; step 6c done (6d and 6b-2 before it, owner 2026-12-05); 6e is next.
+**Status:** Part 1; step 6 done (6d and 6b-2 before 6c, owner 2026-12-05); step 7 is next.
 
 ## Finished steps
 
@@ -212,24 +212,10 @@ Geometry and Renderer didn't know which movement they draw.
   identical. Any visible difference is a bug in the refactor, not something to re-approve.
 - No step 7 work: materials and ray-tracing structures come later and build on this.
 
-#### 6e — Second movement: ETA 6498 (hunter), and a movement menu
+#### 6e — moved to the ideas (owner, 2026-12-05)
 
-The 6498 is the second concrete case that justifies 6d's abstraction (`CLAUDE.md`: no abstraction
-until a second case). It shares the 6497's parts, but its layout puts the small seconds at a
-different position relative to the crown.
-
-- Research the 6498's layout and tooth counts; reuse the 6497's specs wherever they really are
-  shared. If the 6498 needs measurements no source in `reference/` can give, stop and tell the
-  owner what's missing rather than guessing.
-- App: a Movement menu to switch calibres, the choice remembered, and a `--calibre` option for
-  `--render`. The scene's meshes are rebuilt on a switch.
-- The test of 6d's design: the 6498 should need data, not changes to the shared engine. If it
-  needs engine changes, the step's plan says what and why before making them.
-- Left by 6d: the tests still reach the 6497 through its pre-calibre names (`Watch`,
-  `GoingTrain`, `Escapement`, `Hairspring`, `Balance.forkAngle`/`impulsePin`, `Hand.part`,
-  `Arbor.allCases`, `HairspringShape.mesh(balanceAngle:)`); move them to run
-  against each calibre, then drop the names nothing uses. `Hand.arbor` names the 6497's arbors.
-  The 6498's dial is turned (crown at 3): give its calibre that `dialAngle`.
+The ETA 6498 and a Movement menu were planned here; they are now in `docs/ideas.md`. No second
+movement is built until the 6497 and the app's features are complete (owner, 2026-12-05).
 
 ### 7 — Materials and lighting
 
