@@ -73,7 +73,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - *Reflection:* one ray per path, drawn from the surface's GGX lobe (the spread of
     directions a surface of that roughness reflects into, Filament's model; stretched across the
     grooves on a finished face, [Finishes](finishes.md)). If it leaves the movement,
-    the blurred studio is read along the mirror direction exactly as step 7a does (noise-free);
+    the blurred studio is read along the mirror direction (bent across a finish's grooves)
+    exactly as step 7a does (noise-free);
     if it hits a part, that part is lit the same way, one bounce further, and a path still inside
     the movement after two reflection rays counts as dark. A part seen in a rough reflection is
     treated as at least as rough as the surface showing it (path regularization, Kaplanyan and
@@ -136,7 +137,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `RayTracingTests` (scenes of a floor seen straight down, other parts out of view, 64 samples):
   - `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`: a matte and a polished floor alone,
-    ray-traced and studio-lit, differ by at most 2 levels per channel.
+    and three floors with machined finishes, ray-traced and studio-lit, differ by at most 2
+    levels per channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the finished floors
+    from 45° too ([Finishes](finishes.md)).
   - `aRoofShadowsTheFloorBeneathIt`: under a roof 3 mm up, the floor keeps under 60% of the
     open side's share of its studio-lit light (measured: 33% against 82%).
   - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor

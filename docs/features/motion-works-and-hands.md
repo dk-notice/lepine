@@ -78,7 +78,7 @@ with a short tail.
 
 Hands are drawn as a glossy blue metal (`TrainPart.Metal.bluedSteel`, linear RGB 0.18, 0.38,
 0.95), lighter than real blued steel so they read against the dark background; its color that
-shifts with angle comes in step 7c ([Materials and lighting](materials-and-lighting.md)).
+shifts with angle comes in step 7c-2 ([Materials and lighting](materials-and-lighting.md)).
 
 ## Files
 
@@ -143,7 +143,7 @@ shifts with angle comes in step 7c ([Materials and lighting](materials-and-light
   `GoingTrain`'s or `MotionWorks`' lists, put together in `ETA6497.swift`) to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
-- The hands are a light, glossy blue metal, not blued steel with its color that shifts with angle (step 7c).
+- The hands are a light, glossy blue metal, not blued steel with its color that shifts with angle (step 7c-2).
 
 ## Decisions
 
@@ -160,7 +160,7 @@ shifts with angle comes in step 7c ([Materials and lighting](materials-and-light
   mesh and clearance tests cover the motion works for free (step 4a).
 - **A hand is a part on its arbor with a mounting angle,** not a separately posed object, so the
   app draws every part with one rule: arbor angle + mounting angle (step 4a).
-- **Hands a light blue until step 7c:** first drawn near black, they vanished against the
+- **Hands a light blue until step 7c-2:** first drawn near black, they vanished against the
   dark background wherever they reached past the gears (owner, 2026-12-04; step 4a). Since
   step 7a a glossy blue metal of the same color.
 - **Hand outlines traced as one loop,** because `Outline` has no union of shapes (step 4a).

@@ -22,7 +22,8 @@ import Renderer
         // Centered on each wheel's own axis, in the main plate's frame.
         let ratchet = try #require(calibre.frameParts.first { $0.name == "ratchet wheel" }?.wheelCenter)
         #expect(try frameFinish("ratchet wheel", .all) == .circularGraining(center: SIMD2<Float>(ratchet)))
-        #expect(try frameFinish("crown wheel", .all) != .plain)
+        let crown = try #require(calibre.frameParts.first { $0.name == "crown wheel" }?.wheelCenter)
+        #expect(try frameFinish("crown wheel", .all) == .circularGraining(center: SIMD2<Float>(crown)))
         // Screws, jewels and settings stay plain.
         for part in calibre.frameParts where part.metal != .brass && part.wheelCenter == nil {
             #expect(MovementScene.material(of: part, in: calibre, finishes: .all).finish == .plain, "\(part.name)")
