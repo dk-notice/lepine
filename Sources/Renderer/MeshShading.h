@@ -123,7 +123,9 @@ static inline metal::float3 filmSensitivity(float opd, metal::float3 shift) {
 static inline metal::float3 filmReflectance(float thickness, float cosTheta) {
     float sinFilmSquared = (1 - cosTheta * cosTheta) / (filmIndex * filmIndex);
     float cosFilm = metal::sqrt(1 - sinFilmSquared);
-    // Air to film: no phase shift on reflection (the film is denser), π back from inside.
+    // Phase shifts on reflection as the Khronos sample viewer sets them for a film denser than
+    // air: 0 at the film's top seen from outside, π from inside, π at the steel only if the
+    // steel's index were the lower. Kept as theirs, since the thickness was chosen with them.
     float r12 = schlick(metal::pow((filmIndex - 1) / (filmIndex + 1), 2.0), cosTheta);
     float t121 = 1 - r12;
     float phi21 = M_PI_F;

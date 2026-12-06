@@ -1,5 +1,6 @@
-/// The machined finishes drawn (step 7c-1) and the bluing of steel parts (step 7c-2), each switched on or off in View → Finishes and by
-/// `--render`'s `--finishes`; all on by default. Which part gets which: `MovementScene.material`.
+/// The machined finishes drawn (step 7c-1) and the bluing of steel parts (step 7c-2), each
+/// switched on or off in View → Finishes and by `--render`'s `--finishes`; all on by default.
+/// Which part gets which: `MovementScene.material`.
 struct Finishes: OptionSet, Hashable, Sendable {
     let rawValue: Int
 

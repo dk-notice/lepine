@@ -4,10 +4,10 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
-/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish and the bluing,
-/// View → Ray Tracing, View → Denoiser and View →
-/// Ambient Occlusion choosing how it is lit, a View → Speed menu for slow motion, and View → Show
-/// Statistics for frame rate and GPU time.
+/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
+/// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
+/// it is lit, a View → Speed menu for slow motion, and View → Show Statistics for frame rate and
+/// GPU time.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
