@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6 and 7a done; step 7b-1 is in progress.
+**Status:** Part 1; steps 1–6, 7a and 7b-1 done; step 7b-2 is next.
 
 ## Finished steps
 
@@ -25,6 +25,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 6b-2 | CI on GitHub: `.github/workflows/ci.yml` on the `xcode-27` runner runs the build, `scripts/test.sh --no-gpu` (leaving out the suites in `scripts/gpu-tests.txt`) and `scripts/check-docs.py` on every push to `main` and every pull request. Turned off later (owner, 2026-12-05): no CI |
 | 6c | Winding works and regulator: ratchet and crown wheels (teeth counted and measured on the CAD model) meshing, click and click spring, their screws, on the barrel bridge; the hairspring's stud on its carrier and the regulator with its index and two pins round the balance's shock setting; all fixed frame parts; wheels as one tooth repeated (`FlatRegion.toothed`) |
 | 7a | Materials and studio lighting: Filament's material model (gilt wheels, rhodium plates and bridges, steel, ruby, enamel, blue hands); Poly Haven's "Studio Small 09" (2k, CC0) prefiltered on the GPU for image-based light; a half-float pass tone-mapped with Khronos PBR Neutral; `MaterialTests` |
+| 7b-1 | Ray tracing in still images: per-mesh and per-frame acceleration structures, a surface pass (G-buffer) and a compute kernel tracing reflections between parts and shadows of the studio, 256 samples a pixel averaged in `--render`; `--ray-tracing on\|off` and `--samples`; the window keeps the 7a look; `RayTracingTests` |
 
 ## Batch-end checks
 

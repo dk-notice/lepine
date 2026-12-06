@@ -1,5 +1,5 @@
 // Where a world direction lands in the equirectangular studio image, shared by the prefiltering
-// (Environment.metal) and the shading (Shaders.metal), which must agree exactly.
+// (Environment.metal) and the shading (Shaders.metal and RayTracing.metal), which must agree exactly.
 //
 // The image's top row is straight up, +Y (towards 12 o'clock, the camera's "up"); its middle row
 // the horizon. Longitude runs across from −Z; turning the studio about +Y is done by the caller

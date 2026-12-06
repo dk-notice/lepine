@@ -222,7 +222,7 @@ public final class FrameRenderer {
     }
 }
 
-/// Twins of the structs in Shaders.metal; field order and types must match.
+/// Twins of the structs in MeshShading.h; field order and types must match.
 struct FrameUniforms {
     var viewProjection: simd_float4x4
     var cameraPosition: SIMD3<Float>

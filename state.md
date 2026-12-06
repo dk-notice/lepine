@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 7a done; step 7b is next)
+Updated: 2026-12-05 (step 7b-1 done; step 7b-2 is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,8 +22,9 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6 and 7a are done; step 7b (ray-traced
-  reflections, shadows and ambient occlusion) is next: start it with `/next-step`. Step 6e (the
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a and 7b-1 are done; step 7b-2 (ray tracing
+  in the window, with the MetalFX denoiser, a View menu switch and a frame-rate check) is next:
+  start it with `/next-step`. Step 7b was split in two (owner, 2026-12-05). Step 6e (the
   ETA 6498 and a Movement menu) moved to `docs/ideas.md`: no second movement until the 6497 and
   the app's features are complete (owner, 2026-12-05).
 - No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
@@ -41,12 +42,14 @@ Keeping it short without losing anything:
   and bridges with their jewels, shock settings, screws, winding works, stud and regulator
   ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), all in
   physically based materials lit by a photographed studio
-  ([materials-and-lighting.md](docs/features/materials-and-lighting.md)); drag to orbit,
+  ([materials-and-lighting.md](docs/features/materials-and-lighting.md)); `--render` ray-traces
+  it, so parts reflect and shadow each other ([ray-tracing.md](docs/features/ray-tracing.md));
+  the window still shows the studio light alone; drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion. Run: `swift build -c release`, then
   `.build/release/Lepine`.
-- Reference images (`Tests/AppTests/References/`) show the whole scene, so each of steps 7b–7d
-  changes them: show the owner the new images before replacing the stored ones
-  (`scripts/render-references.sh`).
+- Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
+  `back-ring-studio`, the window's look), so each of steps 7c–7d changes them: show the owner the
+  new images before replacing the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -89,6 +92,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
 - Ruby jewels get true refraction through ray tracing in step 7c (follows from allowing ray
   tracing, 2026-12-04).
+- Ray tracing comes to stills first (7b-1, `--render`, many samples averaged) and to the window in
+  7b-2 with the MetalFX denoiser; `--ray-tracing off` keeps the 7a look as the fallback (owner,
+  2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
 - Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
@@ -163,13 +169,23 @@ elsewhere, each with the test that guards it. -->
 - `MovementScene` does each part's own turn in single precision, as before the frame tree; doing
   it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
   tolerate such changes.
-- The direction-to-image mapping in `EnvironmentMapping.h` (both shader files) must match
+- The direction-to-image mapping in `EnvironmentMapping.h` (all three shader files) must match
   `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
   Not guarded by a test (`MaterialTests` checks the Swift side only).
-- The uniform structs in `FrameRenderer.swift` must match `Shaders.metal` field for field, and
+- The uniform structs in `FrameRenderer.swift` and the vertex layout in `GPUMesh` (stride 24,
+  position then normal, which the acceleration structures also read) must match `MeshShading.h`,
+  `InstanceData`, `MeshReference` and `TraceUniforms` (Swift) must match `RayTracing.metal`, and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.
+- The two lightings must agree where nothing is in the way: a material rule changed in
+  `Shaders.metal` alone, or the surface pass in `RayTracing.metal` alone, makes stills and the
+  window differ. Shared rules live in `MeshShading.h`. Guarded by
+  `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`.
+- Metal's ray intersector calls the meshes' front faces clockwise (the rasterizer calls them
+  counterclockwise); the other setting makes rays hit the inside of each part's far face, which
+  spoils reflections but not shadows. Guarded by
+  `RayTracingTests.aPolishedFloorReflectsAPartBesideIt`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

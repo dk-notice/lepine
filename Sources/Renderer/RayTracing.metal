@@ -40,7 +40,8 @@ fragment GBuffer gBufferFragment(Fragment in [[stage_in]], constant DrawUniforms
     return out;
 }
 
-// Twins of InstanceData, MeshReference and TraceUniforms in RayTracedLighting.swift.
+// Twins of InstanceData and MeshReference in SceneAccelerationStructures.swift, and of
+// TraceUniforms in RayTracedLighting.swift.
 struct InstanceData {
     float4x4 model;
     float3 baseColor;
