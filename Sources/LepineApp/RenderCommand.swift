@@ -16,10 +16,10 @@ import Renderer
 /// the last and prints the GPU time per frame, a debugging aid for the frame rate. `--ray-tracing off`
 /// is also how the window draws with ray tracing off, so it renders and times the same run, with
 /// screen-space ambient occlusion unless `--ambient-occlusion off` (the plain step 7a look).
-/// `--finishes` picks the machined finishes drawn: `all` (the default), `none`, or names from
-/// `cotes`, `perlage` and `graining` joined by commas.
+/// `--finishes` picks the machined finishes drawn and whether steel is blued: `all` (the
+/// default), `none`, or names from `cotes`, `perlage`, `graining` and `bluing` joined by commas.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).

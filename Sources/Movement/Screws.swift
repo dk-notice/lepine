@@ -6,7 +6,8 @@ import Foundation
 /// Each head sits in a **screw sink**, a round pocket in its bridge's back, most of them
 /// with a chamfer round the top (`Bridges` cuts them from `sinks(in:)`).
 ///
-/// Only the head is drawn: the shank is hidden inside the bridge and plate.
+/// Only the head is drawn: the shank is hidden inside the bridge and plate. The heads are blued,
+/// as on a decorated movement (step 7c-2).
 ///
 /// **Sources.** Centers, head sizes and heights, slots and sinks measured from the GrabCAD model
 /// (screws: parts 7, 8, 9, 27, 28, 2, 77 and 78; sinks: in the bridges, parts 65, 21, 33 and 58).
@@ -38,7 +39,7 @@ public enum Screws {
             return FramePart(name, outline: .disc(center, headRadius), from: bottom, to: top, cutting: [
                 FramePart.Cut(slot, from: top - slotDepth, to: top),
                 FramePart.Cut(edge, from: top - 0.04, to: top),
-            ], metal: .steel)
+            ], metal: .bluedSteel)
         }
 
         /// What it cuts from its bridge: the sink down to the head's underside, and the chamfer.

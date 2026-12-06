@@ -19,6 +19,9 @@ public struct Material: Sendable, Equatable {
     /// 0 ... 1: how much rougher the finish's surface is across its grooves than along them, so
     /// how far its reflections stretch across them (Filament's anisotropy). Unused when plain.
     public var anisotropy: Float = 0
+    /// Nanometers of oxide film over the surface, as on blued steel (step 7c-2); 0 for none. The
+    /// film's interference replaces the plain reflection color (`MeshShading.h`, "Blued steel").
+    public var filmThickness: Float = 0
 
     public init(baseColor: SIMD3<Float>, metallic: Float, roughness: Float, reflectance: Float = 0.5) {
         self.baseColor = baseColor
@@ -61,6 +64,20 @@ public struct Material: Sendable, Equatable {
         m.anisotropy = anisotropy
         return m
     }
+
+    /// Blued steel: polished steel under an oxide film `filmThickness` nm thick. The shader takes
+    /// the steel under a film as `steel` always (`steelUnderFilm` in `MeshShading.h`).
+    public static func bluedSteel(roughness: Float, filmThickness: Float = bluingFilmThickness) -> Material {
+        var m = metal(steel, roughness: roughness)
+        m.filmThickness = filmThickness
+        return m
+    }
+
+    /// The oxide film of deep-blue blued steel, chosen by eye. Constable measured first-order blue
+    /// on iron at 72 nm (Proc. R. Soc. A 117, 1928), but the model (a clear film, no absorption)
+    /// gives teal there, (0, 114, 175) in sRGB face on; 60 nm gives the deep blue of photographed
+    /// screws, (0, 63, 132), 55 nm a slate purple. Tabulated in `docs/features/blued-steel.md`.
+    public static let bluingFilmThickness: Float = 60
 
     public static func metal(_ color: SIMD3<Float>, roughness: Float) -> Material {
         Material(baseColor: color, metallic: 1, roughness: roughness)

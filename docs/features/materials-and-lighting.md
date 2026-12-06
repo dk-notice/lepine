@@ -3,8 +3,9 @@
 ## What it does
 
 Every part is drawn in a physically based material: gilt wheels, rhodium-plated (silver) plates
-and bridges, polished steel pinions, arbors and screws, ruby jewels and pallet stones, a glossy
-white enamel dial with black printing, and blue hands and hairspring. The light comes from a
+and bridges, polished steel pinions and arbors, ruby jewels and pallet stones, a glossy
+white enamel dial with black printing, and blued steel screws, hands and hairspring
+([Blued steel](blued-steel.md)). The light comes from a
 photographed studio all round the movement, so smooth parts show crisp reflections of its
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
@@ -33,10 +34,10 @@ with ray tracing off, shows it alone.
   | Part | Material | Roughness |
   |---|---|---|
   | Wheels, barrel, balance (brass) | gold metal, Filament sRGB (1.00, 0.85, 0.57) | 0.3 |
-  | Pinions, arbors, screws, settings (steel) | iron metal, Filament sRGB (0.77, 0.78, 0.78) | 0.15 |
+  | Pinions, arbors, settings (steel) | iron metal, Filament sRGB (0.77, 0.78, 0.78) | 0.15 |
   | Main plate | rhodium metal, linear (0.79, 0.77, 0.74) | 0.45 |
   | Bridges and cock | rhodium metal | 0.28 |
-  | Hands, hairspring (blued steel) | metal, linear (0.18, 0.38, 0.95) | 0.25 |
+  | Screws, hands, hairspring (blued steel) | steel under a 60 nm oxide film ([Blued steel](blued-steel.md)); with bluing off, screws steel, hands and hairspring metal linear (0.18, 0.38, 0.95) at 0.25 | 0.15 |
   | Jewels, pallet stones, impulse pin | non-metal, deep red, reflectance from n = 1.76 | 0.05 |
   | Dial | non-metal, white (0.80, 0.80, 0.78), reflectance 0.5 | 0.12 |
   | Printing | non-metal, near black | 0.35 |
@@ -116,8 +117,7 @@ with ray tracing off, shows it alone.
 - No shadows or reflections between parts: gaps are lit as brightly as open faces. Ambient
   occlusion darkens them ([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and
   reflections ([Ray tracing](ray-tracing.md)).
-- Blued steel is a plain blue metal, not the thin-film color that shifts with angle (step 7c-2);
-  ruby has no refraction (step 7c-3). Machined finishes: [Finishes](finishes.md).
+- Ruby has no refraction (step 7c-3). Machined finishes: [Finishes](finishes.md).
 - Near straight up and down, the blurred studio's sampling uses the average texel size, though
   the image's texels are smaller there: rough reflections facing the poles may be a little
   noisier.
@@ -135,8 +135,6 @@ with ray tracing off, shows it alone.
 - **Rhodium-plated plates and bridges with gilt wheels,** as most ETA 6497s, so the wheels stand
   out (owner, 2026-12-05). Main plate rougher than the bridges so their edges show without
   shadows (step 7a).
-- **The hands keep their light blue** (owner, 2026-12-04) as a glossy metal, not true blued
-  steel's near-black blue, so they read against the dark background (step 7a).
 - **Equirectangular mip levels, not a cube map,** for the blurred studio: sampled with an
   explicit level, the seam needs no care, and there are no face conventions to get wrong
   (step 7a).

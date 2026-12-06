@@ -31,19 +31,23 @@ final class MovementScene {
     static let mainPlate = Material.metal(Material.rhodium, roughness: 0.45)
     static let bridges = Material.metal(Material.rhodium, roughness: 0.28)
 
-    /// Each metal's material (step 7a). Wheels gilt; pinions, arbors and screws polished steel.
-    /// The blued parts keep the light blue the owner chose so the hands read against the dark
-    /// background (owner, 2026-12-04), as a glossy metal; true blued steel's angle-dependent
-    /// color comes in step 7c. Ruby without refraction until 7c: a glossy, deep-red non-metal
-    /// with corundum's reflectance.
-    static func material(of metal: TrainPart.Metal) -> Material {
+    /// Each metal's material (step 7a). Wheels gilt; pinions and arbors polished steel. Blued
+    /// steel (screws, hands, hairspring) is steel under a deep-blue oxide film (step 7c-2; the
+    /// hands too, owner, 2026-12-06); with bluing off, the step 7a look: the screws plain steel,
+    /// the hands and hairspring a plain glossy light blue. Ruby without refraction until 7c-3: a
+    /// glossy, deep-red non-metal with corundum's reflectance.
+    static func material(of metal: TrainPart.Metal, finishes: Finishes) -> Material {
         switch metal {
         case .brass: .metal(Material.gold, roughness: 0.3)
         case .steel: .metal(Material.steel, roughness: 0.15)
-        case .bluedSteel: .metal([0.18, 0.38, 0.95], roughness: 0.25)
+        case .bluedSteel: finishes.contains(.bluing) ? .bluedSteel(roughness: 0.15) : unbluedHands
         case .ruby: .dielectric([0.55, 0.03, 0.06], roughness: 0.05, reflectance: Material.rubyReflectance)
         }
     }
+
+    /// The hands' and hairspring's plain light blue of step 7a (owner, 2026-12-04), shown with
+    /// bluing off.
+    static let unbluedHands = Material.metal([0.18, 0.38, 0.95], roughness: 0.25)
 
     /// The main plate (the first frame part) and the bridges in rhodium; everything set in or on
     /// them by its metal. With `finishes` on, as a decorated 6497 (step 7c-1): perlage on the
@@ -51,7 +55,9 @@ final class MovementScene {
     /// works' wheels.
     static func material(of part: FramePart, in calibre: Calibre, finishes: Finishes) -> Material {
         guard part.metal == .brass else {
-            let plain = material(of: part.metal)
+            // Unblued, the screws are the plain steel they were before step 7c-2.
+            let metal = part.metal == .bluedSteel && !finishes.contains(.bluing) ? .steel : part.metal
+            let plain = material(of: metal, finishes: finishes)
             guard let center = part.wheelCenter, finishes.contains(.circularGraining) else { return plain }
             return plain.finished(.circularGraining(center: SIMD2<Float>(center)), anisotropy: grainingAnisotropy)
         }
@@ -64,7 +70,7 @@ final class MovementScene {
     /// A moving part's material: by its metal, and with `finishes` on, circular graining round
     /// the arbor on the gilt wheels (toothed brass parts).
     static func material(of part: TrainPart, finishes: Finishes) -> Material {
-        let plain = material(of: part.metal)
+        let plain = material(of: part.metal, finishes: finishes)
         guard part.metal == .brass, case .toothed = part.shape, finishes.contains(.circularGraining) else { return plain }
         return plain.finished(.circularGraining(center: .zero), anisotropy: grainingAnisotropy)
     }
@@ -105,7 +111,7 @@ final class MovementScene {
         items.append(DrawItem(mesh: hairsprings[spring.shapeIndex(for: pose.balanceAngle)],
                               transform: placed(calibre.hairspringFrame, atHeight: (spring.bottom + spring.top) / 2,
                                                 pose),
-                              material: Self.material(of: .bluedSteel)))
+                              material: Self.material(of: .bluedSteel, finishes: finishes)))
         if let plate = dialPlates[dial] {
             items.append(DrawItem(mesh: plate, transform: placed(calibre.dialFrame, atHeight: (Dial.back + Dial.front) / 2, pose),
                                   material: Self.enamel))

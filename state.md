@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 7c-1 done; step 7c-2 is next)
+Updated: 2026-12-06 (step 7c-2 done; step 7c-3 is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,10 +22,9 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 and 7c-1 are done; step 7c
-  was split into 7c-1 machined finishes, 7c-2 blued steel and 7c-3 ruby refraction (owner,
-  2026-12-05). Step 7c-2 (blued steel) is next: start it with `/next-step`; its plan entry holds
-  the question about the hands' light blue. Open question for the owner after 7b-3: whether
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3, 7c-1 and 7c-2 are done; step
+  7c was split into 7c-1 machined finishes, 7c-2 blued steel and 7c-3 ruby refraction (owner,
+  2026-12-05). Step 7c-3 (ruby refraction) is next: start it with `/next-step`. Open question for the owner after 7b-3: whether
   the window's default becomes ray tracing off (ambient occlusion, about half the GPU time) to keep
   the Mac cool; ray tracing stays the default until they decide. Step 6e (the ETA 6498 and a Movement menu) moved
   to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
@@ -45,7 +44,8 @@ Keeping it short without losing anything:
   and bridges with their jewels, shock settings, screws, winding works, stud and regulator
   ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), with Côtes de
   Genève on the bridges, perlage on the plate and circular graining on the wheels
-  ([finishes.md](docs/features/finishes.md); View → Finishes, `--finishes`), all in
+  ([finishes.md](docs/features/finishes.md); View → Finishes, `--finishes`), blued steel
+  screws, hands and hairspring ([blued-steel.md](docs/features/blued-steel.md)), all in
   physically based materials lit by a photographed studio
   ([materials-and-lighting.md](docs/features/materials-and-lighting.md)), ray-traced in the
   window and in `--render`, so parts reflect and shadow each other
@@ -60,7 +60,7 @@ Keeping it short without losing anything:
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off), so each of steps 7c-2 to 7d changes them: show the owner the
+  tracing off), so each of steps 7c-3 to 7d changes them: show the owner the
   new images before replacing the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -139,9 +139,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
-  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are a
-  light blue so they read against the dark background (owner, 2026-12-04), a glossy metal since
-  step 7a.
+  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are
+  deep blued steel like the screws and hairspring (owner, 2026-12-06; they were a light blue so
+  they read against the dark background, owner, 2026-12-04).
 - Dial: ring (open center, default), full or none, so the motion works can stay in view; white
   with Roman numerals and a railway track (owner, 2026-12-04). Details:
   [dial.md](docs/features/dial.md).
@@ -222,6 +222,11 @@ elsewhere, each with the test that guards it. -->
   surface pass and the tracer must work out the same grooves (`brushing` and
   `specularDirection` in `MeshShading.h`). Guarded by `FinishTests`, `FinishAssignmentTests`
   and `RayTracingTests.finishedFloorsMatchTheStudioFromAnAngle`.
+- Blued steel's film lies on a shader constant, `steelUnderFilm` in `MeshShading.h`, which
+  must equal `Material.steel` in linear RGB; the ray tracing reads the visible surface's film
+  thickness from the alpha of the G-buffer's diffuse color, so nothing else may use that alpha
+  (MetalFX gets the same image as its diffuse albedo; it looked right with a blued screw).
+  The agreement is guarded by `RayTracingTests` (blued floors); the constant's match is not.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

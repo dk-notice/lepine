@@ -135,6 +135,7 @@ struct InstanceData {
     var mesh: UInt32 = 0
     var anisotropy: Float = 0
     var finish: UInt32 = 0
+    var filmThickness: Float = 0
     var finishCenter: SIMD2<Float> = .zero
 
     init() {}
@@ -148,6 +149,7 @@ struct InstanceData {
         self.mesh = mesh
         anisotropy = material.anisotropy
         finish = material.finish.gpuCode
+        filmThickness = material.filmThickness
         finishCenter = material.finish.center
     }
 }

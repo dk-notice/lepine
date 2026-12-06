@@ -44,7 +44,35 @@ import Renderer
             #expect(m.finish == .plain && m.anisotropy == 0, "\(part.name)")
         }
         for part in calibre.parts {
-            #expect(MovementScene.material(of: part, finishes: []) == MovementScene.material(of: part.metal), "\(part.name)")
+            #expect(MovementScene.material(of: part, finishes: []) == MovementScene.material(of: part.metal, finishes: []), "\(part.name)")
+        }
+    }
+
+    /// Blued steel (step 7c-2): every screw head, the hands and the hairspring under the oxide
+    /// film with bluing on; with it off, the step 7a look: plain steel screws, light-blue hands.
+    @Test func screwsHandsAndHairspringAreBlued() throws {
+        let screws = calibre.frameParts.filter { part in Screws.all.contains { $0.name == part.name } }
+        #expect(screws.count == 11)
+        for part in screws {
+            #expect(MovementScene.material(of: part, in: calibre, finishes: .all) == .bluedSteel(roughness: 0.15), "\(part.name)")
+            #expect(MovementScene.material(of: part, in: calibre, finishes: []) == .metal(Material.steel, roughness: 0.15),
+                    "\(part.name)")
+        }
+        let hands = calibre.parts.filter { if case .hand = $0.shape { true } else { false } }
+        #expect(hands.count == 3)
+        for part in hands {
+            #expect(MovementScene.material(of: part, finishes: .bluing).filmThickness == Material.bluingFilmThickness)
+            #expect(MovementScene.material(of: part, finishes: []) == MovementScene.unbluedHands)
+        }
+        // The hairspring is drawn from its metal.
+        #expect(MovementScene.material(of: .bluedSteel, finishes: .bluing).filmThickness > 0)
+        // Nothing else carries a film.
+        let others = calibre.frameParts.filter { part in !screws.contains { $0.name == part.name } }
+        for part in others {
+            #expect(MovementScene.material(of: part, in: calibre, finishes: .all).filmThickness == 0, "\(part.name)")
+        }
+        for part in calibre.parts where !hands.contains(where: { $0.name == part.name }) {
+            #expect(MovementScene.material(of: part, finishes: .all).filmThickness == 0, "\(part.name)")
         }
     }
 

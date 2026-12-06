@@ -27,6 +27,7 @@ struct DrawUniforms {
     float reflectance;
     float anisotropy;        // 0 ... 1: how far the finish's grooves stretch its reflections
     uint finish;             // a Finish below
+    float filmThickness;     // nanometers of oxide on blued steel; 0: none (step 7c-2)
     metal::float2 finishCenter; // circular graining's center, in the part's own frame
 };
 
@@ -64,6 +65,107 @@ static inline metal::float3 specularColor(metal::float3 baseColor, float metalli
 // The diffuse color: none for a metal.
 static inline metal::float3 diffuseColor(metal::float3 baseColor, float metallic) {
     return (1 - metallic) * baseColor;
+}
+
+// --- Blued steel (step 7c-2) ------------------------------------------------------------------
+//
+// Blued steel is polished steel heated until a thin film of oxide (mostly magnetite, Fe3O4) grows
+// on it. Light reflected from the film's top and from the steel beneath interferes, so some
+// wavelengths cancel: in this model a film of about 60 nm reflects a deep blue (70 nm, teal). Seen
+// at a slant, the two reflections' paths differ by less, so the color slides towards purple.
+//
+// The film's Fresnel term is Belcour and Barla's ("A Practical Extension to Microfacet Theory for
+// the Modeling of Varying Iridescence", SIGGRAPH 2017), as glTF's KHR_materials_iridescence and
+// the Khronos glTF Sample Viewer (iridescence.glsl) evaluate it: two orders of interference, summed
+// over the spectrum in closed form by Gaussian fits of the CIE color-matching functions. Like them,
+// the film is taken as clear and the steel's refractive index is worked out from its f0, and the
+// result replaces the Fresnel term of the split sum, evaluated at the viewing angle.
+//
+// The film always lies on steel, so the steel's f0 is a constant here rather than the material's:
+// the ray tracing reads f0 back from a half-float G-buffer, and the interference, a near-cancelling
+// sum in the red, turns that rounding into visible differences (found in step 7c-2).
+
+// Magnetite's refractive index, 2.42 (a single-value figure from mineral property tables; its
+// absorption is left out, as in the glTF model).
+constant float filmIndex = 2.42;
+// Polished steel's f0 under the film: Material.steel (Filament's iron, sRGB 0.77, 0.78, 0.78) as
+// linear RGB. Must match it.
+constant metal::float3 steelUnderFilm = metal::float3(0.55422175, 0.5704816, 0.5704816);
+
+static inline float schlick(float f0, float cosTheta) {
+    return f0 + (1 - f0) * metal::pow(1 - cosTheta, 5.0);
+}
+
+static inline metal::float3 schlick(metal::float3 f0, float cosTheta) {
+    return f0 + (1 - f0) * metal::pow(1 - cosTheta, 5.0);
+}
+
+// Light of optical path difference `opd` (nm) and phase shift `shift`, integrated against the
+// eye's sensitivity: Belcour and Barla's Gaussian fit of the CIE 1931 functions, as linear sRGB.
+static inline metal::float3 filmSensitivity(float opd, metal::float3 shift) {
+    float phase = 2 * M_PI_F * opd * 1e-9;
+    const metal::float3 value = metal::float3(5.4856e-13, 4.4201e-13, 5.2481e-13);
+    const metal::float3 position = metal::float3(1.6810e+06, 1.7953e+06, 2.2084e+06);
+    const metal::float3 variance = metal::float3(4.3278e+09, 9.3046e+09, 6.6121e+09);
+    metal::float3 xyz = value * metal::sqrt(2 * M_PI_F * variance) * metal::cos(position * phase + shift)
+        * metal::exp(-phase * phase * variance);
+    xyz.x += 9.7470e-14 * metal::sqrt(2 * M_PI_F * 4.5282e+09) * metal::cos(2.2399e+06 * phase + shift.x)
+        * metal::exp(-4.5282e+09 * phase * phase);
+    xyz /= 1.0685e-7;
+    const metal::float3x3 xyzToLinearSRGB = metal::float3x3(metal::float3(3.2404542, -0.9692660, 0.0556434),
+                                                            metal::float3(-1.5371385, 1.8760108, -0.2040259),
+                                                            metal::float3(-0.4985314, 0.0415560, 1.0572252));
+    return xyzToLinearSRGB * xyz;
+}
+
+// The reflectance of steel under a clear film `thickness` nm thick, seen at cosine `cosTheta`
+// from its normal, in air.
+static inline metal::float3 filmReflectance(float thickness, float cosTheta) {
+    float sinFilmSquared = (1 - cosTheta * cosTheta) / (filmIndex * filmIndex);
+    float cosFilm = metal::sqrt(1 - sinFilmSquared);
+    // Phase shifts on reflection as the Khronos sample viewer sets them for a film denser than
+    // air: 0 at the film's top seen from outside, π from inside, π at the steel only if the
+    // steel's index were the lower. Kept as theirs, since the thickness was chosen with them.
+    float r12 = schlick(metal::pow((filmIndex - 1) / (filmIndex + 1), 2.0), cosTheta);
+    float t121 = 1 - r12;
+    float phi21 = M_PI_F;
+    // Film to base.
+    metal::float3 sqrtF0 = metal::sqrt(steelUnderFilm);
+    metal::float3 baseIndex = (1 + sqrtF0) / (1 - sqrtF0);
+    metal::float3 r23 = schlick(metal::pow((baseIndex - filmIndex) / (baseIndex + filmIndex), 2.0), cosFilm);
+    metal::float3 phi23 = metal::select(metal::float3(0), metal::float3(M_PI_F), baseIndex < filmIndex);
+    float opd = 2 * filmIndex * thickness * cosFilm;
+    metal::float3 phi = phi21 + phi23;
+    metal::float3 r123 = metal::clamp(r12 * r23, 1e-5, 0.9999);
+    metal::float3 rs = t121 * t121 * r23 / (1 - r123);
+    metal::float3 reflectance = r12 + rs;
+    metal::float3 cm = rs - t121;
+    for (int m = 1; m <= 2; m++) {
+        cm *= metal::sqrt(r123);
+        reflectance += cm * 2 * filmSensitivity(float(m) * opd, float(m) * phi);
+    }
+    return metal::max(reflectance, 0.0);
+}
+
+// How much of the studio a surface reflects towards the viewer, from the split-sum table `dfg`
+// (Filament's multiple-scattering form: dfg.y is the reflection with a Fresnel term of 1).
+struct SpecularWeight {
+    metal::float3 reflected;          // the single-scattering part; the diffuse gets what's left
+    metal::float3 energyCompensation; // Filament's factor for light scattered more than once
+};
+
+// With a film (blued steel), f0 is unused: the film lies on steel (`steelUnderFilm`).
+static inline SpecularWeight specularWeight(metal::float3 f0, float filmThickness, metal::float2 dfg, float NoV) {
+    SpecularWeight w;
+    if (filmThickness > 0) {
+        metal::float3 fresnel = filmReflectance(filmThickness, NoV);
+        w.reflected = fresnel * dfg.y;
+        w.energyCompensation = 1 + fresnel * (1 / dfg.y - 1);
+    } else {
+        w.reflected = metal::mix(dfg.xxx, dfg.yyy, f0);
+        w.energyCompensation = 1 + f0 * (1 / dfg.y - 1);
+    }
+    return w;
 }
 
 // --- Finishes (step 7c-1) ----------------------------------------------------------------------

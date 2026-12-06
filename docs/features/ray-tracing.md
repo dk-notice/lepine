@@ -61,7 +61,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `RayTracing.metal`): the scene is rasterized as usual, but each pixel stores its surface
   instead of its light: position (32-bit floats), normal, reflectance at normal incidence (f0)
   and diffuse color (half floats); the normal's and f0's fourth channels hold a machined finish's
-  groove angle and anisotropy ([Finishes](finishes.md)), and the tracer reads roughness from the
+  groove angle and anisotropy ([Finishes](finishes.md)), the diffuse color's the oxide film's
+  thickness on blued steel ([Blued steel](blued-steel.md)), and the tracer reads roughness from the
   roughness image below. This is a "G-buffer". It also
   stores, for window frames' denoisers (stills write them too, unused): the **motion vector**
   (how far, in pixels, back to where the point was last frame, from each part's transform last
@@ -137,9 +138,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `RayTracingTests` (scenes of a floor seen straight down, other parts out of view, 64 samples):
   - `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`: a matte and a polished floor alone,
-    and three floors with machined finishes, ray-traced and studio-lit, differ by at most 2
-    levels per channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the finished floors
-    from 45° too ([Finishes](finishes.md)).
+    a blued steel floor and three floors with machined finishes, ray-traced and studio-lit,
+    differ by at most 2 levels per channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the
+    finished and blued floors from 45° too ([Finishes](finishes.md),
+    [Blued steel](blued-steel.md)).
   - `aRoofShadowsTheFloorBeneathIt`: under a roof 3 mm up, the floor keeps under 60% of the
     open side's share of its studio-lit light (measured: 33% against 82%).
   - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor
@@ -224,7 +226,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   history, which fades out over about 32 frames.
 - One GPU hang ("Caused GPU Hang Error") was seen once in about 15 window renders during step
   7b-2 and didn't repeat.
-- Thin-film blued steel is step 7c-2, ruby refraction step 7c-3.
+- Ruby refraction is step 7c-3.
 
 ## Decisions
 

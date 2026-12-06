@@ -21,7 +21,8 @@ which View → Frame hides to show the bare train.
 Drag to turn it, scroll or pinch to zoom; View → Speed slows it to 1/10 or 1/100 to watch the
 escapement. The parts are drawn in physically based materials (gilt wheels, silver bridges,
 steel, ruby, white enamel), with the machined finishes of a decorated movement (Côtes de Genève
-stripes on the bridges, perlage on the plate, circular graining on the wheels; View → Finishes),
+stripes on the bridges, perlage on the plate, circular graining on the wheels) and blued steel
+screws, hands and hairspring whose blue shifts with the viewing angle (View → Finishes),
 lit by a photographed studio and ray-traced, in the window and in
 still frames, so the parts reflect and shadow each other (View → Ray Tracing and View → Denoiser).
 With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
@@ -48,7 +49,7 @@ swift run Lepine --render frame.png --frame off         # without the plates, br
 swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (View → Ray Tracing off)
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
-swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels
+swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 ```
 
 The first run builds the app, which takes a minute. See

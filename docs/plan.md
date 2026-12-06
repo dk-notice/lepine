@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3 and 7c-1 done; step 7c-2 is next.
+**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3, 7c-1 and 7c-2 done; step 7c-3 is next.
 
 ## Finished steps
 
@@ -29,6 +29,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7b-2 | Ray tracing in the window: one path a pixel at full resolution, with motion vectors; temporal accumulation of the difference from the studio-only light (default, owner 2026-12-05), MetalFX's denoiser or none, by View → Denoiser; View → Ray Tracing; `--ray-tracing window`, `--denoiser`, GPU time per frame; `LiveRayTracingTests` |
 | 7b-3 | A good-looking picture without ray tracing: screen-space ambient occlusion (SAO at half size, specular occlusion), on with ray tracing off; View → Ambient Occlusion, `--ambient-occlusion`; `--ray-tracing off` prints GPU time; `AmbientOcclusionTests`, `back-ring-occlusion` reference |
 | 7c-1 | Machined finishes: Côtes de Genève on the bridges, perlage on the main plate, circular graining on the gilt and winding wheels, as anisotropic grooves worked out per pixel in both lightings; View → Finishes and `--finishes`; `FinishTests`, `FinishAssignmentTests` |
+| 7c-2 | Blued steel: screw heads, hands and hairspring under a 60 nm oxide film, thin-film interference (Belcour and Barla, as glTF's iridescence) in both lightings; hands deep blue (owner, 2026-12-06); View → Finishes → Blued Steel, `--finishes bluing`; `BluedSteelTests` |
 
 ## Batch-end checks
 
@@ -270,10 +271,9 @@ rendering technique with its own tests and reference images:
 
 - **7c-1 — Machined finishes** (done): Côtes de Genève, perlage and circular graining as grooves
   that stretch reflections; View → Finishes switches each ([Finishes](features/finishes.md)).
-- **7c-2 — Blued steel:** screws, hands and hairspring with a color that shifts with the
-  viewing angle (thin-film). To settle with the owner: true blued steel is a deep blue, darker
-  than the light blue chosen for the hands so they read against the background (owner,
-  2026-12-04).
+- **7c-2 — Blued steel** (done): screws, hands and hairspring under a thin oxide film whose
+  color shifts with the viewing angle; all deep blue, the hands included (owner, 2026-12-06)
+  ([Blued steel](features/blued-steel.md)).
 - **7c-3 — Ruby refraction:** jewels with true refraction, by ray tracing.
 
 #### 7d — Clean edges, depth of field, frame rate

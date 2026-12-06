@@ -4,10 +4,10 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
-/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish,
-/// View → Ray Tracing, View → Denoiser and View →
-/// Ambient Occlusion choosing how it is lit, a View → Speed menu for slow motion, and View → Show
-/// Statistics for frame rate and GPU time.
+/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
+/// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
+/// it is lit, a View → Speed menu for slow motion, and View → Show Statistics for frame rate and
+/// GPU time.
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -23,6 +23,7 @@ struct LepineApp: App {
     @AppStorage("cotesDeGeneve") private var cotesDeGeneve = true
     @AppStorage("perlage") private var perlage = true
     @AppStorage("circularGraining") private var circularGraining = true
+    @AppStorage("bluing") private var bluing = true
     /// Whether the window ray-traces (step 7b-2): on by default; off shows the step 7a studio
     /// light alone. Kept between launches.
     @AppStorage("rayTracing") private var rayTracing = true
@@ -50,6 +51,7 @@ struct LepineApp: App {
         if cotesDeGeneve { finishes.insert(.cotesDeGeneve) }
         if perlage { finishes.insert(.perlage) }
         if circularGraining { finishes.insert(.circularGraining) }
+        if bluing { finishes.insert(.bluing) }
         return finishes
     }
 
@@ -82,6 +84,7 @@ struct LepineApp: App {
                     Toggle("Côtes de Genève", isOn: $cotesDeGeneve)
                     Toggle("Perlage", isOn: $perlage)
                     Toggle("Circular Graining", isOn: $circularGraining)
+                    Toggle("Blued Steel", isOn: $bluing)
                 }
                 Toggle("Ray Tracing", isOn: $rayTracing)
                 Picker("Denoiser", selection: $denoiser) {
