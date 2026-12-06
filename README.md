@@ -75,7 +75,13 @@ GLUT, captured from a 500 × 500 window and cropped: the default style and the w
 ## Requirements
 
 - macOS 27 or later on an Apple-silicon Mac with an M3 or later (hardware ray tracing)
-- Xcode 27 or later, with its Metal toolchain
+- To build it: Xcode 27 or later, with its Metal toolchain
+
+## Download
+
+Each release on the [Releases page](https://github.com/dk-notice/lepine/releases) has
+`Lepine-<version>.zip`: a ready-built `Lepine.app`, signed and notarized by Apple, so it opens on
+any Mac that meets the requirements. Unzip it and move `Lepine.app` to `/Applications`.
 
 ## Build and run
 
@@ -88,7 +94,8 @@ open build/Lepine.app
 ```
 
 It can be copied to `/Applications`. It is signed for this Mac only ("ad hoc"), so it isn't
-meant to be passed to other Macs.
+meant to be passed to other Macs: the downloadable releases are made with
+`scripts/make-release.sh` ([howto](docs/howto.md#releasing-a-version)).
 
 Or run it straight from the source, which also gives the `--render` command for still frames:
 

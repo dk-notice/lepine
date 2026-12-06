@@ -34,6 +34,22 @@ an icon it renders itself (`scripts/make-icon.swift`; the app page's "App bundle
 identifier, apart from those of `swift run Lepine` (domain `Lepine`). `--render` doesn't create
 folders.
 
+## Releasing a version
+
+A release is a tag on `main` (`v1.0`, made at a batch's end) plus a GitHub Release with a
+notarized app. Once per Mac: a "Developer ID Application" certificate in the keychain, and the
+notary's login saved with `xcrun notarytool store-credentials lepine-notary` (it asks for the
+Apple ID, an app-specific password and the team ID; nothing is written in the repository). Then:
+
+```
+scripts/make-release.sh v1.0          # build/release/Lepine-v1.0.zip, notarized and stapled
+gh release create v1.0 build/release/Lepine-v1.0.zip --title "Lepine 1.0" --notes-file notes.md
+```
+
+The script builds the tag itself, not the checkout, so a release can be made from `main` after
+later commits. Notarizing takes a few minutes, while Apple's service checks the upload. The
+script stops if `spctl` (macOS's own check of a downloaded app) doesn't accept the result.
+
 ## Tests
 
 Always `scripts/test.sh` (`CLAUDE.md`, "Testing"):
