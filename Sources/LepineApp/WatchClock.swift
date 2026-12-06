@@ -8,8 +8,8 @@ import Movement
 ///
 /// Still a time, not a running total: each frame's time is worked out from the clock and the one
 /// moment the speed last changed, so even slowed it can't drift (`CLAUDE.md`, "Architecture").
-/// The time zone is `autoupdatingCurrent`, so moving the Mac to another zone moves the hands
-/// while Lepine runs (`current` can keep the zone it first read).
+/// The time zone is read on every call as `autoupdatingCurrent`, the form Apple gives for
+/// tracking the Mac's zone (not checked by changing the zone while Lepine runs).
 struct WatchClock {
     enum Speed: Double, CaseIterable {
         case realTime = 1, tenth = 0.1, hundredth = 0.01

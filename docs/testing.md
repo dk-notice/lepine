@@ -80,8 +80,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   6497 through its pre-calibre names (`Watch`, `GoingTrain`, …).
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
-  reaches from its root circle to its tips; a wheel's ogive rises about 1.22 modules above the
-  pitch circle and a pinion's leaf about half a module; a pinion with no spokes or hole is solid;
+  reaches from its root circle to its tips; the center wheel's ogive rises about 1.22 modules above
+  the pitch circle and the third pinion's leaf about half a module; a pinion with no spokes or hole is solid;
   all but the escape wheel's club teeth sit on their
   pitch circle. `EscapementClearanceTests`: through two beats, no part of the pallet fork cuts into
   the escape wheel or arbor (true outlines); at rest the locking stone holds a tooth and the

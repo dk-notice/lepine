@@ -174,12 +174,13 @@ elsewhere, each with the test that guards it. -->
 - The direction-to-image mapping in `EnvironmentMapping.h` (the shader files that include it, directly or through `StudioLight.h`) must match
   `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
   Not guarded by a test (`MaterialTests` checks the Swift side only).
-- The uniform structs in `FrameRenderer.swift` (`FrameUniforms`, `DrawUniforms`, `ToneUniforms`, matched in `Shaders.metal`) and the
+- `FrameUniforms` and `DrawUniforms` (in `FrameRenderer.swift`) and the
   vertex layout in `GPUMesh` (stride 24, position then normal, which the acceleration structures
   also read) must match `MeshShading.h`, `InstanceData`, `MeshReference` and `TraceUniforms`
-  (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h` (`TraceUniforms` and `MotionUniforms` are in `RayTracedLighting.swift`, `AntialiasingUniforms` in `TemporalAntialiasing.swift`),
+  (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h`, `ToneUniforms` (in `FrameRenderer.swift`) must match `Shaders.metal`,
   `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
-  `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`,
+  `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal` (each Swift
+  struct is in the file of its pass: `grep -rn "struct .*Uniforms" Sources`),
   `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which
   `Shaders.metal` also includes, for the tone-mapping pass), and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.

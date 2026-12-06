@@ -41,13 +41,15 @@ One line per check: when, what it covered, how many points came back and where e
 
 - **v1.0 (step 8c, 2026-12-06).** Code-only read of the docs, three agents: general docs 10
   points, movement pages 13, rendering pages 5 plus 2 stale code comments; all fixed in the docs
-  or comments, none was a code fault. Fresh-eyes code review: 10 points; 2 fixed (the clock
-  follows a time-zone change, `Calibre.init` checks the hairspring's swing), 1 to `bugs.md`
+  or comments, none was a code fault. Fresh-eyes code review: 10 points; 2 acted on
+  (`Calibre.init` checks the hairspring's swing; the clock reads `autoupdatingCurrent`, possibly
+  no change from `current`, not checked by changing the Mac's zone), 1 to `bugs.md`
   (false surfaces inside ray-traced jewels), 7 to `ideas.md` ("Hardening from the v1.0
   code review"). `state.md` trimmed from 334 to 290 lines: the "Now" section became pointers,
   its green-patches tip moved to `depth-of-field.md`; two untrue rule lines corrected. Metal
   validation (tests, renders, the window): no messages. Assets: nothing under `reference/` or
-  from a CAD mesh tracked. A check of the corrections by a further agent: see the 8c merge.
+  from a CAD mesh tracked. A further agent checked the corrections: 4 more fixed (2 state.md
+  lines, 2 comments).
 
 # Part 1 — a first working version
 
