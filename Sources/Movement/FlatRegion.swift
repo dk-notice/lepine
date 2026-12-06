@@ -18,6 +18,15 @@ public indirect enum FlatRegion: Sendable {
     case intersection([FlatRegion])
     /// The first region with the second cut out of it.
     case subtracting(FlatRegion, FlatRegion)
+    /// Every point within `by` of the region: a recess a little larger than the part it holds.
+    /// Exact where the region's own distance is exact outside it (circles, polygons and their
+    /// unions).
+    case grown(FlatRegion, by: Double)
+    /// A toothed wheel's outline as one tooth repeated `count` times round `center`: `tooth` is
+    /// the sector from the center out to one tooth, its middle along +X, as polygon corners
+    /// (`WindingWorks.Teeth`); tooth k is turned by `phase + k × 2π / count`. Its distance looks
+    /// only at the nearest three teeth, so a wheel of many teeth costs as little as one.
+    case toothed(center: SIMD2<Double>, count: Int, phase: Double, tooth: [SIMD2<Double>])
 
     public func contains(_ p: SIMD2<Double>) -> Bool { distance(to: p) < 0 }
 
@@ -33,6 +42,17 @@ public indirect enum FlatRegion: Sendable {
             return parts.map { $0.distance(to: p) }.max() ?? -.infinity
         case .subtracting(let kept, let cut):
             return max(kept.distance(to: p), -cut.distance(to: p))
+        case .grown(let region, let margin):
+            return region.distance(to: p) - margin
+        case .toothed(let center, let count, let phase, let tooth):
+            // The sectors tile the wheel, so the distance to the nearest three is the distance to
+            // the wheel outside it (and keeps the sign inside, as a union does).
+            let pitch = 2 * Double.pi / Double(count), q = p - center
+            let k = ((atan2(q.y, q.x) - phase) / pitch).rounded()
+            return (-1...1).map { j -> Double in
+                let a = -(phase + (k + Double(j)) * pitch), c = cos(a), s = sin(a)
+                return Self.polygonDistance(tooth, SIMD2(q.x * c - q.y * s, q.x * s + q.y * c))
+            }.min()!
         }
     }
 
@@ -53,6 +73,12 @@ public indirect enum FlatRegion: Sendable {
                     boxes.map(\.max).reduce(boxes[0].max) { pointwiseMin($0, $1) })
         case .subtracting(let kept, _):
             return kept.bounds
+        case .grown(let region, let margin):
+            let box = region.bounds
+            return (box.min - margin, box.max + margin)
+        case .toothed(let center, _, _, let tooth):
+            let reach = tooth.map { ($0 * $0).sum().squareRoot() }.max()!
+            return (center - reach, center + reach)
         }
     }
 
