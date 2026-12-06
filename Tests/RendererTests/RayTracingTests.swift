@@ -39,6 +39,21 @@ import simd
         #expect(largest <= 2)
     }
 
+    /// The same for the finished floors seen from 45° above, where a finish's grooves turn the
+    /// reflection most: looking straight down, Côtes de Genève barely changes it, so the test
+    /// above would miss the tracing losing its grooves.
+    @Test(arguments: finished)
+    func finishedFloorsMatchTheStudioFromAnAngle(_ floor: Material) throws {
+        let renderer = try FrameRenderer()
+        let oblique = Camera(position: [0, -3, 3], target: [0, 0, 0], fieldOfView: 0.8, near: 0.1, far: 100)
+        let scene = RenderScene(camera: oblique, items: [try floorItem(floor, renderer)])
+        let studio = try renderer.renderOffscreen(scene, width: Self.size.width, height: Self.size.height, lighting: .studio)
+        let traced = try renderer.renderOffscreen(scene, width: Self.size.width, height: Self.size.height,
+                                                  lighting: Self.lighting)
+        let largest = zip(studio.bgraBytes, traced.bgraBytes).map { abs(Int($0) - Int($1)) }.max() ?? 0
+        #expect(largest <= 2)
+    }
+
     /// A roof 3 mm up over the right half (x > 0), above the camera so it isn't seen, hides most
     /// of the studio from the floor beneath it: ray-traced, that half goes much darker than the
     /// other, which loses only the part of the sky the roof's edge hides from it. Each half is

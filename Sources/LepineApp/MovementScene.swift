@@ -93,7 +93,7 @@ final class MovementScene {
     }
 
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool,
-               finishes: Finishes = .all) -> RenderScene {
+               finishes: Finishes) -> RenderScene {
         let pose = calibre.pose(at: time)
         var items = parts.map { part, mesh in
             DrawItem(mesh: mesh,
