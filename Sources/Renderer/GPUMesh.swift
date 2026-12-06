@@ -6,6 +6,8 @@ struct GPUMesh {
     let vertices: MTLBuffer
     let indices: MTLBuffer
     let indexCount: Int
+    /// Bytes from one vertex to the next: position and normal, three floats each.
+    static let vertexStride = 24
 
     /// Interleaves position and normal per vertex as six floats, the layout of `MeshVertex` in
     /// Shaders.metal (packed_float3 twice, 24 bytes).

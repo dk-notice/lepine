@@ -1,8 +1,9 @@
 import Testing
 @testable import LepineApp
 import Movement
+import Renderer
 
-/// `--render`'s command line: the dial, view and frame options and their defaults.
+/// `--render`'s command line: the dial, view, frame and lighting options and their defaults.
 @Suite struct RenderCommandTests {
     @Test func dialDefaultsToTheRing() throws {
         let options = try #require(RenderCommand.parse(["--render", "a.png"]))
@@ -34,5 +35,23 @@ import Movement
         #expect(try !#require(RenderCommand.parse(["--render", "a.png", "--frame", "off"])).showsFrame)
         #expect(RenderCommand.parse(["--render", "a.png", "--frame", "maybe"]) == nil)
         #expect(RenderCommand.parse(["--render", "a.png", "--frame"]) == nil)
+    }
+
+    @Test func stillsAreRayTracedUnlessTurnedOff() throws {
+        let still = Lighting.rayTraced(samplesPerPixel: Lighting.stillSamplesPerPixel)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png"])).lighting == still)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "on"])).lighting == still)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off"])).lighting == .studio)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "yes"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing"]) == nil)
+    }
+
+    @Test func samplesSetHowManyPathsEachPixelAverages() throws {
+        let options = try #require(RenderCommand.parse(["--render", "a.png", "--samples", "32"]))
+        #expect(options.lighting == .rayTraced(samplesPerPixel: 32))
+        for bad in ["0", "-4", "+4", "many", "20000"] {
+            #expect(RenderCommand.parse(["--render", "a.png", "--samples", bad]) == nil)
+        }
+        #expect(RenderCommand.parse(["--render", "a.png", "--samples"]) == nil)
     }
 }

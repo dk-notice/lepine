@@ -37,7 +37,10 @@ public final class FrameRenderer {
     private let toneMapPipeline: MTLRenderPipelineState
     private let depthState: MTLDepthStencilState
     private let environment: StudioEnvironment
+    private let library: MTLLibrary
     private var meshes: [GPUMesh] = []
+    /// Made on the first ray-traced frame, so a window that never asks for it pays nothing.
+    private var rayTracing: RayTracedLighting?
     /// The high-range images drawn into, by size: one per window size in use.
     private var sceneTargets: [SIMD2<Int>: MTLTexture] = [:]
 
@@ -69,6 +72,7 @@ public final class FrameRenderer {
         self.pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
         self.toneMapPipeline = try device.makeRenderPipelineState(descriptor: toneMap)
         self.depthState = depthState
+        self.library = library
         self.environment = try StudioEnvironment(device: device, queue: queue, library: library)
     }
 
@@ -78,44 +82,89 @@ public final class FrameRenderer {
         return MeshHandle(index: meshes.count - 1)
     }
 
-    /// Draws `scene` into `pass` and commits it; with a `drawable`, presents it. The pass needs a
-    /// color and a depth attachment. Returns the command buffer, so a caller that reads the
-    /// result can wait for it.
+    /// Draws `scene` into `pass` lit as `lighting` asks, and commits it; with a `drawable`,
+    /// presents it. The pass needs a color and a depth attachment. Returns the command buffers
+    /// committed, in order, so a caller that reads the result can wait for the last and check
+    /// each for errors.
     ///
-    /// Two passes: the meshes are lit into a high-range image (using the pass's depth
-    /// attachment), then one screen-covering triangle tone-maps it into the pass's color
-    /// attachment. Pixels nothing covered get the background color exactly.
+    /// The scene is lit into a high-range image (with the studio alone, or ray-traced; the pass's
+    /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
+    /// the pass's color attachment. Pixels nothing covered get the background color exactly.
     ///
     /// No frame-pacing code is needed: nothing the GPU reads is rewritten between frames (the
-    /// per-frame values are copied in with each draw call), and a window's drawable pool already
-    /// limits how far the CPU can run ahead.
+    /// per-frame values are copied in with each draw call, and the ray tracing makes new
+    /// buffers each frame), and a window's drawable pool already limits how far the CPU can run
+    /// ahead.
     @discardableResult
-    public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor,
-                            drawable: MTLDrawable? = nil) throws -> MTLCommandBuffer {
-        guard let commandBuffer = commandQueue.makeCommandBuffer(),
-              let target = pass.colorAttachments[0].texture else {
-            throw RendererError.setupFailed("command buffer")
+    public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
+                            drawable: MTLDrawable? = nil) throws -> [MTLCommandBuffer] {
+        guard let target = pass.colorAttachments[0].texture else {
+            throw RendererError.setupFailed("render target")
         }
-        let sceneTarget = try sceneTarget(width: target.width, height: target.height)
+        let aspectRatio = Float(target.width) / Float(max(target.height, 1))
+        let frame = FrameUniforms(
+            viewProjection: scene.camera.projectionMatrix(aspectRatio: aspectRatio) * scene.camera.viewMatrix,
+            cameraPosition: scene.camera.position,
+            environmentTurn: Self.environmentTurn,
+            prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
+
+        let light: MTLTexture
+        var commandBuffers: [MTLCommandBuffer]
+        switch lighting {
+        case .studio:
+            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+                throw RendererError.setupFailed("command buffer")
+            }
+            light = try sceneTarget(width: target.width, height: target.height)
+            try encodeStudioLight(scene, frame: frame, depth: pass.depthAttachment.texture, into: light,
+                                  commandBuffer: commandBuffer)
+            commandBuffers = [commandBuffer]
+        case .rayTraced(let samplesPerPixel):
+            if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
+            (light, commandBuffers) = try rayTracing!.encode(
+                scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
+                width: target.width, height: target.height, samplesPerPixel: samplesPerPixel,
+                queue: commandQueue, depthState: depthState)
+        }
+
+        let commandBuffer = commandBuffers.last!
+        let screenPass = MTLRenderPassDescriptor()
+        screenPass.colorAttachments[0].texture = target
+        screenPass.colorAttachments[0].loadAction = .dontCare  // every pixel is written
+        screenPass.colorAttachments[0].storeAction = .store
+        guard let toneEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: screenPass) else {
+            throw RendererError.setupFailed("tone-mapping encoder")
+        }
+        let clear = Self.backgroundClearColor
+        var tone = ToneUniforms(exposure: Self.exposure,
+                                background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)))
+        toneEncoder.setRenderPipelineState(toneMapPipeline)
+        toneEncoder.setFragmentTexture(light, index: 0)
+        toneEncoder.setFragmentBytes(&tone, length: MemoryLayout<ToneUniforms>.stride, index: 0)
+        toneEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        toneEncoder.endEncoding()
+
+        if let drawable { commandBuffer.present(drawable) }
+        commandBuffer.commit()
+        return commandBuffers
+    }
+
+    /// The step 7a lighting: each mesh lit by the studio alone, into `light`.
+    private func encodeStudioLight(_ scene: RenderScene, frame: FrameUniforms, depth: MTLTexture?,
+                                   into light: MTLTexture, commandBuffer: MTLCommandBuffer) throws {
         let lightPass = MTLRenderPassDescriptor()
-        lightPass.colorAttachments[0].texture = sceneTarget
+        lightPass.colorAttachments[0].texture = light
         lightPass.colorAttachments[0].loadAction = .clear
         lightPass.colorAttachments[0].storeAction = .store
         lightPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        lightPass.depthAttachment.texture = pass.depthAttachment.texture
+        lightPass.depthAttachment.texture = depth
         lightPass.depthAttachment.loadAction = .clear
         lightPass.depthAttachment.storeAction = .dontCare
         lightPass.depthAttachment.clearDepth = 1
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: lightPass) else {
             throw RendererError.setupFailed("render encoder")
         }
-
-        let aspectRatio = Float(target.width) / Float(max(target.height, 1))
-        var frame = FrameUniforms(
-            viewProjection: scene.camera.projectionMatrix(aspectRatio: aspectRatio) * scene.camera.viewMatrix,
-            cameraPosition: scene.camera.position,
-            environmentTurn: Self.environmentTurn,
-            prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
+        var frame = frame
         var irradiance = environment.irradiance
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depthState)
@@ -137,27 +186,6 @@ public final class FrameRenderer {
                                           indexBufferOffset: 0)
         }
         encoder.endEncoding()
-
-        let color = pass.colorAttachments[0]!
-        let screenPass = MTLRenderPassDescriptor()
-        screenPass.colorAttachments[0].texture = color.texture
-        screenPass.colorAttachments[0].loadAction = .dontCare  // every pixel is written
-        screenPass.colorAttachments[0].storeAction = .store
-        guard let toneEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: screenPass) else {
-            throw RendererError.setupFailed("tone-mapping encoder")
-        }
-        let clear = Self.backgroundClearColor
-        var tone = ToneUniforms(exposure: Self.exposure,
-                                background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)))
-        toneEncoder.setRenderPipelineState(toneMapPipeline)
-        toneEncoder.setFragmentTexture(sceneTarget, index: 0)
-        toneEncoder.setFragmentBytes(&tone, length: MemoryLayout<ToneUniforms>.stride, index: 0)
-        toneEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        toneEncoder.endEncoding()
-
-        if let drawable { commandBuffer.present(drawable) }
-        commandBuffer.commit()
-        return commandBuffer
     }
 
     /// The high-range image for a target of this size, made on first use. Windows resized many
@@ -222,6 +250,7 @@ struct ToneUniforms {
 public enum RendererError: Error, CustomStringConvertible {
     case noMetalDevice
     case noMetal3
+    case noRayTracing
     case setupFailed(String)
     case gpuFailed(String)
     case imageWriteFailed(String)
@@ -230,6 +259,7 @@ public enum RendererError: Error, CustomStringConvertible {
         switch self {
         case .noMetalDevice: "No Metal device found."
         case .noMetal3: "This Mac's GPU doesn't support Metal 3 (Apple silicon is needed)."
+        case .noRayTracing: "This Mac's GPU doesn't support ray tracing."
         case .setupFailed(let what): "Metal setup failed: couldn't create the \(what)."
         case .gpuFailed(let reason): "The GPU couldn't finish the frame: \(reason)"
         case .imageWriteFailed(let path): "Couldn't write the image to \(path)."
