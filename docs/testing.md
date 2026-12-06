@@ -111,6 +111,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   `MeshChecks.swift`.
 - **Renderer:** `OffscreenImageTests`: an offscreen frame has the requested size and the
   background's sRGB color; a mesh in view is drawn lit and the corners stay background.
+  `GPUMeshTests`: uploading refuses a mesh with a normal missing, an index past its last
+  vertex, or a stray index.
   `MaterialTests`: a rough surface blurs the studio, a metal tints its reflections and a
   non-metal doesn't, the diffuse light's nine terms match a direct sum over the studio, the
   studio image is the right way up and keeps its bright lamps. `RayTracingTests`: with nothing

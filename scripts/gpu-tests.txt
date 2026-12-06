@@ -16,3 +16,4 @@ BluedSteelTests       # renders blued and plain steel floors through Metal
 RubyRefractionTests   # traces rays through clear ruby
 AntialiasingTests     # renders and traces edges through Metal
 DepthOfFieldTests     # renders and blurs through Metal
+GPUMeshTests          # uploads meshes to a Metal device

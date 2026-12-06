@@ -147,8 +147,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     again when it changes.
   - `Material` checks nothing (film thickness ≥ 0, absorption ≥ 0), and "clear" is decided in
     three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
-  - Smaller: `GPUMesh` zips positions and normals (a length mismatch writes too few vertices);
-    a window render error is logged every frame.
+  - Smaller: a window render error is logged every frame.
 
 ## Not taken
 
