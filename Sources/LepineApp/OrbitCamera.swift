@@ -65,6 +65,19 @@ struct OrbitCamera: Equatable {
         target = Self.center + offset
     }
 
+    /// Within the limits dragging, zooming and panning keep to: pitch and distance in their
+    /// ranges, the target within `panLimit` of the center. For a camera set directly (the
+    /// control channel's `camera` command).
+    func clamped() -> OrbitCamera {
+        var camera = self
+        camera.pitch = min(max(pitch, Self.pitchRange.lowerBound), Self.pitchRange.upperBound)
+        camera.distance = min(max(distance, Self.distanceRange.lowerBound), Self.distanceRange.upperBound)
+        let offset = target - Self.center
+        let length = simd_length(offset)
+        if length > Self.panLimit { camera.target = Self.center + offset * (Self.panLimit / length) }
+        return camera
+    }
+
     /// Zooms by a factor: above 1 moves closer.
     mutating func zoom(by factor: Double) {
         distance = min(max(distance / factor, Self.distanceRange.lowerBound), Self.distanceRange.upperBound)

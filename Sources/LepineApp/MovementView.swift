@@ -26,6 +26,9 @@ struct MovementView: NSViewRepresentable {
         view.depthStencilPixelFormat = FrameRenderer.depthPixelFormat
         view.depthStencilStorageMode = .memoryless
         view.preferredFramesPerSecond = 120
+        // The control channel's screenshots copy the presented picture, which a framebuffer-only
+        // drawable doesn't allow; it stays framebuffer-only (a little faster) without `--control`.
+        view.framebufferOnly = RemoteControl.channel == nil
         view.delegate = context.coordinator
         view.windowRenderer = context.coordinator
         return view
@@ -132,10 +135,15 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
     let history = FrameHistory()
     /// The statistics overlay while shown (View → Show Statistics), with what it sums up. Frame
-    /// times are only gathered while it shows.
+    /// times are only gathered while it shows or the control channel is on.
     private var overlay: StatisticsOverlay?
     private var statistics = FrameStatistics()
     private let gpuTimes = GPUTimeMailbox()
+    /// The last half second's statistics and the drawable's size then, for the control channel's
+    /// `stats`; nil until a period has been measured.
+    private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize)?
+    /// Screenshots asked for over the control channel, each answered with the next frame drawn.
+    private var pendingCaptures: [@MainActor (OffscreenImage) -> Void] = []
     /// The render error last logged, so a failure repeated every frame is logged once (and again
     /// when it changes or comes back after a good frame), not 120 times a second.
     private var loggedError: String?
@@ -147,14 +155,23 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
+    private var measures: Bool { overlay != nil || RemoteControl.channel != nil }
+
+    /// Hands the next frame this window draws, exactly as presented, to `handler`.
+    func captureNextFrame(_ handler: @escaping @MainActor (OffscreenImage) -> Void) {
+        pendingCaptures.append(handler)
+    }
+
     func showStatistics(_ shows: Bool, in view: MTKView) {
         guard shows != (overlay != nil) else { return }
         if shows {
             let overlay = StatisticsOverlay()
             overlay.place(in: view)
             self.overlay = overlay
-            statistics.reset()
-            _ = gpuTimes.collect()  // any left from the last time it showed
+            if RemoteControl.channel == nil {  // otherwise it never stopped measuring
+                statistics.reset()
+                _ = gpuTimes.collect()  // any left from the last time it showed
+            }
         } else {
             overlay?.removeFromSuperview()
             overlay = nil
@@ -166,17 +183,25 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
               let drawable = view.currentDrawable else { return }
         let now = clock.time(at: Date())
         var gpuTimeHandler: (@Sendable (Double) -> Void)?
-        if overlay != nil {
+        if measures {
             let mailbox = gpuTimes
             gpuTimeHandler = { mailbox.post($0) }
+        }
+        var captureHandler: (@Sendable (OffscreenImage) -> Void)?
+        if !pendingCaptures.isEmpty {
+            let handlers = pendingCaptures
+            pendingCaptures = []
+            captureHandler = { image in
+                Task { @MainActor in for handler in handlers { handler(image) } }
+            }
         }
         do {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
                                                  finishes: finishes),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
                                      history: history,
-                                     gpuTimeHandler: gpuTimeHandler)
-            if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }
+                                     gpuTimeHandler: gpuTimeHandler, captureHandler: captureHandler)
+            if measures { updateStatistics(drawableSize: view.drawableSize) }
             loggedError = nil
         } catch {
             let text = "\(error)"
@@ -187,11 +212,12 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    private func updateStatistics(_ overlay: StatisticsOverlay, drawableSize: CGSize) {
+    private func updateStatistics(drawableSize: CGSize) {
         for time in gpuTimes.collect() { statistics.recordGPUTime(time) }
         if let summary = statistics.recordFrame(at: ProcessInfo.processInfo.systemUptime) {
-            overlay.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
-                                                  aperture: aperture, drawableSize: drawableSize)
+            latestStatistics = (summary, drawableSize)
+            overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
+                                                   aperture: aperture, drawableSize: drawableSize)
         }
     }
 }

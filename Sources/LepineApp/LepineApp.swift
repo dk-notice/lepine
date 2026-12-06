@@ -9,41 +9,42 @@ import SwiftUI
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
 /// aperture, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
-/// and View → Show Statistics for frame rate and GPU time.
+/// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
+/// by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
 
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     /// The dial drawn in every window, kept between launches (in the app's user defaults).
-    @AppStorage("dialStyle") private var dial = Dial.defaultStyle
+    @AppStorage(ViewSettings.dial) private var dial = Dial.defaultStyle
     /// Whether the plates and bridges are drawn: on by default; off shows the bare train, which
     /// the bridges mostly cover from the back. Kept between launches.
-    @AppStorage("showsFrame") private var showsFrame = true
+    @AppStorage(ViewSettings.showsFrame) private var showsFrame = true
     /// Which machined finishes are drawn (step 7c-1): each on by default; off shows that part
     /// plain, for comparison. Kept between launches.
-    @AppStorage("cotesDeGeneve") private var cotesDeGeneve = true
-    @AppStorage("perlage") private var perlage = true
-    @AppStorage("circularGraining") private var circularGraining = true
-    @AppStorage("bluing") private var bluing = true
+    @AppStorage(ViewSettings.cotesDeGeneve) private var cotesDeGeneve = true
+    @AppStorage(ViewSettings.perlage) private var perlage = true
+    @AppStorage(ViewSettings.circularGraining) private var circularGraining = true
+    @AppStorage(ViewSettings.bluing) private var bluing = true
     /// Whether the window ray-traces (step 7b-2): on by default; off shows the step 7a studio
     /// light alone. Kept between launches.
-    @AppStorage("rayTracing") private var rayTracing = true
+    @AppStorage(ViewSettings.rayTracing) private var rayTracing = true
     /// How a ray-traced frame's grain is cleaned up; accumulation by default (owner,
     /// 2026-12-05). Kept between launches.
-    @AppStorage("denoiser") private var denoiser = LiveDenoiser.accumulation
+    @AppStorage(ViewSettings.denoiser) private var denoiser = LiveDenoiser.accumulation
     /// Whether the picture without ray tracing gets screen-space ambient occlusion (step 7b-3): on
     /// by default; off shows the plain step 7a light, for comparison. Kept between launches.
-    @AppStorage("ambientOcclusion") private var ambientOcclusion = true
+    @AppStorage(ViewSettings.ambientOcclusion) private var ambientOcclusion = true
     /// Whether edges are smoothed by temporal antialiasing (step 7d-1): on by default; off shows
     /// the jagged edges, for comparison. Kept between launches.
-    @AppStorage("antialiasing") private var antialiasing = true
+    @AppStorage(ViewSettings.antialiasing) private var antialiasing = true
     /// Depth of field (step 7d-2): off by default (owner, 2026-12-06), or an f-number. Kept
     /// between launches.
-    @AppStorage("aperture") private var aperture = Aperture.off
+    @AppStorage(ViewSettings.aperture) private var aperture = Aperture.off
     /// Whether the window shows frames per second, GPU time a frame, the lighting and the
     /// drawable's size in a corner: off by default, a debugging aid. Kept between launches.
-    @AppStorage("showsStatistics") private var showsStatistics = false
+    @AppStorage(ViewSettings.showsStatistics) private var showsStatistics = false
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -72,6 +73,12 @@ struct LepineApp: App {
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              antialiasing: antialiasing, aperture: aperture, showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
+                    // The control channel's `set speed`, by the same route as View → Speed.
+                    .onReceive(NotificationCenter.default.publisher(for: .setSpeed)) { notification in
+                        guard let raw = notification.userInfo?["speed"] as? Double,
+                              let speed = WatchClock.Speed(rawValue: raw) else { return }
+                        clock.setSpeed(speed, at: Date())
+                    }
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
                     .padding()
@@ -134,6 +141,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // background tool: no Dock icon and the window behind the terminal. Make it a normal app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        if let path = LepineMain.controlSocketPath { RemoteControl.start(at: path) }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        RemoteControl.stop()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
