@@ -46,6 +46,7 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$icon/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 
+# Unquoted EOF so $version is filled in: any other $ or backtick added below must be escaped.
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

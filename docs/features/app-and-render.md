@@ -108,8 +108,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 Info.plist with the version and the icon, signed ad hoc for this Mac. The version is written
 once, as `AboutPanel.version`; the script reads it from that line. The icon is rendered by the
 app itself each time: the dial side at 10:08:30, 1024 × 1024, ray-traced, which
-`scripts/make-icon.swift` shrinks into an 824 × 824 rounded square of the background color on a
-transparent 1024 canvas (Apple's macOS icon grid), and `iconutil` packs into `AppIcon.icns` at
+`scripts/make-icon.swift` shrinks to 724 × 724 inside an 824 × 824 rounded square of the
+background color (a 50-pixel margin) on a transparent 1024 canvas (Apple's macOS icon grid), and `iconutil` packs into `AppIcon.icns` at
 16 to 1024 pixels. Nothing of the icon is committed. Building the app takes a few seconds more
 for the render.
 
@@ -231,8 +231,8 @@ for the render.
 
 ## Known limits
 
-- `build/Lepine.app` is signed ad hoc, for the Mac that built it: not notarized, so another Mac
-  would refuse to open it. Run from `swift run` there is no bundle, so no icon.
+- `build/Lepine.app` is signed ad hoc, for the Mac that built it: not notarized, so macOS on
+  another Mac blocks it by default. Run from `swift run` there is no bundle, so no icon.
 - The About panel's credits are a short version of the README's; a new outside source must be
   added to both by hand (`ASSETS.md` lists them all).
 - On macOS 26 and later the system draws its own rim round the icon; whether a future macOS
