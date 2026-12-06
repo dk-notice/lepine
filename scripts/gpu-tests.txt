@@ -1,6 +1,6 @@
-# Test suites that need a real GPU. `scripts/test.sh --no-gpu` skips them; CI on GitHub uses it
-# (.github/workflows/ci.yml), because GitHub's Macs are virtual machines without the owner's GPU.
-# Every session on a real Mac still runs them: plain `scripts/test.sh` runs everything.
+# Test suites that need a real GPU. `scripts/test.sh --no-gpu` skips them, for a machine without
+# one (GitHub's virtual Macs, when the project had CI until 2026-12-05).
+# Every session on a real Mac runs them: plain `scripts/test.sh` runs everything.
 #
 # One suite name per line; `#` starts a comment. Each is passed to `swift test --skip` as
 # "\.<Suite>/", a regular expression matched against "<Module>.<Suite>/<test>()".

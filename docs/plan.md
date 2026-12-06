@@ -22,7 +22,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 6a | Frame: main plate (sinks, recesses, jewel holes), barrel, train-wheel and pallet bridges and the balance cock, drawn as slabs of measured circles, slots and polygons and traced by marching squares; View → Frame and `--frame on\|off` |
 | 6b | Jewels and screws: 14 ruby jewels with oil sinks (17 with the impulse pin and pallet stones), Incabloc-style shock settings with cap jewels and lyre springs, 8 slotted screws in sinks (6 chamfered); bridges written as outlines less cuts |
 | 6d | Calibre refactor, no visible change: `Calibre.eta6497` from the 6497's numbers; shared `GearTrain`, `LeverEscapement` and `HairspringLayout` rules; arbors as names each calibre lists; parts placed through a tree of frames (`Placement`); every earlier test unchanged and 31 renders byte-identical |
-| 6b-2 | CI on GitHub: `.github/workflows/ci.yml` on the `xcode-27` runner runs the build, `scripts/test.sh --no-gpu` (leaving out the suites in `scripts/gpu-tests.txt`) and `scripts/check-docs.py` on every push to `main` and every pull request |
+| 6b-2 | CI on GitHub: `.github/workflows/ci.yml` on the `xcode-27` runner runs the build, `scripts/test.sh --no-gpu` (leaving out the suites in `scripts/gpu-tests.txt`) and `scripts/check-docs.py` on every push to `main` and every pull request. Turned off later (owner, 2026-12-05): no CI |
 | 6c | Winding works and regulator: ratchet and crown wheels (teeth counted and measured on the CAD model) meshing, click and click spring, their screws, on the barrel bridge; the hairspring's stud on its carrier and the regulator with its index and two pins round the balance's shock setting; all fixed frame parts; wheels as one tooth repeated (`FlatRegion.toothed`) |
 
 ## Batch-end checks
@@ -164,6 +164,10 @@ All shown and hidden with View → Frame. Tests: 17 jewels, one on each pivot it
 that moves reaches into them.
 
 #### 6b-2 — CI on GitHub (owner, 2026-12-05; before 6c)
+
+Done, then turned off (owner, 2026-12-05): GitHub's Macs are slow, virtual and have no real GPU,
+so CI ran only part of the tests and made steps wait. `ci.yml` is deleted; see
+[testing.md](testing.md#no-ci).
 
 GitHub builds Lepine and runs its checks on every push to `main` and every pull request, so "the tests pass" has a
 witness besides the session. Add `.github/workflows/ci.yml` (the template's has the shape) on
