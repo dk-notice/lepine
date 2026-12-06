@@ -133,6 +133,9 @@ struct InstanceData {
     var roughness: Float = 0
     var reflectance: Float = 0
     var mesh: UInt32 = 0
+    var anisotropy: Float = 0
+    var finish: UInt32 = 0
+    var finishCenter: SIMD2<Float> = .zero
 
     init() {}
 
@@ -143,6 +146,9 @@ struct InstanceData {
         roughness = material.roughness
         reflectance = material.reflectance
         self.mesh = mesh
+        anisotropy = material.anisotropy
+        finish = material.finish.gpuCode
+        finishCenter = material.finish.center
     }
 }
 

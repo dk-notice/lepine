@@ -4,7 +4,8 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, a View → Dial menu choosing the dial, View →
-/// Frame showing or hiding the plates and bridges, View → Ray Tracing, View → Denoiser and View →
+/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish,
+/// View → Ray Tracing, View → Denoiser and View →
 /// Ambient Occlusion choosing how it is lit, a View → Speed menu for slow motion, and View → Show
 /// Statistics for frame rate and GPU time.
 struct LepineApp: App {
@@ -17,6 +18,11 @@ struct LepineApp: App {
     /// Whether the plates and bridges are drawn: on by default; off shows the bare train, which
     /// the bridges mostly cover from the back. Kept between launches.
     @AppStorage("showsFrame") private var showsFrame = true
+    /// Which machined finishes are drawn (step 7c-1): each on by default; off shows that part
+    /// plain, for comparison. Kept between launches.
+    @AppStorage("cotesDeGeneve") private var cotesDeGeneve = true
+    @AppStorage("perlage") private var perlage = true
+    @AppStorage("circularGraining") private var circularGraining = true
     /// Whether the window ray-traces (step 7b-2): on by default; off shows the step 7a studio
     /// light alone. Kept between launches.
     @AppStorage("rayTracing") private var rayTracing = true
@@ -39,11 +45,20 @@ struct LepineApp: App {
         return (renderer, try MovementScene(renderer: renderer))
     }
 
+    private var finishes: Finishes {
+        var finishes: Finishes = []
+        if cotesDeGeneve { finishes.insert(.cotesDeGeneve) }
+        if perlage { finishes.insert(.perlage) }
+        if circularGraining { finishes.insert(.circularGraining) }
+        return finishes
+    }
+
     var body: some Scene {
         WindowGroup("Lepine") {
             switch drawing {
             case .success(let (renderer, scene)):
                 MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
+                             finishes: finishes,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
@@ -63,6 +78,11 @@ struct LepineApp: App {
                     Text("None").tag(Dial.Style.none)
                 }
                 Toggle("Frame", isOn: $showsFrame)
+                Menu("Finishes") {
+                    Toggle("Côtes de Genève", isOn: $cotesDeGeneve)
+                    Toggle("Perlage", isOn: $perlage)
+                    Toggle("Circular Graining", isOn: $circularGraining)
+                }
                 Toggle("Ray Tracing", isOn: $rayTracing)
                 Picker("Denoiser", selection: $denoiser) {
                     Text("Accumulation").tag(LiveDenoiser.accumulation)

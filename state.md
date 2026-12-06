@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-05 (step 7b-3 done; step 7c is next)
+Updated: 2026-12-06 (step 7c-1 done; step 7c-2 is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -22,8 +22,10 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 are done; step 7c (finishes
-  and rubies) is next: start it with `/next-step`. Open question for the owner after 7b-3: whether
+- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3 and 7c-1 are done; step 7c
+  was split into 7c-1 machined finishes, 7c-2 blued steel and 7c-3 ruby refraction (owner,
+  2026-12-05). Step 7c-2 (blued steel) is next: start it with `/next-step`; its plan entry holds
+  the question about the hands' light blue. Open question for the owner after 7b-3: whether
   the window's default becomes ray tracing off (ambient occlusion, about half the GPU time) to keep
   the Mac cool; ray tracing stays the default until they decide. Step 6e (the ETA 6498 and a Movement menu) moved
   to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
@@ -41,7 +43,9 @@ Keeping it short without losing anything:
   ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
   time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
   and bridges with their jewels, shock settings, screws, winding works, stud and regulator
-  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), all in
+  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), with Côtes de
+  Genève on the bridges, perlage on the plate and circular graining on the wheels
+  ([finishes.md](docs/features/finishes.md); View → Finishes, `--finishes`), all in
   physically based materials lit by a photographed studio
   ([materials-and-lighting.md](docs/features/materials-and-lighting.md)), ray-traced in the
   window and in `--render`, so parts reflect and shadow each other
@@ -56,7 +60,7 @@ Keeping it short without losing anything:
   `.build/release/Lepine`.
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off), so each of steps 7c–7d changes them: show the owner the
+  tracing off), so each of steps 7c-2 to 7d changes them: show the owner the
   new images before replacing the stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
@@ -98,8 +102,12 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
   placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
-- Ruby jewels get true refraction through ray tracing in step 7c (follows from allowing ray
+- Ruby jewels get true refraction through ray tracing in step 7c-3 (follows from allowing ray
   tracing, 2026-12-04).
+- Machined finishes as a decorated 6497 (Côtes de Genève on bridges, perlage on the plate,
+  circular graining on the wheels), each switched in View → Finishes, all on by default (owner,
+  2026-12-05); drawn as grooves worked out per pixel, not textures. Details:
+  [finishes.md](docs/features/finishes.md).
 - Ray tracing: stills average 256 samples a pixel (7b-1); the window traces one a pixel at full
   resolution and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
   none being View-menu choices (MetalFX took 13 to 25 ms a frame and softened the picture);
@@ -208,6 +216,12 @@ elsewhere, each with the test that guards it. -->
   counterclockwise); the other setting makes rays hit the inside of each part's far face, which
   spoils reflections but not shadows. Guarded by
   `RayTracingTests.aPolishedFloorReflectsAPartBesideIt`.
+- A machined finish is laid out in the part's own frame and only on faces flat in it: the
+  bridges' Côtes run on across them only because they are all drawn in the main plate's frame,
+  and a wheel's graining is centered on its frame's origin (or `FramePart.wheelCenter`). The
+  surface pass and the tracer must work out the same grooves (`brushing` and
+  `specularDirection` in `MeshShading.h`). Guarded by `FinishTests`, `FinishAssignmentTests`
+  and `RayTracingTests.finishedFloorsMatchTheStudioFromAnAngle`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

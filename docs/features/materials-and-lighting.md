@@ -27,7 +27,8 @@ with ray tracing off, shows it alone.
   ([Filament docs](https://google.github.io/filament/Filament.md.html), "Parameterization"): a
   base color, metallic (1 or 0), perceptual roughness, and for non-metals a reflectance
   (0.16 · reflectance² at normal incidence). `MovementScene` picks each part's material from its
-  metal (`TrainPart.Metal`) and, for the frame, from whether it is the main plate:
+  metal (`TrainPart.Metal`) and, for the frame, from whether it is the main plate; the plate,
+  bridges and wheels also carry a machined finish ([Finishes](finishes.md)):
 
   | Part | Material | Roughness |
   |---|---|---|
@@ -115,9 +116,8 @@ with ray tracing off, shows it alone.
 - No shadows or reflections between parts: gaps are lit as brightly as open faces. Ambient
   occlusion darkens them ([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and
   reflections ([Ray tracing](ray-tracing.md)).
-- Brushed finishes are only rougher surfaces, without the streaked highlights of real brushing;
-  blued steel is a plain blue metal, not the thin-film color that shifts with angle; ruby has no
-  refraction (all step 7c).
+- Blued steel is a plain blue metal, not the thin-film color that shifts with angle (step 7c-2);
+  ruby has no refraction (step 7c-3). Machined finishes: [Finishes](finishes.md).
 - Near straight up and down, the blurred studio's sampling uses the average texel size, though
   the image's texels are smaller there: rough reflections facing the poles may be a little
   noisier.

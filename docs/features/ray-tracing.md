@@ -59,8 +59,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   hit triangle's normals; `InstanceData` gives each instance's transform and material.
 - **Surface pass** (`RayTracedLighting`, `surfaceVertex` and `gBufferFragment` in
   `RayTracing.metal`): the scene is rasterized as usual, but each pixel stores its surface
-  instead of its light: position (32-bit floats), normal and roughness, reflectance at normal
-  incidence (f0) and diffuse color (half floats). This is a "G-buffer". It also
+  instead of its light: position (32-bit floats), normal, reflectance at normal incidence (f0)
+  and diffuse color (half floats); the normal's and f0's fourth channels hold a machined finish's
+  groove angle and anisotropy ([Finishes](finishes.md)), and the tracer reads roughness from the
+  roughness image below. This is a "G-buffer". It also
   stores, for window frames' denoisers (stills write them too, unused): the **motion vector**
   (how far, in pixels, back to where the point was last frame, from each part's transform last
   frame and the camera's), the view depth
@@ -69,8 +71,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Tracing** (`traceStudioLight`, a compute kernel): from each pixel's surface it follows random
   paths and averages them:
   - *Reflection:* one ray per path, drawn from the surface's GGX lobe (the spread of
-    directions a surface of that roughness reflects into, Filament's model). If it leaves the movement,
-    the blurred studio is read along the mirror direction exactly as step 7a does (noise-free);
+    directions a surface of that roughness reflects into, Filament's model; stretched across the
+    grooves on a finished face, [Finishes](finishes.md)). If it leaves the movement,
+    the blurred studio is read along the mirror direction (bent across a finish's grooves)
+    exactly as step 7a does (noise-free);
     if it hits a part, that part is lit the same way, one bounce further, and a path still inside
     the movement after two reflection rays counts as dark. A part seen in a rough reflection is
     treated as at least as rough as the surface showing it (path regularization, Kaplanyan and
@@ -133,7 +137,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `RayTracingTests` (scenes of a floor seen straight down, other parts out of view, 64 samples):
   - `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`: a matte and a polished floor alone,
-    ray-traced and studio-lit, differ by at most 2 levels per channel.
+    and three floors with machined finishes, ray-traced and studio-lit, differ by at most 2
+    levels per channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the finished floors
+    from 45° too ([Finishes](finishes.md)).
   - `aRoofShadowsTheFloorBeneathIt`: under a roof 3 mm up, the floor keeps under 60% of the
     open side's share of its studio-lit light (measured: 33% against 82%).
   - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor
@@ -218,7 +224,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   history, which fades out over about 32 frames.
 - One GPU hang ("Caused GPU Hang Error") was seen once in about 15 window renders during step
   7b-2 and didn't repeat.
-- Ruby refraction, thin-film blued steel and brushed highlights are step 7c.
+- Thin-film blued steel is step 7c-2, ruby refraction step 7c-3.
 
 ## Decisions
 

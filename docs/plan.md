@@ -5,7 +5,7 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1; steps 1–6, 7a and 7b-1 to 7b-3 done; step 7c is next.
+**Status:** Part 1; steps 1–6, 7a, 7b-1 to 7b-3 and 7c-1 done; step 7c-2 is next.
 
 ## Finished steps
 
@@ -28,6 +28,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 | 7b-1 | Ray tracing in still images: per-mesh and per-frame acceleration structures, a surface pass (G-buffer) and a compute kernel tracing reflections between parts and shadows of the studio, 256 samples a pixel averaged in `--render`; `--ray-tracing on\|off` and `--samples`; the window keeps the 7a look; `RayTracingTests` |
 | 7b-2 | Ray tracing in the window: one path a pixel at full resolution, with motion vectors; temporal accumulation of the difference from the studio-only light (default, owner 2026-12-05), MetalFX's denoiser or none, by View → Denoiser; View → Ray Tracing; `--ray-tracing window`, `--denoiser`, GPU time per frame; `LiveRayTracingTests` |
 | 7b-3 | A good-looking picture without ray tracing: screen-space ambient occlusion (SAO at half size, specular occlusion), on with ray tracing off; View → Ambient Occlusion, `--ambient-occlusion`; `--ray-tracing off` prints GPU time; `AmbientOcclusionTests`, `back-ring-occlusion` reference |
+| 7c-1 | Machined finishes: Côtes de Genève on the bridges, perlage on the main plate, circular graining on the gilt and winding wheels, as anisotropic grooves worked out per pixel in both lightings; View → Finishes and `--finishes`; `FinishTests`, `FinishAssignmentTests` |
 
 ## Batch-end checks
 
@@ -264,9 +265,16 @@ per-effect switches are parked in `docs/ideas.md`.
 
 #### 7c — Finishes and rubies
 
-Brushed bridges with highlights that follow the brush lines, Côtes de Genève stripes, perlage,
-blued screws, hands and hairspring with a color that shifts with the viewing angle (thin-film),
-and ruby jewels with true refraction. Result: the finishes of a real movement.
+The finishes of a real movement, in three sub-steps (owner, 2026-12-05), because each is its own
+rendering technique with its own tests and reference images:
+
+- **7c-1 — Machined finishes** (done): Côtes de Genève, perlage and circular graining as grooves
+  that stretch reflections; View → Finishes switches each ([Finishes](features/finishes.md)).
+- **7c-2 — Blued steel:** screws, hands and hairspring with a color that shifts with the
+  viewing angle (thin-film). To settle with the owner: true blued steel is a deep blue, darker
+  than the light blue chosen for the hands so they read against the background (owner,
+  2026-12-04).
+- **7c-3 — Ruby refraction:** jewels with true refraction, by ray tracing.
 
 #### 7d — Clean edges, depth of field, frame rate
 

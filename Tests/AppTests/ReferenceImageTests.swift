@@ -65,7 +65,7 @@ import Renderer
         let (renderer, scene) = try Self.shared.get()
         let image = try renderer.renderOffscreen(
             scene.scene(at: Self.time, camera: testCase.view.camera, dial: testCase.dial,
-                        showsFrame: testCase.showsFrame),
+                        showsFrame: testCase.showsFrame, finishes: .all),
             width: Self.size.width, height: Self.size.height, lighting: testCase.lighting)
 
         try FileManager.default.createDirectory(at: Self.outputFolder, withIntermediateDirectories: true)

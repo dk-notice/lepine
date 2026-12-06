@@ -23,6 +23,8 @@ vertex Fragment meshVertex(uint id [[vertex_id]],
     out.position = frame.viewProjection * world;
     out.worldPosition = world.xyz;
     out.normal = (draw.model * float4(float3(v.normal), 0)).xyz;
+    out.objectPosition = float3(v.position);
+    out.objectNormal = float3(v.normal);
     return out;
 }
 

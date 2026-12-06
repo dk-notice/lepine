@@ -35,6 +35,9 @@ public struct FramePart: Sendable {
     public var name: String
     public var slabs: [Slab]
     public var metal: TrainPart.Metal
+    /// For a fixed wheel (the winding works' ratchet and crown wheels): its center, in the root
+    /// frame, where a circular finish is centered. Nil for anything else.
+    public var wheelCenter: SIMD2<Double>?
 
     public init(_ name: String, _ slabs: [Slab], metal: TrainPart.Metal = .brass) {
         self.name = name

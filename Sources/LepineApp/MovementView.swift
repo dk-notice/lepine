@@ -11,6 +11,7 @@ struct MovementView: NSViewRepresentable {
     let scene: MovementScene
     let dial: Dial.Style
     let showsFrame: Bool
+    let finishes: Finishes
     let lighting: Lighting
     let showsStatistics: Bool
     let clock: WatchClock
@@ -31,6 +32,7 @@ struct MovementView: NSViewRepresentable {
     func updateNSView(_ view: OrbitingMTKView, context: Context) {
         context.coordinator.dial = dial
         context.coordinator.showsFrame = showsFrame
+        context.coordinator.finishes = finishes
         context.coordinator.lighting = lighting
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
@@ -68,6 +70,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var camera = OrbitCamera.back
     var dial = Dial.defaultStyle
     var showsFrame = true
+    var finishes = Finishes.all
     var lighting = Lighting.studio
     var clock = WatchClock()
     /// This window's previous frame, for ray tracing's motion vectors and denoising.
@@ -109,7 +112,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             gpuTimeHandler = { mailbox.post($0) }
         }
         do {
-            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame),
+            try renderer.renderFrame(scene.scene(at: now, camera: camera.camera, dial: dial, showsFrame: showsFrame,
+                                                 finishes: finishes),
                                      into: pass, lighting: lighting, drawable: drawable, history: history,
                                      gpuTimeHandler: gpuTimeHandler)
             if let overlay { updateStatistics(overlay, drawableSize: view.drawableSize) }

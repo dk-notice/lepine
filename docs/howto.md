@@ -102,8 +102,8 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 
 Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
-`--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`
-and `--samples <count>`; the
+`--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
+`--samples <count>` and `--finishes all|none|cotes,perlage,graining`; the
 window turns
 by dragging and zooms by scrolling or pinching.
 

@@ -74,13 +74,21 @@ public enum WindingWorks {
         return line + Double.pi - gapOff * Double(r.count) / Double(crownWheelTeeth.count)
     }
 
-    public static let ratchetWheel = FramePart(
-        "ratchet wheel", outline: ratchetTeeth.outline(center: ratchetCenter, phase: ratchetPhase),
-        from: ratchetBottom, to: ratchetTop, cutting: Screws.sinks(in: "ratchet wheel"), metal: .steel)
+    public static let ratchetWheel: FramePart = {
+        var wheel = FramePart(
+            "ratchet wheel", outline: ratchetTeeth.outline(center: ratchetCenter, phase: ratchetPhase),
+            from: ratchetBottom, to: ratchetTop, cutting: Screws.sinks(in: "ratchet wheel"), metal: .steel)
+        wheel.wheelCenter = ratchetCenter
+        return wheel
+    }()
 
-    public static let crownWheel = FramePart(
-        "crown wheel", outline: crownWheelTeeth.outline(center: crownWheelCenter, phase: crownWheelPhase),
-        from: crownWheelBottom, to: crownWheelTop, cutting: Screws.sinks(in: "crown wheel"), metal: .steel)
+    public static let crownWheel: FramePart = {
+        var wheel = FramePart(
+            "crown wheel", outline: crownWheelTeeth.outline(center: crownWheelCenter, phase: crownWheelPhase),
+            from: crownWheelBottom, to: crownWheelTop, cutting: Screws.sinks(in: "crown wheel"), metal: .steel)
+        wheel.wheelCenter = crownWheelCenter
+        return wheel
+    }()
 
     // MARK: - Click and click spring
 

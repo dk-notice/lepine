@@ -14,12 +14,52 @@ public struct Material: Sendable, Equatable {
     /// Non-metals only: reflectance at normal incidence is 0.16 · reflectance² (Filament), so
     /// 0.5 gives the 4% of glass and most plastics and enamels.
     public var reflectance: Float
+    /// The pattern of machining grooves on the part's flat faces (step 7c-1); plain by default.
+    public var finish: Finish = .plain
+    /// 0 ... 1: how much rougher the finish's surface is across its grooves than along them, so
+    /// how far its reflections stretch across them (Filament's anisotropy). Unused when plain.
+    public var anisotropy: Float = 0
 
     public init(baseColor: SIMD3<Float>, metallic: Float, roughness: Float, reflectance: Float = 0.5) {
         self.baseColor = baseColor
         self.metallic = metallic
         self.roughness = roughness
         self.reflectance = reflectance
+    }
+
+    /// A machined finish: a pattern of fine grooves on a part's flat faces (the faces lying in its
+    /// own x, y plane), worked out in the shader from the position on the part (`MeshShading.h`).
+    public enum Finish: Sendable, Equatable {
+        case plain
+        /// Parallel stripes of arc-shaped grooves; laid out in the part's frame, so parts drawn
+        /// in one frame (the bridges, in the main plate's) share unbroken stripes.
+        case cotesDeGeneve
+        /// Overlapping spots of circular grooves, in rows.
+        case perlage
+        /// Circles round a center in the part's frame (millimeters): a wheel's own axis.
+        case circularGraining(center: SIMD2<Float>)
+
+        /// The code `MeshShading.h`'s `Finish` gives it.
+        var gpuCode: UInt32 {
+            switch self {
+            case .plain: 0
+            case .cotesDeGeneve: 1
+            case .perlage: 2
+            case .circularGraining: 3
+            }
+        }
+
+        var center: SIMD2<Float> {
+            if case .circularGraining(let center) = self { center } else { .zero }
+        }
+    }
+
+    /// This material with a machined finish of the given anisotropy.
+    public func finished(_ finish: Finish, anisotropy: Float) -> Material {
+        var m = self
+        m.finish = finish
+        m.anisotropy = anisotropy
+        return m
     }
 
     public static func metal(_ color: SIMD3<Float>, roughness: Float) -> Material {
