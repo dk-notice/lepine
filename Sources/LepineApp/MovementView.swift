@@ -5,7 +5,7 @@ import Renderer
 import SwiftUI
 
 /// The Metal view that fills the window, drawn by a `FrameRenderer` on every display refresh.
-/// Drag to orbit, scroll or pinch to zoom.
+/// Drag to orbit, shift-drag or right-drag to pan, scroll or pinch to zoom.
 struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
     let scene: MovementScene
@@ -43,14 +43,51 @@ struct MovementView: NSViewRepresentable {
     }
 }
 
+extension Notification.Name {
+    /// View → Reset View: the camera of the window in front goes back to where it starts.
+    static let resetView = Notification.Name("LepineResetView")
+}
+
 /// An `MTKView` that passes mouse and trackpad input to its window's camera.
 final class OrbitingMTKView: MTKView {
     weak var windowRenderer: WindowRenderer?
+    private var resetObserver: NSObjectProtocol?
 
     override func mouseDragged(with event: NSEvent) {
-        // Dragging right turns the watch to the right, as if pushing its near side; dragging up
-        // tilts the top away.
-        windowRenderer?.camera.drag(dx: -Double(event.deltaX), dy: -Double(event.deltaY))
+        if event.modifierFlags.contains(.shift) {
+            pan(with: event)
+        } else {
+            // Dragging right turns the watch to the right, as if pushing its near side; dragging
+            // up tilts the top away.
+            windowRenderer?.camera.drag(dx: -Double(event.deltaX), dy: -Double(event.deltaY))
+        }
+    }
+
+    override func rightMouseDragged(with event: NSEvent) {
+        pan(with: event)
+    }
+
+    /// The movement follows the pointer: deltaY counts down the screen, so up is its negative.
+    private func pan(with event: NSEvent) {
+        windowRenderer?.camera.pan(right: Double(event.deltaX), up: -Double(event.deltaY),
+                                   viewHeight: Double(bounds.height))
+    }
+
+    // Reset View reaches every window by notification; only the key window (the one in front,
+    // whose menu was used) acts on it. A SwiftUI menu command has no direct line to an AppKit
+    // view, and the responder chain doesn't reliably include this view.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let resetObserver { NotificationCenter.default.removeObserver(resetObserver) }
+        resetObserver = nil
+        guard window != nil else { return }
+        resetObserver = NotificationCenter.default.addObserver(forName: .resetView, object: nil, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.window?.isKeyWindow == true else { return }
+                self.windowRenderer?.camera = .back
+            }
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {
