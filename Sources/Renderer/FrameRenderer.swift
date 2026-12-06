@@ -142,6 +142,10 @@ public final class FrameRenderer {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
+        for item in scene.items {
+            let problems = item.material.problems
+            if !problems.isEmpty { throw RendererError.setupFailed("material: \(problems.joined(separator: "; "))") }
+        }
         let width = target.width, height = target.height
         let size = SIMD2(width, height)
         let aspectRatio = Float(width) / Float(max(height, 1))
