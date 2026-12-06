@@ -55,7 +55,9 @@ swift run Lepine --render frame.png --finishes none      # plain plates, bridges
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 ```
 
-The first run builds the app, which takes a minute. See
+The first run builds the app, which takes a minute. To have an ordinary Mac app instead
+(`build/Lepine.app`, with its own Dock icon), run `scripts/make-app.sh`, then
+`open build/Lepine.app`. See
 [App window and offscreen render](docs/features/app-and-render.md).
 
 Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
