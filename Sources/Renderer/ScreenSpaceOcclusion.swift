@@ -9,8 +9,9 @@ import simd
 final class ScreenSpaceOcclusion {
     /// How far a surface can occlude a point, in millimeters, and how strongly. Chosen by eye on
     /// the back at 2560 × 1600 against the ray-traced still, from 0.8 to 3 mm (step 7b-3): 0.8 only
-    /// rimmed the sinks, 3 darkened broad patches of plate. The strength makes the floor beside a
-    /// wall go about as dark as ray-traced (`AmbientOcclusionTests`: 11% darker at 3, 4.5% at 1.5,
+    /// rimmed the sinks, 3 darkened broad patches of plate; 4 and 5 mm (2026-12-05, with this
+    /// pattern) smudged the dial ring under the hands and mottled the plate under the balance. The
+    /// strength makes the floor beside a wall go about as dark as ray-traced (`AmbientOcclusionTests`: 11% darker at 3, 4.5% at 1.5,
     /// 20% at 5, against 14% ray-traced).
     static let radius: Float = 2
     static let intensity: Float = 3
