@@ -1,8 +1,7 @@
 import Foundation
 
 /// A flat shape: one outer boundary and any number of holes, in the XY plane, in millimeters.
-/// Wheels are built as an outline pushed out to a thickness (`Extrusion`); plates and bridges
-/// will be too (step 6).
+/// Wheels, plates and bridges are built as an outline pushed out to a thickness (`Extrusion`).
 ///
 /// The outer boundary runs counterclockwise and each hole clockwise, so the material is always
 /// on the left when walking along any loop. No loop repeats its first point at the end.

@@ -57,10 +57,10 @@ with ray tracing off, shows it alone.
     the CPU from the studio's 256 × 128 mip level.
   The image's top row is straight up (+Y, towards 12 o'clock), and the studio is turned
   `FrameRenderer.environmentTurn` (1.0 rad) about +Y. `EnvironmentMapping.h` holds the
-  direction-to-image mapping all three shader files use (`Environment.metal`, `Shaders.metal`,
-  `RayTracing.metal`); `StudioEnvironment.irradianceTerms` repeats it
+  direction-to-image mapping the shaders use (`Environment.metal`, `Shaders.metal`,
+  `RayTracing.metal`, and `StudioLight.h`, which `AmbientOcclusion.metal` includes); `StudioEnvironment.irradianceTerms` repeats it
   in Swift.
-- **Shading** (`Shaders.metal`, `meshFragment`): the specular part reads the blurred studio in
+- **Shading** (`StudioLight.h`, `studioLight`, called by `meshFragment` in `Shaders.metal`): the specular part reads the blurred studio in
   the reflected direction at the level for the surface's roughness, times the DFG term, with
   Filament's energy compensation so rough metals don't go dark; the diffuse part (non-metals)
   is the base color times the spherical-harmonic light, times one less what the specular part
@@ -75,7 +75,7 @@ with ray tracing off, shows it alone.
 ## Files
 
 - `Sources/Renderer/Material.swift`, `StudioEnvironment.swift`, `Environment.metal`,
-  `EnvironmentMapping.h`, `MeshShading.h` (material rules shared with the ray tracing),
+  `EnvironmentMapping.h`, `StudioLight.h`, `MeshShading.h` (material rules shared with the ray tracing),
   `Shaders.metal`, `FrameRenderer.swift`,
   `Resources/studio_small_09_2k.hdr`
 - `Sources/LepineApp/MovementScene.swift` (which part gets which material)

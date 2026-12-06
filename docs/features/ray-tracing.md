@@ -158,8 +158,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor
     (red over blue 2.5, against 1.0 studio-lit; the test asks for 1.5 times).
   - `anEmptySceneRayTracedIsAllBackground`: a fresh renderer with no meshes.
-  - `aStillOfMoreThan64BatchesFinishes`: a 16 × 12 floor still at 2000 samples (125 command
-    buffers) finishes within a minute; it runs on its own thread so a hang fails the test instead
+  - `aStillOfMoreThan64BatchesFinishes`: a 16 × 12 floor still at 2000 samples (128 command
+    buffers: 16 points × 8 batches) finishes within a minute; it runs on its own thread so a hang fails the test instead
     of stopping the run.
 - `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
   - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first

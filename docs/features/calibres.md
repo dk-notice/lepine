@@ -65,7 +65,8 @@ name; a frame other than the first has no parent, or the first has one; a frame'
 missing or comes after it; two frames turn with one arbor; the hairspring or dial frame doesn't
 exist; an arbor has no frame, or its frame is off its axis (or not at height 0); an arbor is
 neither geared nor the fork or balance; a part is on an arbor the calibre doesn't list; the
-hairspring's frame isn't with the balance's; or the dial's frame and the hands aren't turned by
+hairspring's frame isn't with the balance's, or its shapes span another swing than the
+balance's; or the dial's frame and the hands aren't turned by
 the dial's angle.
 
 **Drawing.** `MovementScene` places each part through its arbor's frame. Movement works in double
@@ -78,7 +79,9 @@ pixel.
 - `Sources/Movement/Calibre.swift`, `ETA6497.swift`, `Placement.swift`, `GearTrain.swift`,
   `LeverEscapement.swift`, `HairspringLayout.swift`, `Arbor.swift`; the 6497's numbers in
   `GoingTrain.swift`, `MotionWorks.swift`, `Escapement.swift`, `PalletFork.swift`,
-  `Balance.swift`, `Hairspring.swift`, `Hand.swift`, `Frame.swift`; the older names in
+  `Balance.swift`, `Hairspring.swift`, `Hand.swift`, `Dial.swift`, `Frame.swift` (with the
+  frame's parts in `MainPlate.swift`, `Bridges.swift`, `Jewels.swift`, `ShockSettings.swift`,
+  `WindingWorks.swift`, `Regulator.swift`, `Screws.swift`); the older names in
   `Watch.swift` and as forwarders in `GoingTrain.swift`, `Escapement.swift`, `Hairspring.swift`,
   `Balance.swift`, `Hand.swift`, `Arbor.swift` (`allCases`) and Geometry's
   `HairspringShape.swift` (`mesh(balanceAngle:)`)

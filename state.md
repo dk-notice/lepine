@@ -22,62 +22,19 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`), steps 1–8. Steps 1–7 and 8b (About panel, version 1.0, app icon,
-  README screenshots) are done; 8a (smooth motion and a frame-time check) was skipped (owner,
-  2026-12-06) and parked in `docs/ideas.md`. Step 8c is next: the batch-end checks
-  (`docs/howto.md`), the owner re-approving the reference images, then the `v1.0` tag. Better
-  shadows without ray tracing wait for Part 2 (`docs/plan.md`, step 8). At full screen
-  ray-traced, every depth-of-field setting fits 120 Hz but f/4 (about 14 ms a frame), accepted
-  (owner, 2026-12-06).
-  Large green patches appeared once in the window while switching apertures and could not be
-  made to appear again ([depth-of-field.md](docs/features/depth-of-field.md), Known limits): if
-  they return, View → Depth of Field → Off tells whether depth of field (gone at once) or a
-  frame-to-frame history (fades or stays) holds them. Open question for the owner after 7b-3:
-  whether the window's default becomes ray tracing off (ambient occlusion, about half the GPU
-  time) to keep the Mac cool; ray tracing stays the default until they decide. With it off the
-  rubies are opaque: refraction is ray-traced only. Step 6e (the ETA 6498 and a Movement menu) moved
-  to `docs/ideas.md`: no second movement until the 6497 and the app's features are complete
-  (owner, 2026-12-05).
-- No CI (owner, 2026-12-05): `ci.yml` is deleted; `scripts/test.sh` on the Mac before each merge
-  is the check ([testing.md](docs/testing.md#no-ci)). A new suite that renders still goes in
-  `scripts/gpu-tests.txt`, for `--no-gpu`.
-- The movement is `Calibre.eta6497` ([calibres.md](docs/features/calibres.md)); the older names
-  (`Watch`, `GoingTrain.angle`, …) still work and mean the 6497; the tests still use them (moving
-  them is part of the second-calibre idea in `docs/ideas.md`). The winding works and regulator (`WindingWorks`, `Regulator`)
-  are 6497 parts reached through `Frame.parts` and place themselves from `Balance.axis` and the
-  barrel's axis, like the jewels; a second calibre needs its own lists.
-- The app shows the going train, the balance with its breathing hairspring driving the pallet
-  fork ([balance.md](docs/features/balance.md)), the fork stepping the escape wheel at each beat
-  ([escapement.md](docs/features/escapement.md)), the motion works, three hands showing local
-  time and a dial (ring by default, full or none: View → Dial or `--dial`), and the main plate
-  and bridges with their jewels, shock settings, screws, winding works, stud and regulator
-  ([frame.md](docs/features/frame.md); View → Frame or `--frame off` hides them), with Côtes de
-  Genève on the bridges, perlage on the plate and circular graining on the wheels
-  ([finishes.md](docs/features/finishes.md); View → Finishes, `--finishes`), blued steel
-  screws, hands and hairspring ([blued-steel.md](docs/features/blued-steel.md)), clear ruby
-  jewels with a red fluorescent glow when ray-traced ([ruby.md](docs/features/ruby.md)), all in
-  physically based materials lit by a photographed studio
-  ([materials-and-lighting.md](docs/features/materials-and-lighting.md)), ray-traced in the
-  window and in `--render`, so parts reflect and shadow each other
-  ([ray-tracing.md](docs/features/ray-tracing.md); View → Ray Tracing and View → Denoiser,
-  `--ray-tracing window` renders as the window does and prints GPU time per frame), or, with ray
-  tracing off, with screen-space ambient occlusion
-  ([ambient-occlusion.md](docs/features/ambient-occlusion.md); View → Ambient Occlusion,
-  `--ambient-occlusion`), with antialiased edges
-  ([antialiasing.md](docs/features/antialiasing.md); View → Antialiasing, `--antialiasing`), and
-  optionally a macro lens's depth of field ([depth-of-field.md](docs/features/depth-of-field.md);
-  View → Depth of Field, `--depth-of-field`); drag to orbit,
-  scroll or pinch to zoom; View → Speed for slow motion; View → Show Statistics for fps and
-  GPU time a frame, to compare the lightings' cost
-  ([app-and-render.md](docs/features/app-and-render.md#statistics-overlay)). Run: `swift build -c release`, then
-  `.build/release/Lepine`; or `scripts/make-app.sh`, then `open build/Lepine.app`, which
-  desktop-control tools can drive (menus, drag, scroll, window captures), so Claude can check the
-  window itself (`docs/howto.md`, "Checking it works").
-- Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
-  `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off, rendered as `--render` does: the last of a run of window frames), all with depth
-  of field off. A change that alters them: show the owner the new images before replacing the
-  stored ones (`scripts/render-references.sh`).
+- Part 1 (`docs/plan.md`, step 8): 8b is done, 8a skipped (owner, 2026-12-06); 8c is next: the
+  batch-end checks, the owner re-approving the reference images, then the `v1.0` tag.
+- Open question for the owner (since 7b-3): whether the window's default becomes ray tracing
+  off (ambient occlusion, about half the GPU time) to keep the Mac cool; ray tracing stays the
+  default until they decide.
+- No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
+  ([testing.md](docs/testing.md#no-ci)).
+- What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
+  and the README. How to build, run and check it (including desktop control of
+  `build/Lepine.app`): `docs/howto.md`. Reference images and approving new ones: `docs/howto.md`,
+  "Writing a test".
+- The older 6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
+  [calibres.md](docs/features/calibres.md).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -90,9 +47,8 @@ Keeping it short without losing anything:
   2026-12-04; was 18,000 for the 6497-1).
 - Drag to orbit (dial side and back), scroll to zoom.
 - Brass, steel and ruby look convincing full-screen.
-- Smooth at 120 Hz on the owner's M4 Max. (Step 8a, the work to remove a balance judder of a
-  few milliseconds and to measure frame times over a minute, was skipped by the owner,
-  2026-12-06: this stands as View → Show Statistics measured it in step 7d-2.)
+- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped:
+  `docs/plan.md`, step 8).
 - Tests pass, docs are current, `main` is tagged `v1.0`.
 
 ## Decisions that steer future work
@@ -215,13 +171,13 @@ elsewhere, each with the test that guards it. -->
 - `MovementScene` does each part's own turn in single precision, as before the frame tree; doing
   it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
   tolerate such changes.
-- The direction-to-image mapping in `EnvironmentMapping.h` (all three shader files) must match
+- The direction-to-image mapping in `EnvironmentMapping.h` (the shader files that include it, directly or through `StudioLight.h`) must match
   `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
   Not guarded by a test (`MaterialTests` checks the Swift side only).
-- The uniform structs in `FrameRenderer.swift` (with `ToneUniforms` in `Shaders.metal`) and the
+- The uniform structs in `FrameRenderer.swift` (`FrameUniforms`, `DrawUniforms`, `ToneUniforms`, matched in `Shaders.metal`) and the
   vertex layout in `GPUMesh` (stride 24, position then normal, which the acceleration structures
   also read) must match `MeshShading.h`, `InstanceData`, `MeshReference` and `TraceUniforms`
-  (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h`,
+  (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h` (`TraceUniforms` and `MotionUniforms` are in `RayTracedLighting.swift`, `AntialiasingUniforms` in `TemporalAntialiasing.swift`),
   `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
   `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`,
   `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which

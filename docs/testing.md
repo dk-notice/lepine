@@ -56,7 +56,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   `GoingTrainTests`: the train's timing (6 beats a second, center wheel once an hour, fourth
   wheel once a minute, 1° a beat, still between beats), directions, angles at a chosen time,
   meshing axes the sum of their pitch radii apart (motion works too), pitch radius = module ×
-  teeth / 2. `MotionWorksTests`: the hour wheel once in 12 hours, the minute wheel once in 3,
+  teeth / 2, the escape wheel half a tooth a beat (15 teeth, 30 beats a turn), a whole number
+  of turns a day for every arbor but the barrel, each toothed part and hand as thick as its
+  place on the arbor. `MotionWorksTests`: the hour wheel once in 12 hours, the minute wheel once in 3,
   the hour wheel on the center axis. `HandTests`: hand angles at midnight, noon, 10:08:30, 3:00
   and 18:45, across a time-zone change, the hour and minute hands apart in height, each hand
   mounted to point at 12. `EscapementTests`: the balance's swing (6 passes through center a
@@ -70,7 +72,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   balance's cap jewels just beyond its pivots, no plate, bridge or fitting reaching into a
   jewel, setting, screw, winding-works or regulator part, each screw head resting on its bridge.
   `WindingWorksTests`: the crown wheel's teeth in the ratchet's gaps and the click's finger in
-  one, each 0.01 mm clear. `RegulatorTests`: the regulator pins either side of the hairspring at
+  one, each 0.01 mm clear, and each wheel held by one screw on its axis. `RegulatorTests`: the regulator pins either side of the hairspring at
   every shape drawn, without touching it, and its end in the stud. `CalibreTests`: the 6497's
   parts placed through the tree of frames where its arbors put them, the pose following the
   train and escapement, every arbor with a frame, a child frame carried round by a turning
@@ -78,7 +80,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   6497 through its pre-calibre names (`Watch`, `GoingTrain`, …).
 - **Geometry:** `WheelShapeTests`: for every wheel and pinion of the movement, the mesh is closed,
   has no bad values or slivers, holds its outline's area × thickness, has one tip per tooth and
-  reaches from its root circle to its tips; all but the escape wheel's club teeth sit on their
+  reaches from its root circle to its tips; a wheel's ogive rises about 1.22 modules above the
+  pitch circle and a pinion's leaf about half a module; a pinion with no spokes or hole is solid;
+  all but the escape wheel's club teeth sit on their
   pitch circle. `EscapementClearanceTests`: through two beats, no part of the pallet fork cuts into
   the escape wheel or arbor (true outlines); at rest the locking stone holds a tooth and the
   other stands clear; the fork's pieces are closed solids. `BalanceClearanceTests`: through a
@@ -91,7 +95,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   balance is left to `EscapementClearanceTests` and `BalanceClearanceTests`). `HandShapeTests`: each hand's mesh is closed
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
   its ring and hub holes there.
-  `DialShapeTests`: the ring and full plates are closed and hold their volume, every printing
+  `DialShapeTests`: the "none" style has no plate, the ring and full plates are closed and hold their volume, every printing
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
   the font is installed, cap height, centering, holes in "10" and "8".
@@ -139,14 +143,15 @@ Planned, by the step that adds them (`docs/plan.md`):
   with ambient occlusion and with the plain studio light, rendered as `--render` does, against
   `Tests/AppTests/References/`.
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
-  gets which finish, each switched off alone, and which parts are blued. `WatchClockTests`: slow motion runs at its fraction from when it was
+  gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
+  wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
-  again after a pause. `AboutPanelTests`: every link in the About panel's credits arrives as a
+  again after a pause, and the GPU times passed over from Metal, each once. `AboutPanelTests`: every link in the About panel's credits arrives as a
   link, and the paragraphs stay apart. The window, the About panel itself, the overlay itself, the menu, the orbit camera and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.
 
 ## Opt-in tests
 
-None yet. A frame-timing test is planned for step 8.
+None.

@@ -107,7 +107,7 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 
 ## Checking it works
 
-Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
+Two ways. `--render` takes `--size`, `--time HH:MM:SS[.fff]`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
 `--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
 `--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
@@ -132,7 +132,8 @@ by dragging and zooms by scrolling or pinching.
    which stops the window drawing (it shows "Measuring…" and nothing else).
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
-judged by eye on the running app. From step 8 the app measures its own frame timing.
+judged by eye on the running app. View → Show Statistics shows frames per second and GPU time a
+frame; `--render --ray-tracing window` (or `off`) prints GPU time per frame.
 
 ## Reading by kind of step
 

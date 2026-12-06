@@ -10,7 +10,7 @@
 //   which is noise-free); if it hits a part, that part's own reflection is followed one bounce
 //   further, and a path still inside the movement after that is taken as dark. So reflections
 //   of neighbors appear, and gaps and overhangs go dark.
-// - Diffuse (non-metals: the dial, its printing, the rubies), on the visible surface and on a part
+// - Diffuse (non-metals: the dial and its printing; clear rubies get none), on the visible surface and on a part
 //   a reflection hits: the step 7a light, less the studio light a cosine-weighted ray finds
 //   blocked. The unblocked part of the estimate is exact, so
 //   open faces stay noise-free and only shadowed places need many samples (a control variate).

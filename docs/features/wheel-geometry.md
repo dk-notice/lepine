@@ -10,8 +10,8 @@ at start-up and drawn by the renderer. Every wheel and pinion of the
 measured profile instead of a tooth form (`ClubTooth`, [Escapement](escapement.md)): each tooth's
 seven measured points, with a circular-arc gullet between teeth.
 
-The same two building blocks, a flat outline with holes and a slab extruded from it, are meant
-for the plates and bridges of step 6.
+The plates and bridges are extruded the same way, from outlines traced by `RegionContour`
+([Frame](frame.md)).
 
 ![Close-up of the teeth](../images/wheel-teeth.png)
 
@@ -94,7 +94,7 @@ many small steps of a circle or an ogive are shaded smoothly.
 
 ## How it was checked
 
-- `WheelShapeTests`, for every wheel and pinion of the going train:
+- `WheelShapeTests`, for every wheel and pinion of the going train and motion works:
   - The mesh is closed, with every edge used exactly once in each direction.
   - It has no NaN or infinite values, unit normals and no zero-area triangles.
   - Its volume equals the outline's area × thickness, which also shows the faces point outwards.
@@ -116,7 +116,8 @@ many small steps of a circle or an ogive are shaded smoothly.
 
 ## Not checked
 
-- Only the train's own tooth and spoke counts are tested (8 to 120 teeth, 0, 4 or 5 spokes).
+- Only the going train's and motion works' tooth and spoke counts are tested (8 to 120 teeth;
+  0, 3, 4 or 5 spokes).
 - The tooth profile has not been compared with the NIHS 20-02 tables or with the GrabCAD model.
 
 ## Known limits

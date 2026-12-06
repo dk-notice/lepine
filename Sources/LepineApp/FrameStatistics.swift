@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 /// Frames drawn and the GPU's time on each, summed up every half second for the statistics
-/// overlay (View → Show Statistics). A debugging aid; step 8's frame-timing check can use it too.
+/// overlay (View → Show Statistics). A debugging aid.
 ///
 /// Plain values in, a summary out, so it can be tested without a window: the window reports each
 /// frame it draws (`recordFrame(at:)`) and each GPU time as it arrives (`recordGPUTime(_:)`).

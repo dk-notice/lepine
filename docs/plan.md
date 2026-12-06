@@ -39,6 +39,16 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 One line per check: when, what it covered, how many points came back and where each went.
 
+- **v1.0 (step 8c, 2026-12-06).** Code-only read of the docs, three agents: general docs 10
+  points, movement pages 13, rendering pages 5 plus 2 stale code comments; all fixed in the docs
+  or comments, none was a code fault. Fresh-eyes code review: 10 points; 2 fixed (the clock
+  follows a time-zone change, `Calibre.init` checks the hairspring's swing), 1 to `bugs.md`
+  (false surfaces inside ray-traced jewels), 7 to `ideas.md` ("Hardening from the v1.0
+  code review"). `state.md` trimmed from 334 to 290 lines: the "Now" section became pointers,
+  its green-patches tip moved to `depth-of-field.md`; two untrue rule lines corrected. Metal
+  validation (tests, renders, the window): no messages. Assets: nothing under `reference/` or
+  from a CAD mesh tracked. A check of the corrections by a further agent: see the 8c merge.
+
 # Part 1 — a first working version
 
 An open ETA 6497-style movement that keeps real time, viewed from any angle. Part 1 is done when
