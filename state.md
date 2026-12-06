@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 8b done; step 8c is next)
+Updated: 2026-12-06 (Part 1 done: v1.0)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -22,11 +22,9 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (`docs/plan.md`, step 8): 8b is done, 8a skipped (owner, 2026-12-06); 8c is next: the
-  batch-end checks, the owner re-approving the reference images, then the `v1.0` tag.
-- Open question for the owner (since 7b-3): whether the window's default becomes ray tracing
-  off (ambient occlusion, about half the GPU time) to keep the Mac cool; ray tracing stays the
-  default until they decide.
+- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner). Next:
+  choose Part 2's first batch with the owner from `docs/ideas.md` (`docs/plan.md`, Part 2, "How
+  it works"); better shadows without ray tracing is the owner's open wish there.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
@@ -94,7 +92,7 @@ Only what a step in any area must respect, one line each, with who decided and w
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
   fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
-  window's default until the owner has seen it and the timings (owner, 2026-12-05). Per-effect
+  window's default (owner, 2026-12-06, after seeing the timings). Per-effect
   ray-tracing switches and still parts sharpening over time are parked in `docs/ideas.md`
   (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
