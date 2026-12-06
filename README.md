@@ -47,10 +47,10 @@ plans are in the [build plan](docs/plan.md).
 
 ## Where it started
 
-Lepine began with glclock, a small OpenGL demo by Masaki Kawase (1998–2000) that shows a
-pocket watch: a case with a hinged lid, a dial and hands showing the time, and
-environment-mapped reflections. The author found it on
-the internet in the late 1990s (the Windows release, 4.42) and used to play with it. glclock is
+Lepine began with glclock, a small OpenGL demo by Masaki Kawase (last updated in 2000) that
+shows a pocket watch: a case with a hinged lid, a dial and hands showing the time, and
+environment-mapped reflections. Lepine's author found it
+on the internet in the late 1990s (the Windows release, 4.42) and used to play with it. glclock is
 still packaged in FreeBSD's ports collection as
 [`x11-clocks/glclock`](https://freshports.org/x11-clocks/glclock/).
 
@@ -68,8 +68,9 @@ glclock shows the watch from the outside; Lepine opens it up and shows the movem
 </tr>
 </table>
 
-The glclock pictures are from its 6.0 beta 6 source built for macOS, with its OpenGL and GLUT
-libraries, running at 500 × 500 points: the default style and the wood style (`woodclock`).
+The glclock pictures are from its 6.0 beta 6 source built for macOS against macOS's OpenGL and
+GLUT, captured from a 500 × 500 window and cropped: the default style and the wood style
+(`woodclock`).
 
 ## Requirements
 
