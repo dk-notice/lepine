@@ -23,7 +23,15 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
   casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
   Zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow ray-traced,
-  none with ambient occlusion. Fits alongside step 7c or 7d.
+  none with ambient occlusion.
+  Better shadows without ray tracing (owner, 2026-12-06: "the non-raytraced version could use
+  some work"). Options, in the order recommended: (1) a shadows-only ray-tracing mode, tracing
+  only the short shadow rays, perhaps at half resolution; it builds on what exists, and might
+  cost a fraction of full ray tracing (a guess to measure: reflections are thought to be most of
+  today's cost); close to "Per-effect ray-tracing switches" below. (2) Shadow maps from the 2–4
+  lamps that dominate the studio, the usual game technique: crisp, directional, cheap, but soft
+  shadows need extra filtering. (3) A better ambient occlusion (GTAO): darker crevices, still no
+  cast shadows.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six

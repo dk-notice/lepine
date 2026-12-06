@@ -275,6 +275,15 @@ and the rules a step must respect.
 
 Lepine's own steps for the shared procedures above.
 
+### Docs for a step
+
+- **What was said after the merge:** before the session ends, anything the owner wished for or
+  noticed after trying the step, and any advice given in answer (options, a recommendation), goes
+  in `docs/ideas.md`, `docs/bugs.md` or `docs/tweaks.md`, dated, committed with `state.md`. A
+  wish that belongs to a planned step also gets an "Owner asked … not yet agreed" line under that
+  step in `docs/plan.md`. (Workflow retro 2026-12-06: a shadows discussion after step 7d-1 was
+  lost this way.)
+
 ### Undoing a step
 
 - To look at an earlier version: `git checkout <commit>` (a merge commit from the log, or a tag

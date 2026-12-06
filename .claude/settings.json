@@ -2,6 +2,8 @@
   "permissions": {
     "deny": [
       "mcp__visualize",
+      "mcp__Claude_Code_iOS_Simulator",
+      "mcp__claude-artifacts",
       "mcp__easel",
       "mcp__mcp-registry",
       "mcp__scheduled-tasks",
