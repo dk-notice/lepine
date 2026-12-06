@@ -151,7 +151,7 @@ final class DepthOfField {
     }
 }
 
-/// Twin of DepthOfFieldUniforms in DepthOfField.metal.
+/// Twin of DepthOfFieldUniforms in DepthOfField.h.
 struct DepthOfFieldUniforms {
     var focusDistance: Float
     var blurScale: Float

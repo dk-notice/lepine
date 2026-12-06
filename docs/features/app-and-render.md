@@ -31,6 +31,7 @@ swift run Lepine --render frame.png --ray-tracing off        # no ray tracing: a
 swift run Lepine --render frame.png --ray-tracing window     # as the window draws it
 swift run Lepine --render frame.png --samples 64             # fewer ray-traced samples a pixel
 swift run Lepine --render frame.png --antialiasing off       # jagged edges, for comparison
+swift run Lepine --render frame.png --depth-of-field f/8     # a lens's blur: off (default), f/16, f/8 or f/4
 ```
 
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
@@ -40,7 +41,8 @@ the movement's center. Each window keeps its own view. View → Dial picks the d
 window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Antialiasing
-smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
+smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
+what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
 ([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
 second (below). Closing the last window quits the app. If Metal can't start (for
@@ -66,11 +68,12 @@ Ray-traced, accumulation, antialiased
   has 8.3 ms. "GPU –" means no time has come back yet.
 - **Lighting:** "Ray-traced, accumulation", "Ray-traced, MetalFX", "Ray-traced, no denoiser",
   "Ambient occlusion" or "Studio light" (the window's five lightings), followed by
-  ", antialiased" while temporal antialiasing runs (not with MetalFX or no denoiser).
+  ", antialiased" while temporal antialiasing runs (not with MetalFX or no denoiser), then the
+  aperture while depth of field is on (", f/8").
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like View → Dial, Frame, the lighting items and Antialiasing (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like View → Dial, Frame, the lighting items, Antialiasing and Depth of Field (not Speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal).
 
 `--render` anywhere on the command line switches to rendering; without it, other arguments are
@@ -80,9 +83,10 @@ parts sit against each other, such as the escapement's stones and teeth). `--dia
 `ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`;
 `--ray-tracing` takes `on` (the default), `off` or `window`, `--denoiser` (with `window` only)
 `accumulation`, `metalFX` or `none`, `--ambient-occlusion` (with `off` only) `on` (the default)
-or `off`, `--samples` a whole number from 1 to 16384 (default 256), and `--antialiasing` `on`
-(the default) or `off` ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
-[Antialiasing](antialiasing.md)). `--time` takes hours, minutes
+or `off`, `--samples` a whole number from 1 to 16384 (default 256), `--antialiasing` `on`
+(the default) or `off`, and `--depth-of-field` `off` (the default), `f/16`, `f/8` or `f/4`
+([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
+[Antialiasing](antialiasing.md), [Depth of field](depth-of-field.md)). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
 time zone is involved. On success it prints `Wrote <w>x<h> frame to <absolute path>` and exits with 0. An
@@ -91,7 +95,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 `back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` other
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
-a bad `--samples` or a bad `--antialiasing` prints the usage and exits with 2. If
+a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
 (opaque, tagged sRGB), whatever its extension.
@@ -169,7 +173,8 @@ folders, so `--render build/frame.png` needs `build/` to exist. The file is alwa
 - `ReferenceImageTests`: the whole scene, built by `MovementScene` and rendered by
   `RenderCommand.render` exactly as `--render` does, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
-  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--samples` and `--antialiasing` parsing.
+  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--samples`, `--antialiasing` and
+  `--depth-of-field` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time

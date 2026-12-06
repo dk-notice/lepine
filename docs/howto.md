@@ -17,6 +17,7 @@ swift run Lepine --render frame.png --ray-tracing window # as the window draws i
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
+swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
@@ -108,8 +109,8 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 Two ways. `--render` takes `--size`, `--time HH:MM:SS`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
 `--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
-`--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing` and
-`--antialiasing on|off`; the
+`--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
+`--antialiasing on|off` and `--depth-of-field off|f/16|f/8|f/4`; the
 window turns
 by dragging and zooms by scrolling or pinching.
 

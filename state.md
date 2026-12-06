@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 7d-1 done; step 7d-2 is next)
+Updated: 2026-12-06 (step 7d-2 done; step 8 is next)
 Last workflow retro: 2026-12-05
 
 <!-- template:start state-rules -->
@@ -23,10 +23,14 @@ Keeping it short without losing anything:
 ## Now
 
 - Part 1 (`docs/plan.md`), steps 1–8. Steps 1–6, 7a, 7b-1 to 7b-3, 7c (7c-1 machined
-  finishes, 7c-2 blued steel, 7c-3 ruby refraction) and 7d-1 (clean edges) are done. Step 7d-2
-  (depth of field, then the 120 Hz check with everything on) is next: start it with `/next-step`.
-  Ray-traced full screen (4080 × 2422) now takes 6.9 ms a frame of the 8.3 ms at 120 Hz, so depth
-  of field has about 1.4 ms. Open question for the owner after 7b-3:
+  finishes, 7c-2 blued steel, 7c-3 ruby refraction) and 7d (7d-1 clean edges, 7d-2 depth of
+  field) are done. Step 8 (polish and v1.0) is next: start it with `/next-step`; it ends Part 1,
+  so the batch-end checks (`docs/howto.md`) come with it. At full screen ray-traced, every
+  depth-of-field setting fits 120 Hz but f/4 (about 14 ms a frame), accepted (owner, 2026-12-06).
+  Large green patches appeared once in the window while switching apertures and could not be
+  made to appear again ([depth-of-field.md](docs/features/depth-of-field.md), Known limits): if
+  they return, View → Depth of Field → Off tells whether depth of field (gone at once) or a
+  frame-to-frame history (fades or stays) holds them. Open question for the owner after 7b-3:
   whether the window's default becomes ray tracing off (ambient occlusion, about half the GPU
   time) to keep the Mac cool; ray tracing stays the default until they decide. With it off the
   rubies are opaque: refraction is ray-traced only. Step 6e (the ETA 6498 and a Movement menu) moved
@@ -58,16 +62,20 @@ Keeping it short without losing anything:
   tracing off, with screen-space ambient occlusion
   ([ambient-occlusion.md](docs/features/ambient-occlusion.md); View → Ambient Occlusion,
   `--ambient-occlusion`), with antialiased edges
-  ([antialiasing.md](docs/features/antialiasing.md); View → Antialiasing, `--antialiasing`); drag to orbit,
+  ([antialiasing.md](docs/features/antialiasing.md); View → Antialiasing, `--antialiasing`), and
+  optionally a macro lens's depth of field ([depth-of-field.md](docs/features/depth-of-field.md);
+  View → Depth of Field, `--depth-of-field`); drag to orbit,
   scroll or pinch to zoom; View → Speed for slow motion; View → Show Statistics for fps and
   GPU time a frame, to compare the lightings' cost
   ([app-and-render.md](docs/features/app-and-render.md#statistics-overlay)). Run: `swift build -c release`, then
-  `.build/release/Lepine`.
+  `.build/release/Lepine`; or `scripts/make-app.sh`, then `open build/Lepine.app`, which
+  desktop-control tools can drive (menus, drag, scroll, window captures), so Claude can check the
+  window itself (`docs/howto.md`, "Checking it works").
 - Reference images (`Tests/AppTests/References/`) show the whole scene, ray-traced (plus
   `back-ring-studio`, the plain 7a light, and `back-ring-occlusion`, the window's look with ray
-  tracing off, rendered as `--render` does: the last of a run of window frames), so step 7d-2's
-  depth of field, if on in stills, changes them: show the owner the new images before replacing
-  the stored ones (`scripts/render-references.sh`).
+  tracing off, rendered as `--render` does: the last of a run of window frames), all with depth
+  of field off. A change that alters them: show the owner the new images before replacing the
+  stored ones (`scripts/render-references.sh`).
 
 ### Part 1 is done when (owner, 2026-12-04)
 
@@ -211,7 +219,9 @@ elsewhere, each with the test that guards it. -->
   also read) must match `MeshShading.h`, `InstanceData`, `MeshReference` and `TraceUniforms`
   (Swift) must match `RayTracing.metal`, `MotionUniforms` must match `Motion.h`,
   `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
-  `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`, and
+  `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal`,
+  `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which
+  `Shaders.metal` also includes, for the tone-mapping pass), and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
   `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
   `ReferenceImageTests` catches subtler ones.

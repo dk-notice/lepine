@@ -128,14 +128,17 @@ Planned, by the step that adds them (`docs/plan.md`):
   (studio-lit, with ambient occlusion, ray-traced with accumulation), come close to a 4 × 4
   supersampled truth, against jagged frames; a slab sliding 1.5 pixels a frame leaves no trail;
   a curved polished cylinder ray-traced matches the studio light; the still points cover the
-  pixel. `AmbientOcclusionTests`: a lone floor keeps
+  pixel. `DepthOfFieldTests`: slabs out of focus blur their edges over the width a thin lens
+  predicts (studio-lit and ray-traced stills, ray-traced window frames), a slab in focus stays
+  sharp, a sharp part keeps its outline against a blurred one behind, and a blurred part in front
+  veils a sharp one behind as a disc's segment does. `AmbientOcclusionTests`: a lone floor keeps
   the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
   ray-traced, while the floor far away and the wall's top don't.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
   dial style and from the back with and without the frame, and the back without ray tracing,
   with ambient occlusion and with the plain studio light, rendered as `--render` does, against
   `Tests/AppTests/References/`.
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes` and `--antialiasing` parsing. `FinishAssignmentTests`: which part
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, and which parts are blued. `WatchClockTests`: slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting

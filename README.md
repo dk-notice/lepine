@@ -29,7 +29,8 @@ red (View → Ray Tracing and View → Denoiser).
 With ray tracing off, which takes about half the GPU time, ambient occlusion still darkens
 the gaps and the plate under the parts (View → Ambient Occlusion). View → Show Statistics shows
 frames per second and the GPU's time a frame in a corner of the window. Edges are antialiased in
-the window and in still frames (View → Antialiasing). Progress is tracked in the [build plan](docs/plan.md).
+the window and in still frames (View → Antialiasing), and View → Depth of Field blurs what is
+nearer or farther than the movement's center, as a macro lens does. Progress is tracked in the [build plan](docs/plan.md).
 
 ## Requirements
 
@@ -53,6 +54,7 @@ swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  #
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
+swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4
 ```
 
 The first run builds the app, which takes a minute. To have an ordinary Mac app instead
