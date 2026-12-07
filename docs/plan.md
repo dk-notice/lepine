@@ -363,7 +363,7 @@ outlines: re-read with the owner before each.
 - **10 — Control channel (done):** with `--control`, the running app listens on a Unix socket (a local
   file only the owner's account can open, not the network) for plain-text lines: set any View-menu
   option, read the statistics (fps, GPU time), read or set the camera, save a screenshot to a given path. Off by default. For checking the real window and for step 11's measurements without
-  clicking menus. App module only, Apple frameworks only; tests send commands and read replies.
+  clicking menus. App module, plus copying a presented frame in Renderer; Apple frameworks only; tests send commands and read replies.
   Foldscape parked the same idea; Lepine's could be reused there later.
 - **11 — Measure, then cap the frame rate:** watts as well as milliseconds. The owner runs
   `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app
