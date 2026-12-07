@@ -3,7 +3,7 @@ import Testing
 import simd
 @testable import Renderer
 
-/// Screen-space ambient occlusion (step 7b-3): without ray tracing, the floor beside a wall goes
+/// Screen-space ambient occlusion (step 7b-3, GTAO since step 13b-2): without ray tracing, the floor beside a wall goes
 /// dark where the ray-traced light goes dark, and open faces keep the plain studio light.
 ///
 /// Each scene is a floor seen straight down from 10 mm above it, with a 90° vertical field: the
@@ -17,8 +17,9 @@ import simd
     static let mirror = Material.metal(Material.steel, roughness: 0.05)
 
     /// A floor alone has nothing near it to occlude it: with occlusion it must look exactly as
-    /// without. Fails if a flat face shades itself (the bias, the rebuilt normals) or the
-    /// occluded shading drifts from the plain one.
+    /// without. Fails if a flat face shades itself (samples off their slice, the rebuilt normals,
+    /// two slices' estimate not divided by their open sky) or the occluded shading drifts from the
+    /// plain one.
     @Test(arguments: [matteWhite, mirror])
     func aLoneFloorKeepsTheStudioLight(_ floor: Material) throws {
         let renderer = try FrameRenderer()
@@ -48,13 +49,40 @@ import simd
         func ratio(_ image: OffscreenImage, _ columns: Range<Int>) -> Float {
             brightness(image, columns: columns) / brightness(plain, columns: columns)
         }
-        // Measured: ray-traced 14% darker beside the wall, with occlusion 11%; at least half as
-        // much is asked, since occlusion seen from the image alone is an estimate.
+        // Measured: ray-traced 14% darker beside the wall, with occlusion 12% (SAO before step
+        // 13b-2: 11%); at least half as much is asked, since occlusion seen from the image alone
+        // is an estimate.
         #expect(ratio(traced, beside) < 0.9)       // the scene really has a shadow there
         #expect(1 - ratio(occluded, beside) > 0.5 * (1 - ratio(traced, beside)))
         #expect(abs(ratio(occluded, far) - 1) < 0.01)
         #expect(abs(ratio(occluded, top) - 1) < 0.01)
     }
+
+    /// A thin plate (0.3 mm thick) held 0.3 mm above the floor over its right half, as the
+    /// regulator's index stands over the balance cock: seen from above, the floor beside its edge
+    /// reflects the open studio straight up, past the plate. Screen-space occlusion drew dark
+    /// halos there (`docs/bugs.md`, step 13b-2), most on polished metal, whose look is nearly all
+    /// reflection. The floor beside the edge may darken only about as much as ray-traced.
+    /// Measured darker by: ray-traced 7%, 0% and 0.2% (matte, mirror, polished); SAO 19%, 13% and
+    /// 25%; GTAO 7%, 0% and 0%.
+    @Test(arguments: [matteWhite, mirror, polishedSteel])
+    func aRaisedThinPlateLeavesNoHaloBesideIt(_ floor: Material) throws {
+        let renderer = try FrameRenderer()
+        let plateOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let plate = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: plateOutline, thickness: 0.3)),
+                             transform: translation(0, 0, 0.45), material: Self.matteWhite)
+        let items = [try floorItem(floor, renderer), plate]
+        let plain = try render(items, .studio, renderer)
+        let occluded = try render(items, .studioWithOcclusion, renderer)
+        let traced = try render(items, .rayTraced(samplesPerPixel: 64), renderer)
+        let beside = 58..<63
+        func ratio(_ image: OffscreenImage) -> Float {
+            brightness(image, columns: beside) / brightness(plain, columns: beside)
+        }
+        #expect(ratio(occluded) > ratio(traced) - 0.05)
+    }
+
+    static let polishedSteel = Material.metal(Material.steel, roughness: 0.2)
 
     // MARK: - Scenes and measurements
 

@@ -467,7 +467,7 @@ public final class FrameRenderer {
                              pass: try occlusion.distancePass(width: light.width, height: light.height),
                              pipeline: occlusion.distancePipeline, pass: .occlusionDepths,
                              commandBuffer: commandBuffer, timing: timing)
-            occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
+            occlusionImage = try occlusion.encode(camera: scene.camera, viewProjection: frame.viewProjection,
                                                   width: light.width, height: light.height,
                                                   commandBuffer: commandBuffer, timing: timing)
             chosen = motion == nil ? occlusion.occludedPipeline : occlusion.occludedMotionPipeline

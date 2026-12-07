@@ -1,24 +1,18 @@
 import Metal
 import simd
 
-/// Screen-space ambient occlusion for `Lighting.studioWithOcclusion` (step 7b-3): the studio light
+/// Screen-space ambient occlusion for `Lighting.studioWithOcclusion` (step 7b-3; GTAO since step 13b-2): the studio light
 /// darkened where the image shows a point enclosed by nearby parts, without ray tracing. The
 /// scene's distances from the camera are drawn at half size, two compute passes estimate the
-/// occlusion from them and blur it, and the studio-lit pass (`occludedPipeline`) applies it. How,
+/// occlusion and the open sky's direction from them and blur them, and the studio-lit pass (`occludedPipeline`) applies it. How,
 /// and where the technique comes from: AmbientOcclusion.metal.
 final class ScreenSpaceOcclusion {
-    /// How far a surface can occlude a point, in millimeters, and how strongly. Chosen by eye on
-    /// the back at 2560 × 1600 against the ray-traced still, from 0.8 to 3 mm (step 7b-3): 0.8 only
-    /// rimmed the sinks, 3 darkened broad patches of plate; 4 and 5 mm (2026-12-05, with this
-    /// pattern) smudged the dial ring under the hands and mottled the plate under the balance. The
-    /// strength makes the floor beside a wall go about as dark as ray-traced (`AmbientOcclusionTests`: 11% darker at 3, 4.5% at 1.5,
-    /// 20% at 5, against 14% ray-traced).
-    static let radius: Float = 2
-    static let intensity: Float = 3
-    /// Height above a surface's tangent plane that doesn't count, in millimeters: keeps a curved
-    /// part's flat triangles from shading themselves.
-    static let bias: Float = 0.01
-    /// The spiral's radius in half-size pixels at most: up close the radius covers many pixels,
+    /// How far a surface can occlude a point, in millimeters. Set against the ray-traced still
+    /// (step 13b-2, `AmbientOcclusionTests`): at 3 mm, fading over its last 30%, the floor beside a
+    /// 1 mm wall goes 12% darker against 14% ray-traced, and beside a thin raised plate 7% against
+    /// 7%; at 2 mm (SAO's reach) only 4%. 4 mm gave about the same as 3 at more cost.
+    static let radius: Float = 3
+    /// The slices' reach in half-size pixels at most: up close the radius covers many pixels,
     /// and samples spread that far miss the GPU's caches; nearer occlusion is still found.
     static let largestPixelRadius: Float = 48
 
@@ -37,7 +31,7 @@ final class ScreenSpaceOcclusion {
     struct Images {
         let distance: MTLTexture
         let depth: MTLTexture
-        /// (occlusion, distance): estimated into the first, blurred across into the second and
+        /// (visibility, distance, bent normal packed): estimated into the first, blurred across into the second and
         /// back, so the first holds the result.
         let occlusion: [MTLTexture]
     }
@@ -88,7 +82,7 @@ final class ScreenSpaceOcclusion {
 
     /// Encodes the estimate and the blur from the distances drawn this frame for a target of this
     /// size; returns the occlusion for `occludedPipeline` to read.
-    func encode(camera: Camera, aspectRatio: Float, width: Int, height: Int,
+    func encode(camera: Camera, viewProjection: simd_float4x4, width: Int, height: Int,
                 commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws -> MTLTexture {
         guard let images = images[SIMD2(width, height)],
               let encoder = commandBuffer.makeComputeCommandEncoder(.occlusion, timing: timing) else {
@@ -97,9 +91,9 @@ final class ScreenSpaceOcclusion {
         let forward = simd_normalize(camera.target - camera.position)
         let right = simd_normalize(simd_cross(forward, camera.up))
         var uniforms = OcclusionUniforms(
-            cameraPosition: camera.position, forward: forward, right: right, up: simd_cross(right, forward),
-            tanHalfFieldOfView: tan(camera.fieldOfView / 2), aspectRatio: aspectRatio,
-            radius: Self.radius, bias: Self.bias, intensity: Self.intensity,
+            inverseViewProjection: viewProjection.inverse, cameraPosition: camera.position, forward: forward, right: right, up: simd_cross(right, forward),
+            tanHalfFieldOfView: tan(camera.fieldOfView / 2),
+            radius: Self.radius,
             largestPixelRadius: Self.largestPixelRadius)
         let size = MTLSize(width: images.distance.width, height: images.distance.height, depth: 1)
         func dispatch(_ pipeline: MTLComputePipelineState) {
@@ -142,7 +136,7 @@ final class ScreenSpaceOcclusion {
             distance: try make(.r32Float, usage: [.renderTarget, .shaderRead]),
             depth: try make(FrameRenderer.depthPixelFormat, usage: .renderTarget, storage: .memoryless),
             // Half floats: the blur and the upsampling only compare distances within 2%.
-            occlusion: try (0..<2).map { _ in try make(.rg16Float, usage: [.shaderRead, .shaderWrite]) })
+            occlusion: try (0..<2).map { _ in try make(.rgba16Float, usage: [.shaderRead, .shaderWrite]) })
         images[key] = made
         return made
     }
@@ -150,14 +144,12 @@ final class ScreenSpaceOcclusion {
 
 /// Twin of OcclusionUniforms in AmbientOcclusion.metal; field order and types must match.
 struct OcclusionUniforms {
+    var inverseViewProjection: simd_float4x4
     var cameraPosition: SIMD3<Float>
     var forward: SIMD3<Float>
     var right: SIMD3<Float>
     var up: SIMD3<Float>
     var tanHalfFieldOfView: Float
-    var aspectRatio: Float
     var radius: Float
-    var bias: Float
-    var intensity: Float
     var largestPixelRadius: Float
 }

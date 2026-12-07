@@ -62,8 +62,8 @@ import simd
 
     @Test func ambientOcclusionStructsMatchSwift() throws {
         try Self.check("layoutOfAmbientOcclusion",
-                       Self.layout(OcclusionUniforms.self, \.cameraPosition, \.forward, \.right, \.up,
-                                   \.tanHalfFieldOfView, \.aspectRatio, \.radius, \.bias, \.intensity,
+                       Self.layout(OcclusionUniforms.self, \.inverseViewProjection, \.cameraPosition, \.forward, \.right, \.up,
+                                   \.tanHalfFieldOfView, \.radius,
                                    \.largestPixelRadius))
     }
 
