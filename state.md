@@ -24,9 +24,10 @@ Keeping it short without losing anything:
 
 - Batch v1.1 "Camera and performance" (steps 9–12b) is done: batch-end checks in step 12c, `main`
   tagged `v1.1` and released on GitHub with a notarized app (`docs/howto.md`, "Releasing a
-  version"). Next: the owner uses it, then re-reads batch v1.2 "Light and shadow" with Claude
-  (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
-  step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
+  version"). Batch v1.2 "Light and shadow" re-read with the owner: step 14a, dynamic
+  resolution, added for GPUs that can't hold the frame rate (owner, 2026-12-07); step 13 is
+  proposed (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
   fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain rare (one in about

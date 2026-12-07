@@ -6,8 +6,8 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
-each version is released on GitHub with a notarized app. Next: the owner uses v1.1, then
-re-reads batch v1.2 with Claude.
+each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
+(2026-12-07: step 14a added); next, step 13.
 
 ## Finished steps
 
@@ -459,10 +459,20 @@ battery; View → Frame Rate (11a) covers it by hand.
   Shadows / Shadows and Reflections. Measure a shadows-only mode first (step 11b's tools); if it
   still costs too much, shadow maps from the studio's 2–4 brightest lamps. Options and reasons:
   "Real cast shadows" and "Per-effect ray-tracing switches" in `docs/ideas.md`.
-- **14 — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
-  past the 32-frame cap.
+- **14a — Dynamic resolution** (owner, 2026-12-07): when the chosen View → Frame Rate can't
+  be held at one path a pixel, the window ray-traces a smaller image and MetalFX's temporal
+  scaler (`MTLFXTemporalScaler`, variable input size) enlarges it, the size floating frame to
+  frame; Fill the GPU drops paths first, then resolution. Never on a GPU that keeps up (image
+  quality first). Needed on an M4 Pro with a 5K display, where full screen holds only 30 fps at
+  one path ([performance.md](features/performance.md), "On an M4 Pro"). Reuses the owner's
+  dynamic MetalFX scaling from Foldscape (MIT, same owner), as step 17 reuses its movie writer.
+  To settle in its proposal: the scaler replaces the temporal antialiasing in scaled frames; the
+  accumulation runs at the smaller size; how sharp it looks beside MetalFX's denoiser, which
+  softened the picture. Details: "Dynamic resolution" in `docs/ideas.md`.
+- **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
+  past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
-  moving light needs a lamp with a direction; it lights every frame differently, so step 14's
+  moving light needs a lamp with a direction; it lights every frame differently, so step 14b's
   longer averaging has to stand down while it moves.
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
   own, and the frame rate and the switches stay in the View menu.

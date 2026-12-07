@@ -107,22 +107,32 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     driving two gears, two assemblies on the center axis) is data for the 6d engine.
   - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
     16, date ring 31, ratchet wheel 63).
-- **Planned: step 14.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
+- **Planned: step 14b.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
   2026-12-05: the rest looks very clean). The escape wheel's half-tooth jumps and the balance's
   swing keep uncovering pixels there, which start again from one sample. Fixes: more samples a
   pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
   for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
   ([ray-tracing.md](features/ray-tracing.md)).
-- **Planned: step 14.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
+- **Planned: step 14b.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
   past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
   recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
+- **Planned: step 14a.** Dynamic resolution (owner, 2026-12-07): on a GPU that can't hold the
+  chosen frame rate at one path a pixel, trace a smaller image and enlarge it with MetalFX's
+  temporal scaler (`MTLFXTemporalScaler`, variable input size), the size floating frame to frame
+  (paths go first, then resolution). Found on an M4 Pro Mac mini with a 5K display: full screen
+  (6144 × 3456 pixels, about 21 million) holds 30 fps at one path with the GPU 90% busy, so 60
+  and 120 can't hold ([performance.md](features/performance.md), "On an M4 Pro"). The owner's
+  Foldscape project (MIT, same owner) already does dynamic MetalFX scaling; reuse it. Open
+  questions: the scaler replaces the temporal antialiasing in scaled frames; the accumulation
+  runs at the smaller size; sharpness, since MetalFX's denoiser softened the picture. Step 11b-2
+  measured enlarging at 4–8 ms on the M4 Max and didn't build it because that GPU keeps up.
 - Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
-  where the history is short, as in the grain entry above) would use it. For step 14: the
+  where the history is short, as in the grain entry above) would use it. For step 14b: the
   accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
   weighting by paths would let a richer frame count for more.
 - **Planned: step 13.** Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient

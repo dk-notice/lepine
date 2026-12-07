@@ -6,7 +6,7 @@ This page records what the window costs in each mode, at each frame rate, on a M
 an M4 Max (40-core GPU, macOS 27.0, on AC power), full screen at 4112 × 2580 pixels, from View →
 Reset View's camera, with the watch running. It gives GPU power in watts, the GPU's clock and
 idle time, each pass's GPU time, and how fast the ray-traced grain settles after the camera
-moves. `scripts/measure-performance.py` repeats every measurement, so a later step (14) can
+moves. `scripts/measure-performance.py` repeats every measurement, so a later step (14b) can
 compare before and after. It also says how View → Ray Tracing Paths → Fill the GPU (step 12b)
 finds the paths a pixel that fit, and what it costs.
 
@@ -211,6 +211,19 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 - **The modes without ray tracing have no grain:** their still is studio-lit too, so frame 0 is
   already within 0.7.
 
+### On an M4 Pro
+
+The owner's Mac mini, an M4 Pro, with a 5K display, ran v1.1 by eye and View → Show
+Statistics (owner, 2026-12-07; not `scripts/measure-performance.py`):
+
+| Window | Pixels | Rate | Fill the GPU paths | GPU ms |
+|---|---|---|---|---|
+| 1280 × 800 points | about 4 million | 30 | 16 (the cap) | about 26, slowest about 30 |
+| Full screen, scaled mode | 6144 × 3456, about 21 million | 30 | 1 | about 30 (90% of the frame) |
+
+Full screen there, 60 and 120 fps can't hold even at one path a pixel: the reason for step 14a,
+dynamic resolution ([plan.md](../plan.md)).
+
 ## How Fill the GPU decides
 
 `PathBudget` (App module) gets each frame's GPU time (`FrameTiming.gpuTime`) and judges half a
@@ -301,8 +314,9 @@ control channel, sets the count instead.
 - **Whole paths only** (step 12b): at 120 fps full screen there's no room for a second path;
   tracing a second on part of the pixels is parked in `docs/ideas.md`.
 
-- **A smaller image enlarged by MetalFX is not worth building** (step 11b-2). The default
-  already meets 120 fps full screen. Enlarging a third-size image alone took 4.5 ms at
+- **A smaller image enlarged by MetalFX is not worth building on the M4 Max** (step 11b-2),
+  but is planned as step 14a for GPUs that can't hold the chosen rate at one path, such as the
+  M4 Pro above (owner, 2026-12-07). On the M4 Max the default already meets 120 fps full screen. Enlarging a third-size image alone took 4.5 ms at
   3456 × 2234 in step 7b-2 ([ray-tracing.md](ray-tracing.md)), more than the 3.6 ms the whole
   ray-tracing pass takes at 4112 × 2580, of which a third-size image would save about two thirds. Power falls far more
   from a lower frame rate: 42 W at 120 fps, 8–12 W at 60.
