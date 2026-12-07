@@ -27,7 +27,8 @@ bugs: they are under "Known limits" on the feature's page in
   error (2026-12-07). The same 1024-sample still of `LiveRayTracingTests`' floor under a roof
   (128 × 96), rendered 299 times in one test with nothing else running, differed from the first
   in 3 (about 1.28 levels on average, over 11,500 of its 12,288 pixels); waiting for each batch's
-  command buffer before the next still gave 1 in 299, and 2 of 3 such runs ended in a GPU hang.
+  command buffer before the next didn't cure it: of six such runs, two finished (0 and 1 in 299)
+  and four stopped on an error, at least three of them a GPU hang.
   With Metal's shader and API validation on: 0 in 299, no message (validation slows the GPU,
   which may hide it). In full test runs the picture tests' values were the same to the last digit
   in 79 of 80 runs without outside load, and changed in 3 of 30 while `Lepine --render` filled

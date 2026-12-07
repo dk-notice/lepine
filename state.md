@@ -31,7 +31,8 @@ Keeping it short without losing anything:
   that makes a ray-traced render now and then come out slightly wrong with no error (about 1 in
   100; how to reproduce it in 10 s: `docs/bugs.md`). Next: hunt it in a session of its own. The
   pass-timer test's flakiness was the suites sharing the GPU: tests now run one at a time
-  ([testing.md](docs/testing.md#running-them)).
+  ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
+  path is taken again ([performance.md](docs/features/performance.md)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
