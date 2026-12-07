@@ -8,14 +8,15 @@ import simd
 /// their own history of earlier frames. One per window: two windows sharing one would see each
 /// other's frames as their past.
 ///
-/// Items are matched to the previous frame's by their place in the list. The app builds the
-/// list in the same order every frame; when its length changes (a dial or the frame switched
-/// on or off) the history starts again.
+/// Items are matched to the previous frame's by their place in the list, and only while the
+/// list's identities (`DrawItem.identity`) are last frame's in the same order: when a part comes
+/// or goes (a dial or the frame switched on or off) or the list is reordered, the history starts
+/// again (step 12-1; before, only a change of length did).
 public final class FrameHistory {
     /// Window frames drawn with this history (never reset: it only picks the rays and the jitter).
     private(set) var frameIndex: UInt32 = 0
-    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], size: SIMD2<Int>,
-                           lighting: Lighting, antialiased: Bool)?
+    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int],
+                           size: SIMD2<Int>, lighting: Lighting, antialiased: Bool)?
     private var metalFX: TemporalDenoiser?
     /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
     private var pendingSize: (size: SIMD2<Int>, frames: Int)?
@@ -24,20 +25,20 @@ public final class FrameHistory {
 
     public init() {}
 
-    /// Last frame's camera and transforms for a frame of this size, item count, lighting and
+    /// Last frame's camera and transforms for a frame of this size, item identities, lighting and
     /// antialiasing, or nil if there is no usable previous frame (the first, after a change of
     /// any of them, whose histories hold something else, or after a still).
-    func previousFrame(size: SIMD2<Int>, itemCount: Int, lighting: Lighting,
+    func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting,
                        antialiased: Bool) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4])? {
-        guard let previous, previous.size == size, previous.transforms.count == itemCount,
+        guard let previous, previous.size == size, previous.identities == identities,
               previous.lighting == lighting, previous.antialiased == antialiased else { return nil }
         return (previous.viewProjection, previous.transforms)
     }
 
     /// Remembers the frame just encoded.
-    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], size: SIMD2<Int>,
+    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int], size: SIMD2<Int>,
                 lighting: Lighting, antialiased: Bool) {
-        previous = (viewProjection, transforms, size, lighting, antialiased)
+        previous = (viewProjection, transforms, identities, size, lighting, antialiased)
         frameIndex &+= 1
     }
 
