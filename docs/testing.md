@@ -131,7 +131,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
   the background keeps its color; the history starts again after a change; MetalFX waits for a
-  resize to settle; the jitter stays in the pixel. `AntialiasingTests`: a slanted slab's edges,
+  resize to settle; the jitter stays in the pixel; a raw frame at 4 paths a pixel comes closer
+  to the still than at 1. `PassTimerTests`: a ray-traced window frame times each of its passes
+  (acceleration structure, surfaces, tracing, accumulation, antialiasing, depth of field, tone
+  mapping), each inside the frame's GPU time, and a studio-lit one its own passes; a render pass
+  is timed by its stages (tone mapping under the tracing). `AntialiasingTests`: a slanted slab's edges,
   supersampled in a still (studio-lit and ray-traced) and antialiased over 32 window frames
   (studio-lit, with ambient occlusion, ray-traced with accumulation), come close to a 4 × 4
   supersampled truth, against jagged frames; a slab sliding 1.5 pixels a frame leaves no trail;
@@ -149,7 +153,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
-  chosen, and real time again shows the real time. `FrameStatisticsTests`: the statistics
+  chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, and the GPU times passed over from Metal, each once. `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
@@ -157,9 +161,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
   the panned point, and the presets look at the center. `ControlCommandTests`: the control
   channel's lines read into commands, every listed choice accepted, mistakes refused with a
-  message, `time` never showing 60 seconds, `frames` taking 1 to 60 s. `FrameCheckTests`: the
-  `frames` check's missed refreshes, frames never shown, pose errors and reply from made-up frame
-  times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
+  message, `time` never showing 60 seconds, `frames` taking 1 to 60 s, `record` and `still`
+  read with paths holding spaces and given long enough to answer, `samples` and `speed stopped`.
+  `FrameCheckTests`: the `frames` check's missed refreshes, frames never shown, pose errors,
+  pass times averaged and listed in frame order, and reply from made-up frame times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
   screen. `ControlChannelTests`: over a real socket, one reply
   line per line in order, a last line without a newline answered, the socket owner-only, a
   stale socket replaced and a live one kept, an ordinary file left alone. What the commands do

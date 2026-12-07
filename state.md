@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 11a, frame rate and frame timing)
+Updated: 2026-12-06 (step 11b-1, measuring tools)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -27,11 +27,16 @@ Keeping it short without losing anything:
   Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
-  (panning), 10 (control channel) and 11a (frame rate and frame timing) are done; next: 11b,
-  measuring watts, GPU clock, thermal pressure and per-pass times, and a `record` command for
-  settling times (the owner types the `sudo` password for `powermetrics`); then
-  12 (cleanup) and 12b, which fills the GPU on its own (plan changed with the owner
-  2026-12-06: goals in `docs/plan.md`, batch v1.1).
+  (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b-1 (measuring
+  tools: per-pass GPU times, thermal state, `record`, `still`, `samples`, a stopped watch,
+  `scripts/settling-time.swift`) are done; next: 11b-2, the measurements (watts, GPU clock and
+  thermal pressure from `powermetrics`, for which the owner types the `sudo` password; pass
+  times cross-checked with `xctrace`; settling times) and a performance page; then 12 (cleanup)
+  and 12b, which fills the GPU on its own (plan changed with the owner 2026-12-06: goals in
+  `docs/plan.md`, batch v1.1).
+- GPU hangs now and then while drawing ray-traced frames, on `main` too (`docs/bugs.md`): a
+  measurement that sees one (frames "not shown", `record` refusing a failed frame) is taken
+  again. Keep the display awake while measuring (`docs/howto.md`, "Checking it works").
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
@@ -234,6 +239,9 @@ elsewhere, each with the test that guards it. -->
 - Shading that widens roughness (`filteredRoughness`) must be done the same way in the studio
   pass and the ray-traced surface pass, which stores it for the tracing. Guarded by
   `AntialiasingTests.curvedPolishedPartsMatchTheStudio`.
+- A new GPU pass in a window frame makes its encoder through the `MTLCommandBuffer` methods in
+  `PassTimer.swift`, with a `GPUPass` of its own, or the control channel's pass times leave it
+  out. Not guarded by a test (`PassTimerTests` checks the passes that exist).
 - A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).

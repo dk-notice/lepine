@@ -119,7 +119,8 @@ swift run Lepine --control                              # take text commands ove
 ```
 
 `--control` lets scripts drive the running window: set View options, move the camera, read the
-frame rate, save screenshots ([Control channel](docs/features/control-channel.md)).
+frame rate and each GPU pass's time, save screenshots, record frames and measure how fast the
+picture settles ([Control channel](docs/features/control-channel.md)).
 
 The first run builds the app, which takes a minute. See
 [App window and offscreen render](docs/features/app-and-render.md).

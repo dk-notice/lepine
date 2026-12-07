@@ -5,13 +5,15 @@
 Started with `--control`, the running app takes plain-text commands over a local socket. Each
 command gets one line back. Anything the View menu, the mouse and the statistics overlay do can
 be done by text: change a setting, read the frame rate and GPU time, read or move the camera,
-save a screenshot of the window, read the time the hands show. It lets a script or a Claude
-session check and measure the real window without clicking menus. It is off unless asked for.
+save a screenshot of the window, read the time the hands show. For measuring (step 11b) it also
+gives each GPU pass's time and the Mac's thermal state, records a run of frames, renders a clean
+still of the same view, stops the watch, and sets the ray-traced paths a pixel each frame. It
+lets a script or a Claude session check and measure the real window without clicking menus. It
+is off unless asked for.
 
 ```
-$ printf 'set ray-tracing off\nstats\ntime\n' | nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"
-ok
-fps 119.9 gpu-ms 3.50 slowest-ms 4.39 size 2560x1600
+$ printf 'stats\ntime\n' | nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"
+fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 16:01:14.272
 ```
 
@@ -39,26 +41,32 @@ file, when it quits.
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in the View menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h>`, over the last half second; `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet |
-| `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> thermal <state> passes <pass> <ms> …`, over the last half second; `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
 | `reset-view` | `ok`; View → Reset View |
 | `screenshot <absolute path>` | `ok <w>x<h> <path>`: the window's next frame as a PNG |
+| `record <frames> <absolute folder>` | `ok <n> frames <w>x<h> <folder>`: the window's next 1 to 120 frames, exactly as drawn, as `frame-000.png` … (the folder is made if needed) |
+| `still <samples> <absolute path>` | `ok <w>x<h> <path> gpu-ms <ms>`: the window's view (camera, size, View settings, the moment of its last frame) rendered offscreen as a clean still, 1 to 4096 ray-traced paths a pixel, as `--render` renders stills |
 | `time` | the time the hands show, `HH:MM:SS.mmm` |
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
 `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
-`depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100), `frame-rate`
-(120, 60, 30), `statistics` and `fullscreen`. The others take `on` or `off`. A mistake gets `error: <what was wrong>` and changes
+`depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100, stopped), `frame-rate`
+(120, 60, 30), `statistics`, `fullscreen` and `samples` (1, 2, 4, 8, 16). The others take `on` or
+`off`. Two are the control channel's only, for measuring: `speed stopped` holds the watch at the
+time of the moment the change is handled (frames are posed about 25 ms ahead of that, so the
+picture steps back that far once), and the picture keeps still; `samples` sets the ray-traced paths a pixel each
+window frame traces (1 by default), and isn't kept for the next launch. A mistake gets `error: <what was wrong>` and changes
 nothing.
 
 A `frames` check (step 11a) answers how well the window kept up:
 
 ```
-$ echo 'frames 10' | nc -U "$S"
-frames 1226 missed 0 not-shown 0 gpu-ms 7.46 slowest-ms 8.88 prepare-slowest-ms 2.95 pose-error-ms -0.22 worst-ms 16.67 over 10.22 s at 120 fps
+$ echo 'frames 5' | nc -U "$S"
+frames 616 missed 1 not-shown 0 gpu-ms 7.03 slowest-ms 7.61 prepare-slowest-ms 2.04 pose-error-ms -0.00 worst-ms 8.33 over 5.15 s at 120 fps thermal nominal passes instances 0.85 surfaces 1.45 ray-tracing 3.42 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 ```
 
 - `frames`: frames prepared. `missed`: refreshes at the frame rate that showed no new frame
@@ -71,6 +79,45 @@ frames 1226 missed 0 not-shown 0 gpu-ms 7.46 slowest-ms 8.88 prepare-slowest-ms 
   it was seen, the mean (positive: late) and the largest either way.
 - `over`: the time really recorded, a little longer than asked. `at`: the frame rate the display
   link ran at when it ended.
+- `thermal`, `passes`: as `stats` gives them (below), the thermal state read when the check
+  ends and each pass's mean over the check.
+
+## Measuring
+
+**Pass times.** `stats` and `frames` end with each GPU pass's mean time a frame, in
+milliseconds, in the order a frame runs them, over the frames that ran it: `instances` (the
+frame's acceleration structure), `occlusion-depths`, `occlusion`, `studio-light`, `surfaces`,
+`ray-tracing`, `accumulation`, `antialiasing`, `depth-of-field`, `tone-mapping` and `capture` (a
+screenshot's or recording's copy). MetalFX's denoiser isn't timed: it encodes its own work, and
+shows only in `gpu-ms`. A pass's time is the GPU's busy time on it, not the frame's span, so the
+passes don't add up to `gpu-ms` (which also counts gaps and other work inside each command
+buffer's span). At full screen, ray tracing at 1 path a pixel took 3.3 ms and at 4, 11.3 ms
+(the frame rate fell to 67), while the surfaces stayed at 1.4 ms.
+
+**Thermal state.** What macOS says about heat (`ProcessInfo.thermalState`): `nominal`, `fair`,
+`serious` or `critical` (`unknown` for a state a later macOS adds). Only `nominal` has been seen.
+
+**Settling time.** How many frames the grain takes to settle after a camera move, against a clean
+still of the same view, with the watch stopped so nothing else moves:
+
+```
+D=/tmp/settle; rm -rf $D; mkdir -p $D        # record doesn't empty its folder
+echo 'set speed stopped' | nc -U "$S"; sleep 1   # the clock stops on the app's next update
+printf '%s\n' 'camera yaw 0' "still 256 $D/still.png" 'camera yaw 0.3' | nc -U "$S"
+sleep 1                                          # frames drawn turned away, to settle from
+printf '%s\n' 'camera yaw 0' "record 60 $D/frames" | nc -U "$S"   # one connection: no frame between them
+swift -O scripts/settling-time.swift $D/frames $D/still.png 4
+```
+
+Without the first pause the still may be posed a moment before the clock stopped; without the
+second, no frame is drawn turned away and there is nothing to settle (1.8 levels from frame 0,
+seen once).
+
+The script prints each frame's distance from the still (the mean difference per color channel,
+in 8-bit levels, over the movement's pixels: the background is exact in every frame) and the
+first frame from which every frame stays within the limit (4 levels if not given), or `not
+settled` with exit status 1. It reads every `frame-*.png` in the folder. Run it with `-O`:
+unoptimized, 60 full-screen frames took 3.5 minutes, optimized 3.5 s.
 
 ## How it works
 
@@ -92,12 +139,31 @@ Lepine window when none is in front.
   `WatchClock.setSpeed` call View → Speed makes.
 - `fullscreen` calls the window's own full-screen toggle.
 
+Pass times come from the GPU's timestamp counters (`PassTimer`). Apple GPUs sample them only at
+stage boundaries (an encoder's start and end; probed on an M4 Max: draw and dispatch boundaries
+aren't supported), so each pass is one encoder, made with its pass's name (`GPUPass`), and the
+samples go into a counter sample buffer through the pass descriptor. A compute,
+acceleration-structure or blit pass is timed start to end; a render pass as its vertex stage plus
+its fragment stage, each start to end (Decisions). The buffer is read back when the frame's last
+command buffer completes, ticks turned into seconds against a CPU timestamp taken with them, and
+handed to the window with the frame's GPU time (`FrameTiming`). Frames are timed only when the
+window measures (the statistics overlay, `--control` or a `frames` check), and an untimed pass
+makes its encoder the plain way.
+
+`record` hands each of the window's next frames to the control channel as a screenshot would
+(below), and writes each PNG off the main thread as it arrives. `still` renders the window's
+scene again offscreen, at the moment its last frame was posed for, with the window's own camera,
+size and settings: ray-traced at the given paths a pixel if the window is ray-traced, else in the
+window's lighting; supersampled if the window's antialiasing is on, as `--render` does. It runs
+on the main thread, so the window stops drawing until it is done.
+
 A screenshot is the frame as presented, not a fresh render. The window adds a copy of the
 finished picture to its next frame (`FrameRenderer.renderFrame`'s `captureHandler`). The copy
 goes into a buffer the CPU can read, and the PNG is written off the main thread. That needs a
 drawable that can be copied from, so with `--control` the view is not "framebuffer only".
 `--control` also gathers frame statistics all the time, overlay or not, so `stats` always has the
-last half second.
+last half second. A frame whose command buffer failed on the GPU (a hang: `docs/bugs.md`) gives
+no picture: `screenshot` answers an error, and so does `record` if any of its frames failed.
 
 ## Files
 
@@ -110,8 +176,14 @@ last half second.
 - `Sources/LepineApp/LepineApp.swift`: starts and stops the channel; turns `set speed` into a
   clock change.
 - `Sources/LepineApp/MovementView.swift`: `WindowRenderer`'s screenshots (`captureNextFrame`),
-  `latestStatistics` and `checkFrames(for:)`; the drawable not framebuffer-only with `--control`.
-- `Sources/LepineApp/FrameCheck.swift`: what `frames` records and reports.
+  recordings (`recordFrames`), stills (`renderStill`, from `lastPosedTime`), paths a pixel
+  (`liveSamplesPerPixel`), `latestStatistics` and `checkFrames(for:)`; the drawable not
+  framebuffer-only with `--control`.
+- `Sources/LepineApp/FrameCheck.swift`: what `frames` records and reports, and how pass times
+  and the thermal state are written.
+- `Sources/LepineApp/WatchClock.swift`: `stopped`.
+- `Sources/Renderer/PassTimer.swift`, `GPUPass.swift`, `FrameTiming.swift`: pass times.
+- `scripts/settling-time.swift`: a recording against a still.
 - `Sources/Renderer/FrameRenderer.swift` (`renderFrame`'s `captureHandler`) and
   `Sources/Renderer/OffscreenImage.swift` (`encodeCapture`): the copy of a presented frame.
 
@@ -125,7 +197,17 @@ last half second.
   - a screenshot path may hold spaces
   - `time` never shows 60 seconds
   - `frames` takes whole seconds from 1 to 60, and its reply may take that long plus 10 s
-- `FrameCheckTests`: what `frames` reports, from made-up frame times ([app-and-render.md](app-and-render.md))
+- `ControlCommandTests` (step 11b): `record` and `still` read with paths holding spaces, wrong
+  counts and relative paths refused, long enough waits for both; `samples` takes only its
+  choices; `speed stopped`
+- `WatchClockTests.stoppedHoldsTheTimeShown`
+- `FrameCheckTests`: what `frames` reports, from made-up frame times, including pass times
+  averaged and listed in frame order ([app-and-render.md](app-and-render.md))
+- `PassTimerTests`: the passes of a ray-traced frame timed, each inside the frame's GPU time,
+  and the passes of a studio-lit frame, with and without ambient occlusion; a render pass timed
+  by its stages
+- `LiveRayTracingTests.moreSamplesAFrameMakeLessGrain`: a raw frame at 4 paths a pixel is closer
+  to the 1024-sample still than at 1
 - `ControlChannelTests`, over a real socket:
   - lines get replies in order, and blank lines get none
   - a last line without a newline is answered
@@ -145,12 +227,25 @@ last half second.
   - wrong lines gave errors
   - quitting removed the socket
 
+- `aRenderPassIsTimedByItsStages` failed with render passes timed from the vertex stage's
+  start to the fragment stage's end (one-off, step 11b).
+- `build/Lepine.app --control` at 4080×2422, ray-traced (one-off, step 11b): pass times read in
+  every lighting mode, with depth of field, and at `samples` 1 and 4; tone mapping read 6.7 ms
+  of a 6.8 ms frame timed start to end, 0.25 ms by stage; `speed stopped` held `time`; `still
+  256` took 3.0 s of GPU time; `record 60` right after a 0.3 rad turn and back took about a
+  second, and the frames came 5.1 levels from the still at first, 2.5 after 60, within 4 from
+  frame 20; with the final build and the recipe above, 4.9, 2.4 and frame 15.
+- GPU hangs seen during these runs were found on `main` too, with an offscreen run of ray-traced
+  frames (`docs/bugs.md`) (one-off, step 11b).
+
 ## Not checked
 
 - Two windows open: commands go to the one in front; only one window was tried.
 - A client hanging up before its reply. The socket is set not to raise SIGPIPE, which would
   otherwise kill the app, but that path wasn't exercised.
 - A relative `--control` path.
+- `record 120` at full screen and 120 fps, and a `still` at thousands of paths a pixel.
+- Thermal states other than `nominal`.
 
 ## Known limits
 
@@ -164,8 +259,24 @@ last half second.
   asleep) answers `error: no frames drawn`.
 - A setting the menu greys out (the denoiser with ray tracing off) can still be set. It is
   stored and has no effect, as in the menu.
-- With `--control`, frame statistics are gathered every frame and the drawable isn't
-  framebuffer-only. Neither cost was measured; both are off without `--control`.
+- With `--control`, frame statistics and pass times are gathered every frame and the drawable
+  isn't framebuffer-only. Neither cost was measured. Without `--control` the drawable is
+  framebuffer-only, and statistics and pass times are gathered only while View → Show Statistics
+  is on.
+- A pass's time counts any overlap with other work on the GPU, and depends on the GPU's clock,
+  which macOS changes with the load.
+- `frames` reads the thermal state once, at its end.
+- With `speed stopped`, View → Speed shows no choice checked; 1/10 or 1/100 carries on from the
+  time shown, Real Time goes back to the real time.
+- `still` stops the window drawing until it is done (3 s at 256 paths a pixel full screen), and
+  answers `error: no frame drawn yet` before the window's first frame. It isn't refused for a
+  minimized window, as `screenshot` and `record` are.
+- Replies wait longer than 10 s for `record` (10 s plus a quarter second a frame: 40 s for 120)
+  and `still` (120 s).
+- A `record` whose reply timed out (the window stopped drawing) stays waiting for its frames:
+  another `record` is refused until the window draws them, and they are then written late.
+- `record` keeps each frame until its PNG is written: at full screen (about 40 MB a frame) and
+  120 fps, frames come faster than they are written, and 120 of them can hold several GB.
 
 ## Decisions
 
@@ -185,3 +296,14 @@ last half second.
   measures full screen.
 - The frame check is a command, `frames <seconds>`, not a separate `--measure-frames` launch, so
   step 11b can measure mode after mode without relaunching (owner agreed, 2026-12-06).
+- A render pass is timed as its vertex stage plus its fragment stage: timed from the vertex
+  stage's start to the fragment stage's end, tone mapping took 6.7 ms of a 6.8 ms frame, as the
+  vertex stage starts early alongside earlier work (step 11b).
+- A stopped watch and `samples` are the control channel's only, not View-menu choices (owner
+  agreed, 2026-12-06): measuring aids; step 12b sets the paths a pixel on its own. `samples`
+  takes doublings up to one batch of paths (16), the plan's 1, 2 and 4 among them.
+- Settling is judged against a `still` of the window's own view, not `--render`, whose cameras
+  are presets; with the watch stopped, so turning wheels don't count as grain (owner agreed,
+  2026-12-06).
+- Untimed passes make their encoders the plain way, as before step 11b, not through an empty
+  pass descriptor (step 11b).
