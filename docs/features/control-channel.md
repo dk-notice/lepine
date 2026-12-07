@@ -41,7 +41,7 @@ file, when it quits.
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in the View menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
 | `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> failed <n> bad-paths <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
@@ -55,11 +55,14 @@ Options, by the names `--render` uses where it has them: `dial` (ring, full, non
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
 `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100, stopped), `frame-rate`
-(120, 60, 30), `statistics`, `fullscreen` and `samples` (1, 2, 4, 8, 16). The others take `on` or
+(120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
+`samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
 `off`. Two are the control channel's only, for measuring: `speed stopped` holds the watch at the
 time of the moment the change is handled (frames are posed about 25 ms ahead of that, so the
-picture steps back that far once), and the picture keeps still; `samples` sets the ray-traced paths a pixel each
-window frame traces (1 by default), and isn't kept for the next launch. A mistake gets `error: <what was wrong>` and changes
+picture steps back that far once), and the picture keeps still; `set samples` fixes the
+ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
+auto` (the default), and isn't kept for the next launch. `get samples` gives the paths a pixel the
+window traces now, whichever chose them (a fixed count even while ray tracing is off); `stats` gives it too, as `paths`. A mistake gets `error: <what was wrong>` and changes
 nothing.
 
 A `frames` check (step 11a) answers how well the window kept up:
@@ -208,7 +211,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   - `frames` takes whole seconds from 1 to 60, and its reply may take that long plus 10 s
 - `ControlCommandTests` (step 11b): `record` and `still` read with paths holding spaces, wrong
   counts and relative paths refused, long enough waits for both; `samples` takes only its
-  choices; `speed stopped`
+  choices; `speed stopped`. Step 12b: `paths` takes fill and one, `samples` takes auto, and
+  each refuses the other's values
 - `WatchClockTests.stoppedHoldsTheTimeShown`
 - `FrameCheckTests`: what `frames` reports, from made-up frame times, including pass times
   averaged and listed in frame order ([app-and-render.md](app-and-render.md))
@@ -310,8 +314,9 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   stage's start to the fragment stage's end, tone mapping took 6.7 ms of a 6.8 ms frame, as the
   vertex stage starts early alongside earlier work (step 11b).
 - A stopped watch and `samples` are the control channel's only, not View-menu choices (owner
-  agreed, 2026-12-06): measuring aids; step 12b sets the paths a pixel on its own. `samples`
-  takes doublings up to one batch of paths (16), the plan's 1, 2 and 4 among them.
+  agreed, 2026-12-06): measuring aids. Since step 12b View → Ray Tracing Paths chooses the
+  paths, and `samples` overrides it until `auto`. `samples` takes doublings up to one batch of
+  paths (16), the plan's 1, 2 and 4 among them.
 - Settling is judged against a `still` of the window's own view, not `--render`, whose cameras
   are presets; with the watch stopped, so turning wheels don't count as grain (owner agreed,
   2026-12-06).

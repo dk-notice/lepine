@@ -15,6 +15,10 @@ import simd
 public final class FrameHistory {
     /// Window frames drawn with this history (never reset: it only picks the rays and the jitter).
     private(set) var frameIndex: UInt32 = 0
+    /// Ray-traced paths a pixel traced with this history so far: each live frame's paths are
+    /// numbered on from the last frame's, so a frame never repeats an earlier one's random rays
+    /// when the count changes from frame to frame (step 12b).
+    private var pathsTraced: UInt32 = 0
     private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int],
                            size: SIMD2<Int>, lighting: Lighting, antialiased: Bool)?
     private var metalFX: TemporalDenoiser?
@@ -40,6 +44,13 @@ public final class FrameHistory {
                 lighting: Lighting, antialiased: Bool) {
         previous = (viewProjection, transforms, identities, size, lighting, antialiased)
         frameIndex &+= 1
+    }
+
+    /// The number of a live frame's first path, for `samples` paths a pixel; the next frame's
+    /// numbers follow on.
+    func nextSequenceOffset(samples: Int) -> Int {
+        defer { pathsTraced &+= UInt32(samples) }
+        return Int(pathsTraced)
     }
 
     /// Forgets the past: the next window frame starts afresh (a still was drawn with it).

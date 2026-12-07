@@ -38,8 +38,10 @@ included.
   center (or the point panned to), as a macro lens does.
 - **Navigation:** drag to turn it, shift-drag or right-drag to move it across the window, scroll
   or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. View →
-  Frame Rate draws 120, 60 or 30 frames a second. View → Show Statistics shows frames per
-  second and the GPU's time a frame. Lepine → About Lepine
+  Frame Rate draws 120, 60 or 30 frames a second. View → Ray Tracing Paths → Fill the GPU (the
+  default) traces as many paths a pixel in each frame as the GPU has time for, so a lower frame
+  rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. View
+  → Show Statistics shows frames per second, the GPU's time a frame and the paths traced. Lepine → About Lepine
   shows the version and credits.
 
 ![The going train with the frame hidden (View → Frame off)](docs/images/readme-train.png)

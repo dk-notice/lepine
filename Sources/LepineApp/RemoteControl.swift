@@ -74,6 +74,7 @@ enum RemoteControl {
                 parts.append(String(format: "gpu-ms %.2f slowest-ms %.2f", mean * 1000, slowest * 1000))
             }
             parts.append("size \(Int(size.width))x\(Int(size.height))")
+            parts.append("paths \(try window().renderer.liveSamplesPerPixel)")
             parts.append("failed \(summary.failedFrames) bad-paths \(summary.badPaths)")
             parts.append("thermal \(FrameCheck.thermalText(ProcessInfo.processInfo.thermalState))")
             let passes = FrameCheck.passesText(summary.passes)
@@ -195,6 +196,7 @@ enum RemoteControl {
         case .frameRate: return String(defaults.integer(forKey: ViewSettings.frameRate))
         case .speed: return try window().renderer.clock.speed.name
         case .fullscreen: return try window().window.styleMask.contains(.fullScreen) ? "on" : "off"
+        case .paths: return defaults.string(forKey: ViewSettings.rayTracingPaths) ?? ""
         case .samples: return String(try window().renderer.liveSamplesPerPixel)
         }
     }
@@ -222,9 +224,10 @@ enum RemoteControl {
         case .fullscreen:
             let window = try window().window
             if window.styleMask.contains(.fullScreen) != on { window.toggleFullScreen(nil) }
+        case .paths: defaults.set(value, forKey: ViewSettings.rayTracingPaths)
         case .samples:
-            // Not kept: a measuring setting until step 12b sets it on its own.
-            try window().renderer.liveSamplesPerPixel = Int(value) ?? Lighting.liveSamplesPerPixel
+            // Not kept: a measuring setting. "auto" hands the count back to View → Ray Tracing Paths.
+            try window().renderer.fixedSamplesPerPixel = Int(value)
         }
     }
 

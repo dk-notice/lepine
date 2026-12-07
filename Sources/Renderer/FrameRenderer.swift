@@ -322,7 +322,7 @@ public final class FrameRenderer {
             let samples = max(liveSamplesPerPixel, 1)
             let request = RayTracedLighting.Request(
                 samplesPerPixel: samples,
-                sequenceOffset: Int(history.frameIndex) * samples, live: true,
+                sequenceOffset: history.nextSequenceOffset(samples: samples), live: true,
                 backgroundLight: metalFX != nil ? Self.backgroundLight : nil,
                 writesStudioLight: denoiser == .accumulation, viewProjection: unjittered,
                 previousViewProjection: previous?.viewProjection ?? unjittered,

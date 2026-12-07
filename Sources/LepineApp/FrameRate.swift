@@ -4,9 +4,10 @@ import Foundation
 /// default; 60 and 30 draw fewer frames for less power. A display that refreshes more slowly
 /// than the choice limits it (an ordinary 60 Hz screen draws 60 at the 120 setting).
 ///
-/// Fewer frames don't make each frame look better: the ray-traced grain settles with samples a
-/// second, and each frame traces the same number either way (goals agreed with the owner,
-/// 2026-12-06: `docs/plan.md`, batch v1.1).
+/// With View → Ray Tracing Paths → Fill the GPU (the default, step 12b), fewer frames leave room
+/// for more paths a pixel in each, so each frame is less grainy but the GPU works as hard; with
+/// One a Frame, fewer frames save power. Goals agreed with the owner, 2026-12-06: `docs/plan.md`,
+/// batch v1.1.
 enum FrameRate: Int, CaseIterable {
     case fps120 = 120, fps60 = 60, fps30 = 30
 

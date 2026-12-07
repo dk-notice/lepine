@@ -10,9 +10,9 @@ the way, a surface looks exactly as it does with the studio light alone
 ([Materials and lighting](materials-and-lighting.md)).
 
 Both the window and `--render` ray-trace. A still averages 256 random paths a pixel. The window
-traces one path a pixel each frame (the control channel's `samples` raises it, up to 16, for
-measuring), at full resolution, and cleans up the grain from earlier
-frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
+traces as many paths a pixel each frame as the GPU has time for at the chosen frame rate, up to
+16 (step 12b; or one, by View → Ray Tracing Paths), at full resolution, and cleans up the grain
+from earlier frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
 
 ![The back at 10:08:30, ray-traced](../images/ray-tracing-back.png)
 ![The train with the frame off, ray-traced](../images/ray-tracing-train.png)
@@ -22,8 +22,11 @@ frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, o
 In the window: **View → Ray Tracing** switches it on (the default) or off (the studio light
 with ambient occlusion unless View → Ambient Occlusion is off, about half the GPU time:
 [Ambient occlusion](ambient-occlusion.md)). **View → Denoiser** picks how the grain is cleaned up: Accumulation
-(the default), MetalFX or None. Both are kept between launches; Denoiser is greyed out while
-ray tracing is off.
+(the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
+frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
+frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
+power. All three are kept between launches; Denoiser and Ray Tracing Paths are greyed out while
+ray tracing is off. View → Show Statistics shows the paths each frame traces.
 
 ```
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
@@ -99,12 +102,15 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     sampling dropped about one path in 370,000, which reached the window as green patches.
   - Samples: the first two dimensions of each path from the R2 sequence (Roberts, 2018), shifted per
     pixel; the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
-    always give the same ray, so a render repeats exactly; window frames add the frame count to
-    the sample number, so each frame traces new rays.
+    always give the same ray, so a render repeats exactly; window frames add the paths traced by
+    earlier frames to the sample number (`FrameHistory.nextSequenceOffset`), so each frame traces
+    new rays even when the count changes from frame to frame (step 12b; before, the frame count
+    times this frame's paths, which repeats earlier rays when the count changes).
   - A still's paths are added up in a 32-bit float image, 16 samples a pixel per command buffer,
     so a long still doesn't trip macOS's GPU watchdog. Each is committed as soon as the next is
     made: a command queue holds at most 64 uncommitted or unfinished ones, so a still of more than
-    64 batches (1024 samples) would otherwise wait forever for a free one. A window frame's one path goes into a half
+    64 batches (1024 samples) would otherwise wait forever for a free one. A window frame's paths
+    (one batch, at most 16) go into a half
     float image, and the kernel also writes the visible surface's studio-only light (the step 7a
     light, which every path gives where nothing is in the way; on a clear part, its reflection
     alone) when the accumulation will use it.
@@ -160,7 +166,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
-  `LepineApp.swift` (View → Ray Tracing, View → Denoiser), `MovementView.swift`
+  `LepineApp.swift` (View → Ray Tracing, View → Denoiser, View → Ray Tracing Paths),
+  `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
+  [performance.md](performance.md), "How Fill the GPU decides")
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
 - `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
@@ -296,6 +304,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Decisions
 
+- **Every frame counts alike in the accumulation, whatever its paths** (step 12b): View → Ray
+  Tracing Paths changes the count only every second or so, and step 14 tunes the accumulation;
+  weighting by paths is in `docs/ideas.md`.
 - **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
   still without a denoiser, so the look could be judged first.
 - **Surface pass then a compute kernel** (a G-buffer), not rays from the shading pass: shading

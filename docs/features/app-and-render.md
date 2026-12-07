@@ -66,7 +66,7 @@ M4 Max (back view, frame hidden):
 ```
 120 fps
 GPU 6.9 ms, slowest 7.6 ms
-Ray-traced, accumulation, antialiased
+Ray-traced, accumulation, 1 path, antialiased
 4080 × 2422 px
 ```
 
@@ -359,8 +359,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   as a constant (it was 0 at 30 fps).
 - **`present(_:afterMinimumDuration:)` only below the screen's rate:** it evened out 60 fps on
   a 120 Hz screen; at the screen's own rate a minimum gap would only make frames miss (step 11a).
-- **View → Frame Rate offers 30** for fun and low power, though it doesn't improve the picture
-  (owner, 2026-12-06).
+- **View → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
+  lower rate saves power only with View → Ray Tracing Paths → One a Frame: with Fill the GPU
+  (the default) it leaves room for more paths a pixel instead (owner, 2026-12-06: fill at every
+  rate, the toggle being the way to save power).
 - **The Metal 3 API, not Metal 4** (owner, 2026-12-04; `CLAUDE.md`). Step 1 was written for
   Metal 4 with command allocators, residency sets and a 10-second GPU wait; step 2 replaced it.
   Metal 3 needs no frame-pacing code: nothing the GPU reads is rewritten between frames (per-draw

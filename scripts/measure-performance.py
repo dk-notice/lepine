@@ -16,8 +16,11 @@
 # the next launch): note them first (defaults export io.github.dk-notice.lepine <file>) and
 # import them afterwards.
 #
-# Each run sets every option to a known value (the defaults, then the run's own), waits 5 s for
-# the clock and the picture to settle in, then asks `frames <seconds>`. The powermetrics samples
+# Each run sets every option to a known value (the defaults, but one path a pixel, then the run's
+# own), waits 5 s for the clock and the picture to settle in (15 s for View → Ray Tracing Paths →
+# Fill the GPU, step 12b, which adds about a path a second), then asks `frames <seconds>`. Each row
+# gives the paths a pixel traced at the start and end of its check. At the end the script sets
+# `samples auto`, so View → Ray Tracing Paths chooses the paths again. The powermetrics samples
 # whose interval lies wholly inside that window are averaged for the run. A run whose `frames`
 # shows a frame not shown (a failed or hung GPU frame, docs/bugs.md) is marked "!" and should be
 # taken again with --only.
@@ -44,9 +47,11 @@ SOCKET = os.path.join(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], captur
                                      text=True).stdout.strip(), "lepine-control.sock")
 
 # Every option a run might change, at the app's defaults (ViewSettings), statistics off so its
-# overlay costs nothing.
+# overlay costs nothing; except one path a pixel, as before step 12b, so the modes compare with
+# step 11b-2's table. The "fill" runs fill the GPU, the app's default since step 12b.
 BASE = [("dial", "ring"), ("frame", "on"), ("finishes", "all"), ("antialiasing", "on"),
-        ("depth-of-field", "off"), ("statistics", "off"), ("speed", "real-time"), ("samples", "1"),
+        ("depth-of-field", "off"), ("statistics", "off"), ("speed", "real-time"), ("samples", "auto"),
+        ("paths", "one"),
         ("ray-tracing", "on"), ("denoiser", "accumulation"), ("ambient-occlusion", "on")]
 
 MODES = {
@@ -62,6 +67,9 @@ def runs():
     for rate in ("120", "60", "30"):
         for mode, settings in MODES.items():
             yield f"{mode} @{rate}", settings + [("frame-rate", rate)]
+    for rate in ("120", "60", "30"):
+        yield (f"ray-traced, accumulation, fill @{rate}",
+               MODES["ray-traced, accumulation"] + [("paths", "fill"), ("frame-rate", rate)])
     for samples in ("2", "4"):
         for rate in ("120", "60", "30"):
             yield (f"ray-traced, accumulation, {samples} samples @{rate}",
@@ -153,14 +161,22 @@ def power_over(path, start, end):
     return mean
 
 
+def warm_up(settings):
+    """Seconds to wait after setting a run's options: longer while the path budget climbs."""
+    return 15 if ("paths", "fill") in settings else 5
+
+
 def measure(label, settings, seconds, powermetrics):
     send(*[f"set {k} {v}" for k, v in BASE + settings])
-    time.sleep(5)
+    time.sleep(warm_up(settings))
+    first = send("get samples")[0]
     start = time.time()
     reply = send(f"frames {seconds}")[0]
     end = time.time()
+    last = send("get samples")[0]
     f = frames_fields(reply)
-    row = {"label": label, "start": start, "end": end, "reply": reply, "frames": f}
+    row = {"label": label, "start": start, "end": end, "reply": reply, "frames": f,
+           "paths": first if first == last else f"{first}→{last}"}
     if powermetrics:
         time.sleep(1.5)  # the sample covering the window's last second is written after it
         row["power"] = power_over(powermetrics, start, end)
@@ -172,7 +188,7 @@ def print_row(row):
     # A frame not shown or failed on the GPU (a hang), or a path dropped: take the measurement again.
     bad = "!" if any(f.get(k, "0") != "0" for k in ("not-shown", "failed", "bad-paths")) else " "
     passes = " ".join(f"{k} {v}" for k, v in f["passes"].items())
-    line = (f"{bad} {row['label']:<44} fps {int(f['frames']) / float(f['over']):6.1f} "
+    line = (f"{bad} {row['label']:<44} paths {row['paths']:>4} fps {int(f['frames']) / float(f['over']):6.1f} "
             f"missed {f['missed']:>4} not-shown {f.get('not-shown', '0'):>4} gpu-ms {f.get('gpu-ms', '-'):>6} slowest {f.get('slowest-ms', '-'):>6}")
     if p:
         line += (f" | gpu {p.get('gpu-mw', 0) / 1000:5.1f} W cpu {p.get('cpu-mw', 0) / 1000:5.1f} W "
@@ -192,21 +208,25 @@ def settle(label, settings, folder, limit):
     rate = dict(settings)["frame-rate"]
     # The watch stands still on purpose while this runs: to the eye the window looks hung.
     send(*[f"set {k} {v}" for k, v in BASE + settings + [("speed", "stopped")]], "reset-view")
-    time.sleep(1)  # the clock stops on the app's next update
+    time.sleep(warm_up(settings))  # the clock stops on the app's next update; the budget climbs
     yaw = float(send("camera")[0].split()[1])
     run = os.path.join(folder, re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-"))
     subprocess.run(["rm", "-rf", run])
     os.makedirs(run)
+    first = send("get samples")[0]
     send(f"still 256 {run}/still.png", f"camera yaw {yaw + 0.3}", timeout=120)
     time.sleep(1)  # frames drawn turned away, to settle from
     send(f"camera yaw {yaw}", f"record 120 {run}/frames", timeout=120)
+    # Recording copies each frame off the GPU, which can cost the path budget a path.
+    recorded = send("get samples")[0]
+    paths = first if first == recorded else f"{first}→{recorded}"
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settling-time.swift")
     result = subprocess.run(["swift", "-O", script, f"{run}/frames",
                              f"{run}/still.png", str(limit)], capture_output=True, text=True)
     last = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else result.stderr.strip()
     m = re.search(r"^settled at frame (\d+)", last)
     after = f" = {int(m.group(1)) / float(rate):.2f} s" if m else ""
-    print(f"  {label:<44} {last}{after}", flush=True)
+    print(f"  {label:<44} paths {paths:>5} {last}{after}", flush=True)
 
 
 def main():
@@ -229,8 +249,16 @@ def main():
     # A drag on the window during a session turns the camera and spoils the runs after it.
     send("set fullscreen on", "reset-view")
     time.sleep(3)  # the full-screen animation
+    try:
+        run_all(args)
+    finally:
+        # A run's fixed `samples` would otherwise override View → Ray Tracing Paths until relaunch.
+        send("set samples auto")
+
+
+def run_all(args):
     if args.soak:
-        # Each minute sets the same options again (samples dips to 1 and back for a moment), then
+        # Each minute sets the same options again (samples goes to auto and back to 4 for a moment), then
         # waits the usual 5 s before its check.
         settings = MODES["ray-traced, accumulation"] + [("samples", "4"), ("frame-rate", "120")]
         for n in range(max(1, args.soak // 60)):
