@@ -22,20 +22,21 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
   could set the focus to its depth (read back from the depth image), easing there over a fraction
   of a second as a camera's focus does.
-- **Planned: step 13.** Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
-  direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
-  with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
-  casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
-  Zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow ray-traced,
-  none with ambient occlusion.
-  Better shadows without ray tracing (owner, 2026-12-06: "the non-raytraced version could use
-  some work"). Options, in the order recommended: (1) a shadows-only ray-tracing mode, tracing
-  only the short shadow rays, perhaps at half resolution; it builds on what exists, and might
-  cost a fraction of full ray tracing (a guess to measure: reflections are thought to be most of
-  today's cost); close to "Per-effect ray-tracing switches" below. (2) Shadow maps from the 2–4
-  lamps that dominate the studio, the usual game technique: crisp, directional, cheap, but soft
-  shadows need extra filtering. (3) A better ambient occlusion (GTAO): darker crevices, still no
-  cast shadows.
+- **Planned: step 13b.** Real cast shadows without ray tracing (owner, 2026-12-05 and
+  2026-12-06: "the non-raytraced version could use some work"). With ray tracing it was built in
+  step 13a: the studio's two bright lamps (`StudioLamps`) cast aimed shadows. Without it, ambient
+  occlusion has no direction, so nothing casts a shadow: zoomed in on the dial side, the dial
+  ring over the center wheel throws none. Options: (1) shadow maps from the same two lamps, the
+  usual game technique: crisp, directional, cheap, soft edges need filtering; (2) a better
+  ambient occlusion (GTAO): darker crevices, still no cast shadows.
+- Lamp shadows from the large softbox too (step 13a, 2026-12-07): at a lamp threshold of 10 or
+  20 times the studio's mean the softbox is a lamp and its shadows fall away from it, but the
+  window's grain after 32 frames doubled (6–12 levels from a clean still against 3–5). Worth
+  trying again with more paths a pixel (step 14a or 14b), or two aimed rays a path.
+- Cheaper lamp shadows (step 13a, 2026-12-07): about 2 ms a frame full screen on an M4 Max, of
+  which about 0.13 ms is the larger shader and the rest lamp look-ups and rays. Ideas: an alias
+  table in place of the binary search; skipping the lamp work on surfaces facing away from both
+  lamps.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six
@@ -135,11 +136,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   where the history is short, as in the grain entry above) would use it. For step 14b: the
   accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
   weighting by paths would let a richer frame count for more.
-- **Planned: step 13.** Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
-  occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
-  blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:
-  Shadows (a hit darkens, the part isn't shaded) and Shadows and Reflections. Saves little GPU time
-  (tracing is 2 to 4 ms a frame); a look choice more than a speed one.
 
 ## Working on the project
 

@@ -53,7 +53,7 @@ file, when it quits.
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
-`denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
+`reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100, stopped), `frame-rate`
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or

@@ -5,7 +5,7 @@ import Renderer
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
 /// [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|<names>] [--antialiasing on|off]
-/// [--depth-of-field off|f/16|f/8|f/4]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
@@ -21,10 +21,13 @@ import Renderer
 /// default), `none`, or names from `cotes`, `perlage`, `graining` and `bluing` joined by commas.
 /// `--antialiasing off` leaves edges jagged, for comparison: on by default, a still is supersampled
 /// and a run of window frames antialiased over time, as the window does (step 7d-1).
+/// `--reflections off` draws ray-traced shadows alone (View → Ray Tracing → Shadows) and
+/// `--lamp-shadows off` leaves out the shadow rays aimed at the studio's lamps (step 13a); both
+/// need ray tracing.
 /// `--depth-of-field` blurs what is nearer or farther than the movement's center, as a lens at that
 /// f-number would (step 7d-2); off by default, as in the window.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).
@@ -46,6 +49,7 @@ enum RenderCommand {
         var lighting: Lighting
         var antialiasing = true
         var aperture = Aperture.off
+        var effects = RayTracedEffects.all
     }
 
     /// Returns the process exit code.
@@ -86,7 +90,7 @@ enum RenderCommand {
                 scene.scene(at: time, camera: options.view.camera(aperture: options.aperture), dial: options.dial,
                             showsFrame: options.showsFrame, finishes: options.finishes),
                 width: options.width, height: options.height, lighting: options.lighting,
-                antialiasing: options.antialiasing, history: history)
+                antialiasing: options.antialiasing, history: history, effects: options.effects)
         }
         guard options.lighting.isWindowLighting else { return (try render(at: time), []) }
         let history = FrameHistory()
@@ -113,6 +117,8 @@ enum RenderCommand {
         var finishes = Finishes.all
         var antialiasing = true
         var aperture = Aperture.off
+        var reflections: Bool?
+        var lampShadows: Bool?
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -169,6 +175,14 @@ enum RenderCommand {
             case "--depth-of-field":
                 guard let value = rest.popFirst(), let choice = Aperture(rawValue: value) else { return nil }
                 aperture = choice
+            case "--reflections", "--lamp-shadows":
+                let on: Bool
+                switch rest.popFirst() {
+                case "on": on = true
+                case "off": on = false
+                default: return nil
+                }
+                if argument == "--reflections" { reflections = on } else { lampShadows = on }
             case "--finishes":
                 guard let value = rest.popFirst(), let choice = Finishes(argument: value) else { return nil }
                 finishes = choice
@@ -178,7 +192,9 @@ enum RenderCommand {
         }
         // A denoiser cleans up window frames only; with a still it would silently do nothing.
         // Likewise ambient occlusion, which only the non-ray-traced picture uses.
-        guard let output, denoiser == nil || rayTracing == "window", occlusion == nil || rayTracing == "off"
+        // And the ray-traced effects, which only ray tracing has.
+        guard let output, denoiser == nil || rayTracing == "window", occlusion == nil || rayTracing == "off",
+              rayTracing != "off" || (reflections == nil && lampShadows == nil)
         else { return nil }
         let lighting: Lighting = switch rayTracing {
         case "off": occlusion == false ? .studio : .studioWithOcclusion
@@ -187,7 +203,8 @@ enum RenderCommand {
         }
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
                        showsFrame: showsFrame, finishes: finishes, lighting: lighting, antialiasing: antialiasing,
-                       aperture: aperture)
+                       aperture: aperture,
+                       effects: RayTracedEffects(reflections: reflections ?? true, lampShadows: lampShadows ?? true))
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

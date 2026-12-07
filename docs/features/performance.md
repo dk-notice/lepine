@@ -27,6 +27,9 @@ In short:
 - **Fill the GPU (the default since step 12b) settles on 1 path a pixel at 120 fps, 3 at 60 and
   8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate, with 2 missed
   refreshes in 15 s at 120 fps and none at 60 or 30. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
+- **Lamp shadows (step 13a, on by default) cost about 2 ms a frame full screen,** so at 120 fps
+  full screen the window misses about 1 refresh in 8; at 60 and 30 it holds. The tables above
+  were measured before step 13a, without them (as View → Lamp Shadows off gives).
 
 ## How to use it
 
@@ -211,6 +214,22 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 - **The modes without ray tracing have no grain:** their still is studio-lit too, so frame 0 is
   already within 0.7.
 
+### Lamp shadows
+
+Step 13a, M4 Max, from View → Reset View at 10:08:30, one path a pixel. Offscreen
+(`--render --ray-tracing window`, mean GPU time per frame, the lowest of several runs):
+
+| Size | Without lamp shadows | With them |
+|---|---|---|
+| 2560 × 1600 | 3.38 ms | 4.10 ms |
+| 4112 × 2580 (full screen) | 7.25 ms | 9.40 ms |
+
+The window full screen (4112 × 2580), `frames 15` at 120 fps: with them 1,642 frames, 201
+missed refreshes, ray-tracing pass 5.82 ms; without, 1,882 frames, 3 missed, 4.18 ms. At 60 fps,
+`frames 60`: 2 missed either way (ray-tracing pass 6.71 against 6.17 ms, at the lower clock).
+With the lamps' work skipped but the shader as built, 3.51 ms at 2560 × 1600: the larger kernel
+alone costs about 0.13 ms.
+
 ### On an M4 Pro
 
 The owner's Mac mini, an M4 Pro, with a 5K display, ran v1.1 by eye and View → Show
@@ -301,6 +320,9 @@ control channel, sets the count instead.
   in one session, 8.1 W at 1011 MHz in the next).
 
 ## Decisions
+
+- **Lamp shadows on by default although 120 fps full screen won't hold** (owner, 2026-12-07):
+  View → Lamp Shadows off brings it back; step 14a, dynamic resolution, is planned to.
 
 - **Fill the GPU at every frame rate** (owner, 2026-12-06, step 12b): image quality first. A
   lower frame rate saves power only with One a Frame, the View-menu toggle; a separate

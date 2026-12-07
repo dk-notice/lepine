@@ -9,7 +9,11 @@ import simd
 /// image-based lighting (Environment.metal says how):
 /// - `prefiltered`: the studio blurred for each roughness, one mip level per step of roughness;
 /// - `dfg`: Filament's table of how much a surface reflects for each angle and roughness;
-/// - `irradiance`: the diffuse light from every direction, as nine spherical-harmonic terms.
+/// - `irradiance`: the diffuse light from every direction, as nine spherical-harmonic terms;
+/// - the lamps (`StudioLamps`, step 13a), for the ray tracing's shadow rays: `lampSource`, the
+///   lamps alone at full size; `lampPrefiltered`, them blurred as `prefiltered` is, so the rest
+///   of the studio is `prefiltered − lampPrefiltered`; `lampTexels` and `lampCumulative`, to pick
+///   a lamp pixel by its power.
 /// The studio lights the parts but is never drawn as the background.
 struct StudioEnvironment {
     static let resourceName = "studio_small_09_2k"
@@ -26,6 +30,13 @@ struct StudioEnvironment {
     /// Premultiplied so that the shader's sum is the irradiance divided by π: the light a white
     /// matte surface facing that way gives back (`irradianceTerms`).
     let irradiance: [SIMD4<Float>]
+    let lampSource: MTLTexture
+    let lampPrefiltered: MTLTexture
+    let lampTexels: MTLBuffer
+    let lampCumulative: MTLBuffer
+    let lampCount: Int
+    /// The lamps' luminance times solid angle, summed (`StudioLamps.power`).
+    let lampPower: Float
 
     init(device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) throws {
         let image = try Self.studioImage.get()
@@ -48,14 +59,21 @@ struct StudioEnvironment {
             pixelFormat: .rg16Float, width: Self.dfgSize, height: Self.dfgSize, mipmapped: false)
         dfgDescriptor.usage = [.shaderRead, .shaderWrite]
         dfgDescriptor.storageMode = .private
+        let lamps = try Self.studioLamps.get()
         guard let source = device.makeTexture(descriptor: sourceDescriptor),
+              let lampSource = device.makeTexture(descriptor: sourceDescriptor),
               let prefiltered = device.makeTexture(descriptor: prefilteredDescriptor),
-              let dfg = device.makeTexture(descriptor: dfgDescriptor) else {
+              let lampPrefiltered = device.makeTexture(descriptor: prefilteredDescriptor),
+              let dfg = device.makeTexture(descriptor: dfgDescriptor),
+              let lampTexels = Self.buffer(lamps.texels, device: device),
+              let lampCumulative = Self.buffer(lamps.cumulative, device: device) else {
             throw RendererError.setupFailed("environment textures")
         }
-        image.pixels.withUnsafeBytes { bytes in
-            source.replace(region: MTLRegionMake2D(0, 0, image.width, image.height), mipmapLevel: 0,
-                           withBytes: bytes.baseAddress!, bytesPerRow: image.width * 16)
+        for (texture, pixels) in [(source, image.pixels), (lampSource, lamps.pixels)] {
+            pixels.withUnsafeBytes { bytes in
+                texture.replace(region: MTLRegionMake2D(0, 0, image.width, image.height), mipmapLevel: 0,
+                                withBytes: bytes.baseAddress!, bytesPerRow: image.width * 16)
+            }
         }
         let smallWidth = image.width >> Self.irradianceLevel, smallHeight = image.height >> Self.irradianceLevel
         guard let small = device.makeBuffer(length: smallWidth * smallHeight * 16, options: .storageModeShared) else {
@@ -71,6 +89,7 @@ struct StudioEnvironment {
         let prefilterPipeline = try device.makeComputePipelineState(function: prefilterFunction)
         let dfgPipeline = try device.makeComputePipelineState(function: dfgFunction)
         blit.generateMipmaps(for: source)
+        blit.generateMipmaps(for: lampSource)
         blit.copy(from: source, sourceSlice: 0, sourceLevel: Self.irradianceLevel,
                   sourceOrigin: MTLOrigin(), sourceSize: MTLSize(width: smallWidth, height: smallHeight, depth: 1),
                   to: small, destinationOffset: 0, destinationBytesPerRow: smallWidth * 16,
@@ -80,20 +99,23 @@ struct StudioEnvironment {
             throw RendererError.setupFailed("environment prefiltering")
         }
         compute.setComputePipelineState(prefilterPipeline)
-        compute.setTexture(source, index: 0)
         var views: [MTLTexture] = []  // kept alive until the GPU is done
-        for level in 0..<Self.prefilteredLevels {
-            guard let view = prefiltered.makeTextureView(
-                pixelFormat: .rgba16Float, textureType: .type2D, levels: level..<(level + 1), slices: 0..<1)
-            else { throw RendererError.setupFailed("environment level view") }
-            views.append(view)
-            var parameters = PrefilterParameters(
-                roughness: Float(level) / Float(Self.prefilteredLevels - 1), sampleCount: 512,
-                sourceTexelSolidAngle: 4 * .pi / Float(image.width * image.height))
-            compute.setTexture(view, index: 1)
-            compute.setBytes(&parameters, length: MemoryLayout<PrefilterParameters>.stride, index: 0)
-            compute.dispatchThreads(MTLSize(width: view.width, height: view.height, depth: 1),
-                                    threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        // The lamps are blurred exactly as the whole studio, so the rest is the difference.
+        for (input, output) in [(source, prefiltered), (lampSource, lampPrefiltered)] {
+            compute.setTexture(input, index: 0)
+            for level in 0..<Self.prefilteredLevels {
+                guard let view = output.makeTextureView(
+                    pixelFormat: .rgba16Float, textureType: .type2D, levels: level..<(level + 1), slices: 0..<1)
+                else { throw RendererError.setupFailed("environment level view") }
+                views.append(view)
+                var parameters = PrefilterParameters(
+                    roughness: Float(level) / Float(Self.prefilteredLevels - 1), sampleCount: 512,
+                    sourceTexelSolidAngle: 4 * .pi / Float(image.width * image.height))
+                compute.setTexture(view, index: 1)
+                compute.setBytes(&parameters, length: MemoryLayout<PrefilterParameters>.stride, index: 0)
+                compute.dispatchThreads(MTLSize(width: view.width, height: view.height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+            }
         }
         compute.setComputePipelineState(dfgPipeline)
         compute.setTexture(dfg, index: 0)
@@ -111,6 +133,12 @@ struct StudioEnvironment {
 
         self.prefiltered = prefiltered
         self.dfg = dfg
+        self.lampSource = lampSource
+        self.lampPrefiltered = lampPrefiltered
+        self.lampTexels = lampTexels
+        self.lampCumulative = lampCumulative
+        self.lampCount = lamps.texels.count
+        self.lampPower = lamps.power
         let smallPixels = Array(UnsafeBufferPointer(
             start: small.contents().bindMemory(to: Float.self, capacity: smallWidth * smallHeight * 4),
             count: smallWidth * smallHeight * 4))
@@ -120,6 +148,15 @@ struct StudioEnvironment {
     /// The studio image decoded once per process: every renderer (the tests make several)
     /// shares it.
     static let studioImage: Result<StudioImage, Error> = Result { try StudioImage.load() }
+    /// A shared buffer holding `values`, at least one element long (Metal refuses an empty one).
+    static func buffer<Value>(_ values: [Value], device: MTLDevice) -> MTLBuffer? {
+        let length = max(values.count, 1) * MemoryLayout<Value>.stride
+        if values.isEmpty { return device.makeBuffer(length: length, options: .storageModeShared) }
+        return values.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: length, options: .storageModeShared) }
+    }
+
+    /// Its lamps, split off once per process too.
+    static let studioLamps: Result<StudioLamps, Error> = Result { StudioLamps(try studioImage.get()) }
 }
 
 /// Twin of `PrefilterParameters` in Environment.metal.

@@ -47,7 +47,8 @@ between 25 and 250 mm from that point. View → Reset View (⌘0) brings the fro
 the starting view: the back, tilted, centered. Each window keeps its own view. View → Dial
 picks the dial for every window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
 View → Finishes switches each machined finish ([Finishes](finishes.md));
-View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
+View → Ray Tracing (Off, Shadows, Shadows and Reflections), View → Lamp Shadows, View → Denoiser
+and View → Ambient Occlusion choose how every window is lit
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), and View → Ray
 Tracing Paths how many paths a pixel the window traces ([Performance](performance.md)); View → Antialiasing
 smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
@@ -100,6 +101,7 @@ parts sit against each other, such as the escapement's stones and teeth). `--dia
 `accumulation`, `metalFX` or `none`, `--ambient-occlusion` (with `off` only) `on` (the default)
 or `off`, `--finishes` `all` (the default), `none` or names from `cotes,perlage,graining,bluing`
 joined by commas ([Finishes](finishes.md)), `--samples` a whole number from 1 to 16384 (default 256), `--antialiasing` `on`
+(the default) or `off`, `--reflections` and `--lamp-shadows` (not with `--ray-tracing off`) `on`
 (the default) or `off`, and `--depth-of-field` `off` (the default), `f/16`, `f/8` or `f/4`
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
 [Antialiasing](antialiasing.md), [Depth of field](depth-of-field.md)). `--time` takes hours, minutes
@@ -111,6 +113,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 `back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` other
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
+a bad `--reflections` or `--lamp-shadows` or either with `--ray-tracing off`,
 a bad `--finishes`, a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
@@ -245,7 +248,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `RenderCommand.render` exactly as `--render` does, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
   `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`,
-  `--finishes`, `--samples`, `--antialiasing` and `--depth-of-field` parsing.
+  `--finishes`, `--samples`, `--antialiasing`, `--depth-of-field`, `--reflections` and
+  `--lamp-shadows` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing

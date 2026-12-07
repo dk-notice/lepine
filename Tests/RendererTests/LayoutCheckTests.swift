@@ -94,7 +94,8 @@ import simd
                        + Self.layout(MeshReference.self, \.vertices, \.indices)
                        + Self.layout(TraceUniforms.self, \.cameraPosition, \.environmentTurn, \.prefilteredLevels,
                                      \.firstSample, \.sampleCount, \.totalSamples, \.sequenceOffset,
-                                     \.fillsBackground, \.writesStudioLight, \.background)
+                                     \.fillsBackground, \.writesStudioLight, \.tracesReflections, \.lampCount, \.lampPower,
+                                     \.background)
                        + [SceneAccelerationStructures.opaqueMask])
     }
 }

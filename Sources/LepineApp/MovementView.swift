@@ -19,6 +19,7 @@ struct MovementView: NSViewRepresentable {
     let aperture: Aperture
     let frameRate: FrameRate
     let rayTracingPaths: RayTracingPaths
+    let effects: RayTracedEffects
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -56,6 +57,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.aperture = aperture
         context.coordinator.frameRate = frameRate
         context.coordinator.rayTracingPaths = rayTracingPaths
+        context.coordinator.effects = effects
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -157,6 +159,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var clock = WatchClock()
     /// View → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
+    var effects = RayTracedEffects.all
     /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
     /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
     var fixedSamplesPerPixel: Int?
@@ -301,7 +304,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         return try renderer.renderOffscreen(
             scene.scene(at: time, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
                         finishes: finishes),
-            width: Int(size.width), height: Int(size.height), lighting: still, antialiasing: antialiasing)
+            width: Int(size.width), height: Int(size.height), lighting: still, antialiasing: antialiasing,
+            effects: effects)
     }
 
     func showStatistics(_ shows: Bool, in view: MTKView) {
@@ -379,7 +383,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                                  finishes: finishes),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
                                      minimumPresentationInterval: presentationPacing, history: history,
-                                     liveSamplesPerPixel: liveSamplesPerPixel, timingHandler: timingHandler,
+                                     liveSamplesPerPixel: liveSamplesPerPixel, effects: effects,
+                                     timingHandler: timingHandler,
                                      captureHandler: captureHandler)
             lastPosedTime = now
             if measures { updateStatistics(drawableSize: view.drawableSize) }

@@ -19,6 +19,10 @@
 //   Snell's law, loses light by Beer–Lambert absorption on its way through, and leaves where
 //   Fresnel's law lets it (or reflects inside), then goes on to whatever it meets beyond.
 //
+// On the visible surface the studio is split into its two bright lamps and the rest (step 13a,
+// "The lamps' shadows" below): a blocked reflection or diffuse ray takes away only the rest,
+// and rays aimed at the lamps take away theirs, so the lamps' shadows fall away from them.
+//
 // The split-sum weights (Karis 2013, as Filament uses them) stay as in Shaders.metal; only the
 // light they multiply changes. With no part in the way every path gives the 7a result, except on
 // clear parts, which the studio-lit picture draws opaque.
@@ -150,6 +154,10 @@ struct TraceUniforms {
                             // MetalFX, and for a supersampled still, whose batches cover a pixel
                             // differently at its edges)
     uint writesStudioLight; // nonzero: also write the visible surface's studio-only light (texture 7)
+    uint tracesReflections; // zero: a reflection ray that meets a part only darkens (View → Ray
+                            // Tracing → Shadows, step 13a); the part met isn't lit
+    uint lampCount;         // the studio's lamp pixels (`StudioLamps`); 0: no lamp shadow rays
+    float lampPower;        // their luminance times solid angle, summed
     float4 background;      // the light that tone-maps to the background color
 };
 
@@ -174,6 +182,14 @@ struct Studio {
     constant float4 *irradianceTerms;
     float turn;
     float levels;
+    // The lamps (step 13a, `StudioLamps`): alone at full size, blurred as `prefiltered`, and
+    // their pixels with the running sum of their power, to pick one by it.
+    texture2d<float> lampSource;
+    texture2d<float> lampPrefiltered;
+    const device uint *lampTexels;
+    const device float *lampCumulative;
+    uint lampCount;
+    float lampPower;
 };
 
 // Paths stop after this many reflection rays: the first from the visible surface, the second
@@ -204,6 +220,16 @@ constant uint clearPartDimensions = 16;
 // lies beneath; it is on its way out to the viewer).
 constant uint opaqueParts = 1;
 
+// The sample dimension of the ray aimed at a lamp (step 13a); the lobe ray takes the next two,
+// and the roulette deciding whether to trace the aimed ray the third.
+constant uint lampDimension = 4;
+// A metal surface works out the lamps' shadows every time when the lamps give at least this
+// share of its blurred reflection; below, with a chance in proportion (a first guess, step 13a).
+constant float lampRouletteShare = 0.1;
+// Below this share the lamps' shadows are left out: at most 0.1% of the light, and a sample is
+// counted at most 100 times.
+constant float lampNeglectedShare = 0.001;
+
 // --- Sampling ---------------------------------------------------------------------------------
 
 // A pixel's own random offset for each dimension (PCG hash, Jarzynski and Olano, JCGT 2020).
@@ -221,6 +247,16 @@ static uint pcg(uint v) {
 // would tie the second reflection's direction to the first's, and a path multiplies the two.
 static float2 samplePoint(uint i, uint2 pixel, uint dimension) {
     uint h = pcg(pixel.x + pcg(pixel.y + pcg(dimension)));
+    if (dimension == lampDimension) {
+        // The ray aimed at a lamp: the Halton points of bases 2 and 3, evenly spread like R2 but
+        // not in step with it (R2 here too tied this ray to the reflection's and gave more grain).
+        uint bits = reverse_bits(i);
+        float x = float(bits >> 8) / 16777216.0;
+        float y = 0, f = 1.0 / 3;
+        for (uint k = i; k > 0; k /= 3, f /= 3) y += f * float(k % 3);
+        float2 shift = float2(h & 0xffffu, h >> 16) / 65536.0;
+        return fract(float2(x, y) + shift);
+    }
     if (dimension >= 2) {
         uint a = pcg(h ^ i), b = pcg(a);
         return float2(a >> 8, b >> 8) / 16777216.0;
@@ -274,6 +310,154 @@ static float3 blurredStudio(Studio studio, float3 direction, float lod) {
     constexpr sampler environment(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge);
     return studio.prefiltered.sample(environment, equirectFromDirection(inStudio(direction, studio.turn)),
                                      level(lod)).rgb;
+}
+
+// --- The lamps' shadows (step 13a) --------------------------------------------------------------
+//
+// The studio is split into its lamps and the rest (`StudioLamps`). Blocked light from the rest
+// is taken away as before (rays drawn round the surface's own reflection or its cosine, read
+// from the rest blurred), which suits light that is smooth. The lamps are small and bright: a
+// ray drawn round a reflection rarely meets one, so their shadows are found by rays aimed at
+// them, picked in proportion to their power, combined with the rays drawn from the surface's
+// lobe by multiple importance sampling (Veach and Guibas, 1995, balance heuristic) so neither a
+// small lamp nor a polished surface makes speckles. Where nothing is in the way, nothing is
+// taken away, so open faces keep the noise-free studio light; where every ray is blocked, the
+// lamps' share taken away averages to their blurred light, so closed gaps stay dark.
+
+static float luminance(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+
+// The rest of the studio (all but the lamps), blurred as `blurredStudio`.
+static float3 blurredRest(Studio studio, float3 direction, float lod) {
+    constexpr sampler environment(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge);
+    float2 uv = equirectFromDirection(inStudio(direction, studio.turn));
+    return studio.prefiltered.sample(environment, uv, level(lod)).rgb
+         - studio.lampPrefiltered.sample(environment, uv, level(lod)).rgb;
+}
+
+// The lamps' light along a direction, unblurred: the pixel it falls in, as they are picked.
+static float3 lampLight(Studio studio, float3 direction) {
+    float2 uv = equirectFromDirection(inStudio(direction, studio.turn));
+    uint w = studio.lampSource.get_width(), h = studio.lampSource.get_height();
+    uint2 texel = min(uint2(uv * float2(w, h)), uint2(w - 1, h - 1));
+    return studio.lampSource.read(texel).rgb;
+}
+
+// The density (per steradian) with which `lampDirection` picks a direction: its lamp luminance
+// over the lamps' power.
+static float lampDensity(Studio studio, float3 direction) {
+    return luminance(lampLight(studio, direction)) / studio.lampPower;
+}
+
+// A direction towards a lamp: u.x picks a lamp pixel by its power (binary search of the running
+// sum) and, rescaled within the pixel's share, places it across the pixel with u.y.
+static float3 lampDirection(Studio studio, float2 u) {
+    uint low = 0, high = studio.lampCount - 1;
+    while (low < high) {
+        uint middle = (low + high) / 2;
+        if (studio.lampCumulative[middle] > u.x) high = middle; else low = middle + 1;
+    }
+    float before = low == 0 ? 0 : studio.lampCumulative[low - 1];
+    float across = clamp((u.x - before) / max(studio.lampCumulative[low] - before, 1e-12), 0.0, 0.9999);
+    uint texel = studio.lampTexels[low];
+    uint w = studio.lampSource.get_width(), h = studio.lampSource.get_height();
+    float2 uv = (float2(texel % w, texel / w) + float2(across, u.y)) / float2(w, h);
+    return inStudio(directionFromEquirect(uv), -studio.turn);  // turned back into the world
+}
+
+// GGX's distribution of normals at h, roughness a (= perceptual²), round n, as Filament writes it.
+static float ggxDistribution(float3 h, float3 n, float a) {
+    float a2 = max(a * a, 1e-8), NoH = clamp(dot(n, h), 0.0, 1.0);
+    float k = max(NoH * NoH * (a2 - 1) + 1, a2);  // a² at its least, h on n
+    return a2 / (M_PI_F * k * k);
+}
+
+// The mean of max(n·l, 0) over reflected directions l whose half-vectors are drawn from GGX of
+// roughness a round n, seen head-on (v = n), as the studio was blurred (`Environment.metal`
+// counts only n·l > 0). With u uniform, (n·h)² = (1 − u) / (1 + k u), k = a² − 1
+// (`ggxHalfVector`), and n·l = 2 (n·h)² − 1 is positive for u < u0 = 1 / (1 + a²), so the mean
+// is 2 ∫₀^u0 (1 − u) / (1 + k u) du − u0, the integral being −u0 / k + (k + 1) / k² ln(1 + k u0).
+// Near k = 0 that loses every digit to cancellation, so there the first terms of its series are
+// used, ∫₀^u0 (1 − u)(1 − k u) du.
+static float lobeMeanCosine(float a) {
+    float a2 = max(a * a, 1e-6);
+    float k = a2 - 1, u0 = 1 / (1 + a2);
+    float integral = abs(k) < 1e-2
+        ? u0 - u0 * u0 / 2 - k * (u0 * u0 / 2 - u0 * u0 * u0 / 3)
+        : -u0 / k + (k + 1) / (k * k) * log(1 + k * u0);
+    return max(2 * integral - u0, 1e-3);
+}
+
+// The density of direction l when a half-vector is drawn from GGX of roughness a round the
+// mirror direction r (`ggxHalfVector`) and r reflected about it, seen head-on (v = r): D(h) / 4.
+static float reflectionLobeDensity(float3 l, float3 r, float a) {
+    // l straight against r has no half-vector (normalizing nothing is not-a-number, which a
+    // blocked ray towards a lamp behind the reflection gave in the window); GGX gives it no weight.
+    float3 sum = l + r;
+    if (dot(sum, sum) < 1e-8) return 0;
+    return ggxDistribution(normalize(sum), r, a) / 4;
+}
+
+// How the studio blurred for roughness a weighs direction l round the mirror direction r: that
+// density, each direction weighted by its cosine to r over the lobe's mean cosine, as Karis's
+// prefiltering averages it (`Environment.metal`). Its integral against the lamps' light is their
+// blurred light along r.
+static float reflectionKernel(float3 l, float3 r, float a) {
+    return reflectionLobeDensity(l, r, a) * max(dot(l, r), 0.0) / lobeMeanCosine(a);
+}
+
+// The weight the blurred studio actually gives direction l at level `lod`: it is read between
+// two stored levels (roughness level / (levels − 1)), so the weight is the same blend of their
+// two kernels; the exact roughness's kernel put the lamps' share taken away off from what the
+// studio gives, and closed gaps went below zero (black, or blue on gilt). Level 0 is the
+// unblurred studio, a single direction, left out here: `mirrorShare` gives its part.
+static float blurKernel(float3 l, float3 r, float lod, float levels) {
+    float low = floor(lod), f = lod - low;
+    float k = 0;
+    if (low > 0) {
+        float rough = low / (levels - 1);
+        k += (1 - f) * reflectionKernel(l, r, rough * rough);
+    }
+    if (f > 0 && low + 1 <= levels - 1) {
+        float rough = (low + 1) / (levels - 1);
+        k += f * reflectionKernel(l, r, rough * rough);
+    }
+    return k;
+}
+
+// The share of the blurred studio at `lod` that is level 0, the mirror direction alone.
+static float mirrorShare(float lod) {
+    return lod < 1 ? 1 - lod : 0;
+}
+
+// The two stored levels the studio is read between at `lod`, as GGX roughness a (perceptual²)
+// and weight; a weight of 0 for level 0 (left to `mirrorShare`) or past the last level.
+struct BlurLevels {
+    float2 a;
+    float2 weight;
+};
+
+static BlurLevels blurLevels(float lod, float levels) {
+    float low = floor(lod), f = lod - low;
+    float roughLow = low / (levels - 1), roughHigh = (low + 1) / (levels - 1);
+    BlurLevels b;
+    b.a = float2(roughLow * roughLow, roughHigh * roughHigh);
+    b.weight = float2(low > 0 ? 1 - f : 0, low + 1 <= levels - 1 ? f : 0);
+    return b;
+}
+
+// The density of a direction drawn from those levels' lobes in proportion to their weights
+// (`blurDirection`): ray tracing's other chance of the directions `lampDirection` picks.
+static float blurDensity(float3 l, float3 r, BlurLevels b) {
+    float total = b.weight.x + b.weight.y;
+    if (total <= 0) return 0;
+    return (b.weight.x * reflectionLobeDensity(l, r, b.a.x) + b.weight.y * reflectionLobeDensity(l, r, b.a.y)) / total;
+}
+
+// A direction drawn from one of the two levels' lobes, picked by its weight with `pick`.
+static float3 blurDirection(float2 u, float pick, float3 r, BlurLevels b) {
+    float total = b.weight.x + b.weight.y;
+    float a = pick * total < b.weight.x ? b.a.x : b.a.y;
+    return reflect(-r, ggxHalfVector(u, a, r));
 }
 
 // The smoothed normal at a hit, in the part's own frame, pointing out of the part.
@@ -427,7 +611,7 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
 
 // One random path's light leaving the visible surface `first` towards the camera. Sets
 // `untraceable` and stops if a ray it would trace isn't traceable (`isTraceable`).
-static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio studio,
+static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio studio, bool tracesReflections,
                         instance_acceleration_structure scene,
                         const device InstanceData *instances, const device MeshReference *meshes,
                         thread bool &untraceable) {
@@ -460,6 +644,47 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         float3 reflected = specular.reflected;
         float lod = s.roughness * (studio.levels - 1);
         float3 origin = s.position + n * rayOffset;
+        bool clear = isClear(s.absorption);
+        float a = s.roughness * s.roughness;
+        // The lamps' shadows (above) on the visible surface; deeper in a path, and on a clear
+        // part, the whole studio is taken as one, as before step 13a.
+        bool lamps = bounce == 0 && !clear && studio.lampCount > 0;
+        // Most of a metal surface's reflection faces no lamp, and the lamps' blurred light along
+        // it says at once how much they could take away. Where that is a small share of its
+        // open light, the lamps' shadows are worked out only now and then, counted for more when
+        // they are (Russian roulette, Arvo and Kirk 1990): unbiased, a little more grain there,
+        // and no aimed ray or lamp look-ups for most of the plates. A diffuse surface (the dial)
+        // always works them out.
+        float lampWeight = 1;
+        bool tracesLamps = lamps;
+        if (lamps && !any(s.diffuse > 0)) {
+            constexpr sampler environment(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge);
+            float2 uv = equirectFromDirection(inStudio(mirror, studio.turn));
+            float lampShare = luminance(studio.lampPrefiltered.sample(environment, uv, level(lod)).rgb)
+                            / max(luminance(studio.prefiltered.sample(environment, uv, level(lod)).rgb), 1e-6);
+            // Under `lampNeglectedShare`, never: the shadow left out is under that share of the
+            // light, and a rarer chance would count a sample so many times that it overflows the
+            // window's half floats.
+            float chance = lampShare < lampNeglectedShare ? 0 : min(1.0, lampShare / lampRouletteShare);
+            tracesLamps = chance > 0 && samplePoint(sampleIndex, pixel, lampDimension + 3).x < chance;
+            lampWeight = 1 / max(chance, lampNeglectedShare / lampRouletteShare);
+        }
+        // One ray aimed at a lamp, shared by the diffuse and the reflected light.
+        float3 lampRay = 0;
+        bool lampBlocked = false;
+        float lampRayDensity = 1;
+        if (tracesLamps) {
+            lampRay = lampDirection(studio, samplePoint(sampleIndex, pixel, lampDimension));
+            lampRayDensity = lampDensity(studio, lampRay);
+            if (dot(lampRay, n) > 0 && lampRayDensity > 0) {
+                if (!isTraceable(origin, lampRay)) {
+                    untraceable = true;
+                    break;
+                }
+                lampBlocked = blocked.intersect(ray(origin, lampRay, 0, INFINITY), scene, opaqueParts).type
+                    != intersection_type::none;
+            }
+        }
 
         if (any(s.diffuse > 0)) {
             float3 diffuseLight = irradiance(inStudio(n, studio.turn), studio.irradianceTerms);
@@ -470,14 +695,64 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             }
             ray r(origin, l, 0, INFINITY);
             if (blocked.intersect(r, scene, opaqueParts).type != intersection_type::none) {
-                diffuseLight -= blurredStudio(studio, l, blockedLightLevel);
+                if (lamps) {
+                    // The rest, as before, and the lamps' share by this ray (weighted against the
+                    // aimed ray's chance of the same direction).
+                    float cosine = max(dot(l, n), 0.0) / M_PI_F;
+                    diffuseLight -= blurredRest(studio, l, blockedLightLevel)
+                                  + lampLight(studio, l) * cosine / max(cosine + lampDensity(studio, l), 1e-8);
+                } else {
+                    diffuseLight -= blurredStudio(studio, l, blockedLightLevel);
+                }
+            }
+            if (lampBlocked) {
+                float cosine = max(dot(lampRay, n), 0.0) / M_PI_F;
+                diffuseLight -= lampLight(studio, lampRay) * cosine / (cosine + lampRayDensity);
             }
             light += throughput * s.diffuse * (1 - reflected) * diffuseLight;
         }
 
         float3 weight = reflected * specular.energyCompensation;
+        if (tracesLamps) {
+            // The lamps' share of the reflection that is blocked: by a ray drawn from the lobe
+            // the studio was blurred with (traced only if it meets a lamp), and by the aimed ray.
+            float3 blockedLamps = 0;
+            BlurLevels levels = blurLevels(lod, studio.levels);
+            float3 l1 = blurDirection(samplePoint(sampleIndex, pixel, 5), samplePoint(sampleIndex, pixel, 6).x,
+                                      mirror, levels);
+            float3 lamp1 = lampLight(studio, l1);
+            if (levels.weight.x + levels.weight.y > 0 && dot(l1, n) > 0 && any(lamp1 > 0)) {
+                if (!isTraceable(origin, l1)) {
+                    untraceable = true;
+                    break;
+                }
+                if (blocked.intersect(ray(origin, l1, 0, INFINITY), scene, opaqueParts).type
+                    != intersection_type::none) {
+                    float p1 = blurDensity(l1, mirror, levels);
+                    blockedLamps += lamp1 * blurKernel(l1, mirror, lod, studio.levels) / (p1 + lampDensity(studio, l1));
+                }
+            }
+            if (lampBlocked) {
+                float p1 = blurDensity(lampRay, mirror, levels);
+                blockedLamps += lampLight(studio, lampRay) * blurKernel(lampRay, mirror, lod, studio.levels)
+                              / (p1 + lampRayDensity);
+            }
+            // The unblurred share (a polished surface): one ray along the mirror direction.
+            float share = mirrorShare(lod);
+            float3 mirrored = share > 0 ? lampLight(studio, mirror) : float3(0);
+            if (any(mirrored > 0) && dot(mirror, n) > 0) {
+                if (!isTraceable(origin, mirror)) {
+                    untraceable = true;
+                    break;
+                }
+                if (blocked.intersect(ray(origin, mirror, 0, INFINITY), scene, opaqueParts).type
+                    != intersection_type::none) {
+                    blockedLamps += share * mirrored;
+                }
+            }
+            light -= throughput * weight * lampWeight * blockedLamps;
+        }
         float2 u = samplePoint(sampleIndex, pixel, 2 * bounce + 1);
-        float a = s.roughness * s.roughness;
         float3 h = s.grooves.anisotropy > 0 ? anisotropicHalfVector(u, a, s.grooves, n) : ggxHalfVector(u, a, n);
 
         float3 l = reflect(-v, h);
@@ -491,8 +766,10 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         intersection_result<triangle_data, instancing> hit;
         if (!below) hit = closest.intersect(r, scene);
         bool leaves = below || hit.type == intersection_type::none;
-        bool clear = isClear(s.absorption);
-        if (leaves) light += throughput * weight * blurredStudio(studio, mirror, lod);
+        // With the lamps split off, the open studio is counted whole and a blocked reflection
+        // takes away only the rest; the lamps' share was taken away above.
+        if (leaves || lamps) light += throughput * weight * blurredStudio(studio, mirror, lod);
+        if (!leaves && lamps) light -= throughput * weight * blurredRest(studio, mirror, lod);
 
         // A clear part: what isn't reflected goes in, bent about the same microfacet normal the
         // reflection uses. A reflection of the open studio is counted whole above, noise-free as
@@ -535,6 +812,8 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             continue;
         }
         if (leaves) break;
+        // View → Ray Tracing → Shadows: the part met darkens but isn't lit.
+        if (!tracesReflections) break;
         // Still inside the movement after the last ray: taken as dark.
         throughput *= weight;
         float roughness = s.roughness;
@@ -565,6 +844,10 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
                              const device InstanceData *instances [[buffer(3)]],
                              const device MeshReference *meshes [[buffer(4)]],
                              device atomic_uint *badPaths [[buffer(5)]],
+                             texture2d<float> lampSource [[texture(9)]],
+                             texture2d<float> lampPrefiltered [[texture(10)]],
+                             const device uint *lampTexels [[buffer(6)]],
+                             const device float *lampCumulative [[buffer(7)]],
                              uint2 pixel [[thread_position_in_grid]]) {
     if (pixel.x >= light.get_width() || pixel.y >= light.get_height()) return;
     float4 position = gPosition.read(pixel);
@@ -593,7 +876,8 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     s.roughness = clampedRoughness(gRoughness.read(pixel).r);
     s.grooves.anisotropy = specular.w;
     s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);
-    Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels };
+    Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels,
+                      lampSource, lampPrefiltered, lampTexels, lampCumulative, trace.lampCount, trace.lampPower };
     float3 exact = studioOnlyLight(s, studio);
     if (trace.writesStudioLight) studioLight.write(float4(exact, 1), pixel);
 
@@ -605,7 +889,7 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     float3 sum = 0;
     for (uint i = trace.firstSample; i < trace.firstSample + trace.sampleCount; i++) {
         bool untraceable = false;
-        float3 path = tracePath(s, i + trace.sequenceOffset, pixel, studio, scene, instances, meshes, untraceable);
+        float3 path = tracePath(s, i + trace.sequenceOffset, pixel, studio, trace.tracesReflections != 0, scene, instances, meshes, untraceable);
         if (untraceable || !isFinite(path)) {
             atomic_fetch_add_explicit(badPaths, 1, memory_order_relaxed);
             path = replacement;
@@ -646,6 +930,9 @@ kernel void layoutOfRayTracing(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(TraceUniforms, sequenceOffset);
     LAYOUT_FIELD(TraceUniforms, fillsBackground);
     LAYOUT_FIELD(TraceUniforms, writesStudioLight);
+    LAYOUT_FIELD(TraceUniforms, tracesReflections);
+    LAYOUT_FIELD(TraceUniforms, lampCount);
+    LAYOUT_FIELD(TraceUniforms, lampPower);
     LAYOUT_FIELD(TraceUniforms, background);
     out[n++] = opaqueParts;
 }

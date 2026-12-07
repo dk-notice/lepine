@@ -181,6 +181,10 @@ enum ControlOption: String, CaseIterable {
     case frame
     case finishes
     case rayTracing = "ray-tracing"
+    /// View → Ray Tracing: Shadows and Reflections (on) or Shadows (off) (step 13a).
+    case reflections
+    /// View → Lamp Shadows (step 13a).
+    case lampShadows = "lamp-shadows"
     case denoiser
     case ambientOcclusion = "ambient-occlusion"
     case antialiasing
@@ -206,7 +210,8 @@ enum ControlOption: String, CaseIterable {
         case .frameRate: FrameRate.allCases.map { String($0.rawValue) }.joined(separator: "|")
         case .paths: RayTracingPaths.allCases.map(\.rawValue).joined(separator: "|")
         case .samples: "auto|" + Self.sampleChoices.map(String.init).joined(separator: "|")
-        case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: "on|off"
+        case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
+             .fullscreen: "on|off"
         }
     }
 
@@ -220,7 +225,8 @@ enum ControlOption: String, CaseIterable {
         case .frameRate: Int(value).flatMap(FrameRate.init(rawValue:)) != nil
         case .paths: RayTracingPaths(rawValue: value) != nil
         case .samples: value == "auto" || Self.sampleChoices.map(String.init).contains(value)
-        case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: value == "on" || value == "off"
+        case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
+             .fullscreen: value == "on" || value == "off"
         }
     }
 }

@@ -96,6 +96,20 @@ import Renderer
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window", "--ambient-occlusion", "on"]) == nil)
     }
 
+    /// `--reflections off` (shadows alone) and `--lamp-shadows off` change what ray tracing adds;
+    /// both default to on, and mean nothing without ray tracing, so they are refused there.
+    @Test func rayTracedEffectsAreOnUnlessTurnedOff() throws {
+        #expect(try #require(RenderCommand.parse(["--render", "a.png"])).effects == .all)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--reflections", "off"])).effects
+                == RayTracedEffects(reflections: false))
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window", "--lamp-shadows", "off"]))
+                    .effects == RayTracedEffects(lampShadows: false))
+        #expect(RenderCommand.parse(["--render", "a.png", "--reflections", "maybe"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--lamp-shadows"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--lamp-shadows", "on"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--reflections", "off"]) == nil)
+    }
+
     @Test func samplesSetHowManyPathsEachPixelAverages() throws {
         let options = try #require(RenderCommand.parse(["--render", "a.png", "--samples", "32"]))
         #expect(options.lighting == .rayTraced(samplesPerPixel: 32))

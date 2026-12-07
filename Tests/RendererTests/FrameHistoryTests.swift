@@ -28,4 +28,16 @@ import simd
     @Test func anItemSwappedForAnotherStartsAfresh() {
         #expect(!previous(history(recording: [0, 1, 2]), [0, 1, 3]))
     }
+
+    /// Switching View → Ray Tracing between Shadows and Shadows and Reflections, or Lamp Shadows,
+    /// changes the light every pixel holds, so the history starts again (step 13a).
+    @Test func aChangeOfRayTracedEffectsStartsAfresh() {
+        let history = history(recording: [0, 1, 2])
+        #expect(history.previousFrame(size: [64, 48], identities: [0, 1, 2], lighting: .studio, antialiased: true,
+                                      effects: .all) != nil)
+        #expect(history.previousFrame(size: [64, 48], identities: [0, 1, 2], lighting: .studio, antialiased: true,
+                                      effects: RayTracedEffects(lampShadows: false)) == nil)
+        #expect(history.previousFrame(size: [64, 48], identities: [0, 1, 2], lighting: .studio, antialiased: true,
+                                      effects: RayTracedEffects(reflections: false)) == nil)
+    }
 }

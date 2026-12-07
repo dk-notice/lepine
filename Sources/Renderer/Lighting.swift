@@ -26,6 +26,25 @@ public enum Lighting: Sendable, Equatable {
     public static let liveSamplesPerPixel = 1
 }
 
+/// What ray tracing adds to the studio light besides plain shadows (step 13a): View → Ray Tracing
+/// (Shadows, or Shadows and Reflections) and View → Lamp Shadows. Ignored without ray tracing.
+public struct RayTracedEffects: Sendable, Equatable {
+    /// Parts a reflection meets are lit and seen in it; off, they only darken (Shadows).
+    public var reflections: Bool
+    /// Shadow rays aimed at the studio's two bright lamps (`StudioLamps`), so their shadows fall
+    /// away from them; off, all the studio's shadows are found as before step 13a: soft, and
+    /// without the lamps' direction on metal. About 2 ms more a frame full screen on an M4 Max.
+    public var lampShadows: Bool
+
+    public init(reflections: Bool = true, lampShadows: Bool = true) {
+        self.reflections = reflections
+        self.lampShadows = lampShadows
+    }
+
+    /// Every effect: the default.
+    public static let all = RayTracedEffects()
+}
+
 /// How a ray-traced window frame's grain is cleaned up (step 7b-2).
 public enum LiveDenoiser: String, CaseIterable, Sendable {
     /// A running mean over the last frames of each pixel's difference from the studio-only light,

@@ -20,7 +20,7 @@ public final class FrameHistory {
     /// when the count changes from frame to frame (step 12b).
     private var pathsTraced: UInt32 = 0
     private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int],
-                           size: SIMD2<Int>, lighting: Lighting, antialiased: Bool)?
+                           size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: RayTracedEffects)?
     private var metalFX: TemporalDenoiser?
     /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
     private var pendingSize: (size: SIMD2<Int>, frames: Int)?
@@ -29,20 +29,21 @@ public final class FrameHistory {
 
     public init() {}
 
-    /// Last frame's camera and transforms for a frame of this size, item identities, lighting and
-    /// antialiasing, or nil if there is no usable previous frame (the first, after a change of
+    /// Last frame's camera and transforms for a frame of this size, item identities, lighting,
+    /// antialiasing and ray-traced effects, or nil if there is no usable previous frame (the first, after a change of
     /// any of them, whose histories hold something else, or after a still).
-    func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting,
-                       antialiased: Bool) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4])? {
+    func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting, antialiased: Bool,
+                       effects: RayTracedEffects = .all) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4])? {
         guard let previous, previous.size == size, previous.identities == identities,
-              previous.lighting == lighting, previous.antialiased == antialiased else { return nil }
+              previous.lighting == lighting, previous.antialiased == antialiased,
+              previous.effects == effects else { return nil }
         return (previous.viewProjection, previous.transforms)
     }
 
     /// Remembers the frame just encoded.
     func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int], size: SIMD2<Int>,
-                lighting: Lighting, antialiased: Bool) {
-        previous = (viewProjection, transforms, identities, size, lighting, antialiased)
+                lighting: Lighting, antialiased: Bool, effects: RayTracedEffects = .all) {
+        previous = (viewProjection, transforms, identities, size, lighting, antialiased, effects)
         frameIndex &+= 1
     }
 

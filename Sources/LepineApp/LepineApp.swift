@@ -6,7 +6,7 @@ import SwiftUI
 /// The window app: one window showing the movement, Lepine → About Lepine with the version and
 /// credits, a View → Dial menu choosing the dial, View →
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
-/// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
+/// and the bluing, View → Ray Tracing, View → Lamp Shadows, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
 /// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
 /// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
@@ -30,6 +30,12 @@ struct LepineApp: App {
     /// Whether the window ray-traces (step 7b-2): on by default; off shows the step 7a studio
     /// light alone. Kept between launches.
     @AppStorage(ViewSettings.rayTracing) private var rayTracing = true
+    /// With ray tracing: parts seen in reflections (Shadows and Reflections, the default) or only
+    /// darkening (Shadows) (step 13a). Kept between launches.
+    @AppStorage(ViewSettings.reflections) private var reflections = true
+    /// With ray tracing: shadow rays aimed at the studio's lamps (step 13a): on by default (owner,
+    /// 2026-12-07). Kept between launches.
+    @AppStorage(ViewSettings.lampShadows) private var lampShadows = true
     /// How a ray-traced frame's grain is cleaned up; accumulation by default (owner,
     /// 2026-12-05). Kept between launches.
     @AppStorage(ViewSettings.denoiser) private var denoiser = LiveDenoiser.accumulation
@@ -60,6 +66,18 @@ struct LepineApp: App {
         return (renderer, try MovementScene(renderer: renderer))
     }
 
+    /// View → Ray Tracing's three choices, kept as two settings so the older on/off one stays
+    /// as it was (and `set ray-tracing` with it).
+    private enum RayTracingChoice: Hashable { case off, shadows, shadowsAndReflections }
+
+    private var rayTracingChoice: Binding<RayTracingChoice> {
+        Binding(get: { rayTracing ? (reflections ? .shadowsAndReflections : .shadows) : .off },
+                set: { choice in
+                    rayTracing = choice != .off
+                    if choice != .off { reflections = choice == .shadowsAndReflections }
+                })
+    }
+
     private var finishes: Finishes {
         var finishes: Finishes = []
         if cotesDeGeneve { finishes.insert(.cotesDeGeneve) }
@@ -78,6 +96,7 @@ struct LepineApp: App {
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
                              rayTracingPaths: rayTracingPaths,
+                             effects: RayTracedEffects(reflections: reflections, lampShadows: lampShadows),
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
                     // The control channel's `set speed`, by the same route as View → Speed.
@@ -114,7 +133,13 @@ struct LepineApp: App {
                     Toggle("Circular Graining", isOn: $circularGraining)
                     Toggle("Blued Steel", isOn: $bluing)
                 }
-                Toggle("Ray Tracing", isOn: $rayTracing)
+                Picker("Ray Tracing", selection: rayTracingChoice) {
+                    Text("Off").tag(RayTracingChoice.off)
+                    Text("Shadows").tag(RayTracingChoice.shadows)
+                    Text("Shadows and Reflections").tag(RayTracingChoice.shadowsAndReflections)
+                }
+                Toggle("Lamp Shadows", isOn: $lampShadows)
+                    .disabled(!rayTracing)
                 Picker("Denoiser", selection: $denoiser) {
                     Text("Accumulation").tag(LiveDenoiser.accumulation)
                     Text("MetalFX").tag(LiveDenoiser.metalFX)

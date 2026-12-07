@@ -143,6 +143,9 @@ public final class FrameRenderer {
     /// `liveSamplesPerPixel`: paths a pixel each `Lighting.live` frame traces (step 11b's
     /// measurements, and step 12b's budget). Ignored by other lightings.
     ///
+    /// `effects`: ray-traced lightings only: whether parts are seen in reflections and the lamps'
+    /// shadows are aimed for (`RayTracedEffects`, step 13a).
+    ///
     /// `minimumPresentationInterval`, if given, keeps `drawable` off the screen until that many
     /// seconds after the last frame shown (`present(_:afterMinimumDuration:)`): a window drawing
     /// at less than its display's rate otherwise has frames shown a refresh early or late (seen at
@@ -157,7 +160,7 @@ public final class FrameRenderer {
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             antialiasing: Bool = true, drawable: MTLDrawable? = nil,
                             minimumPresentationInterval: Double? = nil, history: FrameHistory? = nil,
-                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel,
+                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: RayTracedEffects = .all,
                             timingHandler: (@Sendable (FrameTiming) -> Void)? = nil,
                             captureHandler: (@Sendable (OffscreenImage?) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
@@ -293,7 +296,7 @@ public final class FrameRenderer {
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let request = RayTracedLighting.Request(
                 samplesPerPixel: samplesPerPixel, backgroundLight: antialiasing ? Self.backgroundLight : nil,
-                supersampled: antialiasing, viewProjection: unjittered, previousViewProjection: unjittered,
+                supersampled: antialiasing, effects: effects, viewProjection: unjittered, previousViewProjection: unjittered,
                 previousTransforms: transforms)
             let targets: RayTracedLighting.Targets
             (targets, commandBuffers, badPaths) = try rayTracing!.encode(
@@ -307,7 +310,7 @@ public final class FrameRenderer {
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
             let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
-                                                 antialiased: antialiasing)
+                                                 antialiased: antialiasing, effects: effects)
             // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
             let metalFX = denoiser == .metalFX
                 ? try history.metalFX(width: width, height: height, device: device) : nil
@@ -324,7 +327,7 @@ public final class FrameRenderer {
                 samplesPerPixel: samples,
                 sequenceOffset: history.nextSequenceOffset(samples: samples), live: true,
                 backgroundLight: metalFX != nil ? Self.backgroundLight : nil,
-                writesStudioLight: denoiser == .accumulation, viewProjection: unjittered,
+                writesStudioLight: denoiser == .accumulation, effects: effects, viewProjection: unjittered,
                 previousViewProjection: previous?.viewProjection ?? unjittered,
                 previousTransforms: previous?.transforms ?? transforms, timing: timing)
             let targets: RayTracedLighting.Targets
@@ -354,7 +357,7 @@ public final class FrameRenderer {
                 carriesBackground = true
             }
             history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
-                           size: size, lighting: lighting, antialiased: antialiasing)
+                           size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
             depths = targets.depths
         }
 

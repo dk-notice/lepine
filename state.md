@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (bug: GPU hangs and rare wrong ray-traced renders)
+Updated: 2026-12-07 (step 13a: the lamps cast shadows)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -24,9 +24,10 @@ Keeping it short without losing anything:
 
 - Batch v1.1 "Camera and performance" (steps 9–12b) is done: batch-end checks in step 12c, `main`
   tagged `v1.1` and released on GitHub with a notarized app (`docs/howto.md`, "Releasing a
-  version"). Batch v1.2 "Light and shadow" re-read with the owner: step 14a, dynamic
-  resolution, added for GPUs that can't hold the frame rate (owner, 2026-12-07); step 13 is
-  proposed (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  version"). Batch v1.2 "Light and shadow" (re-read with the owner 2026-12-07, step 14a added):
+  step 13a done (the studio's two bright lamps cast aimed shadows; [ray-tracing.md](docs/features/ray-tracing.md)).
+  Next: 13b (shadows without ray tracing) only if the owner still wants it after trying 13a,
+  else 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -90,9 +91,12 @@ Only what a step in any area must respect, one line each, with who decided and w
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
   fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
-  window's default (owner, 2026-12-06, after seeing the timings). Per-effect
-  ray-tracing switches and still parts sharpening over time are parked in `docs/ideas.md`
+  window's default (owner, 2026-12-06, after seeing the timings)
   (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
+- Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
+  2026-12-07), View → Lamp Shadows on by default though 120 fps full screen won't hold on an M4
+  Max until step 14a (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
+  Reflections (step 13a; [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
 - Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
@@ -244,6 +248,12 @@ elsewhere, each with the test that guards it. -->
   count it, so the picture stays clean while the fault hides. Guarded by
   `BadPathTests` (no dropped path on the whole movement) and `AccumulationTests`. A shader test
   for a bad value uses `isFinite` from `Finite.h`: fast math may drop `isnan` and `isinf`.
+- The lamps' shadows rest on three things matching (step 13a): `lampPrefiltered` made by the
+  same prefiltering as `prefiltered` (so the rest is their difference), the lamps' weights
+  (`blurKernel`) following the stored blur levels (roughness i / 5) and Karis's cosine
+  weighting in `Environment.metal`, and the lamp pixels' running sum matching `lampLight`'s
+  look-up. A change to the prefiltering or its levels must change them too, or closed gaps turn
+  light or black. Guarded by `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.
