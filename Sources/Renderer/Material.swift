@@ -31,6 +31,12 @@ public struct Material: Sendable, Equatable {
     /// back out as red, as ruby's chromium fluoresces at 694 nm (step 7c-3). Ray tracing only.
     public var fluorescence: Float = 0
 
+    /// Whether light passes into the material: the one rule for "clear" (step 12-1). The shaders'
+    /// `isClear` (`MeshShading.h`) is the same rule, so they agree for any material that passes
+    /// `problems` (no negative absorption); the ray tracing's G-buffer records its result as the
+    /// sign of the diffuse slot's w (`RayTracing.metal`).
+    public var isClear: Bool { absorption != .zero }
+
     public init(baseColor: SIMD3<Float>, metallic: Float, roughness: Float, reflectance: Float = 0.5) {
         self.baseColor = baseColor
         self.metallic = metallic
@@ -103,7 +109,7 @@ public struct Material: Sendable, Equatable {
         if !(0..<3).allSatisfy({ absorption[$0] >= 0 && absorption[$0].isFinite }) {
             found.append("absorption \(absorption) is not 0 or more")
         }
-        if fluorescence > 0 && absorption == .zero {
+        if fluorescence > 0 && !isClear {
             found.append("fluorescence without absorption: only clear materials fluoresce")
         }
         return found

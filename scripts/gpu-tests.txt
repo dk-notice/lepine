@@ -18,3 +18,5 @@ AntialiasingTests     # renders and traces edges through Metal
 DepthOfFieldTests     # renders and blurs through Metal
 GPUMeshTests          # uploads meshes to a Metal device
 PassTimerTests        # samples the GPU's timestamp counters
+LayoutCheckTests      # runs the shaders' layout kernels on a Metal device
+MovementSceneTests    # uploads the scene's meshes to a Metal device

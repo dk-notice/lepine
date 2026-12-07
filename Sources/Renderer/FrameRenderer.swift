@@ -192,6 +192,7 @@ public final class FrameRenderer {
             environmentTurn: Self.environmentTurn,
             prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
         let transforms = scene.items.map(\.transform)
+        let identities = scene.items.map(\.identity)
 
         var light: MTLTexture
         var commandBuffers: [MTLCommandBuffer]
@@ -223,7 +224,7 @@ public final class FrameRenderer {
             commandBuffers = [commandBuffer]
             if let history {
                 // A window frame.
-                let previous = history.previousFrame(size: size, itemCount: transforms.count, lighting: lighting,
+                let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
                                                      antialiased: antialiasing)
                 light = try sceneTarget(width: width, height: height)
                 if antialiasing {
@@ -254,8 +255,8 @@ public final class FrameRenderer {
                                           commandBuffer: commandBuffer, timing: timing)
                     depths = images?.depths
                 }
-                history.record(viewProjection: unjittered, transforms: transforms, size: size, lighting: lighting,
-                               antialiased: antialiasing)
+                history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
+                               size: size, lighting: lighting, antialiased: antialiasing)
             } else if antialiasing {
                 // A still, supersampled: each pass into the scene target, added into the sum.
                 let sum = try stillSum(width: width, height: height)
@@ -303,7 +304,7 @@ public final class FrameRenderer {
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
-            let previous = history.previousFrame(size: size, itemCount: transforms.count, lighting: lighting,
+            let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
                                                  antialiased: antialiasing)
             // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
             let metalFX = denoiser == .metalFX
@@ -350,8 +351,8 @@ public final class FrameRenderer {
                 light = antialiased.output
                 carriesBackground = true
             }
-            history.record(viewProjection: unjittered, transforms: transforms, size: size, lighting: lighting,
-                           antialiased: antialiasing)
+            history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
+                           size: size, lighting: lighting, antialiased: antialiasing)
             depths = targets.depths
         }
 

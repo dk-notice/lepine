@@ -126,25 +126,14 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - A screen saver version of the app. Owner, 2026-12-06: not realistic while ray tracing runs the
   GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (View → Frame
   Rate), fixed work a frame, ray tracing off.
-- Hardening from the v1.0 fresh-eyes code review (2026-12-06), each a place where a later change
-  breaks something silently. **Planned: step 12**, all but the frame-part roles and `OrbitCamera`'s
-  6497 numbers, which go in the cleanup before a second calibre (`plan.md`, "Later batches"):
-  - Swift and Metal struct twins (`*Uniforms`, `InstanceData`, `MeshReference`), the texture and
-    buffer index lists and the G-buffer order are matched by hand: a GPU test writing the shader
-    structs' sizes and offsets into a buffer, compared with `MemoryLayout`.
-  - Shader constants copied from Swift (`steelUnderFilm` = `Material.steel`, the `Finish` codes,
-    `opaqueParts` = `opaqueMask`): pass them as function constants or uniforms.
-  - `MovementScene` re-does `Calibre.transform` in single precision: a test that each drawn part
-    sits where `Calibre.transform(of:in:)` puts it, within 1e-5.
-  - Plates and bridges are told apart in the App (brass `FramePart` → rhodium with Côtes, the main
-    plate the first by name; `metal:` defaults to brass): give frame parts an explicit role. The
-    orbit target (z −1) and framing are 6497 numbers in `OrbitCamera`.
-  - `FrameHistory` matches items by place and count only. Matching the list of meshes too was
-    tried and reverted (light session, 2026-12-06): the hairspring swaps between its prebuilt
-    shapes as the balance swings, so the list changes nearly every frame and the antialiasing
-    restarted each time (two reference images failed along every edge). Needs a part's
-    identity, not its mesh, in `DrawItem`.
-  - "Clear" is decided in three ways (Swift's mask, the shaders' `any(absorption > 0)`, the G-buffer's sign).
+- Hardening from the v1.0 fresh-eyes code review (2026-12-06), left for the cleanup before a
+  second calibre (`plan.md`, "Later batches"; the rest was done in step 12-1): plates and
+  bridges are told apart in the App (brass `FramePart` → rhodium with Côtes, the main plate the
+  first by name; `metal:` defaults to brass): give frame parts an explicit role. The orbit
+  target (z −1) and framing are 6497 numbers in `OrbitCamera`. Still matched by hand after 12-1:
+  the shaders' texture and buffer indices, the G-buffer's order, and the depth of field's tile
+  size (`tileSize` in `DepthOfField.metal`, copied into `DepthOfField.swift`); render tests
+  catch only gross mismatches.
 
 ## Not taken
 

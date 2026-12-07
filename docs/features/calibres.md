@@ -87,10 +87,12 @@ pixel.
   `HairspringShape.swift` (`mesh(balanceAngle:)`)
 - `Sources/LepineApp/MovementScene.swift` (draws a calibre through its frames)
 - `Sources/Geometry/DialShape.swift` (the subdial's center), `HairspringShape.swift` (a layout)
-- `Tests/MovementTests/CalibreTests.swift`
+- `Tests/MovementTests/CalibreTests.swift`, `Tests/AppTests/MovementSceneTests.swift`
 
 ## How it was checked
 
+- `MovementSceneTests.everyPartIsDrawnWhereTheCalibrePlacesIt`: every part the App draws sits
+  where `Calibre.transform` puts it, within 1e-4 (step 12-1).
 - `CalibreTests`:
   - Every part of the 6497 sits on its arbor's axis at its mid-height, turned by its arbor's
     angle plus its mounting angle, at five times including during a beat and just before

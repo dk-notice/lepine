@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12.
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 done; next is 12-2, then 12-3.
 
 ## Finished steps
 
@@ -41,6 +41,7 @@ app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12.
 | 11a | Frame rate and frame timing: View → Frame Rate (120 / 60 / 30) and `set frame-rate`; frames drawn from a display link, each posed for its target plus the presentation delay learned from Metal (25 ms at 120 fps in a window), paced below the screen's rate; `frames <seconds>` over the control channel; GPU passes named; `FrameCheckTests`, `PresentationDelayTests` |
 | 11b-1 | Measuring tools: each GPU pass timed from the timestamp counters (`PassTimer`; render passes by stage) with the thermal state, in `stats` and `frames`; `record <n> <folder>`, `still <samples> <path>`, `samples`, `speed stopped` over the control channel; `scripts/settling-time.swift`; `PassTimerTests` |
 | 11b-2 | Measurements: every mode at 120, 60 and 30 fps and 1, 2 and 4 paths a pixel, full screen, with GPU watts, clock and idle time from `powermetrics`; pass times cross-checked with `xctrace`; settling times within 2.5 levels; `scripts/measure-performance.py`; [performance.md](features/performance.md) |
+| 12-1 | Hardening, no visible change: `layoutOf…` kernels and `LayoutCheckTests` compare every Swift–shader struct twin and constant the shaders copy from Swift; one rule for clear parts (`Material.isClear`, the shaders' `isClear`); `DrawItem.identity`, so a window's history restarts when the parts drawn or their order change, not only their count (`FrameHistoryTests`); `MovementSceneTests` checks each drawn part against `Calibre.transform` |
 
 ## Batch-end checks
 
@@ -389,11 +390,18 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
   `powermetrics`, `xctrace` and `metalperftrace`, repeatable with `scripts/measure-performance.py`.
   Results, and why a smaller image enlarged by MetalFX isn't worth building:
   [performance.md](features/performance.md).
-- **12 — Cleanup:** the renderer items under "Hardening from the v1.0 code review" in
-  `docs/ideas.md` (Swift and Metal struct layouts tested on the GPU, shader constants passed in
-  rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
-  "clear", `FrameHistory` matching a part's identity), and the bug "ray-traced jewels may have
-  false surfaces inside them" (`docs/bugs.md`). Before v1.2 rewrites shaders.
+- **12 — Cleanup:** before v1.2 rewrites shaders. Split (owner, 2026-12-06) so the no-change
+  check of the first isn't muddied by the mesh change of the second:
+  - **12-1 — Hardening (done):** renderer items from the v1.0 code review: Swift and Metal
+    struct layouts and the constants the shaders copy from Swift checked by one GPU test suite (rather than passing the constants in: the shaders stay as
+    they are), `MovementScene` placement checked against `Calibre.transform`, one rule for
+    "clear", `FrameHistory` matching a part's identity. No visible change.
+  - **12-2 — Jewel surfaces:** the bug "ray-traced jewels may have false surfaces inside them"
+    (`docs/bugs.md`): a frame part meshed as one closed surface.
+  - **12-3 — Not-a-number samples (added, owner 2026-12-06):** the bugs "green patches in the
+    ray-traced window" and "GPU hangs" (`docs/bugs.md`): the accumulation drops non-finite
+    samples and history, the tracer refuses non-finite rays. Before 12b, whose GPU timing a hang
+    spoils.
 - **12b — The best the GPU can do:** the window measures each frame's GPU busy time (11b's
   per-pass counters) and raises the
   samples a pixel a frame until the frame's time at the chosen rate is nearly full, backing off

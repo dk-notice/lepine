@@ -103,33 +103,41 @@ final class MovementScene {
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool,
                finishes: Finishes) -> RenderScene {
         let pose = calibre.pose(at: time)
-        var items = parts.map { part, mesh in
-            DrawItem(mesh: mesh,
-                     transform: placed(calibre.placement(of: part.arbor), turnedFurther: part.mountingAngle,
-                                       atHeight: (part.bottom + part.top) / 2, pose),
-                     material: Self.material(of: part, finishes: finishes))
+        // Identities (`DrawItem.identity`): the moving parts by their place in the calibre's list,
+        // then the hairspring, the dial and its printing, and the frame parts, each keeping its
+        // number whether or not the others are shown.
+        var items = parts.enumerated().map { index, entry in
+            DrawItem(mesh: entry.mesh,
+                     transform: placed(calibre.placement(of: entry.part.arbor), turnedFurther: entry.part.mountingAngle,
+                                       atHeight: (entry.part.bottom + entry.part.top) / 2, pose),
+                     material: Self.material(of: entry.part, finishes: finishes), identity: index)
         }
         let spring = calibre.hairspring
         items.append(DrawItem(mesh: hairsprings[spring.shapeIndex(for: pose.balanceAngle)],
                               transform: placed(calibre.hairspringFrame, atHeight: (spring.bottom + spring.top) / 2,
                                                 pose),
-                              material: Self.material(of: .bluedSteel, finishes: finishes)))
+                              material: Self.material(of: .bluedSteel, finishes: finishes),
+                              identity: hairspringIdentity))
         if let plate = dialPlates[dial] {
             items.append(DrawItem(mesh: plate, transform: placed(calibre.dialFrame, atHeight: (Dial.back + Dial.front) / 2, pose),
-                                  material: Self.enamel))
+                                  material: Self.enamel, identity: hairspringIdentity + 1))
             items.append(DrawItem(mesh: dialPrinting,
                                   transform: placed(calibre.dialFrame, atHeight: (Dial.front + Dial.printingFront) / 2, pose),
-                                  material: Self.printing))
+                                  material: Self.printing, identity: hairspringIdentity + 2))
         }
         if showsFrame {
             // Built in the root's (the main plate's) frame, heights included.
             let root = placed(calibre.placements[0].name, atHeight: 0, pose)
-            items += zip(calibre.frameParts, frameParts).map { part, mesh in
-                DrawItem(mesh: mesh, transform: root, material: Self.material(of: part, in: calibre, finishes: finishes))
+            items += zip(calibre.frameParts, frameParts).enumerated().map { index, entry in
+                DrawItem(mesh: entry.1, transform: root, material: Self.material(of: entry.0, in: calibre, finishes: finishes),
+                         identity: hairspringIdentity + 3 + index)
             }
         }
         return RenderScene(camera: camera, items: items)
     }
+
+    /// The hairspring's identity: the one after the moving parts'.
+    private var hairspringIdentity: Int { parts.count }
 
     /// A mesh given in the frame named `frame`, its mid-height at `z` along the frame's axis.
     private func placed(_ frame: String, atHeight z: Double, _ pose: Calibre.Pose) -> simd_float4x4 {

@@ -18,11 +18,17 @@ public struct DrawItem {
     /// Part frame to world: rotation and translation only (the shader turns normals with it).
     public var transform: simd_float4x4
     public var material: Material
+    /// Which thing this is, the same from frame to frame even when its mesh changes (the
+    /// hairspring swaps between prebuilt shapes as the balance swings), so a window's history
+    /// (`FrameHistory`) knows last frame's list showed the same things in the same order. Unique
+    /// within a scene; a scene that never changes its list can leave it 0 (step 12-1).
+    public var identity: Int
 
-    public init(mesh: MeshHandle, transform: simd_float4x4, material: Material) {
+    public init(mesh: MeshHandle, transform: simd_float4x4, material: Material, identity: Int = 0) {
         self.mesh = mesh
         self.transform = transform
         self.material = material
+        self.identity = identity
     }
 }
 

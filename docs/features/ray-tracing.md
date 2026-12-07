@@ -121,15 +121,21 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   a denoiser takes 120 to 340 ms, so after a resize a new one is made only once the size has
   held for 15 frames; until then frames show undenoised.
 - **Frame history** (`FrameHistory`, one per window): last frame's camera and each part's
-  transform (matched by their place in the scene's list), the frame count, and the window's
-  accumulation, MetalFX denoiser and antialiasing. A frame lit another way, a change of size, of
-  the number of parts, of denoiser or of antialiasing starts the history again, and a still
-  drawn with it makes it forget.
+  transform (matched by their place in the scene's list), the item identities
+  (`DrawItem.identity`), the frame count, and the window's accumulation, MetalFX denoiser and
+  antialiasing. A frame lit another way, a change of size, of the parts drawn or their order
+  (the identities), of denoiser or of antialiasing starts the history again, and a still drawn
+  with it makes it forget. The hairspring keeps one identity while it swaps shapes.
 - **Antialiasing** ([Antialiasing](antialiasing.md)): a still draws each point's batch of paths
   with the surfaces shifted to that point in the pixel; window frames with accumulation are
   antialiased over time after it.
 - **Shared rules:** `MeshShading.h` holds the vertex layout, the uniforms and Filament's material
   rules used by both `Shaders.metal` and `RayTracing.metal`, so the two lightings agree.
+- **Swift and shader twins:** six `.metal` files (Accumulation, AmbientOcclusion,
+  Antialiasing, Environment, RayTracing, Shaders) each have a `layoutOf…` kernel
+  (`LayoutCheck.h`) writing the sizes and field offsets of the structs Swift fills in that the
+  file defines or includes, and the constants it copies from Swift, into a buffer; `LayoutCheckTests` compares them with Swift's `MemoryLayout`
+  (step 12-1). The kernels are never used to draw.
 - **Winding:** meshes are wound counterclockwise seen from outside, which is what the rasterizer
   calls front-facing; Metal's intersector calls the same faces clockwise (its default). Rays cull
   back faces, so a ray leaving a surface never stops inside a part (except inside a clear part,
@@ -143,7 +149,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
   `LepineApp.swift` (View → Ray Tracing, View → Denoiser), `MovementView.swift`
-- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`;
+- `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
+- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `LayoutCheckTests.swift`,
+  `FrameHistoryTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`
 
 ## How it was checked
@@ -208,6 +216,21 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - The MetalFX jitter's sign: on a still block's edges, the reported sign, the other and no jitter
   scored alike (mean edge error 24.1, 24.8 and 23.6 levels), so it is unconfirmed (one-off,
   step 7b-2).
+- `LayoutCheckTests`: every struct twin and copied constant matches. A field shifted in
+  `AccumulationUniforms` and a changed finish code were each planted and failed the test
+  (one-off, step 12-1).
+- `FrameHistoryTests`: the history is kept for the same identities and dropped for a reordered
+  or swapped list; going back to comparing counts only was planted and failed it (one-off,
+  step 12-1). In the window (4112 × 2580, ray tracing with accumulation), switching the dial off
+  and on left the picture settled and smooth-edged, at 120 fps with no missed refresh (one-off,
+  step 12-1).
+- Step 12-1 changed no picture: 12 stills (both lightings, dial side and back, window runs with
+  accumulation and none, finishes off, depth of field, no frame) rendered before and after; the
+  studio-lit ones byte-identical, the ray-traced ones as close as two runs of the old code are
+  to each other (ray-traced renders differ by a few pixels from run to run). Through
+  `isClear`, the tracer's not-clear test in `throughClearPart` had changed about 150 ruby pixels
+  by up to 94 levels, from different floating-point code alone, so it stays written out
+  (one-off, step 12-1).
 
 ## Not checked
 
@@ -274,3 +297,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Jitter for MetalFX and the antialiasing** (step 7b-2, widened in 7d-1): raw frames have no
   edge resolve, so jitter would make every edge shimmer; accumulated frames are jittered when
   temporal antialiasing is on, since it resolves them ([Antialiasing](antialiasing.md)).
+- **Swift and shader twins checked by a test, not shared:** the shader constants copied from
+  Swift stay constants, checked by `LayoutCheckTests`, rather than being passed in as function
+  constants or uniforms, so the drawing code didn't change (step 12-1).
+- **The history follows identities, not meshes** (step 12-1): matching the meshes was tried and
+  reverted (2026-12-06), since the hairspring swaps meshes almost every frame and the
+  antialiasing restarted each time; `DrawItem.identity` stays the same through the swap.
