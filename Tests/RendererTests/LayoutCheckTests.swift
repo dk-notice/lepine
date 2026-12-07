@@ -52,6 +52,14 @@ import simd
                        + Self.layout(AntialiasingUniforms.self, \.reset, \.currentWeight, \.clipWidth, \.background))
     }
 
+    /// And the shadow lights' count, which sizes the shaders' arrays (step 13b-1).
+    @Test func shadowMapStructsMatchSwift() throws {
+        try Self.check("layoutOfShadowMaps",
+                       Self.layout(ShadowLight.self, \.toMap, \.direction, \.spread, \.texelsPerMM, \.depthPerMM)
+                       + Self.layout(ShadowUniforms.self, \.lights, \.seed, \.bias)
+                       + [UInt32(ShadowLights.count)])
+    }
+
     @Test func ambientOcclusionStructsMatchSwift() throws {
         try Self.check("layoutOfAmbientOcclusion",
                        Self.layout(OcclusionUniforms.self, \.cameraPosition, \.forward, \.right, \.up,
