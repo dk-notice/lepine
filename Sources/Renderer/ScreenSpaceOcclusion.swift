@@ -87,11 +87,11 @@ final class ScreenSpaceOcclusion {
     /// Encodes the estimate and the blur from the distances drawn this frame for a target of this
     /// size; returns the occlusion for `occludedPipeline` to read.
     func encode(camera: Camera, aspectRatio: Float, width: Int, height: Int,
-                commandBuffer: MTLCommandBuffer) throws -> MTLTexture {
-        guard let images = images[SIMD2(width, height)], let encoder = commandBuffer.makeComputeCommandEncoder() else {
+                commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws -> MTLTexture {
+        guard let images = images[SIMD2(width, height)],
+              let encoder = commandBuffer.makeComputeCommandEncoder(.occlusion, timing: timing) else {
             throw RendererError.setupFailed("ambient occlusion encoder")
         }
-        encoder.label = "Ambient occlusion"
         let forward = simd_normalize(camera.target - camera.position)
         let right = simd_normalize(simd_cross(forward, camera.up))
         var uniforms = OcclusionUniforms(

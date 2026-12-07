@@ -1,4 +1,5 @@
 import Foundation
+import Renderer
 import Synchronization
 
 /// The control channel's `frames <seconds>` (step 11a): how well the window kept up over a stretch
@@ -26,18 +27,20 @@ struct FrameCheck {
         /// seconds: the mean (positive: shown late) and the largest either way.
         var meanPoseError: Double?
         var worstPoseError: Double?
+        /// Each GPU pass's mean time a frame, in seconds (`PassTimer`); empty if none arrived.
+        var passes: [GPUPass: Double] = [:]
     }
 
     private var preparations: [Double] = []
-    private var gpuTimes: [Double] = []
+    private var timings: [FrameTiming] = []
     private var presentations: [(posedFor: Double, presented: Double)] = []
 
     mutating func recordPreparation(_ seconds: Double) {
         preparations.append(seconds)
     }
 
-    mutating func recordGPUTime(_ seconds: Double) {
-        gpuTimes.append(seconds)
+    mutating func recordTiming(_ timing: FrameTiming) {
+        timings.append(timing)
     }
 
     /// `presented` is 0 for a frame that never reached the screen; times on the host's media
@@ -58,6 +61,7 @@ struct FrameCheck {
             missed += max(0, Int(((later - earlier) / interval).rounded()) - 1)
         }
         let errors = shown.map { $0.presented - $0.posedFor }
+        let gpuTimes = timings.map(\.gpuTime)
         return Report(
             frames: preparations.count,
             missedRefreshes: missed,
@@ -66,11 +70,33 @@ struct FrameCheck {
             slowestGPUTime: gpuTimes.max(),
             slowestPreparation: preparations.max() ?? 0,
             meanPoseError: errors.isEmpty ? nil : errors.reduce(0, +) / Double(errors.count),
-            worstPoseError: errors.map(abs).max())
+            worstPoseError: errors.map(abs).max(),
+            passes: FrameTiming.meanPasses(of: timings))
     }
 
-    /// The reply to `frames`, one line.
-    static func text(for report: Report, seconds: Double, rate: Int) -> String {
+    /// Each pass's mean milliseconds in the order a frame runs them, as `stats` and `frames`
+    /// end: "passes surfaces 0.81 ray-tracing 2.10 …"; empty when no pass was timed.
+    static func passesText(_ passes: [GPUPass: Double]) -> String {
+        let timed = GPUPass.allCases.compactMap { pass in
+            passes[pass].map { "\(pass.rawValue) " + String(format: "%.2f", $0 * 1000) }
+        }
+        return timed.isEmpty ? "" : "passes " + timed.joined(separator: " ")
+    }
+
+    /// The macOS thermal state as `stats` and `frames` show it: nominal, fair, serious, critical.
+    static func thermalText(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: "unknown"
+        }
+    }
+
+    /// The reply to `frames`, one line. `thermal`: the thermal state when it ended.
+    static func text(for report: Report, seconds: Double, rate: Int,
+                     thermal: ProcessInfo.ThermalState = .nominal) -> String {
         func ms(_ seconds: Double) -> String { String(format: "%.2f", seconds * 1000) }
         var parts = ["frames \(report.frames)", "missed \(report.missedRefreshes)", "not-shown \(report.notShown)"]
         if let mean = report.meanGPUTime, let slowest = report.slowestGPUTime {
@@ -81,6 +107,9 @@ struct FrameCheck {
             parts.append("pose-error-ms \(ms(mean)) worst-ms \(ms(worst))")
         }
         parts.append(String(format: "over %.2f s at %d fps", seconds, rate))
+        parts.append("thermal \(thermalText(thermal))")
+        let passes = passesText(report.passes)
+        if !passes.isEmpty { parts.append(passes) }
         return parts.joined(separator: " ")
     }
 }
@@ -103,7 +132,7 @@ final class FrameCheckRecorder: Sendable {
     }
 
     func recordPreparation(_ seconds: Double) { check.withLock { $0.recordPreparation(seconds) } }
-    func recordGPUTime(_ seconds: Double) { check.withLock { $0.recordGPUTime(seconds) } }
+    func recordTiming(_ timing: FrameTiming) { check.withLock { $0.recordTiming(timing) } }
     func recordPresentation(posedFor: Double, presented: Double) {
         check.withLock { $0.recordPresentation(posedFor: posedFor, presented: presented) }
     }

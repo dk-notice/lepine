@@ -79,7 +79,8 @@ final class SceneAccelerationStructures {
     /// Encodes the build of a frame's instance structure from `items` (at least one) into
     /// `commandBuffer`.
     /// New buffers each frame, so nothing an earlier frame still reads is rewritten.
-    func encodeFrame(_ items: [DrawItem], into commandBuffer: MTLCommandBuffer) throws -> Frame {
+    func encodeFrame(_ items: [DrawItem], into commandBuffer: MTLCommandBuffer,
+                     timing: PassTimestamps? = nil) throws -> Frame {
         precondition(!items.isEmpty, "a frame's acceleration structure needs at least one item")
         let count = items.count
         var descriptors = [MTLAccelerationStructureInstanceDescriptor](
@@ -111,10 +112,9 @@ final class SceneAccelerationStructures {
         let sizes = device.accelerationStructureSizes(descriptor: descriptor)
         guard let structure = device.makeAccelerationStructure(size: sizes.accelerationStructureSize),
               let scratch = device.makeBuffer(length: max(sizes.buildScratchBufferSize, 1), options: .storageModePrivate),
-              let encoder = commandBuffer.makeAccelerationStructureCommandEncoder() else {
+              let encoder = commandBuffer.makeAccelerationStructureCommandEncoder(.instances, timing: timing) else {
             throw RendererError.setupFailed("instance acceleration structure")
         }
-        encoder.label = "Instance acceleration structure"
         encoder.build(accelerationStructure: structure, descriptor: descriptor, scratchBuffer: scratch,
                       scratchBufferOffset: 0)
         encoder.endEncoding()

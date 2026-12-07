@@ -1,3 +1,4 @@
+import Renderer
 import Testing
 @testable import LepineApp
 
@@ -78,8 +79,8 @@ import Testing
 
     @Test func gpuTimesAndPreparationAreSummed() {
         var check = FrameCheck()
-        check.recordGPUTime(0.003)
-        check.recordGPUTime(0.005)
+        check.recordTiming(FrameTiming(gpuTime: 0.003))
+        check.recordTiming(FrameTiming(gpuTime: 0.005))
         check.recordPreparation(0.001)
         check.recordPreparation(0.004)
         let report = check.report(interval: interval)
@@ -90,10 +91,23 @@ import Testing
 
     @Test func replyIsOneLineWithEveryNumber() {
         var check = check(shownAt: [0, 1, 3])
-        check.recordGPUTime(0.0035)
+        check.recordTiming(FrameTiming(gpuTime: 0.0035))
         let text = FrameCheck.text(for: check.report(interval: interval), seconds: 60, rate: 120)
         #expect(text == "frames 3 missed 1 not-shown 0 gpu-ms 3.50 slowest-ms 3.50 prepare-slowest-ms 1.00 "
-            + "pose-error-ms 0.00 worst-ms 0.00 over 60.00 s at 120 fps")
+            + "pose-error-ms 0.00 worst-ms 0.00 over 60.00 s at 120 fps thermal nominal")
+    }
+
+    /// Each pass's time is the mean over the frames that ran it, shown in the order a frame runs
+    /// them, after the thermal state.
+    @Test func passTimesAreAveragedAndListedInFrameOrder() {
+        var check = check(shownAt: [0, 1])
+        check.recordTiming(FrameTiming(gpuTime: 0.004, passes: [.toneMapping: 0.0002, .rayTracing: 0.003]))
+        check.recordTiming(FrameTiming(gpuTime: 0.004, passes: [.rayTracing: 0.001]))
+        let report = check.report(interval: interval)
+        #expect(abs((report.passes[.rayTracing] ?? 0) - 0.002) < 1e-12)
+        #expect(report.passes[.toneMapping] == 0.0002)
+        let text = FrameCheck.text(for: report, seconds: 1, rate: 120, thermal: .serious)
+        #expect(text.hasSuffix("thermal serious passes ray-tracing 2.00 tone-mapping 0.20"))
     }
 
     /// The recorder hands frames' late results to the check even after it stops recording.
@@ -102,7 +116,7 @@ import Testing
         recorder.recordPreparation(0.001)
         recorder.stopRecording()
         #expect(!recorder.isRecording)
-        recorder.recordGPUTime(0.002)
+        recorder.recordTiming(FrameTiming(gpuTime: 0.002))
         recorder.recordPresentation(posedFor: 100, presented: 100)
         #expect(recorder.report(interval: interval).frames == 1)
         #expect(recorder.report(interval: interval).slowestGPUTime == 0.002)

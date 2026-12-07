@@ -50,11 +50,11 @@ final class TemporalAntialiasing {
     /// following `motion` and picking each pixel's nearest neighbor by `depths` (view depth in x,
     /// 0 where nothing is drawn).
     func encode(light: MTLTexture, motion: MTLTexture, depths: MTLTexture, reset: Bool,
-                pipeline: MTLComputePipelineState, into commandBuffer: MTLCommandBuffer) throws {
-        guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
+                pipeline: MTLComputePipelineState, into commandBuffer: MTLCommandBuffer,
+                timing: PassTimestamps? = nil) throws {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder(.antialiasing, timing: timing) else {
             throw RendererError.setupFailed("antialiasing encoder")
         }
-        encoder.label = "Temporal antialiasing"
         let next = 1 - current
         var uniforms = AntialiasingUniforms(reset: reset ? 1 : 0, currentWeight: Self.currentWeight,
                                             clipWidth: Self.clipWidth, background: FrameRenderer.backgroundLight)

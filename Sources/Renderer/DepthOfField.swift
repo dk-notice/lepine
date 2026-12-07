@@ -99,12 +99,11 @@ final class DepthOfField {
     /// `carriesBackground`) by `depths` (view depth in x, 0 where nothing is drawn); returns what
     /// the tone-mapping pass needs to blend it in.
     func encode(light: MTLTexture, depths: MTLTexture, camera: Camera, fNumber: Float, carriesBackground: Bool,
-                into commandBuffer: MTLCommandBuffer) throws -> Blur {
+                into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws -> Blur {
         let images = try self.images(width: light.width, height: light.height)
-        guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder(.depthOfField, timing: timing) else {
             throw RendererError.setupFailed("depth of field encoder")
         }
-        encoder.label = "Depth of field"
         var uniforms = Self.uniforms(camera: camera, fNumber: fNumber, height: light.height,
                                      carriesBackground: carriesBackground)
         encoder.setBytes(&uniforms, length: MemoryLayout<DepthOfFieldUniforms>.stride, index: 0)

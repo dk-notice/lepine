@@ -50,10 +50,12 @@ public struct OffscreenImage: Sendable {
 
 extension FrameRenderer {
     /// Renders `scene` into a texture of the given size, lit as `lighting` asks, and reads it back.
-    /// `antialiasing` and `history` as for `renderFrame`: pass the same history to a run of frames
-    /// to render them as a window would.
+    /// `antialiasing`, `history`, `liveSamplesPerPixel` and `timingHandler` as for `renderFrame`:
+    /// pass the same history to a run of frames to render them as a window would.
     public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int, lighting: Lighting = .studio,
-                                antialiasing: Bool = true, history: FrameHistory? = nil) throws -> OffscreenImage {
+                                antialiasing: Bool = true, history: FrameHistory? = nil,
+                                liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel,
+                                timingHandler: (@Sendable (FrameTiming) -> Void)? = nil) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
@@ -70,7 +72,8 @@ extension FrameRenderer {
         pass.colorAttachments[0].texture = texture
         pass.depthAttachment.texture = depth
         let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting, antialiasing: antialiasing,
-                                             history: history)
+                                             history: history, liveSamplesPerPixel: liveSamplesPerPixel,
+                                             timingHandler: timingHandler)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
         if let error = commandBuffers.lazy.compactMap(\.error).first {
             throw RendererError.gpuFailed(error.localizedDescription)
@@ -92,14 +95,14 @@ extension FrameRenderer {
     /// completes, and hands it to `handler` as an image: how a window frame is captured exactly as
     /// it is presented (`renderFrame`'s `captureHandler`). Encoded after the tone-mapping pass and
     /// before the present, so it copies what the screen gets.
-    func encodeCapture(of target: MTLTexture, into commandBuffer: MTLCommandBuffer,
+    func encodeCapture(of target: MTLTexture, into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil,
                        handler: @escaping @Sendable (OffscreenImage) -> Void) throws {
         guard target.pixelFormat == Self.colorPixelFormat, !target.isFramebufferOnly else {
             throw RendererError.setupFailed("capture: the picture can't be copied")
         }
         let width = target.width, height = target.height
         guard let buffer = device.makeBuffer(length: width * height * 4, options: .storageModeShared),
-              let blit = commandBuffer.makeBlitCommandEncoder() else {
+              let blit = commandBuffer.makeBlitCommandEncoder(.capture, timing: timing) else {
             throw RendererError.setupFailed("capture buffer")
         }
         blit.copy(from: target, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(),

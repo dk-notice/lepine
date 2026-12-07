@@ -68,6 +68,8 @@ final class RayTracedLighting {
         var viewProjection: simd_float4x4
         var previousViewProjection: simd_float4x4
         var previousTransforms: [simd_float4x4]
+        /// The frame's pass timestamps, if it is timed (`PassTimer`).
+        var timing: PassTimestamps?
     }
 
     init(device: MTLDevice, library: MTLLibrary) throws {
@@ -108,7 +110,7 @@ final class RayTracedLighting {
         let targets = try targets(width: width, height: height)
         let light = request.live ? targets.liveLight : targets.light
         guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
-        let frameStructure = try structures.encodeFrame(scene.items, into: first)
+        let frameStructure = try structures.encodeFrame(scene.items, into: first, timing: request.timing)
         // The batches, each at one point in the pixel. A supersampled still spreads its samples
         // evenly over the same points as a studio-lit one (so the two lightings agree on edges),
         // each point's share split into batches of at most `samplesPerBatch`.
@@ -159,10 +161,9 @@ final class RayTracedLighting {
             }
             uniforms.firstSample = UInt32(start)
             uniforms.sampleCount = UInt32(batch.samples)
-            guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
+            guard let encoder = commandBuffer.makeComputeCommandEncoder(.rayTracing, timing: request.timing) else {
                 throw RendererError.setupFailed("ray-tracing encoder")
             }
-            encoder.label = "Ray tracing"
             encoder.setComputePipelineState(tracePipeline)
             for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse,
                                  light, environment.prefiltered, environment.dfg, targets.studioLight,
@@ -201,10 +202,10 @@ final class RayTracedLighting {
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.storeAction = request.live ? .store : .dontCare
         pass.depthAttachment.clearDepth = 1
-        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(.surfaces, descriptor: pass,
+                                                                   timing: request.timing) else {
             throw RendererError.setupFailed("surface encoder")
         }
-        encoder.label = "Surfaces (G-buffer)"
         var frame = frame
         var motion = MotionUniforms(viewProjection: request.viewProjection,
                                     previousViewProjection: request.previousViewProjection,

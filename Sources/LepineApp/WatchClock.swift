@@ -11,8 +11,10 @@ import Movement
 /// The time zone is read on every call as `autoupdatingCurrent`, the form Apple gives for
 /// tracking the Mac's zone (not checked by changing the zone while Lepine runs).
 struct WatchClock {
+    /// `stopped` is the control channel's only (step 11b): the picture holds still, so the
+    /// window's grain can be measured settling against a still of the same moment.
     enum Speed: Double, CaseIterable {
-        case realTime = 1, tenth = 0.1, hundredth = 0.01
+        case realTime = 1, tenth = 0.1, hundredth = 0.01, stopped = 0
     }
 
     private(set) var speed = Speed.realTime
