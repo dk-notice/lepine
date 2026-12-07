@@ -96,7 +96,7 @@ extension FrameRenderer {
     /// it is presented (`renderFrame`'s `captureHandler`). Encoded after the tone-mapping pass and
     /// before the present, so it copies what the screen gets.
     func encodeCapture(of target: MTLTexture, into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil,
-                       handler: @escaping @Sendable (OffscreenImage) -> Void) throws {
+                       handler: @escaping @Sendable (OffscreenImage?) -> Void) throws {
         guard target.pixelFormat == Self.colorPixelFormat, !target.isFramebufferOnly else {
             throw RendererError.setupFailed("capture: the picture can't be copied")
         }
@@ -112,7 +112,10 @@ extension FrameRenderer {
         blit.endEncoding()
         // The buffer isn't marked Sendable, but nothing writes to it once the GPU has finished.
         nonisolated(unsafe) let copy = buffer
-        commandBuffer.addCompletedHandler { _ in
+        commandBuffer.addCompletedHandler { finished in
+            // A frame that failed on the GPU (a hang, step 11b) leaves the copy blank: say so
+            // rather than hand it over as the picture.
+            guard finished.error == nil else { return handler(nil) }
             let bytes = [UInt8](UnsafeRawBufferPointer(start: copy.contents(), count: width * height * 4))
             handler(OffscreenImage(width: width, height: height, bgraBytes: bytes))
         }

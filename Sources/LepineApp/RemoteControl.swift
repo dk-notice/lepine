@@ -108,9 +108,10 @@ enum RemoteControl {
             let (window, renderer) = try window()
             // A minimized window draws nothing, so its next frame would never come.
             guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
-            let image = await withCheckedContinuation { continuation in
+            let captured = await withCheckedContinuation { continuation in
                 renderer.captureNextFrame { continuation.resume(returning: $0) }
             }
+            guard let image = captured else { throw ControlError("the frame failed on the GPU") }
             // Off the main thread: a full-screen PNG takes long enough to drop frames.
             let written = await Task.detached { (try? image.writePNG(to: URL(fileURLWithPath: path))) != nil }.value
             guard written else { throw ControlError("couldn't write \(path)") }
@@ -123,7 +124,7 @@ enum RemoteControl {
             } catch {
                 throw ControlError("couldn't make \(folder)")
             }
-            let frames = AsyncStream<(Int, OffscreenImage)> { continuation in
+            let frames = AsyncStream<(Int, OffscreenImage?)> { continuation in
                 let started = renderer.recordFrames(count) { number, image in
                     continuation.yield((number, image))
                     if number == count - 1 { continuation.finish() }
@@ -133,18 +134,24 @@ enum RemoteControl {
             // Each PNG written off the main thread as its frame arrives, so the window keeps drawing.
             var size = ""
             let written = await withTaskGroup(of: Bool.self) { group in
-                var received = 0
-                for await (number, image) in frames {
+                var received = 0, failed = false
+                for await (number, captured) in frames {
                     received += 1
+                    guard let image = captured else {
+                        failed = true
+                        continue
+                    }
                     size = "\(image.width)x\(image.height)"
                     let url = URL(fileURLWithPath: folder).appendingPathComponent(String(format: "frame-%03d.png", number))
                     group.addTask { (try? image.writePNG(to: url)) != nil }
                 }
                 var all = received == count
                 for await ok in group { all = all && ok }
-                return (all, received)
+                return (all, received, failed)
             }
             guard written.1 > 0 else { throw ControlError("a recording is already running") }
+            // A frame the GPU failed on (a hang) would be blank: the recording can't be measured.
+            guard !written.2 else { throw ControlError("a frame failed on the GPU; record again") }
             guard written.0 else { throw ControlError("couldn't write every frame to \(folder)") }
             return "ok \(count) frames \(size) \(folder)"
         case .still(let samples, let path):

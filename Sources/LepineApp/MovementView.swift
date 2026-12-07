@@ -168,9 +168,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// uptime, seconds), for the control channel's `stats`; nil until a period has been measured.
     private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize, time: Double)?
     /// Screenshots asked for over the control channel, each answered with the next frame drawn.
-    private var pendingCaptures: [@MainActor (OffscreenImage) -> Void] = []
+    private var pendingCaptures: [@MainActor (OffscreenImage?) -> Void] = []
     /// A `record` in progress: the next frame's number, how many it takes, and where they go.
-    private var frameRecording: (next: Int, count: Int, handler: @MainActor (Int, OffscreenImage) -> Void)?
+    private var frameRecording: (next: Int, count: Int, handler: @MainActor (Int, OffscreenImage?) -> Void)?
     /// The render error last logged, so a failure repeated every frame is logged once (and again
     /// when it changes or comes back after a good frame), not 120 times a second.
     private var loggedError: String?
@@ -260,14 +260,16 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
 
     private var measures: Bool { overlay != nil || LepineMain.controlSocketPath != nil }
 
-    /// Hands the next frame this window draws, exactly as presented, to `handler`.
-    func captureNextFrame(_ handler: @escaping @MainActor (OffscreenImage) -> Void) {
+    /// Hands the next frame this window draws, exactly as presented, to `handler`; nil if it
+    /// failed on the GPU.
+    func captureNextFrame(_ handler: @escaping @MainActor (OffscreenImage?) -> Void) {
         pendingCaptures.append(handler)
     }
 
     /// Hands the next `count` frames this window draws, exactly as presented, to `handler`, each
-    /// with its number from 0; false if a recording is already running.
-    func recordFrames(_ count: Int, _ handler: @escaping @MainActor (Int, OffscreenImage) -> Void) -> Bool {
+    /// with its number from 0 (nil for a frame that failed on the GPU); false if a recording is
+    /// already running.
+    func recordFrames(_ count: Int, _ handler: @escaping @MainActor (Int, OffscreenImage?) -> Void) -> Bool {
         guard frameRecording == nil, count > 0 else { return false }
         frameRecording = (0, count, handler)
         return true
@@ -331,7 +333,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             delay?.record(target: target, presented: presented.presentedTime)
             pending?.presented(at: presented.presentedTime)
         }
-        var captureHandler: (@Sendable (OffscreenImage) -> Void)?
+        var captureHandler: (@Sendable (OffscreenImage?) -> Void)?
         let waiting = pendingCaptures
         var handlers = waiting
         let recording = frameRecording

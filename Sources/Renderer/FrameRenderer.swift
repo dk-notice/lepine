@@ -150,15 +150,16 @@ public final class FrameRenderer {
     ///
     /// `captureHandler`, if given, gets a copy of the finished picture (the pass's color
     /// attachment, exactly as presented) once the GPU is done, on a thread of Metal's choosing: the
-    /// control channel's screenshots (step 10). The attachment must allow it to be copied from (an
-    /// `MTKView` with `framebufferOnly` off) and be in `colorPixelFormat`.
+    /// control channel's screenshots (step 10); nil if the frame failed on the GPU. The attachment
+    /// must allow it to be copied from (an `MTKView` with `framebufferOnly` off) and be in
+    /// `colorPixelFormat`.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             antialiasing: Bool = true, drawable: MTLDrawable? = nil,
                             minimumPresentationInterval: Double? = nil, history: FrameHistory? = nil,
                             liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel,
                             timingHandler: (@Sendable (FrameTiming) -> Void)? = nil,
-                            captureHandler: (@Sendable (OffscreenImage) -> Void)? = nil) throws -> [MTLCommandBuffer] {
+                            captureHandler: (@Sendable (OffscreenImage?) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
@@ -176,10 +177,9 @@ public final class FrameRenderer {
                                    captureHandler: captureHandler)
         default: break
         }
-        // Handed back if the frame fails before it is committed.
+        // Dropped, not handed back, if the frame fails: a ray-traced frame may already have
+        // committed buffers that write into it.
         let timing = timingHandler != nil ? passTimer?.begin() : nil
-        var committed = false
-        defer { if !committed, let timing { passTimer?.recycle(timing) } }
         let width = target.width, height = target.height
         let size = SIMD2(width, height)
         let aspectRatio = Float(width) / Float(max(height, 1))
@@ -411,7 +411,6 @@ public final class FrameRenderer {
                 timingHandler(FrameTiming(gpuTime: Self.gpuTime(of: earlier + [last]), passes: passes))
             }
         }
-        committed = true
         commandBuffer.commit()
         return commandBuffers
     }

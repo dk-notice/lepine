@@ -1,66 +1,6 @@
 import Foundation
 import Metal
 
-/// The named GPU passes of a frame, in the order a frame runs them. Each encoder is labeled with
-/// its pass's `label` (what Xcode's and Instruments' GPU traces show); the control channel shows
-/// the `rawValue`.
-public enum GPUPass: String, CaseIterable, Sendable {
-    case instances
-    case occlusionDepths = "occlusion-depths"
-    case occlusion
-    case studioLight = "studio-light"
-    case surfaces
-    case rayTracing = "ray-tracing"
-    case accumulation
-    case antialiasing
-    case depthOfField = "depth-of-field"
-    case toneMapping = "tone-mapping"
-    case capture
-
-    var label: String {
-        switch self {
-        case .instances: "Instance acceleration structure"
-        case .occlusionDepths: "Ambient occlusion depths"
-        case .occlusion: "Ambient occlusion"
-        case .studioLight: "Studio light"
-        case .surfaces: "Surfaces (G-buffer)"
-        case .rayTracing: "Ray tracing"
-        case .accumulation: "Accumulation"
-        case .antialiasing: "Temporal antialiasing"
-        case .depthOfField: "Depth of field"
-        case .toneMapping: "Tone mapping"
-        case .capture: "Screenshot copy"
-        }
-    }
-}
-
-/// How long the GPU spent on one window frame: in all (`gpuTime`) and on each named pass.
-public struct FrameTiming: Sendable, Equatable {
-    /// Each command buffer's start to end, added up (`FrameRenderer.gpuTime(of:)`), in seconds.
-    public var gpuTime: Double
-    /// Each pass's own time, from the GPU's timestamp counters, in seconds; a pass run more than
-    /// once in the frame is added up. Empty when the counters weren't sampled. MetalFX's denoiser
-    /// encodes its own work and isn't timed: it shows only in `gpuTime`.
-    public var passes: [GPUPass: Double]
-
-    public init(gpuTime: Double, passes: [GPUPass: Double] = [:]) {
-        self.gpuTime = gpuTime
-        self.passes = passes
-    }
-
-    /// Each pass's mean time a frame over the frames that ran it.
-    public static func meanPasses(of timings: [FrameTiming]) -> [GPUPass: Double] {
-        var sums: [GPUPass: (total: Double, frames: Int)] = [:]
-        for timing in timings {
-            for (pass, seconds) in timing.passes {
-                sums[pass, default: (0, 0)].total += seconds
-                sums[pass, default: (0, 0)].frames += 1
-            }
-        }
-        return sums.mapValues { $0.total / Double($0.frames) }
-    }
-}
-
 /// Times each named pass of a window frame from the GPU's own timestamp counters (step 11b):
 /// real busy time a pass, which step 12b sizes its work from.
 ///
@@ -77,7 +17,7 @@ public struct FrameTiming: Sendable, Equatable {
 /// other work on the GPU still counts the overlap.
 ///
 /// Unchecked Sendable: Metal's objects aren't marked Sendable, but the device and counter set
-/// are only read after `init`, and sample buffers pass from frame to frame under a lock.
+/// are only read after `init`, and the sample buffers and calibration change only under a lock.
 final class PassTimer: @unchecked Sendable {
     /// Two samples a pass, and room for a ray-traced frame at many samples a pixel (a batch a
     /// pass) plus every other pass.
@@ -89,9 +29,10 @@ final class PassTimer: @unchecked Sendable {
     /// under `lock`: frames take them on the main thread and give them back on Metal's.
     private let lock = NSLock()
     private var free: [MTLCounterSampleBuffer] = []
-    /// A CPU and a GPU timestamp taken together when the timer was made, to turn GPU ticks into
-    /// nanoseconds. On an M4 Max both clocks run in nanoseconds, but Metal doesn't promise it.
-    private let calibration: (cpu: MTLTimestamp, gpu: MTLTimestamp)
+    /// A CPU and a GPU timestamp taken together, to turn GPU ticks into nanoseconds (under
+    /// `lock`). On an M4 Max both clocks run in nanoseconds, but Metal doesn't promise it. Taken
+    /// again if either clock seems to have gone back (a counter reset, say).
+    private var calibration: (cpu: MTLTimestamp, gpu: MTLTimestamp)
 
     /// Nil on a GPU that can't sample timestamps at stage boundaries.
     init?(device: MTLDevice) {
@@ -117,9 +58,23 @@ final class PassTimer: @unchecked Sendable {
         return PassTimestamps(buffer: buffer)
     }
 
-    /// Hands the sample buffer back unread, for a frame that failed before it was committed.
-    func recycle(_ timestamps: PassTimestamps) {
+    /// Hands the sample buffer back for another frame.
+    private func recycle(_ timestamps: PassTimestamps) {
         lock.withLock { free.append(timestamps.buffer) }
+    }
+
+    /// The GPU clock's rate from the calibration to now; 1 (both in nanoseconds, as measured)
+    /// until enough time has passed to tell, or after a clock went back.
+    private func nanosecondsPerTick() -> Double {
+        let now = device.sampleTimestamps()
+        return lock.withLock {
+            guard now.gpu > calibration.gpu, now.cpu > calibration.cpu else {
+                calibration = now
+                return 1
+            }
+            let gpuSpan = Double(now.gpu - calibration.gpu)
+            return gpuSpan > 1e7 ? Double(now.cpu - calibration.cpu) / gpuSpan : 1
+        }
     }
 
     /// Each pass's time once the frame's command buffers have all completed; hands the sample
@@ -130,9 +85,7 @@ final class PassTimer: @unchecked Sendable {
         guard count > 0, let data = try? timestamps.buffer.resolveCounterRange(0..<count) else { return [:] }
         let ticks = data.withUnsafeBytes { Array($0.bindMemory(to: MTLCounterResultTimestamp.self)) }
         guard ticks.count >= count else { return [:] }
-        let now = device.sampleTimestamps()
-        let gpuSpan = Double(now.gpu &- calibration.gpu)
-        let nanosecondsPerTick = gpuSpan > 0 ? Double(now.cpu &- calibration.cpu) / gpuSpan : 1
+        let nanosecondsPerTick = nanosecondsPerTick()
         var times: [GPUPass: Double] = [:]
         for (i, pass) in timestamps.intervals.enumerated() {
             let start = ticks[2 * i].timestamp, end = ticks[2 * i + 1].timestamp
