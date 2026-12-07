@@ -84,8 +84,9 @@ Like View → Dial, Frame, Finishes, the lighting items, Antialiasing and Depth 
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
 for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 
-`--render` anywhere on the command line switches to rendering; without it, other arguments are
-ignored and the window opens. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
+`--render` anywhere on the command line switches to rendering; without it, the window opens,
+listening for text commands if `--control` is given ([Control channel](control-channel.md)), and
+other arguments are ignored. The options can come in any order. `--view` takes `dial` (straight at the dial), `back` (the
 back, tilted 35°, as the window opens) or `back-flat` (straight at the back, for judging how flat
 parts sit against each other, such as the escapement's stones and teeth). `--dial` takes `ring`, `full` or `none` (default
 `ring`, whatever the window's setting); `--frame` takes `on` (the default) or `off`;
@@ -166,7 +167,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   which returns a summary every half second for the `StatisticsOverlay` label (an AppKit text
   field on top of the Metal view, so it costs nothing in the frame and stays in full screen).
   A gap in drawing longer than half a second (window minimized) starts the count again. Hidden,
-  nothing is measured.
+  nothing is measured, unless `--control` is on: then frames are measured all the time, for the
+  control channel's `stats`.
 - `OrbitCamera` (App) is the viewer's position: yaw about the vertical, pitch, and distance from
   its `target`, which is (0, 0, −1), the middle of the movement's height, until panned. Its
   offset from the target is +Z turned by pitch about X, then yaw about Y; "up" is +Y turned the

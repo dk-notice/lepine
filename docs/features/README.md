@@ -21,6 +21,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | Page | Covers |
 |---|---|
 | [App window and offscreen render](app-and-render.md) | The window, `--render` and `--time`, the Metal frame loop and shaders, the scene, the time a watch shows |
+| [Control channel](control-channel.md) | `--control`: the running app takes text commands over a local socket to set View options, read frame rate and GPU time, move the camera, save screenshots and read the time |
 | [Wheel geometry](wheel-geometry.md) | Toothed wheels and pinions: tooth profiles, outlines, triangulation, extrusion |
 | [Going train](going-train.md) | The train's tooth counts, measured layout, and angles stepping from the beat count; `scripts/measure-cad.py` |
 | [Motion works and hands](motion-works-and-hands.md) | The 12:1 gearing for the hour hand, measured from the CAD model; the Breguet hour and minute hands and the small-seconds hand, and their angles |
