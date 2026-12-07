@@ -147,7 +147,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   exactly; `--ray-tracing window` gives its look with ray tracing on.
 - `FrameRenderer` (Renderer module) owns the Metal objects: the device, an `MTLCommandQueue` (the
   Metal 3 API), the shader pipeline and the uploaded meshes (`GPUMesh`).
-  `renderFrame(_:into:lighting:antialiasing:drawable:history:gpuTimeHandler:)` draws a `RenderScene` into any render pass with a
+  `renderFrame(_:into:lighting:antialiasing:drawable:minimumPresentationInterval:history:liveSamplesPerPixel:timingHandler:captureHandler:)` draws a `RenderScene` into any render pass with a
   color and a depth attachment (a window's drawable or a texture), lit by the studio alone,
   with ambient occlusion or ray-traced (`Lighting`), and returns the command buffers it committed. It also prepares the
   studio light once (`StudioEnvironment`), and the ray tracing on its first ray-traced frame
@@ -174,13 +174,16 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   time and time on screen against the moment it was posed for (`FrameCheck`), and reports
   missed refreshes, frames never shown and how far poses missed
   ([control-channel.md](control-channel.md)).
-- Each GPU pass has a label ("Ray tracing", "Surfaces (G-buffer)", "Accumulation", "Tone
-  mapping", …), set where its encoder is made, so a Metal System Trace (`xctrace`) shows each
-  pass's time by name (step 11a, for step 11b's measurements).
+- Each GPU pass has a name (`GPUPass`) and a label ("Ray tracing", "Surfaces (G-buffer)",
+  "Accumulation", "Tone mapping", …), set where its encoder is made, so a Metal System Trace
+  (`xctrace`) shows each pass's time by name (step 11a). The window also times each pass itself
+  from the GPU's timestamp counters (`PassTimer`, step 11b; [control-channel.md](control-channel.md),
+  "Measuring").
 - While View → Show Statistics is on, with `--control`, or during a `frames` check,
-  `WindowRenderer` hands `renderFrame` a GPU-time handler:
+  `WindowRenderer` hands `renderFrame` a timing handler:
   the Renderer adds it to the frame's last command buffer before the commit, and when that buffer
-  completes (on a Metal thread) it passes the frame's GPU time, `FrameRenderer.gpuTime(of:)`.
+  completes (on a Metal thread) it passes the frame's `FrameTiming`: its GPU time,
+  `FrameRenderer.gpuTime(of:)`, and each pass's time.
   The handler posts it to a `GPUTimeMailbox` (a lock-protected list), so the frame never waits;
   each drawn frame, the window collects the times that have arrived into `FrameStatistics`,
   which returns a summary every half second for the `StatisticsOverlay` label (an AppKit text
@@ -235,13 +238,14 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `--finishes`, `--samples`, `--antialiasing` and `--depth-of-field` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
-  `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time
+  `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing
   over once.
 - `FrameCheckTests`: frames on every refresh miss none; a gap counts the refreshes it spans
   (two intervals, one missed), a wobble of under a millisecond doesn't; presentations arriving
   out of order are sorted first; frames never shown are counted apart, and a failed render's
   dropped drawable not at all; pose error signed in the mean and by size in the worst; the reply
-  line; GPU times and preparation summed; results arriving after recording stops still count.
+  line; GPU times and preparation summed; pass times averaged over the frames that ran them and
+  listed in frame order; results arriving after recording stops still count.
   `PresentationDelayTests`: the first frame taken whole, one odd frame moving it a tenth of
   the way, frames never shown, early or stalled ignored, `reset()`.
 - `build/Lepine.app --control`, `frames` over the socket at 2032 × 1202 and full screen at
@@ -315,7 +319,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   added to both by hand (`ASSETS.md` lists them all).
 - On macOS 26 and later the system draws its own rim round the icon; whether a future macOS
   puts it on a gray tile (as it does with icons off Apple's grid) can only be seen by looking.
-- Errors while drawing a window frame go only to the system log.
+- Errors while drawing a window frame go only to the system log; a frame that failed on the GPU
+  is noticed only by the control channel's `screenshot` and `record`, which refuse it.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement

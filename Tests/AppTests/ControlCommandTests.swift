@@ -29,7 +29,9 @@ import Testing
         for line in ["set dial square", "set frame yes", "set finishes cotes,stripes", "set speed 2",
                      "set nothing on", "get nothing", "set dial", "fly", "", "stats now", "time 12:00:00",
                      "screenshot shot.png", "screenshot", "set frame-rate 90", "frames", "frames 0",
-                     "frames 61", "frames 1.5", "frames 10 20"] {
+                     "frames 61", "frames 1.5", "frames 10 20", "set samples 3", "set samples 32",
+                     "set speed paused", "record", "record 10", "record 0 /tmp/a", "record 121 /tmp/a",
+                     "record 10 frames", "still", "still 256", "still 0 /tmp/a.png", "still 256 a.png"] {
             guard case .failure(let error) = parse(line) else {
                 Issue.record("\"\(line)\" was accepted")
                 continue
@@ -83,5 +85,19 @@ import Testing
         #expect(ControlCommand.replyTimeout(for: "frames 30") == ControlChannel.replyTimeout + 30)
         #expect(ControlCommand.replyTimeout(for: "stats") == ControlChannel.replyTimeout)
         #expect(ControlCommand.replyTimeout(for: "frames 99") == ControlChannel.replyTimeout)
+    }
+
+    /// Step 11b's measuring commands: a folder or path may hold spaces, and the watch can stop.
+    @Test func measuringCommandsAreRead() {
+        #expect(parse("record 60 /tmp/settle run") == .success(.record(count: 60, folder: "/tmp/settle run")))
+        #expect(parse("still 256 /tmp/still one.png") == .success(.still(samples: 256, path: "/tmp/still one.png")))
+        #expect(parse("set samples 4") == .success(.set(.samples, "4")))
+        #expect(parse("set speed stopped") == .success(.set(.speed, "stopped")))
+    }
+
+    /// A recording waits for its frames and their PNGs; a still for its render.
+    @Test func measuringCommandsWaitLongEnough() {
+        #expect(ControlCommand.replyTimeout(for: "record 120 /tmp/a") == ControlChannel.replyTimeout + 30)
+        #expect(ControlCommand.replyTimeout(for: "still 256 /tmp/a.png") == ControlCommand.stillTimeout)
     }
 }

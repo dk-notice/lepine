@@ -1,4 +1,5 @@
 import Foundation
+import Renderer
 import Synchronization
 
 /// Frames drawn and the GPU's time on each, summed up every half second for the statistics
@@ -15,6 +16,8 @@ struct FrameStatistics {
         /// The mean and the largest GPU time a frame, in seconds; nil if none arrived.
         var meanGPUTime: Double?
         var slowestGPUTime: Double?
+        /// Each GPU pass's mean time a frame, in seconds (`PassTimer`); empty if none arrived.
+        var passes: [GPUPass: Double] = [:]
     }
 
     /// How long each summary covers, in seconds.
@@ -23,7 +26,7 @@ struct FrameStatistics {
     private var start: Double?
     private var lastFrame = 0.0
     private var frames = 0
-    private var gpuTimes: [Double] = []
+    private var timings: [FrameTiming] = []
 
     /// Notes a frame drawn at `time` (seconds, any steady clock). Returns a summary when this
     /// frame ends a period, and starts the next one. A gap longer than a period (the window
@@ -41,36 +44,37 @@ struct FrameStatistics {
         guard elapsed >= period else { return nil }
         let summary = Summary(
             framesPerSecond: Double(frames) / elapsed,
-            meanGPUTime: gpuTimes.isEmpty ? nil : gpuTimes.reduce(0, +) / Double(gpuTimes.count),
-            slowestGPUTime: gpuTimes.max())
+            meanGPUTime: timings.isEmpty ? nil : timings.map(\.gpuTime).reduce(0, +) / Double(timings.count),
+            slowestGPUTime: timings.map(\.gpuTime).max(),
+            passes: FrameTiming.meanPasses(of: timings))
         self.start = time
         frames = 0
-        gpuTimes.removeAll(keepingCapacity: true)
+        timings.removeAll(keepingCapacity: true)
         return summary
     }
 
-    mutating func recordGPUTime(_ seconds: Double) {
-        gpuTimes.append(seconds)
+    mutating func recordTiming(_ timing: FrameTiming) {
+        timings.append(timing)
     }
 
     /// Starts again, as when the overlay is shown after being hidden.
     mutating func reset() {
         start = nil
         frames = 0
-        gpuTimes.removeAll()
+        timings.removeAll()
     }
 }
 
 /// GPU frame times handed from Metal's completed handlers (any thread) to the window's draw loop
 /// (main thread), which collects them each frame.
 final class GPUTimeMailbox: Sendable {
-    private let times = Mutex<[Double]>([])
+    private let times = Mutex<[FrameTiming]>([])
 
-    func post(_ seconds: Double) {
-        times.withLock { $0.append(seconds) }
+    func post(_ timing: FrameTiming) {
+        times.withLock { $0.append(timing) }
     }
 
-    func collect() -> [Double] {
+    func collect() -> [FrameTiming] {
         times.withLock { times in
             defer { times.removeAll() }
             return times

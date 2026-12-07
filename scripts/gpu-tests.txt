@@ -17,3 +17,4 @@ RubyRefractionTests   # traces rays through clear ruby
 AntialiasingTests     # renders and traces edges through Metal
 DepthOfFieldTests     # renders and blurs through Metal
 GPUMeshTests          # uploads meshes to a Metal device
+PassTimerTests        # samples the GPU's timestamp counters

@@ -32,4 +32,14 @@ import Testing
         clock.setSpeed(.realTime, at: start + 60, in: zone)
         #expect(clock.time(at: start + 60, in: zone) == WatchTime(date: start + 60, timeZone: zone))
     }
+
+    /// The control channel's `stopped` (step 11b) holds the time shown, and slow motion or real
+    /// time carry on from there.
+    @Test func stoppedHoldsTheTimeShown() {
+        var clock = WatchClock()
+        clock.setSpeed(.stopped, at: start, in: zone)
+        #expect(clock.time(at: start + 60, in: zone).secondsSinceMidnight == 36_510)
+        clock.setSpeed(.tenth, at: start + 60, in: zone)
+        #expect(abs(clock.time(at: start + 70, in: zone).secondsSinceMidnight - (36_510 + 1)) < 1e-6)
+    }
 }

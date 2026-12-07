@@ -45,11 +45,10 @@ final class TemporalAccumulation {
 
     /// Encodes this frame's accumulation from the traced `targets` into `light`.
     func encode(_ targets: RayTracedLighting.Targets, reset: Bool, pipeline: MTLComputePipelineState,
-                into commandBuffer: MTLCommandBuffer) throws {
-        guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
+                into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws {
+        guard let encoder = commandBuffer.makeComputeCommandEncoder(.accumulation, timing: timing) else {
             throw RendererError.setupFailed("accumulation encoder")
         }
-        encoder.label = "Accumulation"
         let next = 1 - current
         var uniforms = AccumulationUniforms(reset: reset ? 1 : 0, maxFrames: Self.maxFrames,
                                             depthTolerance: Self.depthTolerance)

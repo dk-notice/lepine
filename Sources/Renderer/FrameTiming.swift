@@ -1,0 +1,28 @@
+import Foundation
+
+/// How long the GPU spent on one window frame: in all (`gpuTime`) and on each named pass.
+public struct FrameTiming: Sendable, Equatable {
+    /// Each command buffer's start to end, added up (`FrameRenderer.gpuTime(of:)`), in seconds.
+    public var gpuTime: Double
+    /// Each pass's own time, from the GPU's timestamp counters, in seconds; a pass run more than
+    /// once in the frame is added up. Empty when the counters weren't sampled. MetalFX's denoiser
+    /// encodes its own work and isn't timed: it shows only in `gpuTime`.
+    public var passes: [GPUPass: Double]
+
+    public init(gpuTime: Double, passes: [GPUPass: Double] = [:]) {
+        self.gpuTime = gpuTime
+        self.passes = passes
+    }
+
+    /// Each pass's mean time a frame over the frames that ran it.
+    public static func meanPasses(of timings: [FrameTiming]) -> [GPUPass: Double] {
+        var sums: [GPUPass: (total: Double, frames: Int)] = [:]
+        for timing in timings {
+            for (pass, seconds) in timing.passes {
+                sums[pass, default: (0, 0)].total += seconds
+                sums[pass, default: (0, 0)].frames += 1
+            }
+        }
+        return sums.mapValues { $0.total / Double($0.frames) }
+    }
+}

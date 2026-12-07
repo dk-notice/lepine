@@ -156,17 +156,35 @@ import simd
         #expect(abs(mean.x) < 0.05 && abs(mean.y) < 0.05)
     }
 
+    /// More paths a pixel each frame (the control channel's `samples`, step 11b) make a raw frame
+    /// less grainy: the shadowed floor's single frame comes closer to the 1024-sample still at 4
+    /// than at 1. Raw, so the accumulation doesn't hide the difference.
+    @Test func moreSamplesAFrameMakeLessGrain() throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roof = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5)),
+                            transform: translation(0, 0, 3.25), material: Self.matteWhite)
+        let items = [try floor(Self.matteWhite, renderer), roof]
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let one = try renderLive(renderer, .none, samplesPerPixel: 1) { _ in items }
+        let four = try renderLive(renderer, .none, samplesPerPixel: 4) { _ in items }
+        #expect(meanDifference(four, still) < meanDifference(one, still) * 0.75)
+    }
+
     // MARK: - Scenes and measurements
 
     /// Runs `frames` live frames through one history, frame k showing `items(k)`; returns the last.
-    private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser,
+    private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser, samplesPerPixel: Int = 1,
                             _ items: (Int) -> [DrawItem]) throws -> OffscreenImage {
         let history = FrameHistory()
         var last: OffscreenImage?
         for k in 0..<Self.frames {
             last = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(k)),
                                                 width: Self.size.width, height: Self.size.height,
-                                                lighting: .live(denoiser), history: history)
+                                                lighting: .live(denoiser), history: history,
+                                                liveSamplesPerPixel: samplesPerPixel)
         }
         return last!
     }

@@ -74,6 +74,9 @@ enum RemoteControl {
                 parts.append(String(format: "gpu-ms %.2f slowest-ms %.2f", mean * 1000, slowest * 1000))
             }
             parts.append("size \(Int(size.width))x\(Int(size.height))")
+            parts.append("thermal \(FrameCheck.thermalText(ProcessInfo.processInfo.thermalState))")
+            let passes = FrameCheck.passesText(summary.passes)
+            if !passes.isEmpty { parts.append(passes) }
             return parts.joined(separator: " ")
         case .frames(let seconds):
             let (window, renderer) = try window()
@@ -82,7 +85,8 @@ enum RemoteControl {
                 throw ControlError("a frame check is already running")
             }
             guard report.frames > 0 else { throw ControlError("no frames drawn (is the window hidden?)") }
-            return FrameCheck.text(for: report, seconds: elapsed, rate: rate)
+            return FrameCheck.text(for: report, seconds: elapsed, rate: rate,
+                                   thermal: ProcessInfo.processInfo.thermalState)
         case .camera(nil):
             let camera = try window().renderer.camera
             return String(format: "yaw %.4f pitch %.4f distance %.3f target %.3f %.3f %.3f",
@@ -104,13 +108,57 @@ enum RemoteControl {
             let (window, renderer) = try window()
             // A minimized window draws nothing, so its next frame would never come.
             guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
-            let image = await withCheckedContinuation { continuation in
+            let captured = await withCheckedContinuation { continuation in
                 renderer.captureNextFrame { continuation.resume(returning: $0) }
             }
+            guard let image = captured else { throw ControlError("the frame failed on the GPU") }
             // Off the main thread: a full-screen PNG takes long enough to drop frames.
             let written = await Task.detached { (try? image.writePNG(to: URL(fileURLWithPath: path))) != nil }.value
             guard written else { throw ControlError("couldn't write \(path)") }
             return "ok \(image.width)x\(image.height) \(path)"
+        case .record(let count, let folder):
+            let (window, renderer) = try window()
+            guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
+            do {
+                try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+            } catch {
+                throw ControlError("couldn't make \(folder)")
+            }
+            let frames = AsyncStream<(Int, OffscreenImage?)> { continuation in
+                let started = renderer.recordFrames(count) { number, image in
+                    continuation.yield((number, image))
+                    if number == count - 1 { continuation.finish() }
+                }
+                if !started { continuation.finish() }
+            }
+            // Each PNG written off the main thread as its frame arrives, so the window keeps drawing.
+            var size = ""
+            let written = await withTaskGroup(of: Bool.self) { group in
+                var received = 0, failed = false
+                for await (number, captured) in frames {
+                    received += 1
+                    guard let image = captured else {
+                        failed = true
+                        continue
+                    }
+                    size = "\(image.width)x\(image.height)"
+                    let url = URL(fileURLWithPath: folder).appendingPathComponent(String(format: "frame-%03d.png", number))
+                    group.addTask { (try? image.writePNG(to: url)) != nil }
+                }
+                var all = received == count
+                for await ok in group { all = all && ok }
+                return (all, received, failed)
+            }
+            guard written.1 > 0 else { throw ControlError("a recording is already running") }
+            // A frame the GPU failed on (a hang) would be blank: the recording can't be measured.
+            guard !written.2 else { throw ControlError("a frame failed on the GPU; record again") }
+            guard written.0 else { throw ControlError("couldn't write every frame to \(folder)") }
+            return "ok \(count) frames \(size) \(folder)"
+        case .still(let samples, let path):
+            let image = try window().renderer.renderStill(samplesPerPixel: samples)
+            let written = await Task.detached { (try? image.writePNG(to: URL(fileURLWithPath: path))) != nil }.value
+            guard written else { throw ControlError("couldn't write \(path)") }
+            return "ok \(image.width)x\(image.height) \(path) gpu-ms " + String(format: "%.1f", image.gpuTime * 1000)
         case .time:
             return timeText(try window().renderer.clock.time(at: Date()).secondsSinceMidnight)
         }
@@ -146,6 +194,7 @@ enum RemoteControl {
         case .frameRate: return String(defaults.integer(forKey: ViewSettings.frameRate))
         case .speed: return try window().renderer.clock.speed.name
         case .fullscreen: return try window().window.styleMask.contains(.fullScreen) ? "on" : "off"
+        case .samples: return String(try window().renderer.liveSamplesPerPixel)
         }
     }
 
@@ -172,6 +221,9 @@ enum RemoteControl {
         case .fullscreen:
             let window = try window().window
             if window.styleMask.contains(.fullScreen) != on { window.toggleFullScreen(nil) }
+        case .samples:
+            // Not kept: a measuring setting until step 12b sets it on its own.
+            try window().renderer.liveSamplesPerPixel = Int(value) ?? Lighting.liveSamplesPerPixel
         }
     }
 

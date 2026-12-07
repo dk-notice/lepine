@@ -10,7 +10,8 @@ the way, a surface looks exactly as it does with the studio light alone
 ([Materials and lighting](materials-and-lighting.md)).
 
 Both the window and `--render` ray-trace. A still averages 256 random paths a pixel. The window
-traces one path a pixel each frame, at full resolution, and cleans up the grain from earlier
+traces one path a pixel each frame (the control channel's `samples` raises it, up to 16, for
+measuring), at full resolution, and cleans up the grain from earlier
 frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
 
 ![The back at 10:08:30, ray-traced](../images/ray-tracing-back.png)

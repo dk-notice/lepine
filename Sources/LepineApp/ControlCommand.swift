@@ -14,6 +14,8 @@ import Renderer
 ///     camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]   read, or set some
 ///     reset-view                   View → Reset View
 ///     screenshot <absolute path>   the window's next frame, exactly as drawn, as a PNG
+///     record <n> <absolute folder> the window's next n frames (1 to 120), as frame-000.png …
+///     still <samples> <absolute path>  the window's view rendered clean, as a PNG
 ///     time                         the time the hands show, HH:MM:SS.mmm
 ///     help
 enum ControlCommand: Equatable {
@@ -29,6 +31,10 @@ enum ControlCommand: Equatable {
     case camera(CameraChange?)
     case resetView
     case screenshot(path: String)
+    /// Frames to record, 1 to 120, and the folder they go in.
+    case record(count: Int, folder: String)
+    /// Paths a pixel, 1 to 4096, and the PNG's path.
+    case still(samples: Int, path: String)
     case time
 
     /// The camera values a `camera` line sets; the others stay as they are.
@@ -73,10 +79,21 @@ enum ControlCommand: Equatable {
             try expect(arguments, count: 0, usage: "reset-view")
             return .resetView
         case "screenshot":
-            // The rest of the line, so a path may hold spaces.
-            let path = line.drop(while: \.isWhitespace).dropFirst(name.count).trimmingCharacters(in: .whitespaces)
+            let path = rest(of: line, after: 1)
             guard path.hasPrefix("/") else { throw ControlError("usage: screenshot <absolute path to a .png>") }
             return .screenshot(path: path)
+        case "record":
+            let usage = ControlError("usage: record <frames, \(recordRange.lowerBound) to \(recordRange.upperBound)> <absolute folder>")
+            let folder = rest(of: line, after: 2)
+            guard arguments.count >= 2, let count = Int(arguments[0]), recordRange.contains(count),
+                  folder.hasPrefix("/") else { throw usage }
+            return .record(count: count, folder: folder)
+        case "still":
+            let usage = ControlError("usage: still <samples, \(stillRange.lowerBound) to \(stillRange.upperBound)> <absolute path to a .png>")
+            let path = rest(of: line, after: 2)
+            guard arguments.count >= 2, let samples = Int(arguments[0]), stillRange.contains(samples),
+                  path.hasPrefix("/") else { throw usage }
+            return .still(samples: samples, path: path)
         case "time":
             try expect(arguments, count: 0, usage: "time")
             return .time
@@ -87,18 +104,40 @@ enum ControlCommand: Equatable {
 
     /// How long `frames` may record, in whole seconds.
     static let framesRange = 1...60
+    /// How many frames `record` takes: each full-screen frame waiting to be written holds about
+    /// 40 MB.
+    static let recordRange = 1...120
+    /// Paths a pixel `still` takes.
+    static let stillRange = 1...4096
+    /// How long the channel waits for a `still`: 256 paths a pixel full screen take seconds.
+    static let stillTimeout: TimeInterval = 120
+
+    /// The line after its first `words` words, so a path may hold spaces.
+    private static func rest(of line: String, after words: Int) -> String {
+        var rest = Substring(line)
+        for _ in 0..<words {
+            rest = rest.drop(while: \.isWhitespace).drop(while: { !$0.isWhitespace })
+        }
+        return rest.trimmingCharacters(in: .whitespaces)
+    }
 
     /// How long the channel waits for the reply to `line`: its usual limit, plus the recording
     /// time for `frames`.
     static func replyTimeout(for line: String) -> TimeInterval {
-        if case .frames(let seconds)? = try? parse(line) { return ControlChannel.replyTimeout + Double(seconds) }
-        return ControlChannel.replyTimeout
+        switch try? parse(line) {
+        case .frames(let seconds)?: return ControlChannel.replyTimeout + Double(seconds)
+        // At 30 fps and with each PNG written off the main thread: a quarter second a frame.
+        case .record(let count, _)?: return ControlChannel.replyTimeout + Double(count) / 4
+        case .still?: return stillTimeout
+        default: return ControlChannel.replyTimeout
+        }
     }
 
     /// The reply to `help`: one line.
     static let helpText = "commands: get [option]; set <option> <value>; stats; frames <seconds>; "
         + "camera [yaw <radians>] [pitch <radians>] [distance <mm>] [target <x> <y> <z>]; reset-view; "
-        + "screenshot <absolute path.png>; time; help. options: "
+        + "screenshot <absolute path.png>; record <frames> <absolute folder>; still <samples> <absolute path.png>; "
+        + "time; help. options: "
         + ControlOption.allCases.map { "\($0.rawValue) \($0.choices)" }.joined(separator: ", ")
 
     private static func expect(_ arguments: [String], count: Int, usage: String) throws(ControlError) {
@@ -150,6 +189,8 @@ enum ControlOption: String, CaseIterable {
     case frameRate = "frame-rate"
     case statistics
     case fullscreen
+    /// Paths a pixel each ray-traced window frame traces; the control channel's only (step 11b).
+    case samples
 
     /// The values it takes, as `help` and error messages show them.
     var choices: String {
@@ -160,6 +201,7 @@ enum ControlOption: String, CaseIterable {
         case .finishes: "all|none|" + Finishes.names.map(\.name).joined(separator: ",")
         case .speed: WatchClock.Speed.allCases.map(\.name).joined(separator: "|")
         case .frameRate: FrameRate.allCases.map { String($0.rawValue) }.joined(separator: "|")
+        case .samples: Self.sampleChoices.map(String.init).joined(separator: "|")
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: "on|off"
         }
     }
@@ -172,9 +214,15 @@ enum ControlOption: String, CaseIterable {
         case .finishes: Finishes(argument: value) != nil
         case .speed: WatchClock.Speed(name: value) != nil
         case .frameRate: Int(value).flatMap(FrameRate.init(rawValue:)) != nil
+        case .samples: Self.sampleChoices.map(String.init).contains(value)
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: value == "on" || value == "off"
         }
     }
+}
+
+extension ControlOption {
+    /// What `samples` takes: doublings up to one batch of paths (`RayTracedLighting.samplesPerBatch`).
+    static let sampleChoices = [1, 2, 4, 8, 16]
 }
 
 /// View → Speed's choices by the names the control channel uses.
@@ -184,6 +232,7 @@ extension WatchClock.Speed {
         case .realTime: "real-time"
         case .tenth: "1/10"
         case .hundredth: "1/100"
+        case .stopped: "stopped"
         }
     }
 

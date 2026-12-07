@@ -1,3 +1,4 @@
+import Renderer
 import Testing
 @testable import LepineApp
 
@@ -27,13 +28,13 @@ import Testing
     @Test func givesTheMeanAndSlowestGPUTimeOfThePeriod() {
         var statistics = FrameStatistics()
         _ = statistics.recordFrame(at: 0)
-        for time in [0.002, 0.004, 0.009] { statistics.recordGPUTime(time) }
+        for time in [0.002, 0.004, 0.009] { statistics.recordTiming(FrameTiming(gpuTime: time)) }
         let summary = statistics.recordFrame(at: 0.5)
         #expect(abs((summary?.meanGPUTime ?? 0) - 0.005) < 1e-12)
         #expect(summary?.slowestGPUTime == 0.009)
 
         // Times reported in one period don't carry over into the next.
-        statistics.recordGPUTime(0.001)
+        statistics.recordTiming(FrameTiming(gpuTime: 0.001))
         let next = statistics.recordFrame(at: 1.0)
         #expect(next?.meanGPUTime == 0.001)
         #expect(next?.slowestGPUTime == 0.001)
@@ -42,7 +43,7 @@ import Testing
     @Test func resetStartsTheClockAgain() {
         var statistics = FrameStatistics()
         _ = statistics.recordFrame(at: 0)
-        statistics.recordGPUTime(0.003)
+        statistics.recordTiming(FrameTiming(gpuTime: 0.003))
         statistics.reset()
         // After a pause (the overlay hidden), the gap isn't counted as one slow frame.
         #expect(statistics.recordFrame(at: 100) == nil)
@@ -63,9 +64,9 @@ import Testing
 
     @Test func mailboxHandsOverEachTimeOnce() {
         let mailbox = GPUTimeMailbox()
-        mailbox.post(0.001)
-        mailbox.post(0.002)
-        #expect(mailbox.collect() == [0.001, 0.002])
+        mailbox.post(FrameTiming(gpuTime: 0.001))
+        mailbox.post(FrameTiming(gpuTime: 0.002))
+        #expect(mailbox.collect().map(\.gpuTime) == [0.001, 0.002])
         #expect(mailbox.collect().isEmpty)
     }
 }
