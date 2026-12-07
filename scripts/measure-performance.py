@@ -17,10 +17,10 @@
 # import them afterwards.
 #
 # Each run sets every option to a known value (the defaults, but one path a pixel, then the run's
-# own), waits 5 s for the clock and the picture to settle in (15 s for View → Ray Tracing Paths →
+# own), waits 5 s for the clock and the picture to settle in (15 s for Performance → Ray Tracing Paths →
 # Fill the GPU, step 12b, which adds about a path a second), then asks `frames <seconds>`. Each row
 # gives the paths a pixel traced at the start and end of its check. At the end the script sets
-# `samples auto`, so View → Ray Tracing Paths chooses the paths again. The powermetrics samples
+# `samples auto`, so Performance → Ray Tracing Paths chooses the paths again. The powermetrics samples
 # whose interval lies wholly inside that window are averaged for the run. A run whose `frames`
 # shows a frame not shown (a failed or hung GPU frame, docs/bugs.md) is marked "!" and should be
 # taken again with --only.
@@ -253,7 +253,7 @@ def main():
     try:
         run_all(args)
     finally:
-        # A run's fixed `samples` would otherwise override View → Ray Tracing Paths until relaunch.
+        # A run's fixed `samples` would otherwise override Performance → Ray Tracing Paths until relaunch.
         send("set samples auto")
 
 

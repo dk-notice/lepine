@@ -13,7 +13,7 @@ and points nowhere.
 (Control channel: `set ray-tracing off`, `camera yaw 3.1416 pitch 0.05 distance 30`,
 `still 16 <path>`, scaled to 720 pixels wide.)
 
-The same view with View → Lamp Shadows off (ambient occlusion alone):
+The same view with Lighting → Lamp Shadows off (ambient occlusion alone):
 
 ![The same view without cast shadows](../images/cast-shadows-dial-off.png)
 
@@ -23,9 +23,9 @@ mirroring the softbox there.
 
 ## How to use it
 
-**View → Lamp Shadows** (on by default) switches the lamps' shadows in both pictures: with ray
-tracing, the aimed shadow rays of [Ray tracing](ray-tracing.md); with View → Ray Tracing → Off,
-these shadow maps. It is kept between launches. It works with View → Ambient Occlusion on or off.
+**Lighting → Lamp Shadows** (on by default) switches the lamps' shadows in both pictures: with ray
+tracing, the aimed shadow rays of [Ray tracing](ray-tracing.md); with Lighting → Ray Tracing → Off,
+these shadow maps. It is kept between launches. It works with Lighting → Ambient Occlusion on or off.
 
 ```
 swift run Lepine --render frame.png --ray-tracing off                     # with cast shadows
@@ -98,7 +98,7 @@ have their own shadows.
   specialized too), `StudioEnvironment.swift`
   (`prefilter`, `irradianceTerms(of:)`), `GPUMesh.swift` (bounding sphere), `GPUPass.swift`
   (`shadowMaps`), `Lighting.swift` (`LightingEffects`, which was `RayTracedEffects`)
-- `Sources/LepineApp/LepineApp.swift` (View → Lamp Shadows no longer greyed out),
+- `Sources/LepineApp/LepineApp.swift` (Lighting → Lamp Shadows no longer greyed out),
   `RenderCommand.swift` (`--lamp-shadows` with `--ray-tracing off`)
 - `scripts/gpu-tests.txt` (`ShadowMapTests`), `scripts/measure-performance.py` (Lamp Shadows on)
 - `Tests/RendererTests/ShadowLightTests.swift`, `ShadowMapTests.swift`; the re-approved
@@ -188,13 +188,13 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
 ## Decisions
 
 - **Shadow maps, not hardware shadow rays** (owner, 2026-12-07): the picture without ray tracing
-  is the low-power one (a few watts against 42 W ray-traced); View → Ray Tracing → Shadows is
+  is the low-power one (a few watts against 42 W ray-traced); Lighting → Ray Tracing → Shadows is
   the full tracer without reflections, so it saves no power. Rays aimed at the lights would have
   matched the ray tracing exactly, at a cost not measured.
 - **The softbox as well as the lamps** (owner, 2026-12-07): the lamps hold under a tenth of the
   studio's light; the softbox gives over half the light of a surface facing it, and its broad
   shadows are much of why the ray-traced picture looks real.
-- **One switch, View → Lamp Shadows, for both pictures** (owner approved, 2026-12-07).
+- **One switch, Lighting → Lamp Shadows, for both pictures** (owner approved, 2026-12-07).
 - **Lights take their pixels' whole light, over 10 times the mean** (step 13b-1): taking only the
   light above it, as the ray tracing's lamps do (to keep the rest smooth for random rays), left a
   shadowed mirror nearly white; shadow maps have no noise to fear from a sharp edge.
@@ -210,7 +210,7 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
   right (the softbox gives over half a dial-facing surface's light), but looked too dark ("Could
   we make the shadows much more subtle?"), and the ray-traced picture's matte shadows are fainter
   too. It applies to the diffuse light and the reflection alike: applied to the diffuse light
-  alone, the back looked as at full depth. Not a View-menu setting; the tests check the shapes at
+  alone, the back looked as at full depth. Not a menu setting; the tests check the shapes at
   full depth through `LightingEffects.shadowStrength`.
 - **The ray-traced picture as the reference only where it is exact** (owner asked to check
   against it, 2026-12-07): lamp shadows' place and polished reflections, not matte shadows' depth.

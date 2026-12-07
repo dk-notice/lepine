@@ -20,7 +20,7 @@ every minute, wider at each hour); and a subdial with a tick for every second an
 
 ## How to use it
 
-In the window: **View → Dial → Ring (Open Center), Full or None.** The choice applies to every
+In the window: **Movement → Dial → Ring (Open Center), Full or None.** The choice applies to every
 window and is kept for the next launch.
 
 ```
@@ -84,7 +84,7 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
 
 - `Sources/Movement/Dial.swift`
 - `Sources/Geometry/DialShape.swift`, `Lettering.swift`; `Mesh.append` in `Mesh.swift`
-- `Sources/LepineApp/MovementScene.swift` (drawing), `LepineApp.swift` (View → Dial),
+- `Sources/LepineApp/MovementScene.swift` (drawing), `LepineApp.swift` (Movement → Dial),
   `MovementView.swift`, `RenderCommand.swift` (`--dial`)
 - `Tests/GeometryTests/DialShapeTests.swift`, `LetteringTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift` with `Tests/AppTests/References/`,
@@ -113,7 +113,7 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   (one-off, step 4b).
 - Dial-side renders at 10:08:30 (each style) and 12:00:00 (full) were looked at and read right.
   A window capture showed the ring dial from the back with nothing in the log (one-off, step 4b).
-- View → Dial switched between the three styles, and the choice was still set after quitting and
+- Movement → Dial switched between the three styles, and the choice was still set after quitting and
   relaunching, tried by hand (one-off, step 4b).
 
 ## Not checked
@@ -129,7 +129,7 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
 - If Times New Roman were missing, Core Text would substitute another font without a word;
   `LetteringTests.timesNewRomanIsInstalled` would fail.
 - The dial's back is drawn the same white as its front; from the back it shows round the train
-  only with View → Frame off (the main plate covers it otherwise).
+  only with Movement → Frame off (the main plate covers it otherwise).
 - The printing is raised 0.03 mm geometry, not a texture; its edges are smoothed by antialiasing
   ([Antialiasing](antialiasing.md)).
 - No see-through (glass) dial: it needs transparency, which steps 7a–7d don't include; it waits in `docs/ideas.md`.
@@ -140,7 +140,7 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   works (owner, 2026-12-04; step 4b). A see-through dial waits for transparency (`docs/ideas.md`).
 - **The look:** white with black Roman numerals, IIII, no VI, a railway minute track, and a
   subdial numbered 10–60 (owner, 2026-12-04; step 4b). Other looks stay in `docs/ideas.md`.
-- **Switched by View → Dial and `--dial`,** kept in the app's user defaults, until a settings
+- **Switched by Movement → Dial and `--dial`,** kept in the app's user defaults, until a settings
   window exists (`docs/ideas.md`) (owner, 2026-12-04; step 4b).
 - **Printing as thin geometry from glyph outlines,** not a texture: it reuses the outline,
   triangulation and extrusion code, and needs no texture coordinates or samplers in the

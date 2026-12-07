@@ -176,7 +176,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   `LampShadowTests`: the studio's lamps are its brightest pixels, under a fifth of its light,
   picked by a running sum that rises to 1; with the lamps' shadow rays a post's shadow on a matte
   floor is at least 3 levels darker on the side away from the brightest lamp than without them; a closed gap
-  is no lighter with them (and as dark on metal); View → Ray Tracing → Shadows shows no reflected
+  is no lighter with them (and as dark on metal); Lighting → Ray Tracing → Shadows shows no reflected
   part.
   `ShadowLightTests`: without ray tracing the softbox and two lamps cast shadows; they are split
   off as three lights of the expected size and place, each pixel over the threshold and the
@@ -202,11 +202,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow and fast motion run at their speed from
   when it was chosen (×3600 past midnight), real time again shows the real time, stopped holds
-  the time shown, and View → Faster and Slower step through every speed in order. `FrameStatisticsTests`: the statistics
+  the time shown, and Time → Faster and Slower step through every speed in order. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and
   dropped paths added up since the start, and the overlay naming the paths a pixel only when
-  ray tracing. `PathBudgetTests` (step 12b): fed made-up GPU times, View → Ray Tracing Paths'
+  ray tracing. `PathBudgetTests` (step 12b): fed made-up GPU times, Performance → Ray Tracing Paths'
   budget starts at one path, adds paths while frames take under 80% of their time and holds
   below 92%, stays at one when one fills the frame, never passes 16, comes down when frames run
   long (on the mean, or two frames past the frame's time, while a lone slow frame is let pass),
@@ -214,7 +214,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   through a restart, stays at one while frames at one path run long, and starts again
   for a new frame rate or window size but not for the display link's small wobble.
   `ResolutionBudgetTests` (step 14a): fed made-up GPU times, with frames drawn only as fast as
-  that GPU finishes them, View → Resolution Scaling → Dynamic stays at full size at 88% of the
+  that GPU finishes them, Performance → Resolution Scaling → Dynamic stays at full size at 88% of the
   rate, scales at half the rate and settles where the rate holds, never goes below half, doesn't
   scale while paths can still go or when the GPU isn't the cause, climbs back to full size,
   doesn't swing, ignores a pause in drawing, goes back to full size when half doesn't hold

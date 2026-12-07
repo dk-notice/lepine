@@ -1,6 +1,6 @@
 /// The movement's fixed parts: the main plate and the bridges (`MainPlate`, `Bridges`), and what
 /// is set in them or on them: the jewels, the balance's shock settings, the winding works, the
-/// regulator and the screws (`Jewels`, `ShockSettings`, `WindingWorks`, `Regulator`, `Screws`). What the app draws when View → Frame is on, and what the frame's
+/// regulator and the screws (`Jewels`, `ShockSettings`, `WindingWorks`, `Regulator`, `Screws`). What the app draws when Movement → Frame is on, and what the frame's
 /// clearance tests check against every moving part.
 public enum Frame {
     /// The main plate and the bridges, the main plate first.

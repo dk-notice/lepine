@@ -1,7 +1,7 @@
 import Foundation
 import Renderer
 
-/// View → Resolution Scaling (step 14a): whether a ray-traced window frame (with the
+/// Performance → Resolution Scaling (step 14a): whether a ray-traced window frame (with the
 /// accumulation) is traced smaller than the window and enlarged by MetalFX's temporal scaler.
 /// Image quality comes first (owner, 2026-12-07): Dynamic, the default, scales only when the
 /// chosen frame rate falls well short, not to win a few frames a second; 50% and 33% always
@@ -36,7 +36,7 @@ enum ResolutionScaling: String, CaseIterable {
 /// At full size it scales only when frames drawn fall under `shortfall` of the chosen rate
 /// (owner, 2026-12-07: "I don't want image scaling kicking in just to get 8 fps more"), with the
 /// GPU busy (so a slow CPU or a hidden window doesn't shrink the picture), and only once
-/// View → Ray Tracing Paths is down to one path: paths go first. It then jumps to the size the
+/// Performance → Ray Tracing Paths is down to one path: paths go first. It then jumps to the size the
 /// frame rate predicts (pixels in proportion to the frames that fit), no smaller than
 /// `smallest`. Scaled, it steps down while frames run long and back up a step at a time while
 /// the GPU has room, measuring at each size rather than predicting, because macOS slows the GPU's
@@ -91,7 +91,7 @@ struct ResolutionBudget {
     }
 
     /// The scale for the next frame, drawn at `time` with `interval` seconds between frames
-    /// into a drawable of `width` × `height` pixels, while View → Ray Tracing Paths has the
+    /// into a drawable of `width` × `height` pixels, while Performance → Ray Tracing Paths has the
     /// count at `paths`.
     mutating func update(at time: Double, interval: Double, width: Int, height: Int, paths: Int) -> Double {
         if let conditions, abs(interval / conditions.interval - 1) > 0.1

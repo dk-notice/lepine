@@ -100,7 +100,7 @@ import Testing
         #expect(parse("set speed stopped") == .success(.set(.speed, "stopped")))
     }
 
-    /// Every View → Speed choice has a name the channel takes (step 13c), and each name is its own.
+    /// Every Time-menu choice has a name the channel takes (step 13c), and each name is its own.
     @Test func everySpeedHasItsOwnName() {
         for speed in WatchClock.Speed.allCases {
             #expect(WatchClock.Speed(name: speed.name) == speed)

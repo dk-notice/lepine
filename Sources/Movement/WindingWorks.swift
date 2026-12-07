@@ -6,7 +6,7 @@ import Foundation
 /// spring can't unwind backwards through them. Each wheel is held by a screw (`Screws`).
 ///
 /// They turn only while the watch is wound, which isn't modeled, so they stand still and are
-/// frame parts: shown and hidden with View → Frame, and checked by the frame's clearance tests.
+/// frame parts: shown and hidden with Movement → Frame, and checked by the frame's clearance tests.
 /// (The barrel arbor drawn here turns with the drum, so the ratchet isn't on it: it sits on the
 /// arbor's end, z 1.2.)
 ///

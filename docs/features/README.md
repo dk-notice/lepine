@@ -28,17 +28,17 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Motion works and hands](motion-works-and-hands.md) | The 12:1 gearing for the hour hand, measured from the CAD model; the Breguet hour and minute hands and the small-seconds hand, and their angles |
 | [Escapement](escapement.md) | The club-toothed escape wheel and pallet fork, the beat's timing from the balance's swing, the wheel stopped by the stones |
 | [Balance and hairspring](balance.md) | The balance, its rollers and impulse pin driving the fork, the breathing hairspring |
-| [Speed](speed.md) | Slow motion, fast motion and pause: View → Speed, Faster (⌘]) and Slower (⌘[), from 1/1000 to ×3600 |
-| [Dial](dial.md) | The ring, full or no dial, its printing from glyph outlines, View → Dial and `--dial` |
+| [Speed](speed.md) | Slow motion, fast motion and pause: the Time menu, Faster (⌘]) and Slower (⌘[), from 1/1000 to ×3600 |
+| [Dial](dial.md) | The ring, full or no dial, its printing from glyph outlines, Movement → Dial and `--dial` |
 | [Calibres](calibres.md) | Several movements in one app: what a calibre holds, the shared gear-train and escapement rules, the tree of frames parts are placed in |
 | [Materials and lighting](materials-and-lighting.md) | Physically based materials (gilt, rhodium, steel, ruby, enamel), the photographed studio that lights them, tone mapping |
-| [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in the window and `--render`; the studio's lamps casting shadows away from them; temporal accumulation and MetalFX; View → Ray Tracing, Lamp Shadows and Denoiser, `--ray-tracing`, `--reflections`, `--lamp-shadows`, `--denoiser`, `--samples` |
-| [Resolution scaling](resolution-scaling.md) | Ray-traced window frames traced smaller and enlarged by MetalFX's temporal scaler when the frame rate falls well short; View → Resolution Scaling (Off, Dynamic, 50%, 33%), `--scaling` |
-| [Antialiasing](antialiasing.md) | Smooth edges: stills supersampled at 16 points a pixel, window frames antialiased over time, highlights widened on curved polished parts; View → Antialiasing, `--antialiasing` |
-| [Depth of field](depth-of-field.md) | What is nearer or farther than the point the camera turns round blurred as through a macro lens, from each pixel's depth, after the antialiasing; View → Depth of Field, `--depth-of-field` |
-| [Cast shadows](cast-shadows.md) | Without ray tracing: the studio's softbox and two lamps cast soft shadows by shadow maps; View → Lamp Shadows, `--lamp-shadows` |
-| [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; View → Ambient Occlusion, `--ambient-occlusion` |
-| [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; View → Finishes and `--finishes` |
-| [Blued steel](blued-steel.md) | Screws, hands and hairspring as steel under a thin oxide film, its color shifting with angle (thin-film interference); View → Finishes → Blued Steel, `--finishes bluing` |
+| [Ray tracing](ray-tracing.md) | Parts reflecting each other and shadowing the studio, by hardware ray tracing, in the window and `--render`; the studio's lamps casting shadows away from them; temporal accumulation and MetalFX; Lighting → Ray Tracing, Lamp Shadows and Denoiser, `--ray-tracing`, `--reflections`, `--lamp-shadows`, `--denoiser`, `--samples` |
+| [Resolution scaling](resolution-scaling.md) | Ray-traced window frames traced smaller and enlarged by MetalFX's temporal scaler when the frame rate falls well short; Performance → Resolution Scaling (Off, Dynamic, 50%, 33%), `--scaling` |
+| [Antialiasing](antialiasing.md) | Smooth edges: stills supersampled at 16 points a pixel, window frames antialiased over time, highlights widened on curved polished parts; Image → Antialiasing, `--antialiasing` |
+| [Depth of field](depth-of-field.md) | What is nearer or farther than the point the camera turns round blurred as through a macro lens, from each pixel's depth, after the antialiasing; Image → Depth of Field, `--depth-of-field` |
+| [Cast shadows](cast-shadows.md) | Without ray tracing: the studio's softbox and two lamps cast soft shadows by shadow maps; Lighting → Lamp Shadows, `--lamp-shadows` |
+| [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; Lighting → Ambient Occlusion, `--ambient-occlusion` |
+| [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; Movement → Finishes and `--finishes` |
+| [Blued steel](blued-steel.md) | Screws, hands and hairspring as steel under a thin oxide film, its color shifting with angle (thin-film interference); Movement → Finishes → Blued Steel, `--finishes bluing` |
 | [Ruby jewels](ruby.md) | Clear ruby when ray-traced: light bent into the jewels, absorbed and reflected inside, and a red fluorescent glow; the color matched to Panerai jewels |
-| [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; View → Frame and `--frame` |
+| [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; Movement → Frame and `--frame` |

@@ -13,7 +13,7 @@ It works with every lighting, in the window and in `--render`.
 
 ## How to use it
 
-**View → Depth of Field**: Off, f/16, f/8 or f/4, kept between launches. The focus is always the
+**Image → Depth of Field**: Off, f/16, f/8 or f/4, kept between launches. The focus is always the
 point the camera turns round (`OrbitCamera.target`, the middle of the movement's height until
 panned, then wherever it was panned to), so
 zooming in leaves less in focus, as with a real lens. With View → Show Statistics on, the
@@ -80,7 +80,7 @@ pictures and antialiased window frames have depths anyway.
 - `Sources/Renderer/DepthOfField.swift`, `DepthOfField.metal`, `DepthOfField.h` (shared with
   `Shaders.metal`); changes in `FrameRenderer.swift` (`renderFrame`, `encodeStudioLight`),
   `Shaders.metal` (`toneMapDepthOfFieldFragment`), `Camera.swift` (`fNumber`)
-- `Sources/LepineApp/Aperture.swift`; changes in `LepineApp.swift` (View → Depth of Field),
+- `Sources/LepineApp/Aperture.swift`; changes in `LepineApp.swift` (Image → Depth of Field),
   `MovementView.swift`, `OrbitCamera.swift` (`camera(aperture:)`), `RenderCommand.swift`
   (`--depth-of-field`), `StatisticsOverlay.swift`
 - `Tests/RendererTests/DepthOfFieldTests.swift` (listed in `scripts/gpu-tests.txt`);

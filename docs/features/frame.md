@@ -26,7 +26,7 @@ steel ([Blued steel](blued-steel.md)) and the jewels ruby
 
 ## How to use it
 
-View → Frame shows or hides the plates and bridges, with everything set in them, in every window (on by default, kept between
+Movement → Frame shows or hides the plates and bridges, with everything set in them, in every window (on by default, kept between
 launches). With it off, the back shows the bare train as before. For still images:
 
 ```
@@ -133,7 +133,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - `Sources/Movement/FlatRegion.swift`: also the grown and toothed regions.
 - `Sources/Geometry/RegionContour.swift`: marching squares, thinning, holes.
 - `Sources/Geometry/FramePartShape.swift`: slabs to meshes; `TurnedShape.swift`: turned parts.
-- `Sources/LepineApp/MovementScene.swift` (drawing, materials), `LepineApp.swift` (View → Frame),
+- `Sources/LepineApp/MovementScene.swift` (drawing, materials), `LepineApp.swift` (Movement → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
 - `Tests/MovementTests/FrameFittingTests.swift`, `WindingWorksTests.swift`, `RegulatorTests.swift`;
   `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points
@@ -209,7 +209,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   everything (`fittingsSitInEmptyHoles`).
 - Jewel and screw sizes against the CAD model: compared by eye only.
 - How closely the drawn outlines follow the CAD model's: compared by eye only.
-- View → Frame in the window: tried by hand.
+- Movement → Frame in the window: tried by hand.
 
 ## Known limits
 
@@ -247,7 +247,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - **Jewels turned** (step 12-2): see [Ruby jewels](ruby.md), "Decisions".
 - **Jewels, settings and screws are frame parts**, like the bridges (slabs, or turned for the
   jewels), not train parts:
-  they don't move, they show and hide with View → Frame (so frame-off still draws exactly the
+  they don't move, they show and hide with Movement → Frame (so frame-off still draws exactly the
   old scene), and the frame's clearance tests check them against every moving part (step 6b).
 - **Bridges written as an outline less cuts**, so adding a screw sink or a chamfer is one line,
   not a re-cut of every slab; cut heights are rounded to 1e-6 mm so two meant to meet don't
@@ -257,10 +257,10 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - **The balance's shock settings drawn**, though the plan didn't list them: the 6497-2 has
   Incabloc, and the balance's jewels need something to sit in (step 6b, owner 2026-12-05).
 - **Screws: heads only**; the shank would sit hidden inside the bridge and plate (step 6b).
-- **View → Frame, on by default**, because the bridges hide most of the train from the back
+- **Movement → Frame, on by default**, because the bridges hide most of the train from the back
   (owner, 2026-12-05).
 - **Winding works and regulator are frame parts**, not train parts: they don't move, they show
-  and hide with View → Frame, and the frame's tests check them against everything (step 6c).
+  and hide with Movement → Frame, and the frame's tests check them against everything (step 6c).
 - **Ratchet 56 teeth, crown wheel 35**, as counted on the model: no source publishes the 6497's
   winding counts (step 6c, owner 2026-12-05).
 - **Teeth set back 0.01 mm a flank**: the model's wheels touch where they mesh; this leaves

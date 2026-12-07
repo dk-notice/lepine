@@ -117,7 +117,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
-- Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
+- Part paths with Performance → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
   where the history is short, as in the grain entry above) would use it. For step 14b: the
@@ -127,7 +127,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Working on the project
 
 - A screen saver version of the app. Owner, 2026-12-06: not realistic while ray tracing runs the
-  GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (View → Frame
+  GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (Movement → Frame
   Rate), fixed work a frame, ray tracing off.
 - Hardening from the v1.0 fresh-eyes code review (2026-12-06), left for the cleanup before a
   second calibre (`plan.md`, "Later batches"; the rest was done in step 12-1): plates and

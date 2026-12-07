@@ -11,7 +11,7 @@ movements.
 
 ![Bridge jewels and the balance's cap jewel, ray-traced](../images/ruby-jewels.png)
 
-Without ray tracing (View → Ray Tracing off, `--ray-tracing off`) the rubies stay as before
+Without ray tracing (Lighting → Ray Tracing off, `--ray-tracing off`) the rubies stay as before
 step 7c-3: opaque, glossy and deep red.
 
 ## How to use it

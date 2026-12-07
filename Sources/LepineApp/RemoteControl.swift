@@ -3,7 +3,7 @@ import Foundation
 import Movement
 import Renderer
 
-/// Carries out the control channel's commands (step 10) on the running app: what the View menu,
+/// Carries out the control channel's commands (step 10) on the running app: what the menus,
 /// the mouse and the statistics overlay do, by text, so the real window can be checked and
 /// measured without clicking. `ControlCommand` reads a line, this does it and words the reply.
 ///
@@ -224,7 +224,7 @@ enum RemoteControl {
         case .statistics: defaults.set(on, forKey: ViewSettings.showsStatistics)
         case .frameRate: defaults.set(Int(value), forKey: ViewSettings.frameRate)
         case .speed:
-            // The clock is the app's, not a kept setting: View → Speed's own route.
+            // The clock is the app's, not a kept setting: the Time menu's own route.
             guard let speed = WatchClock.Speed(name: value) else { return }
             NotificationCenter.default.post(name: .setSpeed, object: nil, userInfo: ["speed": speed.rawValue])
         case .fullscreen:
@@ -233,7 +233,7 @@ enum RemoteControl {
         case .paths: defaults.set(value, forKey: ViewSettings.rayTracingPaths)
         case .scaling: defaults.set(value, forKey: ViewSettings.resolutionScaling)
         case .samples:
-            // Not kept: a measuring setting. "auto" hands the count back to View → Ray Tracing Paths.
+            // Not kept: a measuring setting. "auto" hands the count back to Performance → Ray Tracing Paths.
             try window().renderer.fixedSamplesPerPixel = Int(value)
         }
     }
@@ -264,6 +264,6 @@ enum RemoteControl {
 }
 
 extension Notification.Name {
-    /// The control channel's `set speed`: the app's clock changes speed, as by View → Speed.
+    /// The control channel's `set speed`: the app's clock changes speed, as by the Time menu.
     static let setSpeed = Notification.Name("LepineSetSpeed")
 }

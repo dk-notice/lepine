@@ -13,7 +13,7 @@ shadow falls away from the lamp, sharper than the rest of the studio's soft shad
 
 Both the window and `--render` ray-trace. A still averages 256 random paths a pixel. The window
 traces as many paths a pixel each frame as the GPU has time for at the chosen frame rate, up to
-16 (step 12b; or one, by View → Ray Tracing Paths), at full resolution, and cleans up the grain
+16 (step 12b; or one, by Performance → Ray Tracing Paths), at full resolution, and cleans up the grain
 from earlier frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
 
 ![The back at 10:08:30, ray-traced](../images/ray-tracing-back.png)
@@ -21,17 +21,17 @@ from earlier frames: by **temporal accumulation** (the default), by **MetalFX's 
 
 ## How to use it
 
-In the window: **View → Ray Tracing** picks Shadows and Reflections (the default), Shadows
+In the window: **Lighting → Ray Tracing** picks Shadows and Reflections (the default), Shadows
 (parts a reflection meets darken it but aren't seen in it, so polished parts show black where
 they mirrored their neighbors: a look to compare, it saves little time) or Off (the studio light
-with ambient occlusion unless View → Ambient Occlusion is off, which costs much less GPU time:
-[Ambient occlusion](ambient-occlusion.md)). **View → Lamp Shadows** (on by default) aims shadow
+with ambient occlusion unless Lighting → Ambient Occlusion is off, which costs much less GPU time:
+[Ambient occlusion](ambient-occlusion.md)). **Lighting → Lamp Shadows** (on by default) aims shadow
 rays at the studio's two bright lamps; off, their shadows are soft and point nowhere, as before
-step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View → Denoiser** picks how the grain is cleaned up: Accumulation
-(the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
+step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **Lighting → Denoiser** picks how the grain is cleaned up: Accumulation
+(the default), MetalFX or None. **Performance → Ray Tracing Paths** picks how many paths a pixel each
 frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
 frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
-power. **View → Resolution Scaling** traces a smaller picture for MetalFX to enlarge, by default
+power. **Performance → Resolution Scaling** traces a smaller picture for MetalFX to enlarge, by default
 only when the frame rate falls well short ([Resolution scaling](resolution-scaling.md)). All are
 kept between launches; Denoiser, Ray Tracing Paths and Resolution Scaling are greyed out while ray
 tracing is off. Lamp Shadows also works with ray tracing off, by shadow maps of the lamps and
@@ -41,7 +41,7 @@ the softbox ([Cast shadows](cast-shadows.md)). View → Show Statistics shows th
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
 swift run Lepine --render frame.png --samples 1024        # cleaner, slower
 swift run Lepine --render frame.png --ray-tracing off     # no ray tracing: ambient occlusion
-swift run Lepine --render frame.png --reflections off     # shadows alone (View → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --reflections off     # shadows alone (Lighting → Ray Tracing → Shadows)
 swift run Lepine --render frame.png --lamp-shadows off    # no shadow rays aimed at the lamps
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX   # or none
@@ -203,7 +203,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`,
-  `--reflections`, `--lamp-shadows`), `LepineApp.swift` (View → Ray Tracing, Lamp Shadows,
+  `--reflections`, `--lamp-shadows`), `LepineApp.swift` (Lighting → Ray Tracing, Lamp Shadows,
   Denoiser, Ray Tracing Paths),
   `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
   [performance.md](performance.md), "How Fill the GPU decides")
@@ -349,10 +349,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Not checked
 
-- The View → Ray Tracing and Lamp Shadows menu items themselves (step 13a): their settings were
+- The Lighting → Ray Tracing and Lamp Shadows menu items themselves (step 13a): their settings were
   switched over the control channel, which writes the same keys, and the window followed; the
   menu wasn't opened.
-- Smoothness in the running window, the View menu switches and resizing with each denoiser: a
+- Smoothness in the running window, the menu switches and resizing with each denoiser: a
   screenshot can't show them, and desktop-control tools can't drive the bare executable; they are
   tried by hand.
 - 120 Hz in the window itself: the times above are offscreen GPU times; the window adds the
@@ -404,8 +404,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   stored blur levels, not the surface's exact roughness, or closed gaps go light or black.
 - **The lamps are the pixels over 50 times the mean** (step 13a): the two small lamps; with the
   large softbox too (10 or 20) the window's grain doubled.
-- **View → Lamp Shadows is its own switch, on by default** (owner, 2026-12-07): about 2 ms a
-  frame full screen, so 120 fps full screen doesn't hold on an M4 Max (about 104 fps). View →
+- **Lighting → Lamp Shadows is its own switch, on by default** (owner, 2026-12-07): about 2 ms a
+  frame full screen, so 120 fps full screen doesn't hold on an M4 Max (about 104 fps). Performance →
   Resolution Scaling → Dynamic doesn't step in there (it scales only under 75% of the rate);
   50% holds 120 ([resolution-scaling.md](resolution-scaling.md)).
 - **Shadows and Reflections, or Shadows** (owner, 2026-12-05 and 2026-12-07): a look choice,
@@ -416,7 +416,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   lamp shadows); without a floor, a sample counted up to a million times could overflow the
   window's half floats.
 
-- **Every frame counts alike in the accumulation, whatever its paths** (step 12b): View → Ray
+- **Every frame counts alike in the accumulation, whatever its paths** (step 12b): Performance → Ray
   Tracing Paths changes the count only every second or so, and step 14b tunes the accumulation;
   weighting by paths is in `docs/ideas.md`.
 - **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
@@ -429,7 +429,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   500 times its average, and direct samples speckle; this way open faces have no noise and match
   step 7a exactly (step 7b-1).
 - **`--ray-tracing on|off` keeps a non-ray-traced picture reachable**, as the fallback the plan
-  promises, and View → Ray Tracing does the same in the window (owner, 2026-12-05). Since step
+  promises, and Lighting → Ray Tracing does the same in the window (owner, 2026-12-05). Since step
   7b-3 that picture has ambient occlusion, and since step 13b-1 cast shadows;
   `--ambient-occlusion off --lamp-shadows off` keeps the plain 7a look, and the reference case
   `back-ring-studio` is it with cast shadows.
@@ -439,7 +439,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   first, then decide); since step 12b with as many paths a pixel as the GPU has time for, or
   one ([performance.md](performance.md)). Tracing is cheap (3.1 ms full screen); a smaller image enlarged by MetalFX was
   measured but not built.
-- **Temporal accumulation is the window's default, MetalFX and none are View-menu choices**
+- **Temporal accumulation is the window's default, MetalFX and none are menu choices**
   (owner, 2026-12-05). MetalFX at full resolution took 13 to 25 ms a frame (40 to 75 fps) and
   softened the picture (full screen at 4112 × 2580 it holds only 28 fps:
   [performance.md](performance.md)); accumulation keeps open faces exact for under 1 ms more than raw.

@@ -2,7 +2,8 @@ import Foundation
 import Movement
 import Renderer
 
-/// The View-menu settings kept between launches: their keys in the app's user defaults and their
+/// The menu settings (all in the View menu until step 14a-2, hence the name) kept between
+/// launches: their keys in the app's user defaults and their
 /// defaults. The menus read and write them through `@AppStorage` with these keys; the control
 /// channel (`RemoteControl`, step 10) reads and writes the same keys, and `@AppStorage` picks the
 /// change up, so a setting changed either way shows in the menu and is kept.

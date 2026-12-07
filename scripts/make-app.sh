@@ -16,7 +16,7 @@
 # macOS icon shape by scripts/make-icon.swift and packed into AppIcon.icns by iconutil. The
 # version comes from AboutPanel.version, so it is written in one place.
 #
-# Its settings (the View menu's choices) are kept under the bundle identifier below, apart from
+# Its settings (the menus' choices) are kept under the bundle identifier below, apart from
 # those of `swift run Lepine`, which uses the domain "Lepine".
 
 cd "$(dirname "$0")/.." || exit 1

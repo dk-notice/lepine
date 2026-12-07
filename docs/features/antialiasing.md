@@ -12,7 +12,7 @@ stair steps, and calms the sparkle of curved polished steel, in the window and i
 
 ## How to use it
 
-On by default. **View → Antialiasing** turns it off in the window, for comparison; it is kept
+On by default. **Image → Antialiasing** turns it off in the window, for comparison; it is kept
 between launches. With View → Show Statistics on, the lighting line includes ", antialiased" while
 it runs (before the aperture when depth of field is on).
 
@@ -71,7 +71,7 @@ Three parts, in `Antialiasing.metal` and the shading headers.
   `FrameHistory.swift`, `RayTracedLighting.swift`, `RayTracing.metal`, `Shaders.metal`,
   `AmbientOcclusion.metal`, `ScreenSpaceOcclusion.swift`, `MeshShading.h`, `StudioLight.h`,
   `OffscreenImage.swift`
-- `Sources/LepineApp/LepineApp.swift` (View → Antialiasing), `MovementView.swift`,
+- `Sources/LepineApp/LepineApp.swift` (Image → Antialiasing), `MovementView.swift`,
   `RenderCommand.swift` (`--antialiasing`, `RenderCommand.render`), `StatisticsOverlay.swift`
 - `Tests/RendererTests/AntialiasingTests.swift`, `LiveRayTracingTests.swift`;
   `Tests/AppTests/RenderCommandTests.swift`, `ReferenceImageTests.swift`
@@ -111,7 +111,7 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 ## Not checked
 
 - How motion looks in the running window (orbiting, the balance swinging): by eye only, by hand.
-- The View → Antialiasing menu item itself: tried by hand.
+- The Image → Antialiasing menu item itself: tried by hand.
 - Whether the finishes' shimmer when zoomed far out is gone: temporal antialiasing averages it,
   but it was not compared by eye.
 

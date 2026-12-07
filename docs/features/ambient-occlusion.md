@@ -10,15 +10,15 @@ of teeth. A polished surface's reflection darkens only where it points into a ne
 a plate stays bright beside a raised part whose edge its reflection passes. It can't show
 reflections of other parts: steel still mirrors the studio, not the gilt wheels beside it.
 
-It is the window's picture with View → Ray Tracing off, and `--render`'s with `--ray-tracing off`,
+It is the window's picture with Lighting → Ray Tracing off, and `--render`'s with `--ray-tracing off`,
 together with the softbox's and lamps' cast shadows ([Cast shadows](cast-shadows.md)).
 
 ![The escapement without ray tracing, with ambient occlusion](../images/ambient-occlusion-back.png)
 
 ## How to use it
 
-In the window: **View → Ray Tracing** off, then **View → Ambient Occlusion** switches it on (the
-default) or off (the studio light, with the cast shadows unless View → Lamp Shadows is off). It is kept between launches, and greyed out while ray
+In the window: **Lighting → Ray Tracing** off, then **Lighting → Ambient Occlusion** switches it on (the
+default) or off (the studio light, with the cast shadows unless Lighting → Lamp Shadows is off). It is kept between launches, and greyed out while ray
 tracing is on (ray tracing finds the same darkening, and more, itself).
 
 ```
@@ -63,7 +63,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
    time or with depth of field on, which also writes motion vectors and depths): the usual studio-lit pass at full size
    (`StudioLight.h`, shared with the plain one), reading both values from the four nearest
    half-size samples, weighted by nearness and by how close their distance is to the pixel's own.
-   Diffuse light is multiplied by the visibility (with View → Lamp Shadows on, only the rest of
+   Diffuse light is multiplied by the visibility (with Lighting → Lamp Shadows on, only the rest of
    the studio's light: the softbox's and lamps' shares have their own shadows). Reflections of
    polished surfaces (roughness 0.2 and under) by the mirror visibility; of rough ones (0.6 and
    over) by Lagarde and de Rousiers's "specular occlusion" from the visibility (Moving Frostbite
@@ -74,7 +74,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
 - `Sources/Renderer/ScreenSpaceOcclusion.swift`, `AmbientOcclusion.metal`, `StudioLight.h`;
   changes in `Lighting.swift`, `FrameRenderer.swift`, `Shaders.metal`
 - `Sources/LepineApp/RenderCommand.swift` (`--ambient-occlusion`, the timing for
-  `--ray-tracing off`), `LepineApp.swift` (View → Ambient Occlusion)
+  `--ray-tracing off`), `LepineApp.swift` (Lighting → Ambient Occlusion)
 - `Tests/RendererTests/AmbientOcclusionTests.swift`; `Tests/AppTests/ReferenceImageTests.swift`
   (`back-ring-occlusion`), `RenderCommandTests.swift`; `scripts/render-references.sh`,
   `scripts/gpu-tests.txt`
@@ -139,7 +139,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
 
 - It only knows what the image shows: a part just outside the frame, or hidden behind another,
   occludes nothing, and the plate's shade under a bridge's edge changes as the view turns.
-- No reflections of other parts. With View → Lamp Shadows off, the lamps' and the softbox's light
+- No reflections of other parts. With Lighting → Lamp Shadows off, the lamps' and the softbox's light
   is darkened, not shadowed: there is no direction to the shade. With it on (the default), it
   darkens only the rest of the studio's light, and the lights cast shadows
   ([Cast shadows](cast-shadows.md)).
@@ -182,5 +182,5 @@ done at half size because occlusion changes slowly across the image. Each frame,
   and thin-plate tests (12% against 14%, 7% against 7%). SAO's 2 mm gave GTAO only 4%. The
   earlier tries of 4 and 5 mm with SAO (owner, 2026-12-05) smudged the dial ring and plates;
   those smudges were probably SAO's darkened reflections too (a guess, not re-checked).
-- **View → Ambient Occlusion, on by default, off for the plain studio light** (step 7b-3): a
-  debugging aid to compare, like View → Denoiser's None.
+- **Lighting → Ambient Occlusion, on by default, off for the plain studio light** (step 7b-3): a
+  debugging aid to compare, like Lighting → Denoiser's None.

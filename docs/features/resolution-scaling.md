@@ -3,7 +3,7 @@
 ## What it does
 
 Traces a ray-traced window frame smaller than the window and has MetalFX's temporal scaler
-enlarge it, so a slower GPU or a bigger screen can keep up with View → Frame Rate. Image quality
+enlarge it, so a slower GPU or a bigger screen can keep up with Performance → Frame Rate. Image quality
 comes first: by default (Dynamic) the picture shrinks only when the frame rate falls well short,
 not to win a few frames a second.
 
@@ -21,8 +21,8 @@ the hairspring show stair-stepped edges.
 
 ## How to use it
 
-- **View → Resolution Scaling** picks a choice. It is greyed out without ray tracing or with
-  View → Denoiser on MetalFX or None, which always trace every pixel.
+- **Performance → Resolution Scaling** picks a choice. It is greyed out without ray tracing or with
+  Lighting → Denoiser on MetalFX or None, which always trace every pixel.
 - View → Show Statistics shows the size traced: "Ray-traced, accumulation, 1 path at 70%".
 - Over the control channel: `set scaling off|dynamic|50|33`, `get scaling`, and `scale 70%` in
   `stats` ([control-channel.md](control-channel.md)).
@@ -54,7 +54,7 @@ make it at once.
 (`FrameTiming.gpuTime`) against the chosen rate, a second at a time:
 
 - At full size it scales only when frames drawn are under 75% of the rate, the GPU is over 92%
-  busy and View → Ray Tracing Paths is down to one path (paths go first). It jumps to the size
+  busy and Performance → Ray Tracing Paths is down to one path (paths go first). It jumps to the size
   the frame rate predicts (pixels in proportion to the frames that fit, aiming at 85%), among
   100, 90, 80, 70, 60 and 50%. Full size is then held off for 30 s.
 - Scaled, it steps down a tenth while frames run long (over 92% busy, or two frames longer than
@@ -66,7 +66,7 @@ make it at once.
   again rather than counting as slow frames.
 - A new rate or window size, or a frame that isn't ray-traced, starts again at full size.
 
-While Dynamic scales, View → Ray Tracing Paths stays at one path. 50% and 33% leave the paths to
+While Dynamic scales, Performance → Ray Tracing Paths stays at one path. 50% and 33% leave the paths to
 Fill the GPU as usual, judged at the traced size.
 
 ## Files
@@ -118,7 +118,7 @@ Fill the GPU as usual, judged at the traced size.
   - Fixed 50%: 120 fps at 7.0 ms a frame (depth of field off), the named passes adding to 3.6 ms.
   - Screenshots at Off, 50% and 33% were compared by eye: 50% a little softer, 33% with
     stair-stepped teeth.
-  - View → Resolution Scaling listed Off, Dynamic, 50% and 33%. Choosing 50% by desktop control
+  - Performance → Resolution Scaling listed Off, Dynamic, 50% and 33%. Choosing 50% by desktop control
     set it (`get scaling` read `50`), and the overlay read "1 path at 50%".
 
 ## Not checked

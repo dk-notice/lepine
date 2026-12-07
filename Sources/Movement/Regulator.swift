@@ -7,7 +7,7 @@ import Foundation
 /// changing the length that breathes and so the watch's rate. Not modeled: it stands where the
 /// model has it.
 ///
-/// Fixed parts (`FramePart`), steel, shown and hidden with View → Frame. The carrier's and the
+/// Fixed parts (`FramePart`), steel, shown and hidden with Movement → Frame. The carrier's and the
 /// regulator's rings sit on the cock round the upper shock setting's rim (2.0 mm, up to 1.72).
 ///
 /// **Sources.** Measured from the GrabCAD model (parts 41, 40, 42, 43 and 44 of its VRML export:

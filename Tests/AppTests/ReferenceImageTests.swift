@@ -10,7 +10,7 @@ import Renderer
 /// a run of window frames without ray tracing), compared with stored pictures a person has looked at
 /// and approved: dial side in each dial style, and the back with and without the frame, at
 /// 10:08:30, ray-traced; and the back without ray tracing, with screen-space ambient occlusion
-/// (`--ray-tracing off`, the window's look with View → Ray Tracing off) and without
+/// (`--ray-tracing off`, the window's look with Lighting → Ray Tracing off) and without
 /// (`--ambient-occlusion off`); both with the cast shadows on by default (step 13b-1).
 ///
 /// A mismatch means "look at it", not "it's broken" (CLAUDE.md, "Testing"). The new image and a

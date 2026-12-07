@@ -13,7 +13,7 @@ pales towards the steel's own color.
 
 ## How to use it
 
-**View → Finishes → Blued Steel** switches it, on by default, kept between launches. Off gives the
+**Movement → Finishes → Blued Steel** switches it, on by default, kept between launches. Off gives the
 look from before step 7c-2: plain polished steel screws, and hands and hairspring in a plain
 glossy light blue.
 

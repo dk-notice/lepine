@@ -7,7 +7,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c and 14a done; next 14a-2, then 14a-3,
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c, 14a and 14a-2 done; next 14a-3,
 then 14b (owner, 2026-12-07).
 
 ## Finished steps
@@ -53,6 +53,7 @@ then 14b (owner, 2026-12-07).
 | 13b-2 | GTAO in place of SAO for the picture without ray tracing: two slices a pixel, a 3 mm reach set against ray tracing, samples exactly on their slice, each pixel divided by its open sky; polished reflections darkened by a third slice aimed along the reflection (GTAO's bent-normal cone blackened them beside edges); the dark halos round the balance cock's index and the click gone; 0.4–0.5 ms more a frame at 2560 × 1600 on an M4 Max; `AmbientOcclusionTests.aRaisedThinPlateLeavesNoHaloBesideIt`, `aMirrorDarkensWhereItReflectsAWall`; `back-ring-occlusion` reference re-made |
 | 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
 | 14a | Resolution scaling: View → Resolution Scaling (Off, Dynamic by default, 50%, 33%); a ray-traced window frame traced smaller and enlarged by MetalFX's temporal scaler (`TemporalScaler`) in place of the temporal antialiasing, the accumulation filling in the background, depth of field from enlarged depths; Dynamic (`ResolutionBudget`) only when frames fall under 75% of the chosen rate with the GPU busy and one path, 100% to 50% in tenths; the window makes scalers in the background; `set scaling`, `scale` in `stats`, the size in the overlay, `--render --scaling`; `ScaledRayTracingTests`, `ResolutionBudgetTests` |
+| 14a-2 | Menus split: the one View menu became View (Reset View, Show Statistics, full screen), Movement (Dial, Frame, Finishes), Lighting (Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser), Image (Antialiasing, Depth of Field), Time (the speeds inline, Faster, Slower) and Performance (Frame Rate, Ray Tracing Paths, Resolution Scaling); saved settings and control-channel names unchanged; the docs name items by their new menus |
 
 ## Batch-end checks
 
@@ -158,7 +159,7 @@ The dial, with numerals, minute track and small-seconds subdial (looks to choose
 10:08:30 (dial side in each style, and the back).
 
 Agreed (owner, 2026-12-04): three styles, ring (open center, the default), full and none,
-switched by View → Dial and `--dial`; white, Roman numerals, railway track. A see-through dial
+switched by Movement → Dial and `--dial`; white, Roman numerals, railway track. A see-through dial
 waits for transparency in step 7.
 
 ### 5 — Escapement and balance
@@ -196,7 +197,7 @@ breathes, as about 60 spiral shapes built at startup with the nearest one shown 
 (meshes are built once: `CLAUDE.md`, "Architecture"; owner, 2026-12-04). Result: the watch
 ticking. Tests: the impulse pin sits in the fork's notch during the window.
 
-Agreed (owner, 2026-12-05): a slow-motion choice (View → Speed: real time, 1/10, 1/100), since
+Agreed (owner, 2026-12-05): a slow-motion choice (the Time menu: real time, 1/10, 1/100), since
 the escapement's motion lasts about 8 ms a beat and can't be seen at real speed.
 
 ### 6 — Frame
@@ -216,7 +217,7 @@ high without the dial).
 #### 6a — Plates and bridges
 
 Main plate (with its sinks for the barrel, wheels and motion works), barrel bridge, train-wheel
-bridge, pallet bridge and balance cock, with holes where the arbors pass. View → Frame and
+bridge, pallet bridge and balance cock, with holes where the arbors pass. Movement → Frame and
 `--frame on|off` show or hide them, since the bridges cover most of the train from the back.
 Result: a complete-looking movement. Tests: every arbor passes through a hole in each plate or
 bridge it crosses; frame parts keep clear of moving parts; overall size against ETA's.
@@ -227,7 +228,7 @@ The 14 jewels the movement adds to the impulse pin and the two pallet stones (tw
 center, third, fourth, escape and pallet arbors; a hole jewel and a cap jewel at each end of the
 balance staff, in Incabloc-style shock settings), and the frame's screws (ETA's parts list:
 3 barrel-bridge, 2 train-bridge, 1 balance-cock, 2 pallet-bridge), in the bridges' screw sinks.
-All shown and hidden with View → Frame. Tests: 17 jewels, one on each pivot it carries; nothing
+All shown and hidden with Movement → Frame. Tests: 17 jewels, one on each pivot it carries; nothing
 that moves reaches into them.
 
 #### 6b-2 — CI on GitHub (owner, 2026-12-05; before 6c)
@@ -331,7 +332,7 @@ The finishes of a real movement, in three sub-steps (owner, 2026-12-05), because
 rendering technique with its own tests and reference images:
 
 - **7c-1 — Machined finishes** (done): Côtes de Genève, perlage and circular graining as grooves
-  that stretch reflections; View → Finishes switches each ([Finishes](features/finishes.md)).
+  that stretch reflections; Movement → Finishes switches each ([Finishes](features/finishes.md)).
 - **7c-2 — Blued steel** (done): screws, hands and hairspring under a thin oxide film whose
   color shifts with the viewing angle; all deep blue, the hands included (owner, 2026-12-06)
   ([Blued steel](features/blued-steel.md)).
@@ -349,9 +350,9 @@ Split in two (owner, 2026-12-06), each its own technique with its own tests and 
   frame, resolved against last frame's picture through the motion vectors, in every lighting but
   MetalFX, which smooths edges itself, and Denoiser → None, kept raw); stills supersampled (each batch of samples drawn at its own
   point in the pixel); geometric specular antialiasing against sparkle on curved polished parts;
-  View → Antialiasing and `--antialiasing` to compare.
+  Image → Antialiasing and `--antialiasing` to compare.
 - **7d-2 — Depth of field, then the 120 Hz check** (done, [Depth of field](features/depth-of-field.md)):
-  a macro lens's blur, View → Depth of Field and `--depth-of-field`; at full screen everything
+  a macro lens's blur, Image → Depth of Field and `--depth-of-field`; at full screen everything
   fits 120 Hz but f/4 (accepted, owner 2026-12-06).
 
 ### 8 — Polish and v1.0
@@ -413,7 +414,7 @@ fast the grain settles after a camera move depends on frames, not paths a pixel:
 whatever each traces, so 0.4 s at 120 fps and 1.4 s at 30; more paths a frame lower the grain
 left (measured in step 11b-2: [performance.md](features/performance.md)).
 
-- **11a — Frame rate and frame timing (done):** View → Frame Rate: 120 / 60 / 30 (30 for fun and low
+- **11a — Frame rate and frame timing (done):** Performance → Frame Rate: 120 / 60 / 30 (30 for fun and low
   power: it doesn't improve the picture), also `set frame-rate` over the control channel. Old
   step 8a: frames driven by a display link and each posed at the moment it reaches the screen,
   so the balance doesn't judder. A frame check over the control channel, `frames <seconds>`
@@ -442,7 +443,7 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
     tracer and the control channel now drop and count bad values and failed frames:
     [ray-tracing.md](features/ray-tracing.md), "Bad paths". The GPU hangs remain, with another
     cause (`docs/bugs.md`).
-- **12b — The best the GPU can do (done):** View → Ray Tracing Paths, Fill the GPU at every
+- **12b — The best the GPU can do (done):** Performance → Ray Tracing Paths, Fill the GPU at every
   frame rate (owner, 2026-12-06), One a Frame for less power. Results:
   [performance.md](features/performance.md), "Filling the GPU". As planned: the window measures each frame's GPU busy time (11b's
   per-pass counters) and raises the
@@ -457,7 +458,7 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
   checks"), the fresh-eyes review's small fixes, version 1.1, the tag and a notarized release.
 
 Not built (owner, 2026-12-06): switching to a lighter mode on battery. The app isn't used on
-battery; View → Frame Rate (11a) covers it by hand.
+battery; Performance → Frame Rate (11a) covers it by hand.
 
 ### Batch v1.2 — Light and shadow
 
@@ -467,7 +468,7 @@ battery; View → Frame Rate (11a) covers it by hand.
   black, so it is a look choice, not a power one.
   - **13a — The lamps cast shadows (done):** the studio's two bright lamps split off and shadow
     rays aimed at them (lamp sampling, owner's choice 2026-12-07, after filtered importance
-    sampling speckled); View → Ray Tracing: Off / Shadows / Shadows and Reflections, View →
+    sampling speckled); Lighting → Ray Tracing: Off / Shadows / Shadows and Reflections, Lighting →
     Lamp Shadows on by default (owner, 2026-12-07). How and why: [ray-tracing.md](features/ray-tracing.md).
   - **13b — The picture without ray tracing** (split, owner, 2026-12-07): ray tracing's Shadows
     mode is the full tracer without reflections, so it saves no power; the picture with ray
@@ -475,7 +476,7 @@ battery; View → Frame Rate (11a) covers it by hand.
     same scenes.
     - **13b-1 — Cast shadows (done):** soft shadow maps (PCSS, sized from each light's real width) from
       the studio's two bright lamps and its large softbox, so ray tracing off gets their shadows;
-      View → Lamp Shadows works in both modes. Tests require the shadows to fall where the
+      Lighting → Lamp Shadows works in both modes. Tests require the shadows to fall where the
       ray-traced ones do, and the light where nothing is in the way to stay as it was. Options
       and reasons: [cast-shadows.md](features/cast-shadows.md), "Decisions".
     - **13b-2 — GTAO (done):** Activision's ground-truth ambient occlusion (2016) in place of
@@ -483,24 +484,19 @@ battery; View → Frame Rate (11a) covers it by hand.
       the back are gone (owner agreed, 2026-12-07). How and why:
       [ambient-occlusion.md](features/ambient-occlusion.md).
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
-    (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
+    (2026-12-07) and small: the Time menu from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".
   - Moving light (step 15) can turn the whole studio (`environmentTurn` already exists) instead
     of needing a lamp; to raise in step 15's proposal.
-- **14a — Resolution scaling (done):** View → Resolution Scaling: Off, Dynamic (default), 50%,
+- **14a — Resolution scaling (done):** Performance → Resolution Scaling: Off, Dynamic (default), 50%,
   33% (owner, 2026-12-07). A ray-traced frame traced smaller and enlarged by MetalFX's temporal
   scaler in place of the temporal antialiasing; Dynamic only when frames fall under 75% of the
   chosen rate, never below half, paths first (owner, 2026-12-07: image quality over a sustained
   120 fps). Built for the M4 Pro with a 5K display; on the M4 Max it doesn't step in. How and why:
   [resolution-scaling.md](features/resolution-scaling.md).
-- **14a-2 — Menus split** (owner agreed, 2026-12-07; its own small step after 14a): the View
-  menu split into menus that make sense. View: Reset View (⌘0), Show Statistics, Enter Full
-  Screen. Movement: Dial, Frame, Finishes (where the calibre Movement menu will go later).
-  Lighting: Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser. Image: Antialiasing, Depth of
-  Field. Time: the Speed choices inline (no submenu), Faster (⌘]), Slower (⌘[). Performance:
-  Frame Rate, Ray Tracing Paths, Resolution Scaling. Control-channel option names and saved
-  settings unchanged; items that depend on the mode stay greyed out as now. Most of the work is
-  rewriting "View → X" throughout the docs.
+- **14a-2 — Menus split (done):** View, Movement, Lighting, Image, Time and Performance in place
+  of one View menu (owner agreed, 2026-12-07); saved settings and control-channel names
+  unchanged. The table: [app-and-render.md](features/app-and-render.md), "How to use it".
 - **14a-3 — More statistics** (owner agreed, 2026-12-07; after 14a-2, so its settings can go in
   the Performance menu): Show Statistics adds readings that need no `sudo`. Public APIs: GPU
   busy % (IOKit's `IOAccelerator` `PerformanceStatistics`), the GPU memory the app holds

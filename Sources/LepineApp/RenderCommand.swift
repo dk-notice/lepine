@@ -21,14 +21,14 @@ import Renderer
 /// default), `none`, or names from `cotes`, `perlage`, `graining` and `bluing` joined by commas.
 /// `--antialiasing off` leaves edges jagged, for comparison: on by default, a still is supersampled
 /// and a run of window frames antialiased over time, as the window does (step 7d-1).
-/// `--reflections off` draws ray-traced shadows alone (View → Ray Tracing → Shadows) and
+/// `--reflections off` draws ray-traced shadows alone (Lighting → Ray Tracing → Shadows) and
 /// `--lamp-shadows off` leaves out the lamps' cast shadows: the shadow rays aimed at the studio's
 /// lamps (step 13a), or without ray tracing the shadow maps (step 13b-1). `--reflections` needs ray
 /// tracing.
 /// `--depth-of-field` blurs what is nearer or farther than the movement's center, as a lens at that
 /// f-number would (step 7d-2); off by default, as in the window.
 /// `--scaling 50` or `33` traces `--ray-tracing window`'s frames (with the accumulation) at that share
-/// of the width and height and has MetalFX enlarge them, as View → Resolution Scaling does
+/// of the width and height and has MetalFX enlarge them, as Performance → Resolution Scaling does
 /// (step 14a); off (full size) by default.
 enum RenderCommand {
     static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off] [--scaling off|50|33]"

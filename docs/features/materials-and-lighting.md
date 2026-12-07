@@ -9,8 +9,8 @@ white enamel dial with black printing, and blued steel screws, hands and hairspr
 photographed studio all round the movement, so smooth parts show crisp reflections of its
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
-background stays plain dark gray. This page is the studio light alone, as View → Ambient
-Occlusion and View → Lamp Shadows off (with ray tracing off) and `--ray-tracing off
+background stays plain dark gray. This page is the studio light alone, as Lighting → Ambient
+Occlusion and Lighting → Lamp Shadows off (with ray tracing off) and `--ray-tracing off
 --ambient-occlusion off --lamp-shadows off` give it: parts don't shadow or reflect each other.
 Ambient occlusion darkens the gaps ([Ambient occlusion](ambient-occlusion.md)), the softbox and
 lamps cast shadows ([Cast shadows](cast-shadows.md)); ray tracing adds shadows and reflections
@@ -20,8 +20,8 @@ lamps cast shadows ([Cast shadows](cast-shadows.md)); ray tracing adds shadows a
 
 ## How to use it
 
-Nothing to set: ambient occlusion, cast shadows and ray tracing all build on it; View → Ambient
-Occlusion and View → Lamp Shadows off, with ray tracing off, show it alone.
+Nothing to set: ambient occlusion, cast shadows and ray tracing all build on it; Lighting → Ambient
+Occlusion and Lighting → Lamp Shadows off, with ray tracing off, show it alone.
 
 ## How it works
 

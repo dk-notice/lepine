@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (plan: 14a-3 added, order settled)
+Updated: 2026-12-07 (step 14a-2 done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -31,10 +31,11 @@ Keeping it short without losing anything:
   (without ray tracing the softbox and two lamps cast soft shadows by shadow maps;
   [cast-shadows.md](docs/features/cast-shadows.md)); 13b-2 done (GTAO in place of SAO, set against ray
   tracing, the back's dark halos gone; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
-  Step 14a done (View → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
-  not yet tried on the owner's M4 Pro with the 5K display, the case it was built for.
-  The owner tried 14a and found it good (2026-12-07). Next (owner, 2026-12-07): 14a-2 (the View menu split), then 14a-3 (more statistics),
-  then 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  Step 14a done (Performance → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
+  the owner tried it and found it good (2026-12-07), not yet on the M4 Pro with the 5K display
+  it was built for. Step 14a-2 done: the View menu split into View, Movement, Lighting, Image,
+  Time and Performance ([app-and-render.md](docs/features/app-and-render.md), "How to use it").
+  Next (owner, 2026-12-07): 14a-3 (more statistics), then 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -77,28 +78,28 @@ Only what a step in any area must respect, one line each, with who decided and w
   placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
 - Antialiasing: temporal in the window (not after MetalFX or Denoiser → None), supersampled at
-  16 points a pixel in stills, plus geometric specular antialiasing; on by default, View →
+  16 points a pixel in stills, plus geometric specular antialiasing; on by default, Image →
   Antialiasing to compare (owner approved the plan, 2026-12-06). Details:
   [antialiasing.md](docs/features/antialiasing.md).
 - Ray-traced rubies are clear, with an estimated red fluorescence, colored to match Panerai
   jewels; the studio-lit picture keeps them opaque (owner, 2026-12-06). Details:
   [ruby.md](docs/features/ruby.md).
 - Machined finishes as a decorated 6497 (Côtes de Genève on bridges, perlage on the plate,
-  circular graining on the wheels), each switched in View → Finishes, all on by default (owner,
+  circular graining on the wheels), each switched in Movement → Finishes, all on by default (owner,
   2026-12-05); drawn as grooves worked out per pixel, not textures. Details:
   [finishes.md](docs/features/finishes.md).
 - Ray tracing: stills average 256 samples a pixel (7b-1); the window traces every pixel at full
-  resolution (paths a pixel: View → Ray Tracing Paths, below) and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
-  none being View-menu choices (MetalFX took 13 to 25 ms a frame and softened the picture);
-  `--ray-tracing off` and View → Ray Tracing keep a non-ray-traced fallback (owner,
+  resolution (paths a pixel: Performance → Ray Tracing Paths, below) and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
+  none being Lighting → Denoiser choices (MetalFX took 13 to 25 ms a frame and softened the picture);
+  `--ray-tracing off` and Lighting → Ray Tracing keep a non-ray-traced fallback (owner,
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
 - Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
   GPU it has, so it improves on faster GPUs without a code change; every effect stays a
-  View-menu switch; View → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
-- View → Resolution Scaling: Off, Dynamic (default), 50%, 33%; Dynamic scales only when frames
+  menu switch; Performance → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
+- Performance → Resolution Scaling: Off, Dynamic (default), 50%, 33%; Dynamic scales only when frames
   fall under 75% of the chosen rate, never below half, paths first (owner, 2026-12-07: image
   quality over a sustained 120 fps; [resolution-scaling.md](docs/features/resolution-scaling.md)).
-- View → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
+- Performance → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
   way to save power (owner, 2026-12-06, step 12b). How it decides:
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
@@ -107,14 +108,14 @@ Only what a step in any area must respect, one line each, with who decided and w
   window's default (owner, 2026-12-06, after seeing the timings)
   (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
 - Without ray tracing, shadow maps (not hardware shadow rays: the low-power picture) of the
-  softbox and the two lamps, under the same View → Lamp Shadows switch; checked against the
+  softbox and the two lamps, under the same Lighting → Lamp Shadows switch; checked against the
   ray-traced picture only where it is exact (lamp shadows' place, polished reflections), since
   its matte softbox shadows are too faint (owner, 2026-12-07; step 13b-1,
   [cast-shadows.md](docs/features/cast-shadows.md), "Decisions"). They take away 40% of the
   blocked light, not all, because full depth looked too dark (owner, 2026-12-07).
 - Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
-  2026-12-07), View → Lamp Shadows on by default though 120 fps full screen doesn't hold on an
-  M4 Max, where Dynamic resolution scaling doesn't step in (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
+  2026-12-07), Lighting → Lamp Shadows on by default though 120 fps full screen doesn't hold on an
+  M4 Max, where Dynamic resolution scaling doesn't step in (owner, 2026-12-07); Lighting → Ray Tracing: Off, Shadows, Shadows and
   Reflections (step 13a; [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
@@ -132,7 +133,7 @@ Only what a step in any area must respect, one line each, with who decided and w
 - During the lift the fork points at the impulse pin, set at 1.262 mm (not the model's 1.04) so
   it carries the fork exactly between the bankings; the horns are shaped to the pin's path
   (step 5b; [balance.md](docs/features/balance.md)).
-- View → Speed (slow motion agreed 2026-12-05, 1/1000 to ×3600 and Paused 2026-12-07) is the
+- The Time menu (slow motion agreed 2026-12-05, 1/1000 to ×3600 and Paused 2026-12-07) is the
   App's clock running at another speed from the moment chosen; Movement still only takes a time,
   and real time is shown again on return ([speed.md](docs/features/speed.md)).
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
@@ -174,7 +175,7 @@ elsewhere, each with the test that guards it. -->
 - A moving part added, moved or resized must clear the plates and bridges: guarded by
   `FrameClearanceTests` (turning parts as the discs they sweep, the fork by its outlines). A
   moving part that isn't a `TrainPart` (as the hairspring) must be added to that test by hand.
-- A fixed part goes in `Frame.parts`, so it shows and hides with View → Frame and the clearance
+- A fixed part goes in `Frame.parts`, so it shows and hides with Movement → Frame and the clearance
   tests see it; an arbor moved or thickened must still fit its jewels' holes. Guarded by
   `FrameFittingTests` (jewels on each pivot, fittings in empty holes, screws on their bridges).
   A screw's `bridge` must name its bridge's `FramePart` exactly
@@ -259,7 +260,7 @@ elsewhere, each with the test that guards it. -->
   `PassTimer.swift`, with a `GPUPass` of its own, or the control channel's pass times leave it
   out. Not guarded by a test (`PassTimerTests` checks the passes that exist). MetalFX's scaler
   and denoiser make their own encoders, so they are in no pass (step 14a).
-- A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
+- A new menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
 - In a ray-traced still, a command buffer that draws the surfaces again (or does other raster

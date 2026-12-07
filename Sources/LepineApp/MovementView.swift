@@ -6,7 +6,7 @@ import Renderer
 import SwiftUI
 import Synchronization
 
-/// The Metal view that fills the window, drawn by a `FrameRenderer` at View → Frame Rate's pace.
+/// The Metal view that fills the window, drawn by a `FrameRenderer` at Performance → Frame Rate's pace.
 /// Drag to orbit, shift-drag or right-drag to pan, scroll or pinch to zoom.
 struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
@@ -163,23 +163,23 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// now. A speed change starts from there, so the picture carries on from the time already on
     /// screen rather than stepping back (at ×3600, 40 ms is 2.4 minutes; step 13c).
     static var latestPosedDate = Date.distantPast
-    /// View → Ray Tracing Paths (step 12b).
+    /// Performance → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
     var effects = LightingEffects.all
-    /// View → Resolution Scaling (step 14a).
+    /// Performance → Resolution Scaling (step 14a).
     var resolutionScaling = ResolutionScaling.defaultChoice
     /// The share of the window's width and height the coming ray-traced frame traces (step 14a):
-    /// 1 unless View → Resolution Scaling scales it.
+    /// 1 unless Performance → Resolution Scaling scales it.
     private(set) var liveScale = 1.0
     /// The size Dynamic traces at, while it is chosen.
     private var resolutionBudget = ResolutionBudget()
     /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
-    /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
+    /// Performance → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
     var fixedSamplesPerPixel: Int?
     /// Paths a pixel the coming ray-traced frame traces: the control channel's fixed count, or
     /// else 1 while not ray tracing.
     private(set) var liveSamplesPerPixel = Lighting.liveSamplesPerPixel
-    /// How many paths fit in a frame, while View → Ray Tracing Paths fills the GPU.
+    /// How many paths fit in a frame, while Performance → Ray Tracing Paths fills the GPU.
     private var pathBudget = PathBudget()
     /// Each frame's GPU timing, for `pathBudget` and `resolutionBudget`: from Metal's handlers to
     /// the draw loop.
@@ -426,10 +426,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// Sets `liveScale` and `liveSamplesPerPixel` for the coming frame, and says whether a budget
     /// is choosing either (and so needs the frame's GPU timing).
     ///
-    /// The size first: View → Resolution Scaling, for ray tracing with the accumulation only
+    /// The size first: Performance → Resolution Scaling, for ray tracing with the accumulation only
     /// (MetalFX's denoiser and None stay full size); Dynamic judges at one path, and holds the
     /// paths at one while it scales, so paths go before pixels and come back after them. Then the
-    /// paths: the control channel's fixed count, then View → Ray Tracing Paths, judged at the
+    /// paths: the control channel's fixed count, then Performance → Ray Tracing Paths, judged at the
     /// traced size, so a new size starts it again. A frame that doesn't ray-trace starts both
     /// again, so turning ray tracing back on climbs from full size and one path.
     private func chooseTracing(drawableSize: CGSize) -> Bool {

@@ -3,7 +3,7 @@
 ## What it does
 
 Started with `--control`, the running app takes plain-text commands over a local socket. Each
-command gets one line back. Anything the View menu, the mouse and the statistics overlay do can
+command gets one line back. Anything the menus, the mouse and the statistics overlay do can
 be done by text: change a setting, read the frame rate and GPU time, read or move the camera,
 save a screenshot of the window, read the time the hands show. For measuring (step 11b) it also
 gives each GPU pass's time and the Mac's thermal state, records a run of frames, renders a clean
@@ -40,8 +40,8 @@ file, when it quits.
 | `help` | the commands and every option's choices, on one line |
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
-| `set <option> <value>` | `ok`; the same as choosing it in the View menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> scale <percent>% failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second; `scale` is the share of the width and height traced (View → Resolution Scaling) (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `set <option> <value>` | `ok`; the same as choosing it in its menu |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> scale <percent>% failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second; `scale` is the share of the width and height traced (Performance → Resolution Scaling) (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
 | `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> failed <n> bad-paths <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
@@ -53,12 +53,12 @@ file, when it quits.
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
-`reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows, with or without ray tracing), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
+`reflections` (off: Lighting → Ray Tracing → Shadows), `lamp-shadows` (Lighting → Lamp Shadows, with or without ray tracing), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (stopped, 1/1000, 1/100, 1/10, real-time, x10, x60, x3600: [speed.md](speed.md)), `frame-rate`
-(120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths), `scaling`
-(off, dynamic, 50, 33: View → Resolution Scaling, [resolution-scaling.md](resolution-scaling.md)) and
+(120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: Performance → Ray Tracing Paths), `scaling`
+(off, dynamic, 50, 33: Performance → Resolution Scaling, [resolution-scaling.md](resolution-scaling.md)) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
-`off`. `speed stopped` (View → Speed → Paused) holds the watch at the
+`off`. `speed stopped` (Time → Paused) holds the watch at the
 time of the latest frame posed when the change is handled (frames are posed a few tens of ms ahead
 of now), and the picture keeps still; `set samples` fixes the
 ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
@@ -147,7 +147,7 @@ Lepine window when none is in front.
   (`ViewSettings`). SwiftUI sees the change, so the menu's checkmark moves and the setting is kept
   for the next launch.
 - Speed isn't a kept setting. `set speed` posts a notification that the app turns into the same
-  `WatchClock.setSpeed` call View → Speed makes.
+  `WatchClock.setSpeed` call the Time menu makes.
 - `fullscreen` calls the window's own full-screen toggle.
 
 Pass times come from the GPU's timestamp counters (`PassTimer`). Apple GPUs sample them only at
@@ -159,8 +159,8 @@ its fragment stage, each start to end (Decisions). The buffer is read back when 
 command buffer completes, ticks turned into seconds against a CPU timestamp taken with them, and
 handed to the window with the frame's GPU time (`FrameTiming`). Frames are timed only when the
 window measures (the statistics overlay, `--control` or a `frames` check) or while Fill the GPU
-chooses the paths (View → Ray Tracing Paths, the default when ray-traced: [performance.md](performance.md))
-or Dynamic the size (View → Resolution Scaling), and an untimed pass makes its encoder the plain
+chooses the paths (Performance → Ray Tracing Paths, the default when ray-traced: [performance.md](performance.md))
+or Dynamic the size (Performance → Resolution Scaling), and an untimed pass makes its encoder the plain
 way. MetalFX's scaler and denoiser make their own encoders, so their time is in the frame's GPU
 time but in no pass.
 
@@ -316,8 +316,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - A render pass is timed as its vertex stage plus its fragment stage: timed from the vertex
   stage's start to the fragment stage's end, tone mapping took 6.7 ms of a 6.8 ms frame, as the
   vertex stage starts early alongside earlier work (step 11b).
-- `samples` is the control channel's only, not a View-menu choice (owner agreed, 2026-12-06): a
-  measuring aid. (A stopped watch was too, until step 13c made it View → Speed → Paused.) Since step 12b View → Ray Tracing Paths chooses the
+- `samples` is the control channel's only, not a menu choice (owner agreed, 2026-12-06): a
+  measuring aid. (A stopped watch was too, until step 13c made it Time → Paused.) Since step 12b Performance → Ray Tracing Paths chooses the
   paths, and `samples` overrides it until `auto`. `samples` takes doublings up to one batch of
   paths (16), the plan's 1, 2 and 4 among them.
 - Settling is judged against a `still` of the window's own view, not `--render`, whose cameras
