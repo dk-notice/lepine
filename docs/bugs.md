@@ -9,6 +9,23 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
+- **Green patches in the ray-traced window** (seen twice: in step 7d-2 while switching depth of
+  field, and 2026-12-06 after step 11a with depth of field off, frame off, ray tracing with
+  accumulation and antialiasing on, window 4080 × 2422; not reproduced on demand). The top-left
+  part of the dial ring, the two wheels at the top left and a pinion turned green while keeping
+  their shading; on the ring the green stops along a straight vertical and a straight
+  horizontal line (screen space, not a part's outline), and the rest of the picture is right.
+  Capture: `build/green.png` (local, not committed). First guess, from reading the code, not
+  yet tested: one ray-traced sample came out not-a-number or infinite in some color channels and
+  entered the accumulation's running mean (`Accumulation.metal`), which never washes a NaN out;
+  each frame reads the four history pixels around a point, and a tap with weight 0 still adds
+  0 × NaN = NaN, so it spreads to the pixels left of and above a bad one, within the same
+  surface (the depth test), and rides along on turning wheels. The antialiasing pass then zeroes
+  each bad channel (`lightAt`), so a pixel with bad red and blue shows its green. Fix to try: in
+  the accumulation, treat a non-finite sample or history tap as no history and skip zero-weight
+  taps; then find which surface makes the bad sample (ruby, blued film, a normal of zero
+  length). Test: a planted NaN in the history is gone a frame later.
+
 - **`LiveRayTracingTests.shadowsComeCloseToTheManySampleStill` fails now and then with MetalFX**
   (seen 2026-12-06, step 8b's merge; not reproduced). Once in a full `scripts/test.sh` run the
   MetalFX case came out 6.82 levels from the 1024-sample still against a limit of 6 (measured
