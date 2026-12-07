@@ -7,7 +7,8 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c and 14a done; next 14b.
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c and 14a done; next 14a-2, then 14a-3,
+then 14b (owner, 2026-12-07).
 
 ## Finished steps
 
@@ -500,6 +501,15 @@ battery; View → Frame Rate (11a) covers it by hand.
   Frame Rate, Ray Tracing Paths, Resolution Scaling. Control-channel option names and saved
   settings unchanged; items that depend on the mode stay greyed out as now. Most of the work is
   rewriting "View → X" throughout the docs.
+- **14a-3 — More statistics** (owner agreed, 2026-12-07; after 14a-2, so its settings can go in
+  the Performance menu): Show Statistics adds readings that need no `sudo`. Public APIs: GPU
+  busy % (IOKit's `IOAccelerator` `PerformanceStatistics`), the GPU memory the app holds
+  (Metal's `currentAllocatedSize`), the app's CPU %. Through IOReport (Apple's, but private: a
+  macOS update could break it, so each reading shows "–" if it can't be read): GPU and CPU watts
+  and the GPU's clock. No temperatures (owner, 2026-12-07): the SMC's sensor keys differ from
+  chip to chip and can't be checked on chips we don't have. `powermetrics` stays the reference
+  in `scripts/measure-performance.py`; the new watts are checked against it once. Also over
+  the control channel. References: macmon (Rust, MIT), Stats (Swift, MIT), mactop, btop.
 - **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
   past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
