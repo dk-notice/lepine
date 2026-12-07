@@ -44,7 +44,8 @@ with ray tracing off, shows it alone.
 
 - **The studio** is Poly Haven's "Studio Small 09" (`Sources/Renderer/Resources/`, 2048 × 1024,
   Radiance `.hdr`, CC0: [ASSETS.md](../../ASSETS.md)), an equirectangular image keeping real light
-  levels: its lamps are over 500 times brighter than its average. `StudioEnvironment` loads it
+  levels: its lamps are over 500 times brighter than its average (its two brightest are split
+  off for the ray tracing's aimed shadow rays, step 13a: [Ray tracing](ray-tracing.md)). `StudioEnvironment` loads it
   once through ImageIO as 32-bit floats and prepares it at start-up on the GPU
   (`Environment.metal`), by Karis's split sum as Filament uses it:
   - **blurred studio:** six mip levels of 1024 × 512 down, level i the studio as reflected by

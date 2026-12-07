@@ -65,6 +65,8 @@ final class RayTracedLighting {
         var supersampled = false
         /// Also write the studio-only light, for the accumulation.
         var writesStudioLight = false
+        /// Reflections of parts and the lamps' shadows (step 13a).
+        var effects = RayTracedEffects.all
         /// This frame's unjittered camera, last frame's, and each item's transform last frame
         /// (in the items' order); for a still, this frame's again, so motion is zero.
         var viewProjection: simd_float4x4
@@ -153,6 +155,8 @@ final class RayTracedLighting {
                                      sequenceOffset: UInt32(truncatingIfNeeded: request.sequenceOffset),
                                      fillsBackground: request.backgroundLight == nil ? 0 : 1,
                                      writesStudioLight: request.writesStudioLight ? 1 : 0,
+                                     tracesReflections: request.effects.reflections ? 1 : 0,
+                                     lampCount: request.effects.lampShadows ? UInt32(environment.lampCount) : 0, lampPower: environment.lampPower,
                                      background: request.backgroundLight ?? .zero)
         var irradiance = environment.irradiance
         var commandBuffers = [first]
@@ -197,6 +201,10 @@ final class RayTracedLighting {
             encoder.setBuffer(frameStructure.instances, offset: 0, index: 3)
             encoder.setBuffer(structures.meshReferences, offset: 0, index: 4)
             encoder.setBuffer(badPaths, offset: 0, index: 5)
+            encoder.setTexture(environment.lampSource, index: 9)
+            encoder.setTexture(environment.lampPrefiltered, index: 10)
+            encoder.setBuffer(environment.lampTexels, offset: 0, index: 6)
+            encoder.setBuffer(environment.lampCumulative, offset: 0, index: 7)
             // Reached only through the structures and the mesh references, so made resident by hand.
             encoder.useResources(structures.builtStructures, usage: .read)
             encoder.useResources(meshes.flatMap { [$0.vertices, $0.indices] }, usage: .read)
@@ -303,6 +311,9 @@ struct TraceUniforms {
     var sequenceOffset: UInt32
     var fillsBackground: UInt32
     var writesStudioLight: UInt32
+    var tracesReflections: UInt32
+    var lampCount: UInt32
+    var lampPower: Float
     var background: SIMD4<Float>
 }
 

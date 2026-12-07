@@ -165,7 +165,13 @@ Planned, by the step that adds them (`docs/plan.md`):
   from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
   (`steelUnderFilm`, the finish codes, `opaqueParts`) are equal; the texture and buffer indices
   and the G-buffer's order are still matched by hand. `FrameHistoryTests`: a window's history
-  is kept for the same items and starts again when the list is reordered or an item swapped.
+  is kept for the same items and starts again when the list is reordered or an item swapped,
+  or the ray-traced effects (reflections, lamp shadows) change.
+  `LampShadowTests`: the studio's lamps are its brightest pixels, under a fifth of its light,
+  picked by a running sum that rises to 1; with the lamps' shadow rays a post's shadow on a matte
+  floor is at least 3 levels darker on the side away from the brightest lamp than without them; a closed gap
+  is no lighter with them (and as dark on metal); View → Ray Tracing → Shadows shows no reflected
+  part.
   `AccumulationTests`: the accumulation kernel, run on hand-made images, keeps a planted
   not-a-number or infinity out of its mean: a bad sample on a pixel's first frame doesn't spread
   to its neighbors, a bad sample with history leaves the mean as it was, and a bad history pixel
@@ -178,7 +184,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   keeps its identity when other parts are hidden or the hairspring changes shape.
   `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
   of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections` and `--lamp-shadows` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics

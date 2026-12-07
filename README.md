@@ -31,8 +31,10 @@ included.
   the plate, circular graining on the wheels) and blued steel whose blue shifts with the viewing
   angle (View → Finishes).
 - **Light:** a photographed studio, ray-traced in the window and in still frames, so parts
-  reflect and shadow each other and the ruby jewels are clear and glow red (View → Ray Tracing,
-  View → Denoiser). With ray tracing off, which takes about half the GPU time, ambient occlusion
+  reflect and shadow each other and the ruby jewels are clear and glow red (View → Ray Tracing:
+  Shadows, or Shadows and Reflections; View → Denoiser). The studio's two bright lamps cast
+  shadows that fall away from them (View → Lamp Shadows; off saves about 2 ms a frame full
+  screen). With ray tracing off, which takes about half the GPU time, ambient occlusion
   still darkens the gaps (View → Ambient Occlusion). Edges are antialiased (View →
   Antialiasing), and View → Depth of Field blurs what is nearer or farther than the movement's
   center (or the point panned to), as a macro lens does.
@@ -114,6 +116,8 @@ swift run Lepine --render frame.png --frame off         # without the plates, br
 swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (View → Ray Tracing off)
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it with one path a pixel
+swift run Lepine --render frame.png --reflections off   # ray-traced shadows alone (View → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --lamp-shadows off  # without the lamps' shadow rays (View → Lamp Shadows off)
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4

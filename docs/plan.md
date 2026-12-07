@@ -6,8 +6,8 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
-each version is released on GitHub with a notarized app. Next: the owner uses v1.1, then
-re-reads batch v1.2 with Claude.
+each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
+(2026-12-07: step 14a added); step 13a done; next, 13b if still wanted, else 14a.
 
 ## Finished steps
 
@@ -47,6 +47,7 @@ re-reads batch v1.2 with Claude.
 | 12-3 | Not-a-number samples: the accumulation keeps infinite and not-a-number values out of its mean (`AccumulationTests`); the tracer refuses untraceable rays and drops bad paths for the studio light, counted (`FrameTiming.badPaths`); `ggxHalfVector`'s sine clamped, the cause of the green patches (`BadPathTests`: 166 dropped paths in 240 frames before, 0 after); `failed` and `bad-paths` in `stats` and `frames` |
 | 12b | The best the GPU can do: View → Ray Tracing Paths, Fill the GPU (default) or One a Frame; `PathBudget` adds a path a pixel each second or so while frames take under 80% of their time, takes one away over 92% or on long frames; full screen on the M4 Max it settles on 1, 3 and 8 paths at 120, 60 and 30 fps (41–45 W); paths in the overlay, `stats`, `paths` and `samples auto` over the control channel; `PathBudgetTests`; [performance.md](features/performance.md) |
 | 12c | v1.1 batch-end checks: docs read against the code (four agents, then a check of the corrections), `state.md` trimmed, Metal validation, assets; from the fresh-eyes review the tracer's R2 sample points in fixed point (in floats they stood still after about 10 hours of a window's run; `SampleSequenceTests`), Fill the GPU holding at one path on long frames and keeping a failed frame's hold through restarts, ray-tracing images kept for two sizes; version 1.1, tagged `v1.1` and released |
+| 13a | The lamps cast shadows: the studio's two bright lamps split off (`StudioLamps`, over 50 times its mean) and shadow rays aimed at them, combined with the blurred studio's lobe by multiple importance sampling, on the visible surface; the rest shadowed as before; View → Ray Tracing (Off, Shadows, Shadows and Reflections) and View → Lamp Shadows, `--reflections`, `--lamp-shadows`, `set reflections`, `set lamp-shadows`; about 2 ms more a frame full screen on an M4 Max; `LampShadowTests`; `back-ring` reference re-approved (owner, 2026-12-07) |
 
 ## Batch-end checks
 
@@ -455,14 +456,33 @@ battery; View → Frame Rate (11a) covers it by hand.
 
 ### Batch v1.2 — Light and shadow
 
-- **13 — Shadows without full ray tracing, and per-effect switches:** View → Ray Tracing: Off /
-  Shadows / Shadows and Reflections. Measure a shadows-only mode first (step 11b's tools); if it
-  still costs too much, shadow maps from the studio's 2–4 brightest lamps. Options and reasons:
-  "Real cast shadows" and "Per-effect ray-tracing switches" in `docs/ideas.md`.
-- **14 — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
-  past the 32-frame cap.
+- **13 — Shadows** (split, owner, 2026-12-07): ray-traced shadows on metal came from how much
+  of a surface's reflection was covered, not from where the studio's lamps are, so they were
+  soft and pointed nowhere; and a shadows-only mode turns every polished part's reflections
+  black, so it is a look choice, not a power one.
+  - **13a — The lamps cast shadows (done):** the studio's two bright lamps split off and shadow
+    rays aimed at them (lamp sampling, owner's choice 2026-12-07, after filtered importance
+    sampling speckled); View → Ray Tracing: Off / Shadows / Shadows and Reflections, View →
+    Lamp Shadows on by default (owner, 2026-12-07). How and why: [ray-tracing.md](features/ray-tracing.md).
+  - **13b — Cast shadows without ray tracing (only if still wanted):** shadow maps from the same
+    two lamps (`StudioLamps`), so the picture without ray tracing gets their shadows. Options and
+    reasons: "Real cast shadows" in `docs/ideas.md`.
+  - Moving light (step 15) can turn the whole studio (`environmentTurn` already exists) instead
+    of needing a lamp; to raise in step 15's proposal.
+- **14a — Dynamic resolution** (owner, 2026-12-07): when the chosen View → Frame Rate can't
+  be held at one path a pixel, the window ray-traces a smaller image and MetalFX's temporal
+  scaler (`MTLFXTemporalScaler`, variable input size) enlarges it, the size floating frame to
+  frame; Fill the GPU drops paths first, then resolution. Never on a GPU that keeps up (image
+  quality first). Needed on an M4 Pro with a 5K display, where full screen holds only 30 fps at
+  one path ([performance.md](features/performance.md), "On an M4 Pro"). Reuses the owner's
+  dynamic MetalFX scaling from Foldscape (MIT, same owner), as step 17 reuses its movie writer.
+  To settle in its proposal: the scaler replaces the temporal antialiasing in scaled frames; the
+  accumulation runs at the smaller size; how sharp it looks beside MetalFX's denoiser, which
+  softened the picture. Details: "Dynamic resolution" in `docs/ideas.md`.
+- **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
+  past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
-  moving light needs a lamp with a direction; it lights every frame differently, so step 14's
+  moving light needs a lamp with a direction; it lights every frame differently, so step 14b's
   longer averaging has to stand down while it moves.
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
   own, and the frame rate and the switches stay in the View menu.

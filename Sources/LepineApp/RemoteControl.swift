@@ -188,6 +188,8 @@ enum RemoteControl {
             if on.isEmpty { return "none" }
             return Finishes.names.filter { on.contains($0.finish) }.map(\.name).joined(separator: ",")
         case .rayTracing: return onOff(ViewSettings.rayTracing)
+        case .reflections: return onOff(ViewSettings.reflections)
+        case .lampShadows: return onOff(ViewSettings.lampShadows)
         case .denoiser: return defaults.string(forKey: ViewSettings.denoiser) ?? ""
         case .ambientOcclusion: return onOff(ViewSettings.ambientOcclusion)
         case .antialiasing: return onOff(ViewSettings.antialiasing)
@@ -211,6 +213,8 @@ enum RemoteControl {
             let finishes = Finishes(argument: value) ?? .all
             for (key, finish) in ViewSettings.finishKeys { defaults.set(finishes.contains(finish), forKey: key) }
         case .rayTracing: defaults.set(on, forKey: ViewSettings.rayTracing)
+        case .reflections: defaults.set(on, forKey: ViewSettings.reflections)
+        case .lampShadows: defaults.set(on, forKey: ViewSettings.lampShadows)
         case .denoiser: defaults.set(value, forKey: ViewSettings.denoiser)
         case .ambientOcclusion: defaults.set(on, forKey: ViewSettings.ambientOcclusion)
         case .antialiasing: defaults.set(on, forKey: ViewSettings.antialiasing)

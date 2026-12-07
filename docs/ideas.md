@@ -22,20 +22,21 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
   could set the focus to its depth (read back from the depth image), easing there over a fraction
   of a second as a camera's focus does.
-- **Planned: step 13.** Real cast shadows (owner, 2026-12-05): the studio's brightest softbox treated as a lamp with a
-  direction, so parts throw shadows on what lies below them. Without ray tracing: shadow mapping;
-  with ray tracing: rays sampled towards that lamp. Ambient occlusion has no direction, so it
-  casts no shadow; ray-traced shadows come from the whole studio, not one lamp, so they are soft.
-  Zoomed in on the dial side, the dial ring over the center wheel throws a soft shadow ray-traced,
-  none with ambient occlusion.
-  Better shadows without ray tracing (owner, 2026-12-06: "the non-raytraced version could use
-  some work"). Options, in the order recommended: (1) a shadows-only ray-tracing mode, tracing
-  only the short shadow rays, perhaps at half resolution; it builds on what exists, and might
-  cost a fraction of full ray tracing (a guess to measure: reflections are thought to be most of
-  today's cost); close to "Per-effect ray-tracing switches" below. (2) Shadow maps from the 2–4
-  lamps that dominate the studio, the usual game technique: crisp, directional, cheap, but soft
-  shadows need extra filtering. (3) A better ambient occlusion (GTAO): darker crevices, still no
-  cast shadows.
+- **Planned: step 13b.** Real cast shadows without ray tracing (owner, 2026-12-05 and
+  2026-12-06: "the non-raytraced version could use some work"). With ray tracing it was built in
+  step 13a: the studio's two bright lamps (`StudioLamps`) cast aimed shadows. Without it, ambient
+  occlusion has no direction, so nothing casts a shadow: zoomed in on the dial side, the dial
+  ring over the center wheel throws none. Options: (1) shadow maps from the same two lamps, the
+  usual game technique: crisp, directional, cheap, soft edges need filtering; (2) a better
+  ambient occlusion (GTAO): darker crevices, still no cast shadows.
+- Lamp shadows from the large softbox too (step 13a, 2026-12-07): at a lamp threshold of 10 or
+  20 times the studio's mean the softbox is a lamp and its shadows fall away from it, but the
+  window's grain after 32 frames doubled (6–12 levels from a clean still against 3–5). Worth
+  trying again with more paths a pixel (step 14a or 14b), or two aimed rays a path.
+- Cheaper lamp shadows (step 13a, 2026-12-07): about 2 ms a frame full screen on an M4 Max, of
+  which about 0.13 ms is the larger shader and the rest lamp look-ups and rays. Ideas: an alias
+  table in place of the binary search; skipping the lamp work on surfaces facing away from both
+  lamps.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six
@@ -107,29 +108,34 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     driving two gears, two assemblies on the center axis) is data for the 6d engine.
   - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
     16, date ring 31, ratchet wheel 63).
-- **Planned: step 14.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
+- **Planned: step 14b.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
   2026-12-05: the rest looks very clean). The escape wheel's half-tooth jumps and the balance's
   swing keep uncovering pixels there, which start again from one sample. Fixes: more samples a
   pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
   for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
   ([ray-tracing.md](features/ray-tracing.md)).
-- **Planned: step 14.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
+- **Planned: step 14b.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
   past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
   recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
+- **Planned: step 14a.** Dynamic resolution (owner, 2026-12-07): on a GPU that can't hold the
+  chosen frame rate at one path a pixel, trace a smaller image and enlarge it with MetalFX's
+  temporal scaler (`MTLFXTemporalScaler`, variable input size), the size floating frame to frame
+  (paths go first, then resolution). Found on an M4 Pro Mac mini with a 5K display: full screen
+  (6144 × 3456 pixels, about 21 million) holds 30 fps at one path with the GPU 90% busy, so 60
+  and 120 can't hold ([performance.md](features/performance.md), "On an M4 Pro"). The owner's
+  Foldscape project (MIT, same owner) already does dynamic MetalFX scaling; reuse it. Open
+  questions: the scaler replaces the temporal antialiasing in scaled frames; the accumulation
+  runs at the smaller size; sharpness, since MetalFX's denoiser softened the picture. Step 11b-2
+  measured enlarging at 4–8 ms on the M4 Max and didn't build it because that GPU keeps up.
 - Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
-  where the history is short, as in the grain entry above) would use it. For step 14: the
+  where the history is short, as in the grain entry above) would use it. For step 14b: the
   accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
   weighting by paths would let a richer frame count for more.
-- **Planned: step 13.** Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
-  occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
-  blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:
-  Shadows (a hit darkens, the part isn't shaded) and Shadows and Reflections. Saves little GPU time
-  (tracing is 2 to 4 ms a frame); a look choice more than a speed one.
 
 ## Working on the project
 

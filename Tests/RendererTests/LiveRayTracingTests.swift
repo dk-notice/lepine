@@ -43,7 +43,8 @@ import simd
     /// the 1024-sample still; shown raw, one sample a pixel is far from it (antialiasing leaves
     /// None raw: it is a debugging aid for seeing the grain). Measured mean
     /// differences (step 7d-1, accumulation antialiased): accumulation 3.0, MetalFX 4.1, raw 71.4: what is left after 32 frames of
-    /// one sample each is grain, not error.
+    /// one sample each is grain, not error. With the lamps' shadow rays (step 13a): 3.3, 1.6 and
+    /// 59.9, the raw frames less grainy (the bar for them lowered from 60 to 50, owner, 2026-12-07).
     @Test(arguments: [LiveDenoiser.accumulation, .metalFX])
     func shadowsComeCloseToTheManySampleStill(_ denoiser: LiveDenoiser) throws {
         let renderer = try FrameRenderer()
@@ -59,13 +60,13 @@ import simd
         let cleanedDifference = meanDifference(cleaned, still)
         let rawDifference = meanDifference(raw, still)
         #expect(cleanedDifference < 6, "\(denoiser): \(cleanedDifference) levels from the still")
-        #expect(rawDifference > 60, "raw: \(rawDifference) levels from the still")
+        #expect(rawDifference > 50, "raw: \(rawDifference) levels from the still")
     }
 
     /// The floor and the roof over half of it slide together at 1.2 pixels a frame, so the
     /// shadow's edge crosses the image with the floor. The accumulated frame must keep the edge
     /// where it is: the motion vectors say where each floor pixel's history is. Compared with the
-    /// 1024-sample still at the last position. Measured mean difference: 2.5 (step 7d-1, antialiased; 4.3
+    /// 1024-sample still at the last position. Measured mean difference: 2.5 (step 7d-1, antialiased, and step 13a; 4.3
     /// before); with the motion vectors forced to zero, 14.5 (one-off, step 7b-2).
     @Test func aMovingShadowLeavesNoTrail() throws {
         let renderer = try FrameRenderer()

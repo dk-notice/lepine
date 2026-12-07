@@ -16,6 +16,8 @@ swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  #
 swift run Lepine --render frame.png --ray-tracing window # as the window draws it at one path a pixel; prints GPU time per frame
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
+swift run Lepine --render frame.png --reflections off    # ray-traced shadows alone (View → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadow rays (View → Lamp Shadows)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
 swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
 swift run Lepine --control                               # take text commands over a socket (control-channel.md)
@@ -141,7 +143,8 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 Three ways. `--render` takes `--size`, `--time HH:MM:SS[.fff]`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
 `--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
-`--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
+`--samples <count>`, `--reflections on|off`, `--lamp-shadows on|off`,
+`--finishes all|none|cotes,perlage,graining,bluing`,
 `--antialiasing on|off` and `--depth-of-field off|f/16|f/8|f/4`; the
 window turns
 by dragging, pans by shift-dragging or right-dragging, and zooms by scrolling or pinching.

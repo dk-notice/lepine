@@ -17,6 +17,8 @@ enum ViewSettings {
     static let circularGraining = "circularGraining"
     static let bluing = "bluing"
     static let rayTracing = "rayTracing"
+    static let reflections = "reflections"
+    static let lampShadows = "lampShadows"
     static let denoiser = "denoiser"
     static let ambientOcclusion = "ambientOcclusion"
     static let antialiasing = "antialiasing"
@@ -34,6 +36,8 @@ enum ViewSettings {
         circularGraining: true,
         bluing: true,
         rayTracing: true,
+        reflections: true,
+        lampShadows: true,
         denoiser: LiveDenoiser.accumulation.rawValue,
         ambientOcclusion: true,
         antialiasing: true,

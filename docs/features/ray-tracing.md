@@ -7,7 +7,9 @@ parts reflect each other and shadow the studio. Steel pinions and arbors mirror 
 around them, a wheel shows the wheel below it through its crossings, the glossy dial picks up a
 soft reflection of the hands, and gaps, overhangs and meshing teeth go dark. Where nothing is in
 the way, a surface looks exactly as it does with the studio light alone
-([Materials and lighting](materials-and-lighting.md)).
+([Materials and lighting](materials-and-lighting.md)). The studio's two bright lamps cast
+shadows of their own (step 13a): under the balance cock's arm and along the balance rim the
+shadow falls away from the lamp, sharper than the rest of the studio's soft shadows.
 
 Both the window and `--render` ray-trace. A still averages 256 random paths a pixel. The window
 traces as many paths a pixel each frame as the GPU has time for at the chosen frame rate, up to
@@ -19,19 +21,25 @@ from earlier frames: by **temporal accumulation** (the default), by **MetalFX's 
 
 ## How to use it
 
-In the window: **View → Ray Tracing** switches it on (the default) or off (the studio light
+In the window: **View → Ray Tracing** picks Shadows and Reflections (the default), Shadows
+(parts a reflection meets darken it but aren't seen in it, so polished parts show black where
+they mirrored their neighbors: a look to compare, it saves little time) or Off (the studio light
 with ambient occlusion unless View → Ambient Occlusion is off, about half the GPU time:
-[Ambient occlusion](ambient-occlusion.md)). **View → Denoiser** picks how the grain is cleaned up: Accumulation
+[Ambient occlusion](ambient-occlusion.md)). **View → Lamp Shadows** (on by default) aims shadow
+rays at the studio's two bright lamps; off, their shadows are soft and point nowhere, as before
+step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View → Denoiser** picks how the grain is cleaned up: Accumulation
 (the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
 frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
 frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
-power. All three are kept between launches; Denoiser and Ray Tracing Paths are greyed out while
-ray tracing is off. View → Show Statistics shows the paths each frame traces.
+power. All are kept between launches; Lamp Shadows, Denoiser and Ray Tracing Paths are greyed out
+while ray tracing is off. View → Show Statistics shows the paths each frame traces.
 
 ```
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
 swift run Lepine --render frame.png --samples 1024        # cleaner, slower
 swift run Lepine --render frame.png --ray-tracing off     # no ray tracing: ambient occlusion
+swift run Lepine --render frame.png --reflections off     # shadows alone (View → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --lamp-shadows off    # no shadow rays aimed at the lamps
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX   # or none
 ```
@@ -47,7 +55,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 ```
 
 `--denoiser` takes `accumulation` (the default), `metalFX` or `none`, and only with
-`--ray-tracing window`.
+`--ray-tracing window`. `--reflections` and `--lamp-shadows` take `on` (the default) or `off`,
+and not with `--ray-tracing off`.
 
 ## How it works
 
@@ -89,6 +98,24 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - *Diffuse* (non-metals: dial, printing), on the visible surface and on a hit part: the
     step 7a light, less the studio light (blurred to roughness 0.6) along one cosine-weighted ray
     if that ray is blocked. The open part of the estimate is exact, so open faces carry no noise.
+  - *The lamps' shadows* (step 13a, on the visible surface, not on a clear part): the studio
+    is split into its two bright lamps and the rest (`StudioLamps`: each pixel over 50 times
+    the studio's mean gives the lamps its light above that level; the rest is capped there, so
+    it stays smooth). A blocked reflection ray takes away only the rest, read from
+    `prefiltered − lampPrefiltered` (the lamps blurred by the same prefiltering); a blocked
+    diffuse ray takes away the rest and its share of the lamps, weighed against the aimed ray. The lamps'
+    blocked share is found by rays aimed at them: one ray to a lamp pixel picked in proportion
+    to its power (a binary search of a running sum), shared by the diffuse and reflected light,
+    and for the reflection one more drawn from the lobe the studio was blurred with (round the
+    mirror direction, seen head-on), traced only if it meets a lamp, plus a ray along the mirror
+    direction for the unblurred share of a polished surface. The two are combined by multiple
+    importance sampling (Veach and Guibas 1995, balance heuristic), and weighed by the same
+    blend of the two stored blur levels the studio is read between, so where every ray is
+    blocked the lamps' share taken away averages to their blurred light and a closed gap stays
+    dark. A metal surface whose blurred reflection holds under 10% of lamp light works the
+    lamps out only now and then, in proportion, counted for more when it does (Russian
+    roulette), and under 0.1% not at all: most of the plates then cost no extra ray. The aimed
+    ray takes Halton points (bases 2 and 3), not R2, so it isn't tied to the reflection ray's.
   - *Clear parts* (rubies): a path goes into the part, bent, absorbed and reflected inside, and
     on to what lies beyond, and the part glows red by fluorescence ([Ruby jewels](ruby.md)).
     Shadow rays skip clear parts (instance masks).
@@ -166,16 +193,18 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Files
 
-- `Sources/Renderer/Lighting.swift`, `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
+- `Sources/Renderer/Lighting.swift` (with `RayTracedEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
+  (the lamp images and list), `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
   `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
-- `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
-  `LepineApp.swift` (View → Ray Tracing, View → Denoiser, View → Ray Tracing Paths),
+- `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`,
+  `--reflections`, `--lamp-shadows`), `LepineApp.swift` (View → Ray Tracing, Lamp Shadows,
+  Denoiser, Ray Tracing Paths),
   `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
   [performance.md](performance.md), "How Fill the GPU decides")
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
-- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `RepeatedRenderTests.swift`, `LayoutCheckTests.swift`,
+- `Tests/RendererTests/RayTracingTests.swift`, `LampShadowTests.swift`, `LiveRayTracingTests.swift`, `RepeatedRenderTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`
 
@@ -197,6 +226,35 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - `aStillOfMoreThan64BatchesFinishes`: a 16 × 12 floor still at 2000 samples (128 command
     buffers: 16 points × 8 batches) finishes within a minute; it runs on its own thread so a hang fails the test instead
     of stopping the run.
+- `LampShadowTests` (step 13a): the lamps are 1,232 pixels holding 8.9% of the studio's light,
+  every one over the threshold, with a running sum rising to 1; a 0.6 mm post on a matte floor:
+  the spot where the brightest lamp's shadow falls is 10.1 levels darker than its mirror spot on
+  the lamp's side with lamp shadows, 2.5 lighter without (the test asks for 3 darker than
+  without); a closed gap (the camera between the floor and a roof 0.6 mm up): no lighter with
+  them, and on metal within 2 levels (measured: matte 52.7 against 60.5, mirror and gilt within
+  1); Shadows shows no red from a red block a mirror floor reflects.
+- Faults planted one at a time (one-off, step 13a): the lamps ignored (`lampCount` 0) failed the
+  post test; the lamps' share weighed by the exact roughness's lobe rather than the stored
+  levels' blend failed the closed gap on the mirror floor (46.5 against 40.4).
+- Before lamp sampling, two simpler ways were tried and dropped (one-off, step 13a): taking
+  away, for each blocked reflection ray, the studio along that ray blurred to its share of the
+  lobe (filtered importance sampling): drawn from the surface's true lobe it left light in
+  closed gaps; drawn from the blurred studio's lobe it made the window's grain after 32 frames
+  3 to 4 times today's (12–21 levels from a clean still against 3–5) and left black and blue
+  speckles even at 1024 samples; blurred more, metal shadows came out too dark, with blue
+  patches.
+- Lamp threshold (one-off, step 13a): at 10, 20 and 50 times the mean, window grain after 32
+  frames in four floor-under-roof scenes was 6.6–12.7, 3.8–7.5 and 3.3–6.3 levels from a
+  1024-sample still, against 3.0–4.8 before; the back at 1024 samples showed the lamps'
+  shadows at 20 and 50 alike.
+- The back and dial side at 10:08:30, before and after, at 256 and 1024 samples, looked at side
+  by side: shadows under the balance cock and rim fall away from the lamp, nothing else changes;
+  the `back-ring` reference image changed in 547 pixels (0.21%), all in shadows, and was
+  re-approved (owner, 2026-12-07); the other six cases still match (one-off, step 13a).
+- The window full screen (4112 × 2580) with lamp shadows on: at 120 fps one path was dropped in
+  1,642 frames, before the last guards (a lamp straight opposite the mirror direction, a sample
+  counted up to a million times); after them 0 in two 60-second `frames` runs at 60 fps. The
+  dropped path's cause wasn't pinned down (one-off, step 13a).
 - `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`: the floor under a roof, a
   256-sample supersampled still at 128 × 96 rendered 1000 times in one renderer: every still
   equal to the first to the byte, none failed on the GPU (about 9 s).
@@ -208,8 +266,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     accumulated frame against studio-lit, within 2 levels (both without antialiasing: a
     jittered frame and a supersampled still differ at the lamps' reflected edges).
   - `shadowsComeCloseToTheManySampleStill`: the floor under a roof, against a 1024-sample still:
-    mean difference under 6 levels for accumulation and MetalFX (measured 3.0 and 4.1, step 7d-1), over 60
-    raw (measured 71.4).
+    mean difference under 6 levels for accumulation and MetalFX, over 50 raw (measured 3.0, 4.1
+    and 71.4 in step 7d-1; with lamp shadows 3.3, 1.6 and 59.9, step 13a, and the raw bar
+    lowered from 60, owner, 2026-12-07).
   - `aMovingShadowLeavesNoTrail`: floor and roof sliding together at 1.2 pixels a frame;
     accumulated against the 1024-sample still at the last position, under 6 (measured 2.5, step 7d-1).
   - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
@@ -223,7 +282,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look) and
   `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
   The stills were unchanged by step 7b-2 (the suite passed unchanged).
-- `RenderCommandTests`: `--ray-tracing`, `--samples` and `--denoiser` parsing.
+- `RenderCommandTests`: `--ray-tracing`, `--samples`, `--denoiser`, `--reflections` and
+  `--lamp-shadows` parsing (the last two on by default, refused with `--ray-tracing off`).
 - Faults planted one at a time, each failing its test: the blocked light not subtracted (roof
   test); every hit treated as a miss (reflection test); the surface pass dropping a metal's color
   (match test); the intersector's winding set back to counterclockwise (reflection test)
@@ -255,7 +315,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `AccumulationUniforms` and a changed finish code were each planted and failed the test
   (one-off, step 12-1).
 - `FrameHistoryTests`: the history is kept for the same identities and dropped for a reordered
-  or swapped list; going back to comparing counts only was planted and failed it (one-off,
+  or swapped list, or when reflections or lamp shadows are switched (step 13a); going back to comparing counts only was planted and failed it (one-off,
   step 12-1). In the window (4112 × 2580, ray tracing with accumulation), switching the dial off
   and on left the picture settled and smooth-edged, at 120 fps with no missed refresh (one-off,
   step 12-1).
@@ -284,6 +344,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Not checked
 
+- The View → Ray Tracing and Lamp Shadows menu items themselves (step 13a): their settings were
+  switched over the control channel, which writes the same keys, and the window followed; the
+  menu wasn't opened.
 - Smoothness in the running window, the View menu switches and resizing with each denoiser: a
   screenshot can't show them, and desktop-control tools can't drive the bare executable; they are
   tried by hand.
@@ -298,10 +361,17 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - Two reflection rays a path; a path still inside the movement after them counts as dark.
 - Diffuse light on a part seen in a reflection is shadowed by one ray but not reflected further.
-- The studio's lamps cast soft shadows, not crisp ones: blocked light is taken from the studio
-  blurred to roughness 0.6.
-- Accumulation: after 32 frames a still shadow keeps some grain (3.0 levels mean against a
-  1024-sample still, antialiased); shadows and reflections of a fast part (the balance) lag and leave a faint
+- Only the two small lamps cast aimed shadows; the large softbox is part of the rest, whose
+  shadows stay soft (blocked light read from the studio blurred to roughness 0.6 for diffuse
+  rays, along the mirror direction for reflections). Counting it as a lamp doubled the grain.
+- The lamps' shadows are worked out on the visible surface only: a part seen in a reflection,
+  or beyond a ruby, is shadowed as before step 13a.
+- Lamp shadows cost about 2 ms a frame full screen on an M4 Max (offscreen 9.4 against 7.3 ms;
+  [performance.md](performance.md)), so 120 fps full screen misses about 1 refresh in 8 with
+  them on; and they leave a little more grain in shadows (3.3–6.3 levels after 32 frames
+  against 3.0–4.8).
+- Accumulation: after 32 frames a still shadow keeps some grain (3.3 levels mean against a
+  1024-sample still, antialiased; 3.0 without lamp shadows); shadows and reflections of a fast part (the balance) lag and leave a faint
   haze behind its rim. The 32 frames and the 0.2% depth tolerance are first guesses, not tuned.
 - MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
   into a ring (it clamps very bright small spots as noise). Range compression before it removed
@@ -323,8 +393,24 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Decisions
 
+- **The lamps' shadows by rays aimed at them, combined with the blurred studio's lobe**
+  (owner chose lamp sampling, 2026-12-07, step 13a): cheaper ways (filtered importance
+  sampling) speckled or biased (How it was checked). The lobe ray and the weights follow the
+  stored blur levels, not the surface's exact roughness, or closed gaps go light or black.
+- **The lamps are the pixels over 50 times the mean** (step 13a): the two small lamps; with the
+  large softbox too (10 or 20) the window's grain doubled.
+- **View → Lamp Shadows is its own switch, on by default** (owner, 2026-12-07): about 2 ms a
+  frame full screen, so 120 fps full screen won't hold on an M4 Max until step 14a.
+- **Shadows and Reflections, or Shadows** (owner, 2026-12-05 and 2026-12-07): a look choice,
+  not a power one; kept as the old `rayTracing` setting plus `reflections`, so the older on/off
+  setting and `set ray-tracing` stay as they were.
+- **Russian roulette where the lamps hold under 10% of a metal surface's blurred reflection,
+  none under 0.1%** (step 13a): it took a 2560 × 1600 frame from 4.24 to 4.10 ms (3.38 without
+  lamp shadows); without a floor, a sample counted up to a million times could overflow the
+  window's half floats.
+
 - **Every frame counts alike in the accumulation, whatever its paths** (step 12b): View → Ray
-  Tracing Paths changes the count only every second or so, and step 14 tunes the accumulation;
+  Tracing Paths changes the count only every second or so, and step 14b tunes the accumulation;
   weighting by paths is in `docs/ideas.md`.
 - **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
   still without a denoiser, so the look could be judged first.
