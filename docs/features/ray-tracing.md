@@ -304,6 +304,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 ## Decisions
 
+- **Every frame counts alike in the accumulation, whatever its paths** (step 12b): View → Ray
+  Tracing Paths changes the count only every second or so, and step 14 tunes the accumulation;
+  weighting by paths is in `docs/ideas.md`.
 - **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
   still without a denoiser, so the look could be judged first.
 - **Surface pass then a compute kernel** (a G-buffer), not rays from the shading pass: shading

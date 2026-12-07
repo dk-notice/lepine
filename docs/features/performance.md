@@ -6,8 +6,9 @@ This page records what the window costs in each mode, at each frame rate, on a M
 an M4 Max (40-core GPU, macOS 27.0, on AC power), full screen at 4112 × 2580 pixels, from View →
 Reset View's camera, with the watch running. It gives GPU power in watts, the GPU's clock and
 idle time, each pass's GPU time, and how fast the ray-traced grain settles after the camera
-moves. `scripts/measure-performance.py` repeats every measurement, so a later step (12b, 14) can
-compare before and after.
+moves. `scripts/measure-performance.py` repeats every measurement, so a later step (14) can
+compare before and after. It also says how View → Ray Tracing Paths → Fill the GPU (step 12b)
+finds the paths a pixel that fit, and what it costs.
 
 In short:
 
@@ -23,6 +24,9 @@ In short:
   in seconds at 120 fps (0.4 s), slowest at 30 (1.4 s).
 - **Heat changed little:** thermal pressure stayed "Nominal" through every run, including two
   minutes at 52–57 W.
+- **Fill the GPU (the default since step 12b) settles on 1 path a pixel at 120 fps, 3 at 60 and
+  8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate without missing
+  a refresh. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
 
 ## How to use it
 
@@ -134,6 +138,42 @@ Mac, full screen:
 - **60 fps:** room for 2 paths at 17 W, while 4 fill the GPU at 59 W.
 - **30 fps:** room for 4 paths at 23 W.
 
+### Filling the GPU
+
+Step 12b, full screen, from View → Reset View, 15 s runs (13 s of `powermetrics`), each after
+15 s for the budget to climb. One a Frame is the same as the 1-path rows above, measured again
+in the same session:
+
+| Ray Tracing Paths | Rate | Paths | fps | Missed | GPU ms | GPU W | Clock MHz | Idle |
+|---|---|---|---|---|---|---|---|---|
+| One a Frame | 120 | 1 | 118.4 | 25 | 7.71 | 44.3 | 1577 | 2.4% |
+| | 60 | 1 | 60.0 | 1 | 11.02 | 7.8 | 990 | 28% |
+| | 30 | 1 | 30.0 | 0 | 11.91 | 2.9 | 915 | 63% |
+| Fill the GPU | 120 | 1 | 119.9 | 2 | 8.19 | 45.0 | 1578 | 0.6% |
+| | 60 | 3 | 60.0 | 0 | 13.80 | 44.1 | 1565 | 5.2% |
+| | 30 | 8 | 30.0 | 0 | 29.64 | 41.0 | 1568 | 4.6% |
+
+The path count held through each run. The ray-tracing pass took 3.66 ms at 1 path, 9.98 at 3
+and 25.82 at 8: about 3.2 ms a path, as in step 11b-2. Settling after a camera move (as below,
+same session):
+
+| Ray Tracing Paths | Rate | Paths | Settled at frame | Floor (frame 119) |
+|---|---|---|---|---|
+| One a Frame | 120 | 1 | 57 (0.47 s) | 1.73 levels |
+| | 60 | 1 | 53 (0.88 s) | 1.72 |
+| | 30 | 1 | 43 (1.43 s) | 1.71 |
+| Fill the GPU | 120 | 1 | 55 (0.46 s) | 1.71 |
+| | 60 | 3 | 47 (0.78 s) | 1.49 |
+| | 30 | 8 | 36 (1.20 s) | 1.34 |
+
+So at 60 and 30 fps Fill the GPU leaves less grain (1.49 and 1.34 levels against 1.7) and
+settles a little sooner, for 41–44 W where one path took 3–8 W. At 120 fps on this Mac it
+changes nothing: one path already fills the frame.
+
+How much fits depends on what is on screen: with the frame and dial hidden (the bare train,
+mostly background), a path cost about 0.9 ms and Fill the GPU reached 11 paths at 60 fps
+(10.4 ms of ray tracing).
+
 ### Why the GPU time rises as the frame rate falls
 
 With less to do in each second, macOS runs the GPU at a lower clock, and each pass takes longer
@@ -171,10 +211,30 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 - **The modes without ray tracing have no grain:** their still is studio-lit too, so frame 0 is
   already within 0.7.
 
+## How Fill the GPU decides
+
+`PathBudget` (App module) gets each frame's GPU time (`FrameTiming.gpuTime`) and judges half a
+second of frames at a time:
+
+- mean under 80% of the time between frames: one more path (up to 16);
+- mean over 92%, or two or more frames longer than the time between frames: one fewer, and
+  the count that ran long isn't tried again for 30 s;
+- a frame that failed on the GPU: back to one path for 30 s.
+
+After each change it waits half a second before judging again, so the frames traced with the
+old count have arrived and macOS has moved the GPU's clock. It climbs a path at a time rather
+than working out how many fit from one frame's times, because macOS slows the clock when the
+GPU has time to spare (below): at 60 fps one path's 5.5 ms at 990 MHz would predict room for
+far fewer paths than the 3 that fit at the top clock. A new frame rate or window size starts
+again from one path. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
+control channel, sets the count instead.
+
 ## Files
 
 - `scripts/measure-performance.py`: the runs, the `powermetrics` averaging, `--soak` and
-  `--settling`.
+  `--settling`; the "fill" runs measure Fill the GPU, the others one path or a fixed count.
+- `Sources/LepineApp/PathBudget.swift`: how Fill the GPU finds the paths (step 12b), used by
+  `WindowRenderer` in `MovementView.swift`.
 - `scripts/settling-time.swift`: a recording against a still (limit 2.5 levels unless given).
 - The control channel's measuring commands: [control-channel.md](control-channel.md),
   "Measuring".
@@ -194,6 +254,13 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
   process at 8853 MiB of memory, 5037 MiB of it Metal's, after the recordings (one-off, step 11b-2).
 - **Settling limits compared:** the saved recordings re-scored at 2, 2.5 and 3 levels (above) and
   at 4 (one-off, step 11b-2).
+- **Fill the GPU's rules:** `PathBudgetTests`, with made-up GPU times (rises, holds, never past
+  16, backs off on long frames, doesn't swing, drops to one after a failed frame, starts again
+  for a new rate or size).
+- **Fill the GPU in the window:** the tables above (step 12b). Its View-menu item was read and
+  chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
+  One a Frame at 30 fps. With another app using the GPU at the same time, it backed off from 3
+  paths to 1–2 at 60 fps and missed no refresh (one-off, step 12b).
 - **Heat:** two minutes of 4 paths a pixel at 120 fps (`--soak 120`): 57.2 W at 1578 MHz in the
   first minute, 51.8 W at 1542 MHz in the second, pressure Nominal throughout (one-off, step 11b-2).
 
@@ -201,7 +268,8 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 
 - Fan speed and the Mac's temperatures: `powermetrics` on this macOS gives the thermal pressure
   level only.
-- A window smaller than full screen, other Macs, and battery power.
+- A window smaller than full screen, other Macs, and battery power. Fill the GPU over a long
+  session (a soak at its counts) and with View → Depth of Field on.
 - The whole Mac's power at the wall: `powermetrics`' watts are the GPU's and the CPU's alone.
 
 ## Known limits
@@ -216,6 +284,18 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
   in one session, 8.1 W at 1011 MHz in the next).
 
 ## Decisions
+
+- **Fill the GPU at every frame rate** (owner, 2026-12-06, step 12b): image quality first. A
+  lower frame rate saves power only with One a Frame, the View-menu toggle; a separate
+  low-power 30 fps was offered and not chosen.
+- **The budget climbs one path at a time and backs off on the mean or on long frames** (step
+  12b): 80% and 92% of the frame, two long frames a half second and a 30 s hold are first
+  guesses; on the running window they gave the counts above without a missed refresh (measured
+  before the long-frame rule was added in review; the run after it was disturbed by another app
+  on the GPU, so the table wasn't taken again). Rejected:
+  predicting the count from one frame's pass times, which macOS's clock changes mislead.
+- **Whole paths only** (step 12b): at 120 fps full screen there's no room for a second path;
+  tracing a second on part of the pixels is parked in `docs/ideas.md`.
 
 - **A smaller image enlarged by MetalFX is not worth building** (step 11b-2). The default
   already meets 120 fps full screen. Enlarging a third-size image alone took 4.5 ms at

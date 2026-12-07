@@ -119,6 +119,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
+- Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
+  paths a pixel only, so at 120 fps full screen, where one path takes 89% of the frame, the
+  remaining 0.6 ms or so goes unused. A second path on part of the pixels (a checkerboard, or
+  where the history is short, as in the grain entry above) would use it. For step 14: the
+  accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
+  weighting by paths would let a richer frame count for more.
 - **Planned: step 13.** Per-effect ray-tracing switches (owner asked, 2026-12-05): reflections, shadows and ambient
   occlusion as separate options. Shadows and ambient occlusion are one thing here (the studio
   blocked), and on metal the darkening comes from the reflection ray, so the honest split is two:

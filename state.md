@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 12-3, not-a-number samples)
+Updated: 2026-12-06 (step 12b, the best the GPU can do)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -29,13 +29,15 @@ Keeping it short without losing anything:
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
   (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b (measuring tools,
   then the measurements: [performance.md](docs/features/performance.md)) are done. Step 12 is
-  split (owner, 2026-12-06): 12-1 (hardening), 12-2 (jewel surfaces) and 12-3 (not-a-number
-  samples: the green patches fixed) are done; next 12b, which fills the GPU on its own (goals in
-  `docs/plan.md`, batch v1.1). After 12b the batch ends: batch-end checks, then tag `v1.1`.
-- What 11b-2 found that steers 12b and 14: full screen at 120 fps the default already fills the
-  M4 Max's GPU (42 W), so more paths a pixel fit only at 60 or 30 fps; settling takes about 45
-  frames whatever the paths (likely because the accumulation holds 32 frames,
-  `TemporalAccumulation.maxFrames`; not tested). Re-measure with `scripts/measure-performance.py`.
+  split (owner, 2026-12-06): 12-1 (hardening), 12-2 (jewel surfaces), 12-3 (not-a-number
+  samples: the green patches fixed) and 12b (View → Ray Tracing Paths, filling the GPU) are
+  done. Batch v1.1's steps are all built: next its batch-end checks (`docs/howto.md`), then tag
+  `v1.1`, then the owner uses it and re-reads batch v1.2 with Claude.
+- What 11b-2 and 12b found that steers 14: Fill the GPU settles on 1, 3 and 8 paths a pixel at
+  120, 60 and 30 fps full screen (41–45 W); settling still takes 36–57 frames whatever the paths
+  (likely the accumulation's 32-frame cap, `TemporalAccumulation.maxFrames`; not tested), and
+  every frame counts alike in the accumulation whatever its paths (`docs/ideas.md`).
+  Re-measure with `scripts/measure-performance.py`.
 - GPU hangs now and then while drawing ray-traced frames (`docs/bugs.md`); step 12-3 showed
   not-a-number rays weren't the cause. A measurement that sees one (`failed` or `bad-paths`
   above 0 in `frames`; `scripts/measure-performance.py` marks the row `!`) is taken again. Keep
@@ -107,8 +109,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   `--ray-tracing off` and View → Ray Tracing keep a non-ray-traced fallback (owner,
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
 - Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
-  GPU it has, so it improves on faster GPUs without a code change (step 12b); every effect stays
-  a View-menu switch; View → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
+  GPU it has, so it improves on faster GPUs without a code change; every effect stays a
+  View-menu switch; View → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
+- View → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
+  way to save power (owner, 2026-12-06, step 12b). How it decides:
+  [performance.md](docs/features/performance.md), "How Fill the GPU decides".
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
   fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
   window's default (owner, 2026-12-06, after seeing the timings). Per-effect
