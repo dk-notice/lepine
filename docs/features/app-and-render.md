@@ -101,7 +101,7 @@ parts sit against each other, such as the escapement's stones and teeth). `--dia
 `accumulation`, `metalFX` or `none`, `--ambient-occlusion` (with `off` only) `on` (the default)
 or `off`, `--finishes` `all` (the default), `none` or names from `cotes,perlage,graining,bluing`
 joined by commas ([Finishes](finishes.md)), `--samples` a whole number from 1 to 16384 (default 256), `--antialiasing` `on`
-(the default) or `off`, `--reflections` and `--lamp-shadows` (not with `--ray-tracing off`) `on`
+(the default) or `off`, `--reflections` (not with `--ray-tracing off`) and `--lamp-shadows` `on`
 (the default) or `off`, and `--depth-of-field` `off` (the default), `f/16`, `f/8` or `f/4`
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md),
 [Antialiasing](antialiasing.md), [Depth of field](depth-of-field.md)). `--time` takes hours, minutes
@@ -113,7 +113,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 `back` or `back-flat`, a `--dial` other than `ring`, `full` or `none`, a `--frame` other
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
-a bad `--reflections` or `--lamp-shadows` or either with `--ray-tracing off`,
+a bad `--reflections` or `--lamp-shadows`, `--reflections` with `--ray-tracing off`,
 a bad `--finishes`, a bad `--samples`, a bad `--antialiasing` or a bad `--depth-of-field` prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG

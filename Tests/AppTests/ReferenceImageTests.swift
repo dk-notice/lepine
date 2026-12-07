@@ -11,7 +11,7 @@ import Renderer
 /// and approved: dial side in each dial style, and the back with and without the frame, at
 /// 10:08:30, ray-traced; and the back without ray tracing, with screen-space ambient occlusion
 /// (`--ray-tracing off`, the window's look with View → Ray Tracing off) and without
-/// (`--ambient-occlusion off`, the plain step 7a light).
+/// (`--ambient-occlusion off`); both with the cast shadows on by default (step 13b-1).
 ///
 /// A mismatch means "look at it", not "it's broken" (CLAUDE.md, "Testing"). The new image and a
 /// difference image go to build/reference-images/; replace the stored one only after showing the

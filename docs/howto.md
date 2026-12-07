@@ -12,12 +12,12 @@ swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
 swift run Lepine --render frame.png --ray-tracing off    # no ray tracing, ambient occlusion (View → Ray Tracing off); prints GPU time
-swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
+swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # no ambient occlusion (add --lamp-shadows off for the plain studio light)
 swift run Lepine --render frame.png --ray-tracing window # as the window draws it at one path a pixel; prints GPU time per frame
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --reflections off    # ray-traced shadows alone (View → Ray Tracing → Shadows)
-swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadow rays (View → Lamp Shadows)
+swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadows (View → Lamp Shadows), with or without ray tracing
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
 swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
 swift run Lepine --control                               # take text commands over a socket (control-channel.md)

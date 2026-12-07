@@ -9,19 +9,20 @@ under the wheels and the balance, the jewel settings in their sinks, the screws'
 of teeth. It gives the picture depth for about half of ray tracing's GPU time in a large window (4080 × 2422). It can't show
 reflections of other parts: steel still mirrors the studio, not the gilt wheels beside it.
 
-It is the window's picture with View → Ray Tracing off, and `--render`'s with `--ray-tracing off`.
+It is the window's picture with View → Ray Tracing off, and `--render`'s with `--ray-tracing off`,
+together with the softbox's and lamps' cast shadows ([Cast shadows](cast-shadows.md)).
 
 ![The escapement without ray tracing, with ambient occlusion](../images/ambient-occlusion-back.png)
 
 ## How to use it
 
 In the window: **View → Ray Tracing** off, then **View → Ambient Occlusion** switches it on (the
-default) or off (the plain studio light). It is kept between launches, and greyed out while ray
+default) or off (the studio light, with the cast shadows unless View → Lamp Shadows is off). It is kept between launches, and greyed out while ray
 tracing is on (ray tracing finds the same darkening, and more, itself).
 
 ```
 swift run Lepine --render frame.png --ray-tracing off                          # with ambient occlusion
-swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
+swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # without it (add --lamp-shadows off for the plain studio light)
 ```
 
 `--ambient-occlusion` takes `on` or `off`, and only with `--ray-tracing off`. Like
@@ -50,7 +51,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
    time or with depth of field on, which also writes motion vectors and depths): the usual studio-lit pass at full size
    (`StudioLight.h`, shared with the plain one), reading the occlusion from the four nearest
    half-size samples, weighted by nearness and by how close their distance is to the pixel's own.
-   Diffuse light is multiplied by the occlusion; reflections by Lagarde and de Rousiers's
+   Diffuse light is multiplied by the occlusion (with View → Lamp Shadows on, only the rest of
+   the studio's light: the softbox's and lamps' shares have their own shadows); reflections by Lagarde and de Rousiers's
    "specular occlusion" (Moving Frostbite to PBR, 2014), which keeps more of a polished
    surface's reflection when seen square on. Nearly every part is metal, so this is what shows.
 
@@ -75,7 +77,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
     11% darker with occlusion and 14% ray-traced (the test asks for at least half of ray
     tracing's darkening); the floor 8 mm away and the block's top stay within 1% (measured
     unchanged).
-- `ReferenceImageTests`: `back-ring-occlusion`, the back with ambient occlusion.
+- `ReferenceImageTests`: `back-ring-occlusion`, the back with ambient occlusion (and cast
+  shadows since step 13b-1, re-approved by the owner, 2026-12-07).
 - `RenderCommandTests.ambientOcclusionCanBeTurnedOffWithoutRayTracing`.
 - Faults planted one at a time, each failing the wall test: the occlusion never applied; the blur
   and the upsampling ignoring distance, so occlusion bleeds across edges (one-off, step 7b-3).
@@ -112,8 +115,10 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
 
 - It only knows what the image shows: a part just outside the frame, or hidden behind another,
   occludes nothing, and the plate's shade under a bridge's edge changes as the view turns.
-- No reflections of other parts, and the lamps' light is darkened, not shadowed: there is no
-  direction to the shade.
+- No reflections of other parts. With View → Lamp Shadows off, the lamps' and the softbox's light
+  is darkened, not shadowed: there is no direction to the shade. With it on (the default), it
+  darkens only the rest of the studio's light, and the lights cast shadows
+  ([Cast shadows](cast-shadows.md)).
 - Up close the 2 mm radius covers more than 48 half-size pixels, and then it reaches less than
   2 mm.
 - A part thinner than a half-size pixel (a hairspring coil, seen from afar) isn't in the

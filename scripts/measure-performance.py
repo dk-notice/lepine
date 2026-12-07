@@ -52,7 +52,8 @@ SOCKET = os.path.join(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], captur
 BASE = [("dial", "ring"), ("frame", "on"), ("finishes", "all"), ("antialiasing", "on"),
         ("depth-of-field", "off"), ("statistics", "off"), ("speed", "real-time"), ("samples", "auto"),
         ("paths", "one"),
-        ("ray-tracing", "on"), ("denoiser", "accumulation"), ("ambient-occlusion", "on")]
+        ("ray-tracing", "on"), ("denoiser", "accumulation"), ("ambient-occlusion", "on"),
+        ("reflections", "on"), ("lamp-shadows", "on")]
 
 MODES = {
     "ray-traced, accumulation": [("ray-tracing", "on"), ("denoiser", "accumulation")],

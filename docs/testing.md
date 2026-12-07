@@ -163,22 +163,29 @@ Planned, by the step that adds them (`docs/plan.md`):
   `LayoutCheckTests`: each
   struct Swift fills in for the shaders has the same size and field offsets on both sides (read
   from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
-  (`steelUnderFilm`, the finish codes, `opaqueParts`) are equal; the texture and buffer indices
+  (`steelUnderFilm`, the finish codes, `opaqueParts`, the shadow lights' count) are equal; the texture and buffer indices
   and the G-buffer's order are still matched by hand. `FrameHistoryTests`: a window's history
   is kept for the same items and starts again when the list is reordered or an item swapped,
-  or the ray-traced effects (reflections, lamp shadows) change.
+  or the lighting's effects (reflections, lamp shadows) change.
   `LampShadowTests`: the studio's lamps are its brightest pixels, under a fifth of its light,
   picked by a running sum that rises to 1; with the lamps' shadow rays a post's shadow on a matte
   floor is at least 3 levels darker on the side away from the brightest lamp than without them; a closed gap
   is no lighter with them (and as dark on metal); View → Ray Tracing → Shadows shows no reflected
   part.
+  `ShadowLightTests`: without ray tracing the softbox and two lamps cast shadows; they are split
+  off as three lights of the expected size and place, each pixel over the threshold and the
+  studio's own, and the softbox gives over half the light of a surface facing it.
+  `ShadowMapTests`: an open floor keeps its light with cast shadows; a post's lamp shadow lands
+  where the ray tracing's does, at least as dark and no more than twice; the softbox's shadow on
+  a matte floor is deep; a polished floor is shadowed only in its highlight, as ray-traced; a
+  clear post casts none ([Cast shadows](features/cast-shadows.md)).
   `AccumulationTests`: the accumulation kernel, run on hand-made images, keeps a planted
   not-a-number or infinity out of its mean: a bad sample on a pixel's first frame doesn't spread
   to its neighbors, a bad sample with history leaves the mean as it was, and a bad history pixel
   is gone a frame later (motion 0 and half a pixel).
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
   dial style and from the back with and without the frame, and the back without ray tracing,
-  with ambient occlusion and with the plain studio light, rendered as `--render` does, against
+  with ambient occlusion and without (both with cast shadows), rendered as `--render` does, against
   `Tests/AppTests/References/`. `MovementSceneTests`: every drawn part sits where
   `Calibre.transform` puts it (within 1e-4, at a whole second and inside a beat), and each item
   keeps its identity when other parts are hidden or the hairspring changes shape.

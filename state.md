@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 13c: speed choices)
+Updated: 2026-12-07 (step 13b-1: cast shadows without ray tracing)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -27,8 +27,9 @@ Keeping it short without losing anything:
   version"). Batch v1.2 "Light and shadow" (re-read with the owner 2026-12-07, step 14a added):
   step 13a done (the studio's two bright lamps cast aimed shadows; [ray-tracing.md](docs/features/ray-tracing.md)).
   Step 13c (speed choices, 1/1000 to ×3600 and Paused) moved forward and done at the owner's
-  request ([speed.md](docs/features/speed.md)). Next: 13b (shadows without ray tracing) only if the owner still wants it after trying 13a,
-  else 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  request ([speed.md](docs/features/speed.md)). Step 13b split (owner, 2026-12-07): 13b-1 done
+  (without ray tracing the softbox and two lamps cast soft shadows by shadow maps;
+  [cast-shadows.md](docs/features/cast-shadows.md)). Next: 13b-2 (GTAO), then 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -95,6 +96,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
   window's default (owner, 2026-12-06, after seeing the timings)
   (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
+- Without ray tracing, shadow maps (not hardware shadow rays: the low-power picture) of the
+  softbox and the two lamps, under the same View → Lamp Shadows switch; checked against the
+  ray-traced picture only where it is exact (lamp shadows' place, polished reflections), since
+  its matte softbox shadows are too faint (owner, 2026-12-07; step 13b-1,
+  [cast-shadows.md](docs/features/cast-shadows.md), "Decisions").
 - Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
   2026-12-07), View → Lamp Shadows on by default though 120 fps full screen won't hold on an M4
   Max until step 14a (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
@@ -183,6 +189,8 @@ elsewhere, each with the test that guards it. -->
   `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
   `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal` (each Swift
   struct is in the file of its pass: `grep -rn "struct .*Uniforms" Sources`),
+  `ShadowLight` and `ShadowUniforms` (Swift, in `ShadowMaps.swift`) must match `CastShadows.h`,
+  and `ShadowLights.count` its `SHADOW_LIGHT_COUNT`,
   `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which
   `Shaders.metal` also includes, for the tone-mapping pass), and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
@@ -257,6 +265,13 @@ elsewhere, each with the test that guards it. -->
   weighting in `Environment.metal`, and the lamp pixels' running sum matching `lampLight`'s
   look-up. A change to the prefiltering or its levels must change them too, or closed gaps turn
   light or black. Guarded by `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`.
+- Cast shadows without ray tracing take each shadow light's share from the whole studio's light
+  and give it back as far as its map lets it reach, so in the open the sum is the light without
+  shadows: each light's prefiltered image must be made exactly as `prefiltered` is
+  (`StudioEnvironment.prefilter`) and its irradiance terms by the same basis
+  (`irradianceTerms(of:)`). Every studio-lit fragment function takes the function constant
+  `castShadows` and is specialized through `ShadowMaps.studioFunction` (Metal refuses one left
+  unset). Guarded by `ShadowMapTests.anOpenFloorKeepsItsLight` and `ShadowLightTests`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

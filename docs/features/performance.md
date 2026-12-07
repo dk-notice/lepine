@@ -28,8 +28,13 @@ In short:
   8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate, with 2 missed
   refreshes in 15 s at 120 fps and none at 60 or 30. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
 - **Lamp shadows (step 13a, on by default) cost about 2 ms a frame full screen,** so at 120 fps
-  full screen the window misses about 1 refresh in 8; at 60 and 30 it holds. The tables above
+  full screen the window misses about 1 refresh in 8; at 60 and 30 it holds. The tables below
   were measured before step 13a, without them (as View → Lamp Shadows off gives).
+- **Cast shadows without ray tracing (step 13b-1, on by default) cost about 1.2 ms a frame full
+  screen** at 120 fps with ambient occlusion: `shadow-maps` 0.34 ms and `studio-light` 1.31
+  against 0.48 ms; no refresh missed in 10 s ([Cast shadows](cast-shadows.md)). The ambient
+  occlusion and plain studio light rows below were measured without them; since step 13b-1
+  `scripts/measure-performance.py` sets Lamp Shadows on.
 
 ## How to use it
 

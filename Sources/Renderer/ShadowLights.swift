@@ -13,8 +13,8 @@ import simd
 /// maps have no noise to fear from a sharp edge. The lights are the three most powerful connected patches of such pixels; a bright pixel
 /// outside them joins the nearest one within half again that patch's own reach (the softbox is
 /// broken into panels), and any other stays with the rest. In "Studio Small 09" (measured
-/// 2026-12-07) they are the softbox (about 17° × 22°, 27.6° up) and the two lamps (about 6° × 4°,
-/// 12.5° up), 118° apart round the horizon (`ShadowLightTests`).
+/// 2026-12-07) they are the softbox (half-widths about 13° × 11°, 25° up) and the two lamps
+/// (about 2.7° × 1.2°, 13° up), 118° apart round the horizon (`ShadowLightTests`).
 struct ShadowLights {
     /// 10 times the mean: the softbox's panels pass as well as the lamps (at 50, only the lamps).
     static let threshold: Float = 10

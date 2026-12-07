@@ -3,9 +3,9 @@
 /// the `rawValue`.
 public enum GPUPass: String, CaseIterable, Sendable {
     case instances
+    case shadowMaps = "shadow-maps"
     case occlusionDepths = "occlusion-depths"
     case occlusion
-    case shadowMaps = "shadow-maps"
     case studioLight = "studio-light"
     case surfaces
     case rayTracing = "ray-tracing"
