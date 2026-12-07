@@ -27,8 +27,9 @@ Keeping it short without losing anything:
   Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
-  (panning) and 10 (control channel) are done; next: step 11, measuring and capping the frame
-  rate, driven over the control channel.
+  (panning) and 10 (control channel) are done; next: step 11a, the frame-rate setting and frame timing; 11b measures watts and
+  pass times; 12b fills the GPU on its own (plan changed with the owner 2026-12-06: goals in
+  `docs/plan.md`, batch v1.1).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
