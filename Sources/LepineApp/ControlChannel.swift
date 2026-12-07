@@ -51,23 +51,23 @@ final class ControlChannel: Sendable {
         thread.start()
     }
 
-    /// Stops listening and removes the socket file. Connections already open run on until their
-    /// client closes them.
+    /// Stops listening and removes the socket file; the listening thread closes the socket within
+    /// a fifth of a second. Connections already open run on until their client closes them.
     func close() {
         guard !isClosed.exchange(true, ordering: .relaxed) else { return }
         unlink(path)
-        // Wakes the thread blocked in accept(), which then sees `isClosed` and stops.
-        shutdown(listener, SHUT_RDWR)
-        Darwin.close(listener)
     }
 
+    /// Waits for connections in short polls rather than a blocking accept(), which closing the
+    /// socket from another thread doesn't reliably wake on macOS. Only this thread closes the
+    /// listener, so its descriptor number can't be reused by another socket while it still waits.
     private func acceptConnections(respond: @escaping @Sendable (String) async -> String) {
+        defer { Darwin.close(listener) }
         while !isClosed.load(ordering: .relaxed) {
+            var ready = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
+            guard poll(&ready, 1, 200) > 0 else { continue }  // timed out, or interrupted
             let connection = accept(listener, nil, nil)
-            guard connection >= 0 else {
-                if errno == EINTR { continue }
-                return  // closed
-            }
+            guard connection >= 0 else { continue }
             // A client that hangs up before its reply must not kill the app with SIGPIPE.
             var on: Int32 = 1
             setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
@@ -85,7 +85,12 @@ final class ControlChannel: Sendable {
         while true {
             let count = read(connection, &buffer, buffer.count)
             if count < 0, errno == EINTR { continue }
-            guard count > 0 else { return }
+            guard count > 0 else {
+                // The client is done sending: a last line without a newline still gets its reply.
+                let line = String(decoding: pending, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !line.isEmpty { _ = writeAll(Data((Self.reply(to: line, respond: respond) + "\n").utf8), to: connection) }
+                return
+            }
             pending.append(contentsOf: buffer[0..<count])
             while let newline = pending.firstIndex(of: UInt8(ascii: "\n")) {
                 let line = String(decoding: pending[pending.startIndex..<newline], as: UTF8.self)

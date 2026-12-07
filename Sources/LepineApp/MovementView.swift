@@ -140,9 +140,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private var overlay: StatisticsOverlay?
     private var statistics = FrameStatistics()
     private let gpuTimes = GPUTimeMailbox()
-    /// The last half second's statistics and the drawable's size then, for the control channel's
-    /// `stats`; nil until a period has been measured.
-    private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize)?
+    /// The last half second's statistics, the drawable's size then and when it ended (system
+    /// uptime, seconds), for the control channel's `stats`; nil until a period has been measured.
+    private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize, time: Double)?
     /// Screenshots asked for over the control channel, each answered with the next frame drawn.
     private var pendingCaptures: [@MainActor (OffscreenImage) -> Void] = []
     /// The render error last logged, so a failure repeated every frame is logged once (and again
@@ -189,8 +189,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             gpuTimeHandler = { mailbox.post($0) }
         }
         var captureHandler: (@Sendable (OffscreenImage) -> Void)?
-        if !pendingCaptures.isEmpty {
-            let handlers = pendingCaptures
+        let handlers = pendingCaptures
+        if !handlers.isEmpty {
             pendingCaptures = []
             captureHandler = { image in
                 Task { @MainActor in for handler in handlers { handler(image) } }
@@ -205,6 +205,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             if measures { updateStatistics(drawableSize: view.drawableSize) }
             loggedError = nil
         } catch {
+            // This frame wasn't drawn: its screenshots wait for the next one.
+            pendingCaptures = handlers + pendingCaptures
             let text = "\(error)"
             if text != loggedError {
                 NSLog("Lepine: \(text) (logged once while it repeats)")
@@ -215,8 +217,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
 
     private func updateStatistics(drawableSize: CGSize) {
         for time in gpuTimes.collect() { statistics.recordGPUTime(time) }
-        if let summary = statistics.recordFrame(at: ProcessInfo.processInfo.systemUptime) {
-            latestStatistics = (summary, drawableSize)
+        let now = ProcessInfo.processInfo.systemUptime
+        if let summary = statistics.recordFrame(at: now) {
+            latestStatistics = (summary, drawableSize, now)
             overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
                                                    aperture: aperture, drawableSize: drawableSize)
         }

@@ -13,7 +13,9 @@ import Testing
     }
 
     /// Connects to `path`, sends `text`, and reads until `lines` lines have come back.
-    private func exchange(_ text: String, at path: String, lines: Int) throws -> [String] {
+    /// With `closingWrites`, the client says it has nothing more to send once `text` is written,
+    /// as `nc` does at the end of its input.
+    private func exchange(_ text: String, at path: String, lines: Int, closingWrites: Bool = false) throws -> [String] {
         let client = socket(AF_UNIX, SOCK_STREAM, 0)
         try #require(client >= 0)
         defer { close(client) }
@@ -30,6 +32,7 @@ import Testing
         setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         let bytes = Array(text.utf8)
         try #require(write(client, bytes, bytes.count) == bytes.count)
+        if closingWrites { shutdown(client, SHUT_WR) }
         var received = Data()
         var buffer = [UInt8](repeating: 0, count: 1024)
         while received.filter({ $0 == UInt8(ascii: "\n") }).count < lines {
@@ -47,6 +50,15 @@ import Testing
         defer { channel.close() }
         #expect(try exchange("first\n\nsecond\nthird\n", at: path, lines: 3)
             == ["you said first", "you said second", "you said third"])
+    }
+
+    /// A last line with no newline, as `printf stats | nc -U …` sends, is still answered.
+    @Test func aLastLineWithoutANewlineIsAnswered() throws {
+        let path = socketPath()
+        let channel = try ControlChannel(path: path) { line in "you said \(line)" }
+        defer { channel.close() }
+        #expect(try exchange("first\nlast", at: path, lines: 2, closingWrites: true)
+            == ["you said first", "you said last"])
     }
 
     /// A reply holding a line break still comes back as one line.

@@ -59,6 +59,13 @@ import Testing
         }
     }
 
+    /// The `time` reply is always a real time of day, even a moment before a minute or midnight.
+    @Test func timeRepliesAreRealTimesOfDay() {
+        #expect(RemoteControl.timeText(10 * 3600 + 8 * 60 + 30.25) == "10:08:30.250")
+        #expect(RemoteControl.timeText(10 * 3600 + 8 * 60 + 59.9996) == "10:09:00.000")
+        #expect(RemoteControl.timeText(86_399.9999) == "00:00:00.000")
+    }
+
     /// The path is the rest of the line, so a folder with a space in its name works.
     @Test func screenshotTakesTheRestOfTheLine() {
         #expect(parse("screenshot /Users/a b/shot.png") == .success(.screenshot(path: "/Users/a b/shot.png")))

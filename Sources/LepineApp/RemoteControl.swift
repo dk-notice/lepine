@@ -59,8 +59,13 @@ enum RemoteControl {
             try set(option, to: value)
             return "ok"
         case .stats:
-            guard let (summary, size) = try window().renderer.latestStatistics else {
+            guard let (summary, size, time) = try window().renderer.latestStatistics else {
                 throw ControlError("no frames measured yet")
+            }
+            // A window that stopped drawing (hidden, on another Space) would otherwise report its
+            // last numbers as if they were current.
+            guard ProcessInfo.processInfo.systemUptime - time < 2 else {
+                throw ControlError("no frames drawn in the last 2 s (is the window hidden?)")
             }
             var parts = [String(format: "fps %.1f", summary.framesPerSecond)]
             if let mean = summary.meanGPUTime, let slowest = summary.slowestGPUTime {
@@ -92,18 +97,20 @@ enum RemoteControl {
             let image = await withCheckedContinuation { continuation in
                 renderer.captureNextFrame { continuation.resume(returning: $0) }
             }
-            do {
-                try image.writePNG(to: URL(fileURLWithPath: path))
-            } catch {
-                throw ControlError("couldn't write \(path)")
-            }
+            // Off the main thread: a full-screen PNG takes long enough to drop frames.
+            let written = await Task.detached { (try? image.writePNG(to: URL(fileURLWithPath: path))) != nil }.value
+            guard written else { throw ControlError("couldn't write \(path)") }
             return "ok \(image.width)x\(image.height) \(path)"
         case .time:
-            let seconds = try window().renderer.clock.time(at: Date()).secondsSinceMidnight
-            let whole = Int(seconds)
-            return String(format: "%02d:%02d:%06.3f", whole / 3600, whole / 60 % 60,
-                          seconds - Double(whole - whole % 60))
+            return timeText(try window().renderer.clock.time(at: Date()).secondsSinceMidnight)
         }
+    }
+
+    /// Seconds since midnight as `time` replies, HH:MM:SS.mmm. Rounded to whole milliseconds
+    /// before splitting, so 59.9996 s never shows as "60.000".
+    nonisolated static func timeText(_ seconds: Double) -> String {
+        let ms = Int((seconds * 1000).rounded()) % 86_400_000
+        return String(format: "%02ld:%02ld:%02ld.%03ld", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
     }
 
     // MARK: Options
