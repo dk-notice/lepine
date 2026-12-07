@@ -33,8 +33,12 @@ struct PathBudget {
     /// A frame whose mean GPU time is under this share of the time between frames has room for
     /// another path; over `full`, it has one too many. Between the two it holds. First guesses,
     /// checked on the running window (step 12b): at 120 fps one path takes 89% (7.43 of 8.33 ms).
+    /// Frames are also too many when `longFrames` or more in a period take longer than the time
+    /// between frames, whatever the mean: each such frame misses a refresh. One alone is let pass
+    /// (a stray slow frame shouldn't cost a path for 30 s).
     static let roomy = 0.80
     static let full = 0.92
+    static let longFrames = 2
     /// After a change, the seconds its frames are left to arrive (GPU times come a frame or two
     /// late) and macOS to move the GPU's clock, before frames are judged again.
     static let settleTime = 0.5
@@ -72,8 +76,11 @@ struct PathBudget {
     mutating func update(at time: Double, interval: Double, width: Int, height: Int) -> Int {
         if let conditions, abs(interval / conditions.interval - 1) > 0.1
             || conditions.width != width || conditions.height != height {
-            // The work a path costs changes with the drawable's size, the room with the rate.
+            // The work a path costs changes with the drawable's size, the room with the rate. A
+            // failed frame still holds it at one path.
+            let failed = failed
             self = PathBudget()
+            self.failed = failed
         }
         if conditions == nil {
             conditions = (interval, width, height)
@@ -89,7 +96,8 @@ struct PathBudget {
         if let ceiling, time >= ceiling.until { self.ceiling = nil }
         guard let periodStart, time - periodStart >= Self.period, !gpuTimes.isEmpty else { return paths }
         let busy = gpuTimes.reduce(0, +) / Double(gpuTimes.count) / interval
-        if busy > Self.full, paths > 1 {
+        let long = gpuTimes.count { $0 > interval }
+        if busy > Self.full || long >= Self.longFrames, paths > 1 {
             change(to: paths - 1, ceiling: (paths, time + Self.ceilingHold), at: time)
         } else if busy < Self.roomy, paths < Self.most, paths + 1 < ceiling?.paths ?? .max {
             change(to: paths + 1, ceiling: ceiling, at: time)

@@ -19,7 +19,8 @@
 # Each run sets every option to a known value (the defaults, but one path a pixel, then the run's
 # own), waits 5 s for the clock and the picture to settle in (15 s for View → Ray Tracing Paths →
 # Fill the GPU, step 12b, which adds about a path a second), then asks `frames <seconds>`. Each row
-# gives the paths a pixel traced at the start and end of its check. The powermetrics samples
+# gives the paths a pixel traced at the start and end of its check. At the end the script sets
+# `samples auto`, so View → Ray Tracing Paths chooses the paths again. The powermetrics samples
 # whose interval lies wholly inside that window are averaged for the run. A run whose `frames`
 # shows a frame not shown (a failed or hung GPU frame, docs/bugs.md) is marked "!" and should be
 # taken again with --only.
@@ -212,17 +213,20 @@ def settle(label, settings, folder, limit):
     run = os.path.join(folder, re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-"))
     subprocess.run(["rm", "-rf", run])
     os.makedirs(run)
+    first = send("get samples")[0]
     send(f"still 256 {run}/still.png", f"camera yaw {yaw + 0.3}", timeout=120)
     time.sleep(1)  # frames drawn turned away, to settle from
     send(f"camera yaw {yaw}", f"record 120 {run}/frames", timeout=120)
+    # Recording copies each frame off the GPU, which can cost the path budget a path.
+    recorded = send("get samples")[0]
+    paths = first if first == recorded else f"{first}→{recorded}"
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settling-time.swift")
     result = subprocess.run(["swift", "-O", script, f"{run}/frames",
                              f"{run}/still.png", str(limit)], capture_output=True, text=True)
     last = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else result.stderr.strip()
     m = re.search(r"^settled at frame (\d+)", last)
     after = f" = {int(m.group(1)) / float(rate):.2f} s" if m else ""
-    paths = send("get samples")[0]
-    print(f"  {label:<44} paths {paths:>2} {last}{after}", flush=True)
+    print(f"  {label:<44} paths {paths:>5} {last}{after}", flush=True)
 
 
 def main():
@@ -245,8 +249,16 @@ def main():
     # A drag on the window during a session turns the camera and spoils the runs after it.
     send("set fullscreen on", "reset-view")
     time.sleep(3)  # the full-screen animation
+    try:
+        run_all(args)
+    finally:
+        # A run's fixed `samples` would otherwise override View → Ray Tracing Paths until relaunch.
+        send("set samples auto")
+
+
+def run_all(args):
     if args.soak:
-        # Each minute sets the same options again (samples dips to 1 and back for a moment), then
+        # Each minute sets the same options again (samples goes to auto and back to 4 for a moment), then
         # waits the usual 5 s before its check.
         settings = MODES["ray-traced, accumulation"] + [("samples", "4"), ("frame-rate", "120")]
         for n in range(max(1, args.soak // 60)):

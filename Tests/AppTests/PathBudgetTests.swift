@@ -10,6 +10,8 @@ import Testing
         var base: Double
         var perPath: Double
         var failsAt: Double? = nil
+        /// Every this many frames, one takes this many seconds longer.
+        var spike: (every: Int, extra: Double)? = nil
     }
 
     /// Runs `seconds` of frames at `rate` a second from `start`, each timed on `gpu` and reported
@@ -26,7 +28,8 @@ import Testing
             let paths = budget.update(at: time, interval: 1 / rate, width: width, height: height)
             traced.append(paths)
             let fails = gpu.failsAt.map { abs(time - $0) < 0.5 / rate } ?? false
-            late = FrameTiming(gpuTime: gpu.base + gpu.perPath * Double(paths), failed: fails)
+            let extra = gpu.spike.map { frame % $0.every == 0 ? $0.extra : 0 } ?? 0
+            late = FrameTiming(gpuTime: gpu.base + gpu.perPath * Double(paths) + extra, failed: fails)
         }
         return traced
     }
@@ -116,5 +119,22 @@ import Testing
         Self.run(&budget, gpu: GPU(base: 0.002, perPath: 0.002), seconds: 10)
         let paths = budget.paths
         #expect(budget.update(at: 10, interval: 1.0 / 60 + 0.0002, width: 4112, height: 2580) == paths)
+    }
+
+    /// Frames whose mean fits but of which some run past the frame's time (each misses a
+    /// refresh) are too many: 3 paths take 13.6 ms (82%), yet every tenth frame takes 6 ms more,
+    /// 19.6 ms, so it holds at 2, where the slow frames still fit (16.4 ms).
+    @Test func backsOffWhenSomeFramesRunPastTheFrameTime() {
+        var budget = PathBudget()
+        let spiky = GPU(base: 0.004, perPath: 0.0032, spike: (10, 0.006))
+        let traced = Self.run(&budget, gpu: spiky, seconds: 10)
+        #expect(traced.last == 2)
+    }
+
+    /// One slow frame alone doesn't cost a path.
+    @Test func aStraySlowFrameIsLetPass() {
+        var budget = PathBudget()
+        let traced = Self.run(&budget, gpu: GPU(base: 0.004, perPath: 0.0032, spike: (300, 0.006)), seconds: 10)
+        #expect(traced.last == 3)
     }
 }
