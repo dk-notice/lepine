@@ -24,8 +24,8 @@ In short:
   in seconds at 120 fps (0.4 s), slowest at 30 (1.4 s).
 - **Heat changed little:** thermal pressure stayed "Nominal" through every run, including two
   minutes at 52–57 W.
-- **Fill the GPU (the default since step 12b) settles on 1 path a pixel at 120 fps, 3 at 60 and
-  8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate, with 2 missed
+- **Fill the GPU (the default since step 12b) settled on 1 path a pixel at 120 fps, 3 at 60 and
+  8 at 30 in step 12b, before lamp shadows**, full screen with the whole movement, drawing 41–45 W at every rate, with 2 missed
   refreshes in 15 s at 120 fps and none at 60 or 30. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
 - **Lamp shadows (step 13a, on by default) cost about 2 ms a frame full screen,** so at 120 fps
   full screen the window misses about 1 refresh in 8; at 60 and 30 it holds. The tables below
@@ -38,6 +38,10 @@ In short:
 - **GTAO (step 13b-2) replaced SAO**, whose estimate and blur took 0.56 ms against GTAO's
   0.92–1.10 ms at 2560 × 1600 and 120 fps on an M4 Max ([Ambient occlusion](ambient-occlusion.md)).
   The ambient occlusion rows below were measured with SAO.
+- **With every effect on (after step 13b-2), ray tracing draws 10 to 30 times the GPU power of
+  the picture without it:** 32–51 W with Fill the GPU, 4–48 W at one path a pixel, against
+  1–5 W with ambient occlusion and cast shadows; Fill the GPU now settles on 1, 2 and 4 paths
+  at 120, 60 and 30 fps. See "Ray tracing on and off, every effect on" below.
 
 ## How to use it
 
@@ -237,6 +241,28 @@ missed refreshes, ray-tracing pass 5.82 ms; without, 1,882 frames, 3 missed, 4.1
 `frames 60`: 2 missed either way (ray-tracing pass 6.71 against 6.17 ms, at the lower clock).
 With the lamps' work skipped but the shader as built, 3.51 ms at 2560 × 1600: the larger kernel
 alone costs about 0.13 ms.
+
+### Ray tracing on and off, every effect on
+
+After step 13b-2 (2026-12-07), full screen (4112 × 2580), `scripts/measure-performance.py
+--powermetrics` with `--only "ambient occlusion"` and `--only "ray-traced, accumulation"`: the
+defaults (antialiasing, finishes, lamp shadows; without ray tracing, GTAO and the cast shadows),
+15 s a run, GPU power from `powermetrics`. Thermal pressure stayed "Nominal".
+
+| Rate | Ray tracing off | Ray-traced, 1 path a pixel | Ray-traced, Fill the GPU |
+|---|---|---|---|
+| 120 | 119.7 fps, 6 missed; 5.4 W at 1100 MHz, idle 27% | 106.5 fps, 207 missed; 48.4 W at 1578 MHz, idle 0% | 1 path, 106.4 fps, 209 missed; 50.6 W |
+| 60 | 60.0 fps, 0 missed; 2.8 W at 445 MHz, idle 26% | 60.0 fps, 2 missed; 12.8 W at 1348 MHz, idle 32% | 2 paths, 60.0 fps, 1 missed; 47.0 W |
+| 30 | 30.0 fps, 1 missed; 1.1 W at 613 MHz, idle 71% | 30.0 fps, 0 missed; 4.2 W at 1147 MHz, idle 62% | 4 paths, 28.8 fps, 21 missed; 32.4 W |
+
+- Fill the GPU settles on fewer paths than in step 12b (1, 3 and 8) because of lamp shadows
+  (step 13a), and at 30 fps it missed 21 refreshes in 15 s at 4 paths.
+- Fixed 2 and 4 paths a pixel, same runs: 2 paths 66.8 fps at 120 (51.1 W), held 60 (46.4 W) and
+  30 (20.4 W); 4 paths 38.6 fps at 120 and 38.7 at 60 (48.6 and 49.0 W), 29.5 fps at 30 (33.6 W).
+- Without ray tracing the passes at 120 fps took: shadow maps 0.60 ms, occlusion depths 0.24,
+  occlusion 0.92, studio light 1.92, antialiasing 1.41, tone mapping 0.46 (7.09 ms a frame in
+  all). At lower rates the GPU's clock drops and each pass takes longer, as in "Why the GPU time
+  rises as the frame rate falls".
 
 ### On an M4 Pro
 
