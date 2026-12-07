@@ -127,7 +127,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 ## Working on the project
 
 - A screen saver version of the app. Owner, 2026-12-06: not realistic while ray tracing runs the
-  GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (Movement → Frame
+  GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (Performance → Frame
   Rate), fixed work a frame, ray tracing off.
 - Hardening from the v1.0 fresh-eyes code review (2026-12-06), left for the cleanup before a
   second calibre (`plan.md`, "Later batches"; the rest was done in step 12-1): plates and

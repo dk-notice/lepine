@@ -44,7 +44,7 @@ included.
   or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. Performance →
   Frame Rate draws 120, 60 or 30 frames a second. Performance → Ray Tracing Paths → Fill the GPU (the
   default) traces as many paths a pixel in each frame as the GPU has time for, so a lower frame
-  rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. View
+  rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. Performance
   → Resolution Scaling → Dynamic (the default) traces a smaller picture for MetalFX to enlarge
   only when the frame rate falls well short (under 75% of it); Off, 50% and 33% are fixed. View
   → Show Statistics shows frames per second, the GPU's time a frame and the paths traced. Lepine → About Lepine

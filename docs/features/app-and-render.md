@@ -102,7 +102,7 @@ Ray-traced, accumulation, 1 path, antialiased
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like Movement → Dial, Frame, Finishes, the lighting items, Ray Tracing Paths, Resolution Scaling, Antialiasing, Depth of Field and Frame Rate (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like the other menu settings (not the speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
 for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 

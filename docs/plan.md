@@ -409,7 +409,7 @@ outlines: re-read with the owner before each.
   Foldscape parked the same idea; Lepine's could be reused there later.
 Goals for frame rate and quality (owner, 2026-12-06): image quality first; by default the
 window uses all the GPU it has, so it looks better on faster GPUs years from now without a code
-change (as glclock did); every effect stays a View-menu switch, to turn on and off for fun. How
+change (as glclock did); every effect stays a menu switch, to turn on and off for fun. How
 fast the grain settles after a camera move depends on frames, not paths a pixel: about 45 frames
 whatever each traces, so 0.4 s at 120 fps and 1.4 s at 30; more paths a frame lower the grain
 left (measured in step 11b-2: [performance.md](features/performance.md)).
@@ -512,7 +512,7 @@ battery; Performance → Frame Rate (11a) covers it by hand.
   moving light needs a lamp with a direction; it lights every frame differently, so step 14b's
   longer averaging has to stand down while it moves.
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
-  own, and the frame rate and the switches stay in the View menu.
+  own, and the frame rate and the switches stay in the menus.
 - **17 — Video export:** `--render --video out.mp4 --duration --fps`, each frame posed at
   n ÷ frame rate seconds (time is already an input), optionally with a slow camera orbit. The
   encoder comes from the owner's Foldscape project (`Foldscape/UI/MovieWriter.swift`, MIT, same

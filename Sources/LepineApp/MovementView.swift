@@ -311,7 +311,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         return true
     }
 
-    /// The window's picture as a clean still: the last frame's moment, camera, size and View
+    /// The window's picture as a clean still: the last frame's moment, camera, size and menu
     /// settings, rendered offscreen with `samplesPerPixel` ray-traced paths a pixel (a studio-lit
     /// window gives its own lighting, supersampled), as `--render` renders stills. Blocks the
     /// window until done: seconds at full screen.
