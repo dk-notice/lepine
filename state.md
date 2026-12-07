@@ -34,7 +34,8 @@ Keeping it short without losing anything:
   Step 14a done (Performance → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
   the owner tried it and found it good (2026-12-07), not yet on the M4 Pro with the 5K display
   it was built for. Step 14a-2 done: the View menu split into View, Movement, Lighting, Image,
-  Time and Performance ([app-and-render.md](docs/features/app-and-render.md), "How to use it").
+  Time and Performance ([app-and-render.md](docs/features/app-and-render.md), "How to use it");
+  the owner tried it and found it good (2026-12-07).
   Next (owner, 2026-12-07): 14a-3 (more statistics), then 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
