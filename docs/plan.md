@@ -492,6 +492,14 @@ battery; View → Frame Rate (11a) covers it by hand.
   chosen rate, never below half, paths first (owner, 2026-12-07: image quality over a sustained
   120 fps). Built for the M4 Pro with a 5K display; on the M4 Max it doesn't step in. How and why:
   [resolution-scaling.md](features/resolution-scaling.md).
+- **14a-2 — Menus split** (owner agreed, 2026-12-07; its own small step after 14a): the View
+  menu split into menus that make sense. View: Reset View (⌘0), Show Statistics, Enter Full
+  Screen. Movement: Dial, Frame, Finishes (where the calibre Movement menu will go later).
+  Lighting: Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser. Image: Antialiasing, Depth of
+  Field. Time: the Speed choices inline (no submenu), Faster (⌘]), Slower (⌘[). Performance:
+  Frame Rate, Ray Tracing Paths, Resolution Scaling. Control-channel option names and saved
+  settings unchanged; items that depend on the mode stay greyed out as now. Most of the work is
+  rewriting "View → X" throughout the docs.
 - **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
   past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
