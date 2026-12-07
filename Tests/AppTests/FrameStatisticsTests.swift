@@ -1,3 +1,4 @@
+import CoreGraphics
 import Renderer
 import Testing
 @testable import LepineApp
@@ -85,5 +86,21 @@ import Testing
         mailbox.post(FrameTiming(gpuTime: 0.002))
         #expect(mailbox.collect().map(\.gpuTime) == [0.001, 0.002])
         #expect(mailbox.collect().isEmpty)
+    }
+
+    /// The overlay names the paths a pixel each ray-traced frame traces (step 12b), and only when
+    /// ray tracing.
+    @Test func overlayNamesThePathsWhenRayTracing() {
+        let summary = FrameStatistics.Summary(framesPerSecond: 60)
+        let size = CGSize(width: 100, height: 100)
+        let traced = StatisticsOverlay.text(for: summary, lighting: .live(.accumulation), paths: 3,
+                                            antialiasing: true, drawableSize: size)
+        #expect(traced.contains("Ray-traced, accumulation, 3 paths, antialiased"))
+        let one = StatisticsOverlay.text(for: summary, lighting: .live(.accumulation), paths: 1,
+                                         antialiasing: true, drawableSize: size)
+        #expect(one.contains("accumulation, 1 path, antialiased"))
+        let studio = StatisticsOverlay.text(for: summary, lighting: .studio, paths: 3, antialiasing: true,
+                                            drawableSize: size)
+        #expect(!studio.contains("path"))
     }
 }

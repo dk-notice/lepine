@@ -8,7 +8,7 @@ import SwiftUI
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
+/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
 /// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
 /// by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
@@ -47,6 +47,9 @@ struct LepineApp: App {
     @AppStorage(ViewSettings.showsStatistics) private var showsStatistics = false
     /// The most frames a second the window draws (step 11a): 120 by default. Kept between launches.
     @AppStorage(ViewSettings.frameRate) private var frameRate = FrameRate.defaultRate
+    /// How many ray-traced paths a pixel each window frame traces (step 12b): as many as fit by
+    /// default, or one. Kept between launches.
+    @AppStorage(ViewSettings.rayTracingPaths) private var rayTracingPaths = RayTracingPaths.fillGPU
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -74,6 +77,7 @@ struct LepineApp: App {
                              finishes: finishes,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
+                             rayTracingPaths: rayTracingPaths,
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
                     // The control channel's `set speed`, by the same route as View → Speed.
@@ -115,6 +119,11 @@ struct LepineApp: App {
                     Text("Accumulation").tag(LiveDenoiser.accumulation)
                     Text("MetalFX").tag(LiveDenoiser.metalFX)
                     Text("None").tag(LiveDenoiser.none)
+                }
+                .disabled(!rayTracing)
+                Picker("Ray Tracing Paths", selection: $rayTracingPaths) {
+                    Text("Fill the GPU").tag(RayTracingPaths.fillGPU)
+                    Text("One a Frame").tag(RayTracingPaths.one)
                 }
                 .disabled(!rayTracing)
                 Toggle("Ambient Occlusion", isOn: $ambientOcclusion)

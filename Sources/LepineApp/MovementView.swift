@@ -18,6 +18,7 @@ struct MovementView: NSViewRepresentable {
     let antialiasing: Bool
     let aperture: Aperture
     let frameRate: FrameRate
+    let rayTracingPaths: RayTracingPaths
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -54,6 +55,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.antialiasing = antialiasing
         context.coordinator.aperture = aperture
         context.coordinator.frameRate = frameRate
+        context.coordinator.rayTracingPaths = rayTracingPaths
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -153,9 +155,17 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         didSet { if frameRate != oldValue { applyFrameRate() } }
     }
     var clock = WatchClock()
-    /// Paths a pixel each ray-traced window frame traces: the control channel's `samples` (step
-    /// 11b), not a menu setting or kept.
-    var liveSamplesPerPixel = Lighting.liveSamplesPerPixel
+    /// View → Ray Tracing Paths (step 12b).
+    var rayTracingPaths = RayTracingPaths.fillGPU
+    /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
+    /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
+    var fixedSamplesPerPixel: Int?
+    /// Paths a pixel the last ray-traced frame traced; 1 while not ray tracing.
+    private(set) var liveSamplesPerPixel = Lighting.liveSamplesPerPixel
+    /// How many paths fit in a frame, while View → Ray Tracing Paths fills the GPU.
+    private var pathBudget = PathBudget()
+    /// Each frame's GPU timing, for `pathBudget`: from Metal's handlers to the draw loop.
+    private let budgetTimes = GPUTimeMailbox()
     /// The time the last frame drawn was posed for, which a `still` renders again.
     private(set) var lastPosedTime: WatchTime?
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
@@ -321,8 +331,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let now = clock.time(at: Date(timeIntervalSinceNow: posedFor - start))
         let recorder = frameCheck
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
-        if measures || recorder != nil {
+        let fills = choosePaths(drawableSize: view.drawableSize)
+        if measures || recorder != nil || fills {
             let mailbox = measures ? gpuTimes : nil
+            let budgetMailbox = fills ? budgetTimes : nil
             let failureLog = failureLog
             timingHandler = { timing in
                 // Otherwise only in Metal's own log, which doesn't name the app's frame.
@@ -332,6 +344,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                     NSLog("Lepine: a frame failed on the GPU (not shown; logged once while it repeats)")
                 }
                 mailbox?.post(timing)
+                budgetMailbox?.post(timing)
                 recorder?.recordTiming(timing)
             }
         }
@@ -384,12 +397,31 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         }
     }
 
+    /// Sets `liveSamplesPerPixel` for the coming frame, and says whether the path budget is
+    /// choosing it (and so needs the frame's GPU timing). The control channel's fixed count comes
+    /// first, then View → Ray Tracing Paths; a frame that doesn't ray-trace starts the budget
+    /// again, so turning ray tracing back on climbs from one path.
+    private func choosePaths(drawableSize: CGSize) -> Bool {
+        let timings = budgetTimes.collect()
+        guard case .live = lighting, fixedSamplesPerPixel == nil, rayTracingPaths == .fillGPU else {
+            pathBudget = PathBudget()
+            liveSamplesPerPixel = fixedSamplesPerPixel ?? 1
+            return false
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        for timing in timings { pathBudget.record(timing, at: now) }
+        liveSamplesPerPixel = pathBudget.update(at: now, interval: refreshInterval,
+                                                width: Int(drawableSize.width), height: Int(drawableSize.height))
+        return true
+    }
+
     private func updateStatistics(drawableSize: CGSize) {
         for timing in gpuTimes.collect() { statistics.recordTiming(timing) }
         let now = ProcessInfo.processInfo.systemUptime
         if let summary = statistics.recordFrame(at: now) {
             latestStatistics = (summary, drawableSize, now)
-            overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, antialiasing: antialiasing,
+            overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, paths: liveSamplesPerPixel,
+                                                   antialiasing: antialiasing,
                                                    aperture: aperture, drawableSize: drawableSize)
         }
     }

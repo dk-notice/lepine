@@ -189,7 +189,10 @@ enum ControlOption: String, CaseIterable {
     case frameRate = "frame-rate"
     case statistics
     case fullscreen
-    /// Paths a pixel each ray-traced window frame traces; the control channel's only (step 11b).
+    /// View → Ray Tracing Paths (step 12b): fill the GPU, or one path a pixel.
+    case paths
+    /// Paths a pixel each ray-traced window frame traces: `get` gives the count traced now; `set`
+    /// fixes it for measuring, in place of `paths`, until `set samples auto` (step 11b; not kept).
     case samples
 
     /// The values it takes, as `help` and error messages show them.
@@ -201,7 +204,8 @@ enum ControlOption: String, CaseIterable {
         case .finishes: "all|none|" + Finishes.names.map(\.name).joined(separator: ",")
         case .speed: WatchClock.Speed.allCases.map(\.name).joined(separator: "|")
         case .frameRate: FrameRate.allCases.map { String($0.rawValue) }.joined(separator: "|")
-        case .samples: Self.sampleChoices.map(String.init).joined(separator: "|")
+        case .paths: RayTracingPaths.allCases.map(\.rawValue).joined(separator: "|")
+        case .samples: "auto|" + Self.sampleChoices.map(String.init).joined(separator: "|")
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: "on|off"
         }
     }
@@ -214,7 +218,8 @@ enum ControlOption: String, CaseIterable {
         case .finishes: Finishes(argument: value) != nil
         case .speed: WatchClock.Speed(name: value) != nil
         case .frameRate: Int(value).flatMap(FrameRate.init(rawValue:)) != nil
-        case .samples: Self.sampleChoices.map(String.init).contains(value)
+        case .paths: RayTracingPaths(rawValue: value) != nil
+        case .samples: value == "auto" || Self.sampleChoices.map(String.init).contains(value)
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: value == "on" || value == "off"
         }
     }
