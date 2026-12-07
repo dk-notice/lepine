@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 9, panning)
+Updated: 2026-12-06 (step 10, control channel)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -26,14 +26,16 @@ Keeping it short without losing anything:
   published as a GitHub Release with a notarized app (`docs/howto.md`, "Releasing a version").
   Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
-  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Step 9
-  (panning) is done; next: step 10, the control channel.
+  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
+  (panning) and 10 (control channel) are done; next: step 11, measuring and capping the frame
+  rate, driven over the control channel.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
   and the README. How to build, run and check it (including desktop control of
   `build/Lepine.app`): `docs/howto.md`. Reference images and approving new ones: `docs/howto.md`,
-  "Writing a test".
+  "Writing a test". The running window can be driven and measured by text with `--control`
+  ([control-channel.md](docs/features/control-channel.md)); `docs/howto.md`, "Checking it works".
 - The older 6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
   [calibres.md](docs/features/calibres.md).
 
@@ -226,6 +228,9 @@ elsewhere, each with the test that guards it. -->
 - Shading that widens roughness (`filteredRoughness`) must be done the same way in the studio
   pass and the ray-traced surface pass, which stores it for the tracing. Guarded by
   `AntialiasingTests.curvedPolishedPartsMatchTheStudio`.
+- A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
+  `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
+  it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

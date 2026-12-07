@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// One frame rendered without a window: the pixels, readable for tests and writable as a PNG
 /// (the `--render` command).
-public struct OffscreenImage {
+public struct OffscreenImage: Sendable {
     public let width: Int
     public let height: Int
     /// BGRA, 8 bits per channel, sRGB-encoded, rows top to bottom with no padding.
@@ -84,5 +84,34 @@ extension FrameRenderer {
         var image = OffscreenImage(width: width, height: height, bgraBytes: bytes)
         image.gpuTime = Self.gpuTime(of: commandBuffers)
         return image
+    }
+}
+
+extension FrameRenderer {
+    /// Copies `target`, the finished picture, into a buffer the CPU can read once `commandBuffer`
+    /// completes, and hands it to `handler` as an image: how a window frame is captured exactly as
+    /// it is presented (`renderFrame`'s `captureHandler`). Encoded after the tone-mapping pass and
+    /// before the present, so it copies what the screen gets.
+    func encodeCapture(of target: MTLTexture, into commandBuffer: MTLCommandBuffer,
+                       handler: @escaping @Sendable (OffscreenImage) -> Void) throws {
+        guard target.pixelFormat == Self.colorPixelFormat, !target.isFramebufferOnly else {
+            throw RendererError.setupFailed("capture: the picture can't be copied")
+        }
+        let width = target.width, height = target.height
+        guard let buffer = device.makeBuffer(length: width * height * 4, options: .storageModeShared),
+              let blit = commandBuffer.makeBlitCommandEncoder() else {
+            throw RendererError.setupFailed("capture buffer")
+        }
+        blit.copy(from: target, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(),
+                  sourceSize: MTLSize(width: width, height: height, depth: 1),
+                  to: buffer, destinationOffset: 0, destinationBytesPerRow: width * 4,
+                  destinationBytesPerImage: width * height * 4)
+        blit.endEncoding()
+        // The buffer isn't marked Sendable, but nothing writes to it once the GPU has finished.
+        nonisolated(unsafe) let copy = buffer
+        commandBuffer.addCompletedHandler { _ in
+            let bytes = [UInt8](UnsafeRawBufferPointer(start: copy.contents(), count: width * height * 4))
+            handler(OffscreenImage(width: width, height: height, bgraBytes: bytes))
+        }
     }
 }

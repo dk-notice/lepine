@@ -135,10 +135,16 @@ public final class FrameRenderer {
     /// `gpuTimeHandler`, if given, is called once the GPU has finished the frame, with how long
     /// it worked on it (`gpuTime(of:)`), on a thread of Metal's choosing: a window reads its frame
     /// times this way without waiting for the frame.
+    ///
+    /// `captureHandler`, if given, gets a copy of the finished picture (the pass's color
+    /// attachment, exactly as presented) once the GPU is done, on a thread of Metal's choosing: the
+    /// control channel's screenshots (step 10). The attachment must allow it to be copied from (an
+    /// `MTKView` with `framebufferOnly` off) and be in `colorPixelFormat`.
     @discardableResult
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             antialiasing: Bool = true, drawable: MTLDrawable? = nil, history: FrameHistory? = nil,
-                            gpuTimeHandler: (@Sendable (Double) -> Void)? = nil) throws -> [MTLCommandBuffer] {
+                            gpuTimeHandler: (@Sendable (Double) -> Void)? = nil,
+                            captureHandler: (@Sendable (OffscreenImage) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
             throw RendererError.setupFailed("render target")
         }
@@ -188,7 +194,8 @@ public final class FrameRenderer {
             // Nothing to trace (and no acceleration structure can be built): every pixel is
             // background, as the studio-lit pass gives it.
             return try renderFrame(scene, into: pass, lighting: .studio, antialiasing: antialiasing,
-                                   drawable: drawable, history: history, gpuTimeHandler: gpuTimeHandler)
+                                   drawable: drawable, history: history, gpuTimeHandler: gpuTimeHandler,
+                                   captureHandler: captureHandler)
         case .studio, .studioWithOcclusion:
             let commandBuffer = try newCommandBuffer()
             commandBuffers = [commandBuffer]
@@ -353,6 +360,7 @@ public final class FrameRenderer {
         toneEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         toneEncoder.endEncoding()
 
+        if let captureHandler { try encodeCapture(of: target, into: commandBuffer, handler: captureHandler) }
         if let drawable { commandBuffer.present(drawable) }
         if let gpuTimeHandler {
             // Added before the commit, as Metal requires. One queue runs the buffers in order, so

@@ -155,7 +155,12 @@ Planned, by the step that adds them (`docs/plan.md`):
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
   `OrbitCameraTests`: a pan keeps the grabbed point (at the target's depth) under the pointer
   at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
-  the panned point, and the presets look at the center. The window, the About panel itself, the
+  the panned point, and the presets look at the center. `ControlCommandTests`: the control
+  channel's lines read into commands, every listed choice accepted, mistakes refused with a
+  message, `time` never showing 60 seconds. `ControlChannelTests`: over a real socket, one reply
+  line per line in order, a last line without a newline answered, the socket owner-only, a
+  stale socket replaced and a live one kept, an ordinary file left alone. What the commands do
+  in the window is checked by running it ([control-channel.md](features/control-channel.md)). The window, the About panel itself, the
   overlay itself, the menu, the window's mouse input and the rest of `--render`'s options are
   checked by running them ([app-and-render.md](features/app-and-render.md)).
   The stored images are this machine's; another GPU may need them re-made.

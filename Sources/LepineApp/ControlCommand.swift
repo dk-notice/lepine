@@ -1,0 +1,179 @@
+import Foundation
+import Movement
+import Renderer
+
+/// One line sent over the control channel (step 10), read into what it asks. Plain values only,
+/// so reading can be tested without a window; `RemoteControl` carries the command out.
+///
+/// The lines, one reply line each (`help` lists them):
+///
+///     get [option]                 the option's value, or every option as name=value
+///     set <option> <value>         as choosing it in the View menu (and kept, as the menu keeps it)
+///     stats                        frames per second, GPU time a frame, the drawable's size
+///     camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]   read, or set some
+///     reset-view                   View → Reset View
+///     screenshot <absolute path>   the window's next frame, exactly as drawn, as a PNG
+///     time                         the time the hands show, HH:MM:SS.mmm
+///     help
+enum ControlCommand: Equatable {
+    case help
+    /// Nil: every option.
+    case get(ControlOption?)
+    /// The value is already checked against the option's choices.
+    case set(ControlOption, String)
+    case stats
+    /// Nil: read the camera.
+    case camera(CameraChange?)
+    case resetView
+    case screenshot(path: String)
+    case time
+
+    /// The camera values a `camera` line sets; the others stay as they are.
+    struct CameraChange: Equatable {
+        var yaw: Double?
+        var pitch: Double?
+        var distance: Double?
+        var target: SIMD3<Double>?
+    }
+
+    /// Reads one line (words separated by spaces). Throws a message to send back for anything
+    /// it doesn't understand.
+    static func parse(_ line: String) throws(ControlError) -> ControlCommand {
+        let words = line.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let name = words.first else { throw ControlError("empty command") }
+        let arguments = Array(words.dropFirst())
+        switch name {
+        case "help":
+            try expect(arguments, count: 0, usage: "help")
+            return .help
+        case "get":
+            guard arguments.count <= 1 else { throw ControlError("usage: get [option]") }
+            return .get(try arguments.first.map(option(named:)))
+        case "set":
+            guard arguments.count == 2 else { throw ControlError("usage: set <option> <value>") }
+            let option = try option(named: arguments[0])
+            guard option.accepts(arguments[1]) else {
+                throw ControlError("\(option.rawValue) takes \(option.choices), not \(arguments[1])")
+            }
+            return .set(option, arguments[1])
+        case "stats":
+            try expect(arguments, count: 0, usage: "stats")
+            return .stats
+        case "camera":
+            return .camera(arguments.isEmpty ? nil : try cameraChange(arguments))
+        case "reset-view":
+            try expect(arguments, count: 0, usage: "reset-view")
+            return .resetView
+        case "screenshot":
+            // The rest of the line, so a path may hold spaces.
+            let path = line.drop(while: \.isWhitespace).dropFirst(name.count).trimmingCharacters(in: .whitespaces)
+            guard path.hasPrefix("/") else { throw ControlError("usage: screenshot <absolute path to a .png>") }
+            return .screenshot(path: path)
+        case "time":
+            try expect(arguments, count: 0, usage: "time")
+            return .time
+        default:
+            throw ControlError("unknown command \(name); try help")
+        }
+    }
+
+    /// The reply to `help`: one line.
+    static let helpText = "commands: get [option]; set <option> <value>; stats; "
+        + "camera [yaw <radians>] [pitch <radians>] [distance <mm>] [target <x> <y> <z>]; reset-view; "
+        + "screenshot <absolute path.png>; time; help. options: "
+        + ControlOption.allCases.map { "\($0.rawValue) \($0.choices)" }.joined(separator: ", ")
+
+    private static func expect(_ arguments: [String], count: Int, usage: String) throws(ControlError) {
+        guard arguments.count == count else { throw ControlError("usage: \(usage)") }
+    }
+
+    private static func option(named name: String) throws(ControlError) -> ControlOption {
+        guard let option = ControlOption(rawValue: name) else {
+            throw ControlError("unknown option \(name); options: "
+                + ControlOption.allCases.map(\.rawValue).joined(separator: ", "))
+        }
+        return option
+    }
+
+    private static func cameraChange(_ arguments: [String]) throws(ControlError) -> CameraChange {
+        let usage = ControlError("usage: camera [yaw <radians>] [pitch <radians>] [distance <mm>] [target <x> <y> <z>]")
+        var change = CameraChange()
+        var rest = arguments[...]
+        func number() throws(ControlError) -> Double {
+            // Finite numbers only: Double also reads "nan" and "inf".
+            guard let word = rest.popFirst(), let value = Double(word), value.isFinite else { throw usage }
+            return value
+        }
+        while let word = rest.popFirst() {
+            switch word {
+            case "yaw" where change.yaw == nil: change.yaw = try number()
+            case "pitch" where change.pitch == nil: change.pitch = try number()
+            case "distance" where change.distance == nil: change.distance = try number()
+            case "target" where change.target == nil: change.target = [try number(), try number(), try number()]
+            default: throw usage
+            }
+        }
+        return change
+    }
+}
+
+/// The options `get` and `set` take: every View-menu choice, by the names `--render` uses where
+/// it has them.
+enum ControlOption: String, CaseIterable {
+    case dial
+    case frame
+    case finishes
+    case rayTracing = "ray-tracing"
+    case denoiser
+    case ambientOcclusion = "ambient-occlusion"
+    case antialiasing
+    case depthOfField = "depth-of-field"
+    case speed
+    case statistics
+    case fullscreen
+
+    /// The values it takes, as `help` and error messages show them.
+    var choices: String {
+        switch self {
+        case .dial: Dial.Style.allCases.map(\.rawValue).joined(separator: "|")
+        case .denoiser: LiveDenoiser.allCases.map(\.rawValue).joined(separator: "|")
+        case .depthOfField: Aperture.allCases.map(\.rawValue).joined(separator: "|")
+        case .finishes: "all|none|" + Finishes.names.map(\.name).joined(separator: ",")
+        case .speed: WatchClock.Speed.allCases.map(\.name).joined(separator: "|")
+        case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: "on|off"
+        }
+    }
+
+    func accepts(_ value: String) -> Bool {
+        switch self {
+        case .dial: Dial.Style(rawValue: value) != nil
+        case .denoiser: LiveDenoiser(rawValue: value) != nil
+        case .depthOfField: Aperture(rawValue: value) != nil
+        case .finishes: Finishes(argument: value) != nil
+        case .speed: WatchClock.Speed(name: value) != nil
+        case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: value == "on" || value == "off"
+        }
+    }
+}
+
+/// View → Speed's choices by the names the control channel uses.
+extension WatchClock.Speed {
+    var name: String {
+        switch self {
+        case .realTime: "real-time"
+        case .tenth: "1/10"
+        case .hundredth: "1/100"
+        }
+    }
+
+    init?(name: String) {
+        guard let match = Self.allCases.first(where: { $0.name == name }) else { return nil }
+        self = match
+    }
+}
+
+/// A message sent back instead of a result, as "error: <message>".
+struct ControlError: Error, Equatable {
+    let message: String
+    init(_ message: String) { self.message = message }
+}

@@ -1,0 +1,194 @@
+import AppKit
+import Foundation
+import Movement
+import Renderer
+
+/// Carries out the control channel's commands (step 10) on the running app: what the View menu,
+/// the mouse and the statistics overlay do, by text, so the real window can be checked and
+/// measured without clicking. `ControlCommand` reads a line, this does it and words the reply.
+///
+/// Commands act on the main window (the one in front), or on the first Lepine window when none
+/// is in front (the app in the background). Settings go through the app's user defaults
+/// (`ViewSettings`), exactly as the menu's do, so the menu shows the change and it is kept.
+@MainActor
+enum RemoteControl {
+    /// The listener while `--control` is on; nil otherwise. Set once at start-up.
+    static var channel: ControlChannel?
+
+    /// Where it listens unless `--control` names a path: in the user's own temporary folder,
+    /// which only their account can open.
+    nonisolated static var defaultSocketPath: String {
+        FileManager.default.temporaryDirectory.appendingPathComponent("lepine-control.sock").path
+    }
+
+    /// Starts listening at `path`, saying where on standard error (or why it couldn't: the app
+    /// runs on without it).
+    static func start(at path: String) {
+        do {
+            channel = try ControlChannel(path: path) { line in await reply(to: line) }
+            FileHandle.standardError.write(Data("Lepine: listening for control commands on \(path)\n".utf8))
+        } catch {
+            FileHandle.standardError.write(Data("Lepine: no control channel: \(error)\n".utf8))
+        }
+    }
+
+    static func stop() {
+        channel?.close()
+    }
+
+    /// The reply to one line: a result, "ok", or "error: …".
+    static func reply(to line: String) async -> String {
+        do {
+            return try await run(try ControlCommand.parse(line))
+        } catch let error as ControlError {
+            return "error: \(error.message)"
+        } catch {
+            return "error: \(error)"
+        }
+    }
+
+    private static func run(_ command: ControlCommand) async throws -> String {
+        switch command {
+        case .help:
+            return ControlCommand.helpText
+        case .get(let option?):
+            return try value(of: option)
+        case .get(nil):
+            return try ControlOption.allCases.map { "\($0.rawValue)=\(try value(of: $0))" }.joined(separator: " ")
+        case .set(let option, let value):
+            try set(option, to: value)
+            return "ok"
+        case .stats:
+            guard let (summary, size, time) = try window().renderer.latestStatistics else {
+                throw ControlError("no frames measured yet")
+            }
+            // A window that stopped drawing (hidden, on another Space) would otherwise report its
+            // last numbers as if they were current.
+            guard ProcessInfo.processInfo.systemUptime - time < 2 else {
+                throw ControlError("no frames drawn in the last 2 s (is the window hidden?)")
+            }
+            var parts = [String(format: "fps %.1f", summary.framesPerSecond)]
+            if let mean = summary.meanGPUTime, let slowest = summary.slowestGPUTime {
+                parts.append(String(format: "gpu-ms %.2f slowest-ms %.2f", mean * 1000, slowest * 1000))
+            }
+            parts.append("size \(Int(size.width))x\(Int(size.height))")
+            return parts.joined(separator: " ")
+        case .camera(nil):
+            let camera = try window().renderer.camera
+            return String(format: "yaw %.4f pitch %.4f distance %.3f target %.3f %.3f %.3f",
+                          camera.yaw, camera.pitch, camera.distance,
+                          camera.target.x, camera.target.y, camera.target.z)
+        case .camera(let change?):
+            let renderer = try window().renderer
+            var camera = renderer.camera
+            if let yaw = change.yaw { camera.yaw = yaw }
+            if let pitch = change.pitch { camera.pitch = pitch }
+            if let distance = change.distance { camera.distance = distance }
+            if let target = change.target { camera.target = target }
+            renderer.camera = camera.clamped()
+            return "ok"
+        case .resetView:
+            try window().renderer.camera = .back
+            return "ok"
+        case .screenshot(let path):
+            let (window, renderer) = try window()
+            // A minimized window draws nothing, so its next frame would never come.
+            guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
+            let image = await withCheckedContinuation { continuation in
+                renderer.captureNextFrame { continuation.resume(returning: $0) }
+            }
+            // Off the main thread: a full-screen PNG takes long enough to drop frames.
+            let written = await Task.detached { (try? image.writePNG(to: URL(fileURLWithPath: path))) != nil }.value
+            guard written else { throw ControlError("couldn't write \(path)") }
+            return "ok \(image.width)x\(image.height) \(path)"
+        case .time:
+            return timeText(try window().renderer.clock.time(at: Date()).secondsSinceMidnight)
+        }
+    }
+
+    /// Seconds since midnight as `time` replies, HH:MM:SS.mmm. Rounded to whole milliseconds
+    /// before splitting, so 59.9996 s never shows as "60.000".
+    nonisolated static func timeText(_ seconds: Double) -> String {
+        let ms = Int((seconds * 1000).rounded()) % 86_400_000
+        return String(format: "%02ld:%02ld:%02ld.%03ld", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+    }
+
+    // MARK: Options
+
+    private static var defaults: UserDefaults { .standard }
+
+    private static func value(of option: ControlOption) throws -> String {
+        func onOff(_ key: String) -> String { defaults.bool(forKey: key) ? "on" : "off" }
+        switch option {
+        case .dial: return defaults.string(forKey: ViewSettings.dial) ?? ""
+        case .frame: return onOff(ViewSettings.showsFrame)
+        case .finishes:
+            let on = ViewSettings.finishKeys.filter { defaults.bool(forKey: $0.key) }.map(\.finish)
+            if on.count == ViewSettings.finishKeys.count { return "all" }
+            if on.isEmpty { return "none" }
+            return Finishes.names.filter { on.contains($0.finish) }.map(\.name).joined(separator: ",")
+        case .rayTracing: return onOff(ViewSettings.rayTracing)
+        case .denoiser: return defaults.string(forKey: ViewSettings.denoiser) ?? ""
+        case .ambientOcclusion: return onOff(ViewSettings.ambientOcclusion)
+        case .antialiasing: return onOff(ViewSettings.antialiasing)
+        case .depthOfField: return defaults.string(forKey: ViewSettings.aperture) ?? ""
+        case .statistics: return onOff(ViewSettings.showsStatistics)
+        case .speed: return try window().renderer.clock.speed.name
+        case .fullscreen: return try window().window.styleMask.contains(.fullScreen) ? "on" : "off"
+        }
+    }
+
+    /// `value` is already checked by `ControlCommand.parse`.
+    private static func set(_ option: ControlOption, to value: String) throws {
+        let on = value == "on"
+        switch option {
+        case .dial: defaults.set(value, forKey: ViewSettings.dial)
+        case .frame: defaults.set(on, forKey: ViewSettings.showsFrame)
+        case .finishes:
+            let finishes = Finishes(argument: value) ?? .all
+            for (key, finish) in ViewSettings.finishKeys { defaults.set(finishes.contains(finish), forKey: key) }
+        case .rayTracing: defaults.set(on, forKey: ViewSettings.rayTracing)
+        case .denoiser: defaults.set(value, forKey: ViewSettings.denoiser)
+        case .ambientOcclusion: defaults.set(on, forKey: ViewSettings.ambientOcclusion)
+        case .antialiasing: defaults.set(on, forKey: ViewSettings.antialiasing)
+        case .depthOfField: defaults.set(value, forKey: ViewSettings.aperture)
+        case .statistics: defaults.set(on, forKey: ViewSettings.showsStatistics)
+        case .speed:
+            // The clock is the app's, not a kept setting: View → Speed's own route.
+            guard let speed = WatchClock.Speed(name: value) else { return }
+            NotificationCenter.default.post(name: .setSpeed, object: nil, userInfo: ["speed": speed.rawValue])
+        case .fullscreen:
+            let window = try window().window
+            if window.styleMask.contains(.fullScreen) != on { window.toggleFullScreen(nil) }
+        }
+    }
+
+    // MARK: The window
+
+    /// The main window and its renderer; else the first Lepine window on screen; else any, even
+    /// minimized or on another Space (settings still work there; a screenshot needs it drawing).
+    private static func window() throws -> (window: NSWindow, renderer: WindowRenderer) {
+        let windows = NSApp.windows
+        let ordered = windows.filter(\.isMainWindow) + windows.filter { !$0.isMainWindow && $0.isVisible }
+            + windows.filter { !$0.isMainWindow && !$0.isVisible }
+        for window in ordered {
+            if let view = window.contentView.flatMap(movementView(in:)), let renderer = view.windowRenderer {
+                return (window, renderer)
+            }
+        }
+        throw ControlError("no Lepine window open")
+    }
+
+    private static func movementView(in view: NSView) -> OrbitingMTKView? {
+        if let view = view as? OrbitingMTKView { return view }
+        for subview in view.subviews {
+            if let found = movementView(in: subview) { return found }
+        }
+        return nil
+    }
+}
+
+extension Notification.Name {
+    /// The control channel's `set speed`: the app's clock changes speed, as by View → Speed.
+    static let setSpeed = Notification.Name("LepineSetSpeed")
+}

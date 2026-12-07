@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: step 9 done; next is step 10.
+app. Batch v1.1 in progress: steps 9 and 10 done; next is step 11.
 
 ## Finished steps
 
@@ -37,6 +37,7 @@ app. Batch v1.1 in progress: step 9 done; next is step 10.
 | 8b | About panel (version, credits with links, license), version 1.0 and an icon rendered from the dial side for `build/Lepine.app` (`scripts/make-icon.swift`), README rewritten for v1.0 with screenshots; full screen checked; `AboutPanelTests` |
 | 8c | Batch-end checks (docs read against the code, fresh-eyes code review, `state.md` trimmed, Metal validation, assets); reference images re-approved and ray tracing kept as the window's default (owner, 2026-12-06); `Calibre.init` checks the hairspring's swing; tagged `v1.0` |
 | 9 | Panning: shift-drag or right-drag moves the orbit target, the grabbed point following the pointer, within 30 mm of the center; View → Reset View (⌘0); `OrbitCameraTests` |
+| 10 | Control channel: `--control` listens on an owner-only Unix socket for text lines: get and set every View option (full screen included), `stats`, `camera`, `reset-view`, `screenshot` of the presented frame, `time`; settings through the menus' user-defaults keys (`ViewSettings`); `ControlCommandTests`, `ControlChannelTests` |
 
 ## Batch-end checks
 
@@ -359,11 +360,10 @@ outlines: re-read with the owner before each.
 - **9 — Panning (done):** shift-drag and right-drag move the camera sideways (plain drag still orbits);
   View → Reset View brings it back. Panning moves the orbit target, so depth of field's focus
   moves with it. Small; `OrbitCamera` and the window's mouse handling.
-- **10 — Control channel:** with `--control`, the running app listens on a Unix socket (a local
+- **10 — Control channel (done):** with `--control`, the running app listens on a Unix socket (a local
   file only the owner's account can open, not the network) for plain-text lines: set any View-menu
-  option, read the statistics (fps, GPU time), read or set the camera, save a screenshot into
-  `build/`. Off by default. For checking the real window and for step 11's measurements without
-  clicking menus. App module only, Apple frameworks only; tests send commands and read replies.
+  option, read the statistics (fps, GPU time), read or set the camera, save a screenshot to a given path. Off by default. For checking the real window and for step 11's measurements without
+  clicking menus. App module, plus copying a presented frame in Renderer; Apple frameworks only; tests send commands and read replies.
   Foldscape parked the same idea; Lepine's could be reused there later.
 - **11 — Measure, then cap the frame rate:** watts as well as milliseconds. The owner runs
   `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app

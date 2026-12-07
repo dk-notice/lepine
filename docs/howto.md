@@ -18,6 +18,7 @@ swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # o
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
 swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
+swift run Lepine --control                               # take text commands over a socket (control-channel.md)
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
 .build/release/Lepine --render frame.png --time 10:08:30
@@ -135,7 +136,7 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
 
 ## Checking it works
 
-Two ways. `--render` takes `--size`, `--time HH:MM:SS[.fff]`, `--view dial|back|back-flat`,
+Three ways. `--render` takes `--size`, `--time HH:MM:SS[.fff]`, `--view dial|back|back-flat`,
 `--dial ring|full|none`, `--frame on|off` (`off` shows the train the bridges cover),
 `--ray-tracing on|off|window`, `--denoiser accumulation|metalFX|none`, `--ambient-occlusion on|off`,
 `--samples <count>`, `--finishes all|none|cotes,perlage,graining,bluing`,
@@ -159,6 +160,14 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    (`scripts/make-app.sh`, above): with it they read and press the View menu, drag, scroll and
    capture the window, in the background. Open it from outside Claude Code's command sandbox,
    which stops the window drawing (it shows "Measuring…" and nothing else).
+3. **The control channel:** open the app with `open build/Lepine.app --args --control` (from
+   outside the sandbox, as above), then send lines with
+   `nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"`: set any View option, move the
+   camera, `screenshot <absolute path>` for the window's frame exactly as drawn, `stats` for
+   frames per second and GPU time, `time` for the time the hands show
+   ([control-channel.md](features/control-channel.md)). No desktop control needed. The settings
+   it changes are the owner's own (the menus' and the next launch's): note them first
+   (`defaults read io.github.dk-notice.lepine`) and set them back afterwards.
 
 Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
 judged by eye on the running app. View → Show Statistics shows frames per second and GPU time a

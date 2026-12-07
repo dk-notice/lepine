@@ -114,7 +114,11 @@ swift run Lepine --render frame.png --ray-tracing window  # as the window draws 
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4
+swift run Lepine --control                              # take text commands over a local socket
 ```
+
+`--control` lets scripts drive the running window: set View options, move the camera, read the
+frame rate, save screenshots ([Control channel](docs/features/control-channel.md)).
 
 The first run builds the app, which takes a minute. See
 [App window and offscreen render](docs/features/app-and-render.md).

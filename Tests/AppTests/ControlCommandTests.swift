@@ -1,0 +1,73 @@
+import Testing
+@testable import LepineApp
+
+/// The control channel's lines (step 10) read into commands, and anything else answered with a
+/// message saying what is wrong rather than doing something unasked.
+@Suite struct ControlCommandTests {
+    private func parse(_ line: String) -> Result<ControlCommand, ControlError> {
+        Result { () throws(ControlError) in try ControlCommand.parse(line) }
+    }
+
+    /// Every option takes each of the choices `help` lists for it, by the names `--render` uses.
+    @Test func everyListedChoiceIsAccepted() throws {
+        for option in ControlOption.allCases {
+            for choice in option.choices.split(separator: "|").map(String.init) {
+                #expect(try ControlCommand.parse("set \(option.rawValue) \(choice)") == .set(option, choice))
+            }
+        }
+    }
+
+    @Test func settingsTakeTheRenderCommandsValues() {
+        #expect(parse("set ray-tracing off") == .success(.set(.rayTracing, "off")))
+        #expect(parse("set depth-of-field f/8") == .success(.set(.depthOfField, "f/8")))
+        #expect(parse("set finishes cotes,bluing") == .success(.set(.finishes, "cotes,bluing")))
+        #expect(parse("  set   dial   none ") == .success(.set(.dial, "none")))
+    }
+
+    /// A wrong value, option or command changes nothing and says what was expected.
+    @Test func mistakesAreRefusedWithAMessage() throws {
+        for line in ["set dial square", "set frame yes", "set finishes cotes,stripes", "set speed 2",
+                     "set nothing on", "get nothing", "set dial", "fly", "", "stats now", "time 12:00:00",
+                     "screenshot shot.png", "screenshot"] {
+            guard case .failure(let error) = parse(line) else {
+                Issue.record("\"\(line)\" was accepted")
+                continue
+            }
+            #expect(!error.message.isEmpty)
+        }
+        guard case .failure(let error) = parse("set dial square") else { return }
+        #expect(error.message.contains("ring|full|none"))
+    }
+
+    @Test func getReadsOneOptionOrAll() {
+        #expect(parse("get") == .success(.get(nil)))
+        #expect(parse("get antialiasing") == .success(.get(.antialiasing)))
+    }
+
+    /// The camera line sets only what it names; anything not a finite number is refused.
+    @Test func cameraSetsOnlyWhatItNames() {
+        #expect(parse("camera") == .success(.camera(nil)))
+        #expect(parse("camera pitch -0.5") == .success(.camera(.init(pitch: -0.5))))
+        #expect(parse("camera yaw 3.1416 distance 40 target 1 -2 0.5")
+            == .success(.camera(.init(yaw: 3.1416, distance: 40, target: [1, -2, 0.5]))))
+        for line in ["camera yaw", "camera yaw nan", "camera distance inf", "camera target 1 2",
+                     "camera roll 1", "camera yaw 1 yaw 2"] {
+            guard case .failure = parse(line) else {
+                Issue.record("\"\(line)\" was accepted")
+                continue
+            }
+        }
+    }
+
+    /// The `time` reply is always a real time of day, even a moment before a minute or midnight.
+    @Test func timeRepliesAreRealTimesOfDay() {
+        #expect(RemoteControl.timeText(10 * 3600 + 8 * 60 + 30.25) == "10:08:30.250")
+        #expect(RemoteControl.timeText(10 * 3600 + 8 * 60 + 59.9996) == "10:09:00.000")
+        #expect(RemoteControl.timeText(86_399.9999) == "00:00:00.000")
+    }
+
+    /// The path is the rest of the line, so a folder with a space in its name works.
+    @Test func screenshotTakesTheRestOfTheLine() {
+        #expect(parse("screenshot /Users/a b/shot.png") == .success(.screenshot(path: "/Users/a b/shot.png")))
+    }
+}
