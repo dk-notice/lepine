@@ -52,9 +52,12 @@ public enum Jewels {
                 outwardTowardsBack = towardsBack
             }
             // Heights where the shape steps, counted in from the outward face, rounded to a
-            // nanometer as `FramePart.init(_:outline:from:to:cutting:)` does.
+            // nanometer as `FramePart.init(_:outline:from:to:cutting:)` does; a cut deeper than the
+            // jewel goes through it.
             func rounded(_ z: Double) -> Double { (z * 1e6).rounded() / 1e6 }
-            let depths = Set(([0, top - bottom, chamferDepth] + holes.map(\.depth)).map(rounded)).sorted()
+            let thickness = rounded(top - bottom)
+            let depths = Set(([0, top - bottom, chamferDepth] + holes.map(\.depth)).map(rounded))
+                .filter { $0 <= thickness }.sorted()
             var rings = zip(depths, depths.dropFirst()).map { near, far -> FramePart.Turning.Ring in
                 let inner = holes.filter { rounded($0.depth) >= far }.map(\.radius).max() ?? 0
                 let outer = rounded(chamferDepth) >= far ? radius - chamferWidth : radius

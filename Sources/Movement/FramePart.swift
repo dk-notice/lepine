@@ -60,8 +60,9 @@ public struct FramePart: Sendable {
     public var name: String
     public var slabs: [Slab]
     public var metal: TrainPart.Metal
-    /// Set for a turned part (`init(_:turnedAbout:rings:metal:)`), whose slabs are its rings.
-    public var turning: Turning?
+    /// Set for a turned part (`init(_:turnedAbout:rings:metal:)`), whose slabs are its rings;
+    /// set only there, so the rings drawn and the slabs tested stay one shape.
+    public private(set) var turning: Turning?
     /// For a fixed wheel (the winding works' ratchet and crown wheels): its center, in the root
     /// frame, where a circular finish is centered. Nil for anything else.
     public var wheelCenter: SIMD2<Double>?
@@ -94,6 +95,8 @@ public struct FramePart: Sendable {
         precondition(!rings.isEmpty, "\(name): a turned part needs a ring")
         for (lower, upper) in zip(rings, rings.dropFirst()) {
             precondition(lower.top == upper.bottom, "\(name): each ring must start where the one below ends")
+            precondition(upper.inner < lower.outer && lower.inner < upper.outer,
+                         "\(name): neighboring rings must overlap, or the part falls into pieces")
         }
         for ring in rings {
             precondition(ring.inner >= 0 && ring.outer > ring.inner, "\(name): a ring must be wider than its hole")
