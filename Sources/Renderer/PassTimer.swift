@@ -172,14 +172,17 @@ final class PassTimestamps {
 extension MTLCommandBuffer {
     /// A compute encoder labeled for `pass`, timed if `timing` is given.
     func makeComputeCommandEncoder(_ pass: GPUPass, timing: PassTimestamps?) -> MTLComputeCommandEncoder? {
-        let descriptor = MTLComputePassDescriptor()
+        let encoder: MTLComputeCommandEncoder?
         if let timing, let (start, end) = timing.next(pass) {
+            let descriptor = MTLComputePassDescriptor()
             let attachment = descriptor.sampleBufferAttachments[0]!
             attachment.sampleBuffer = timing.buffer
             attachment.startOfEncoderSampleIndex = start
             attachment.endOfEncoderSampleIndex = end
+            encoder = makeComputeCommandEncoder(descriptor: descriptor)
+        } else {
+            encoder = makeComputeCommandEncoder()
         }
-        let encoder = makeComputeCommandEncoder(descriptor: descriptor)
         encoder?.label = pass.label
         return encoder
     }
@@ -207,28 +210,34 @@ extension MTLCommandBuffer {
     /// An acceleration-structure encoder labeled for `pass`, timed if `timing` is given.
     func makeAccelerationStructureCommandEncoder(_ pass: GPUPass,
                                                  timing: PassTimestamps?) -> MTLAccelerationStructureCommandEncoder? {
-        let descriptor = MTLAccelerationStructurePassDescriptor()
+        let encoder: MTLAccelerationStructureCommandEncoder?
         if let timing, let (start, end) = timing.next(pass) {
+            let descriptor = MTLAccelerationStructurePassDescriptor()
             let attachment = descriptor.sampleBufferAttachments[0]!
             attachment.sampleBuffer = timing.buffer
             attachment.startOfEncoderSampleIndex = start
             attachment.endOfEncoderSampleIndex = end
+            encoder = makeAccelerationStructureCommandEncoder(descriptor: descriptor)
+        } else {
+            encoder = makeAccelerationStructureCommandEncoder()
         }
-        let encoder = makeAccelerationStructureCommandEncoder(descriptor: descriptor)
-        encoder.label = pass.label
+        encoder?.label = pass.label
         return encoder
     }
 
     /// A blit encoder labeled for `pass`, timed if `timing` is given.
     func makeBlitCommandEncoder(_ pass: GPUPass, timing: PassTimestamps?) -> MTLBlitCommandEncoder? {
-        let descriptor = MTLBlitPassDescriptor()
+        let encoder: MTLBlitCommandEncoder?
         if let timing, let (start, end) = timing.next(pass) {
+            let descriptor = MTLBlitPassDescriptor()
             let attachment = descriptor.sampleBufferAttachments[0]!
             attachment.sampleBuffer = timing.buffer
             attachment.startOfEncoderSampleIndex = start
             attachment.endOfEncoderSampleIndex = end
+            encoder = makeBlitCommandEncoder(descriptor: descriptor)
+        } else {
+            encoder = makeBlitCommandEncoder()
         }
-        let encoder = makeBlitCommandEncoder(descriptor: descriptor)
         encoder?.label = pass.label
         return encoder
     }

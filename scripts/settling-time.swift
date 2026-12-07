@@ -2,16 +2,20 @@
 // `record` with a clean `still` of the same view, and finds the first frame from which every
 // frame stays within a set distance of it.
 //
-//   swift scripts/settling-time.swift <recording folder> <still.png> [levels]
+//   swift -O scripts/settling-time.swift <recording folder> <still.png> [levels]
+//
+// (-O matters: unoptimized, 60 full-screen frames took 3.5 minutes.)
 //
 // Distance: the mean difference per color channel, in 8-bit sRGB levels (0 to 255), as
-// LiveRayTracingTests measures it. `levels` is the limit, 4 if not given. Prints each frame's
+// LiveRayTracingTests measures it, over the movement's pixels only: those where the still isn't
+// the plain background (sRGB 30, 30, 32: `FrameRenderer.backgroundSRGB`), which is exact in
+// every frame and would only water the number down. `levels` is the limit, 4 if not given. Prints each frame's
 // distance, then "settled at frame N" (frames counted from 0, the first frame recorded) or "not
 // settled"; exits 1 if it can't compare or never settles.
 //
 // A recording to compare, over the control channel (`docs/features/control-channel.md`):
-//   set speed stopped; camera yaw 2; still 256 /tmp/s/still.png; camera yaw 2.3; camera yaw 2;
-//   record 60 /tmp/s/frames
+//   set speed stopped; camera yaw 2; still 256 /tmp/s/still.png; camera yaw 2.3; then, sent on
+//   one connection so no frame comes between them, camera yaw 2 and record 60 /tmp/s/frames
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -31,19 +35,25 @@ func pixels(_ path: String) -> (bytes: [UInt8], width: Int, height: Int)? {
     return drawn ? (bytes, image.width, image.height) : nil
 }
 
-/// Mean difference per color channel, in levels.
-func distance(_ a: [UInt8], _ b: [UInt8]) -> Double {
-    var sum = 0
-    for k in stride(from: 0, to: a.count, by: 4) {
-        for c in 0..<3 { sum += abs(Int(a[k + c]) - Int(b[k + c])) }
+/// Whether pixel `k` (its byte offset) of the still shows part of the movement.
+func isMovement(_ still: [UInt8], _ k: Int) -> Bool {
+    still[k] != 30 || still[k + 1] != 30 || still[k + 2] != 32
+}
+
+/// Mean difference per color channel over the movement's pixels, in levels.
+func distance(_ frame: [UInt8], _ still: [UInt8]) -> Double {
+    var sum = 0, pixels = 0
+    for k in stride(from: 0, to: still.count, by: 4) where isMovement(still, k) {
+        for c in 0..<3 { sum += abs(Int(frame[k + c]) - Int(still[k + c])) }
+        pixels += 1
     }
-    return Double(sum) / Double(a.count / 4 * 3)
+    return pixels == 0 ? 0 : Double(sum) / Double(pixels * 3)
 }
 
 let arguments = CommandLine.arguments
 guard (3...4).contains(arguments.count), let still = pixels(arguments[2]),
       let limit = arguments.count == 4 ? Double(arguments[3]) : 4 else {
-    print("usage: swift scripts/settling-time.swift <recording folder> <still.png> [levels]")
+    print("usage: swift -O scripts/settling-time.swift <recording folder> <still.png> [levels]")
     exit(1)
 }
 let names = ((try? FileManager.default.contentsOfDirectory(atPath: arguments[1])) ?? [])
