@@ -77,6 +77,12 @@ Code terms:
 - **Control channel** (`ControlChannel`, `ControlCommand`, `RemoteControl`): with `--control`,
   a local socket taking text commands that do what the View menu, the mouse and the statistics
   overlay do; `ViewSettings` holds the View settings' keys shared with the menus.
+- **Display link** (`CADisplayLink`): macOS's per-refresh timer; it draws the window at View →
+  Frame Rate's pace and gives each frame its **target**, the refresh it is meant for.
+- **Presentation delay** (`PresentationDelay`): how long after its target a frame really reaches
+  the screen (25 ms at 120 fps in a window), learned from Metal; each frame is posed for target
+  plus delay. **Frame check** (`FrameCheck`): the control channel's `frames`, how well frames
+  kept up.
 - **Orbit camera** (`OrbitCamera`): the viewer's position round the movement, as yaw, pitch and
   distance from a target point, changed by dragging and zooming; panning moves the target.
 - **Beat count:** whole beats since midnight on the dial. **Train beats**
@@ -154,7 +160,7 @@ Code terms:
 | `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
 | `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, materials, the studio environment and its prefiltering (`Resources/` holds the studio image), ray tracing, screen-space ambient occlusion, antialiasing (supersampling, temporal antialiasing, motion vectors), depth of field, tone mapping, camera, uploaded meshes, offscreen images |
-| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Finishes, View → Ray Tracing, View → Denoiser, View → Ambient Occlusion, View → Antialiasing, View → Depth of Field, View → Speed, View → Reset View and View → Show Statistics menus, `--render`; the About panel (`AboutPanel`, which holds the version); the statistics overlay (`FrameStatistics`, `StatisticsOverlay`); the clock and slow motion; the orbit camera and its mouse input; the control channel (`ControlChannel`, `ControlCommand`, `RemoteControl`, `ViewSettings`) |
+| `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Finishes, View → Ray Tracing, View → Denoiser, View → Ambient Occlusion, View → Antialiasing, View → Depth of Field, View → Frame Rate (`FrameRate`), View → Speed, View → Reset View and View → Show Statistics menus, `--render`; the About panel (`AboutPanel`, which holds the version); the statistics overlay (`FrameStatistics`, `StatisticsOverlay`); frame timing (`PresentationDelay`, `FrameCheck`); the clock and slow motion; the orbit camera and its mouse input; the control channel (`ControlChannel`, `ControlCommand`, `RemoteControl`, `ViewSettings`) |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |
 | `scripts/` | `test.sh` (build and test; `--no-gpu` skips the suites in `gpu-tests.txt`), `check-docs.py` (doc checks), `measure-cad.py` (measurements from the CAD model), `render-references.sh` and `compare-images.swift` (new reference images, compared as the test compares them), `template.py` (keeps the shared workflow text in step with the project template), `make-app.sh` (`build/Lepine.app`, with its version and an icon made by `make-icon.swift` from a render) |
 | `docs/` | Plan, feature pages, how-tos |

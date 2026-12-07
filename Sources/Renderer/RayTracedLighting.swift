@@ -162,6 +162,7 @@ final class RayTracedLighting {
             guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
                 throw RendererError.setupFailed("ray-tracing encoder")
             }
+            encoder.label = "Ray tracing"
             encoder.setComputePipelineState(tracePipeline)
             for (i, texture) in [targets.position, targets.normal, targets.specular, targets.diffuse,
                                  light, environment.prefiltered, environment.dfg, targets.studioLight,
@@ -203,6 +204,7 @@ final class RayTracedLighting {
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             throw RendererError.setupFailed("surface encoder")
         }
+        encoder.label = "Surfaces (G-buffer)"
         var frame = frame
         var motion = MotionUniforms(viewProjection: request.viewProjection,
                                     previousViewProjection: request.previousViewProjection,

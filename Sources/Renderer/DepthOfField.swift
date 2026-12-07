@@ -104,6 +104,7 @@ final class DepthOfField {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("depth of field encoder")
         }
+        encoder.label = "Depth of field"
         var uniforms = Self.uniforms(camera: camera, fNumber: fNumber, height: light.height,
                                      carriesBackground: carriesBackground)
         encoder.setBytes(&uniforms, length: MemoryLayout<DepthOfFieldUniforms>.stride, index: 0)

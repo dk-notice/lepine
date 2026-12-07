@@ -40,6 +40,7 @@ file, when it quits.
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in the View menu |
 | `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h>`, over the last half second; `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet |
+| `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
 | `reset-view` | `ok`; View → Reset View |
@@ -49,17 +50,35 @@ file, when it quits.
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
 `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
-`depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100), `statistics` and
-`fullscreen`. The others take `on` or `off`. A mistake gets `error: <what was wrong>` and changes
+`depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100), `frame-rate`
+(120, 60, 30), `statistics` and `fullscreen`. The others take `on` or `off`. A mistake gets `error: <what was wrong>` and changes
 nothing.
+
+A `frames` check (step 11a) answers how well the window kept up:
+
+```
+$ echo 'frames 10' | nc -U "$S"
+frames 1226 missed 0 not-shown 0 gpu-ms 7.46 slowest-ms 8.88 prepare-slowest-ms 2.95 pose-error-ms -0.22 worst-ms 16.67 over 10.22 s at 120 fps
+```
+
+- `frames`: frames prepared. `missed`: refreshes at the frame rate that showed no new frame
+  (a gap of two intervals on screen is one). `not-shown`: frames rendered that never reached
+  the screen (a display asleep or a window covered shows them all here).
+- `gpu-ms`, `slowest-ms`: GPU time a frame, as `stats` measures it. `prepare-slowest-ms`: the
+  longest the CPU took to prepare a frame, which shows a stall such as posing a part
+  separately (`state.md`, "Draw a frame from one `Calibre.pose(at:)`").
+- `pose-error-ms`, `worst-ms`: how far the moment each frame was posed for missed the moment
+  it was seen, the mean (positive: late) and the largest either way.
+- `over`: the time really recorded, a little longer than asked. `at`: the frame rate the display
+  link ran at when it ended.
 
 ## How it works
 
 `ControlChannel` is a Unix-domain socket: a file other programs on the Mac can connect to. Only
 the owner's account can open it (mode 0600, inside a folder only they can read), and it isn't a
 network port. A thread waits for connections, and each connection gets a thread that reads lines.
-For each line it waits up to 10 s for the reply, then answers `error: timed out`, so a client
-never hangs. A socket file left by an app that crashed is replaced. One that another running
+For each line it waits up to 10 s for the reply (10 s plus the recording time for `frames`), then
+answers `error: timed out`, so a client never hangs. A socket file left by an app that crashed is replaced. One that another running
 Lepine still answers is left alone, and the new app runs on without a channel.
 
 `ControlCommand` reads a line into a command, checking each value against the option's choices.
@@ -90,8 +109,9 @@ last half second.
 - `Sources/LepineApp/LepineMain.swift`: reads `--control`.
 - `Sources/LepineApp/LepineApp.swift`: starts and stops the channel; turns `set speed` into a
   clock change.
-- `Sources/LepineApp/MovementView.swift`: `WindowRenderer`'s screenshots (`captureNextFrame`)
-  and `latestStatistics`; the drawable not framebuffer-only with `--control`.
+- `Sources/LepineApp/MovementView.swift`: `WindowRenderer`'s screenshots (`captureNextFrame`),
+  `latestStatistics` and `checkFrames(for:)`; the drawable not framebuffer-only with `--control`.
+- `Sources/LepineApp/FrameCheck.swift`: what `frames` records and reports.
 - `Sources/Renderer/FrameRenderer.swift` (`renderFrame`'s `captureHandler`) and
   `Sources/Renderer/OffscreenImage.swift` (`encodeCapture`): the copy of a presented frame.
 
@@ -104,6 +124,8 @@ last half second.
   - `camera` sets only what it names and refuses anything but finite numbers
   - a screenshot path may hold spaces
   - `time` never shows 60 seconds
+  - `frames` takes whole seconds from 1 to 60, and its reply may take that long plus 10 s
+- `FrameCheckTests`: what `frames` reports, from made-up frame times ([app-and-render.md](app-and-render.md))
 - `ControlChannelTests`, over a real socket:
   - lines get replies in order, and blank lines get none
   - a last line without a newline is answered
@@ -136,6 +158,10 @@ last half second.
 - A minimized window refuses screenshots. A window that isn't drawing (covered, on another
   Space) times out after 10 s, and `stats` refuses numbers more than 2 s old.
 - `set fullscreen` answers before the animation ends (about a second). Wait before measuring.
+- `frames` during a frame-rate change mixes both rates' frames and judges gaps by the rate at its
+  end; wait a second after `set frame-rate`. One check at a time: a second gets an error. A
+  minimized window is refused at once; a check that drew no frames (window hidden, display
+  asleep) answers `error: no frames drawn`.
 - A setting the menu greys out (the denoiser with ray tracing off) can still be set. It is
   stored and has no effect, as in the menu.
 - With `--control`, frame statistics are gathered every frame and the drawable isn't
@@ -157,3 +183,5 @@ last half second.
   can read replies without a parser (step 10).
 - Full screen and the hands' time added to the plan's list (owner agreed 2026-12-06): step 11
   measures full screen.
+- The frame check is a command, `frames <seconds>`, not a separate `--measure-frames` launch, so
+  step 11b can measure mode after mode without relaunching (owner agreed, 2026-12-06).

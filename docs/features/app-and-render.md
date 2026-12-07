@@ -2,8 +2,9 @@
 
 ## What it does
 
-Lepine opens a window and draws the movement with Metal, up to 120 times a second (the display's
-refresh rate), at the current local time. Drag to turn the watch round, shift-drag or right-drag
+Lepine opens a window and draws the movement with Metal, 120 times a second by default (View →
+Frame Rate: 120, 60 or 30; a display that refreshes more slowly limits it), at the current local
+time, each frame posed for the moment it reaches the screen. Drag to turn the watch round, shift-drag or right-drag
 to move it sideways, scroll or pinch to zoom. The `--render` command draws one frame without a
 window, at the current time or a chosen one, from the back or the dial side, and saves it as a
 PNG.
@@ -48,7 +49,9 @@ picks the dial for every window ([Dial](dial.md)); View → Frame shows or hides
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
 ([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Antialiasing
 smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
-what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Speed slows every window to 1/10 or 1/100 of real time, or back
+what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Frame Rate
+draws 120, 60 or 30 frames a second, kept between launches (fewer frames use less power but
+don't make each frame look better); View → Speed slows every window to 1/10 or 1/100 of real time, or back
 ([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
 second (below). Lepine → About Lepine shows the icon, the version, what Lepine is, the credits
@@ -154,12 +157,28 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   by its material and the studio into a high-range image, antialiased
   ([Antialiasing](antialiasing.md)), optionally blurred by depth of field ([Depth of field](depth-of-field.md),
   blended in as the last pass reads it), which a last pass tone-maps into the target ([Materials and lighting](materials-and-lighting.md)).
-- The window is an `MTKView`, wrapped for SwiftUI by `MovementView`. For each frame,
-  `WindowRenderer` reads the clock (`WatchClock`: `Date()` in the current time zone, or slowed
-  time while View → Speed is slowed; all windows share one), asks the scene for that
-  time seen from the window's camera and passes it to the renderer. All windows share one
-  renderer and one scene.
-- While View → Show Statistics is on, `WindowRenderer` hands `renderFrame` a GPU-time handler:
+- The window is an `MTKView`, wrapped for SwiftUI by `MovementView`, paused so its own timer
+  never draws. `WindowRenderer` draws it from a display link (`NSView.displayLink`, which
+  follows the window from screen to screen) whose frame-rate range is View → Frame Rate's
+  choice. The link gives each frame's target, the refresh it is meant for. The frame is posed
+  for target + the presentation delay (`PresentationDelay`): how long after its target a frame
+  has really been reaching the screen, learned from Metal's presented handlers (smoothed over
+  about 10 frames, learned again on a frame-rate change). For that moment `WindowRenderer`
+  reads the clock (`WatchClock`: the local time, or slowed time while View → Speed is slowed;
+  all windows share one), asks the scene for that time seen from the window's camera and passes
+  it to the renderer. All windows share one renderer and one scene.
+- Below the screen's refresh rate (60 or 30 on a 120 Hz screen) the renderer presents each
+  frame with `present(_:afterMinimumDuration:)` at the chosen interval, so frames keep an even
+  gap; at the screen's own rate it presents as soon as it can.
+- The control channel's `frames <seconds>` records each frame's preparation time (CPU), GPU
+  time and time on screen against the moment it was posed for (`FrameCheck`), and reports
+  missed refreshes, frames never shown and how far poses missed
+  ([control-channel.md](control-channel.md)).
+- Each GPU pass has a label ("Ray tracing", "Surfaces (G-buffer)", "Accumulation", "Tone
+  mapping", …), set where its encoder is made, so a Metal System Trace (`xctrace`) shows each
+  pass's time by name (step 11a, for step 11b's measurements).
+- While View → Show Statistics is on, with `--control`, or during a `frames` check,
+  `WindowRenderer` hands `renderFrame` a GPU-time handler:
   the Renderer adds it to the frame's last command buffer before the commit, and when that buffer
   completes (on a Metal thread) it passes the frame's GPU time, `FrameRenderer.gpuTime(of:)`.
   The handler posts it to a `GPUTimeMailbox` (a lock-protected list), so the frame never waits;
@@ -193,7 +212,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
   `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`,
-  `AboutPanel.swift`
+  `AboutPanel.swift`, `FrameRate.swift`, `PresentationDelay.swift`, `FrameCheck.swift`
 - `scripts/make-app.sh`, `scripts/make-icon.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
@@ -201,7 +220,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `Sources/Movement/WatchTime.swift`
 - `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
   `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`,
-  `Tests/AppTests/FrameStatisticsTests.swift`, `Tests/AppTests/AboutPanelTests.swift`
+  `Tests/AppTests/FrameStatisticsTests.swift`, `Tests/AppTests/AboutPanelTests.swift`,
+  `Tests/AppTests/FrameCheckTests.swift`, `Tests/AppTests/PresentationDelayTests.swift`
 
 ## How it was checked
 
@@ -217,6 +237,23 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each time
   over once.
+- `FrameCheckTests`: frames on every refresh miss none; a gap counts the refreshes it spans
+  (two intervals, one missed), a wobble of under a millisecond doesn't; presentations arriving
+  out of order are sorted first; frames never shown are counted apart, and a failed render's
+  dropped drawable not at all; pose error signed in the mean and by size in the worst; the reply
+  line; GPU times and preparation summed; results arriving after recording stops still count.
+  `PresentationDelayTests`: the first frame taken whole, one odd frame moving it a tenth of
+  the way, frames never shown, early or stalled ignored, `reset()`.
+- `build/Lepine.app --control`, `frames` over the socket at 2032 × 1202 and full screen at
+  4112 × 2580, ray-traced (one-off, step 11a):
+  - Before the delay was learned: every frame at 120 fps reached the screen 25.0 ms (three
+    refreshes) after its target, steady to 0.01 ms; at 30 fps 0 ms; at 60 fps on the 120 Hz
+    screen, frames came 0 or 25 ms late, unevenly (31 missed in 5 s), until paced.
+  - After: mean pose error within ±0.6 ms at every rate. Missed refreshes: 120 fps in a
+    window 1 to 18 per 20–30 s run (under 1%), full screen 0 to 2 per 10–30 s; 60 fps in a
+    window 0 to 2 per 10 s, full screen 0 to 29 per 10–15 s; 30 fps none in five runs.
+  - The frames drawn matched each rate (about 1220, 635 and 310 in 10 s), and the hands in a
+    screenshot from the dial side matched the `time` reply.
 - The statistics overlay: window captures at 4080 × 2422 showed it in the bottom left corner,
   readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
   3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
@@ -257,8 +294,11 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 
 ## Not checked
 
-- Frame rate in the window: View → Show Statistics shows it, but no test checks it;
-  `--ray-tracing window` prints offscreen GPU times ([Ray tracing](ray-tracing.md)).
+- Frame rate in the window: no automated test runs the window; `frames` and View → Show
+  Statistics measure it by hand.
+- Whether the balance now looks smoother: judged by eye, not by Claude.
+- A screen set to a fixed lower refresh rate, an external display, and moving the window
+  between screens while it draws.
 - `--render`'s file name, `--size` and `--time` parsing have no test (`RenderCommandTests`
   covers the other options).
 - Drag, shift-drag, right-drag, scroll and pinch in the window have no test: they are tried by
@@ -281,11 +321,17 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement
   out of view (at 25 mm the view is about 13 mm tall); zooming out or View → Reset View brings
   it back.
-- Each window frame is posed at the moment it is encoded, not the moment it reaches the screen.
-  The difference is a few milliseconds and varies. That's invisible on a wheel turning once a
-  minute, but enough to make a fast part (the balance) judder. Posing at the display's
-  presentation time was planned for step 8a, which was skipped (owner, 2026-12-06); it is
-  parked in `docs/ideas.md`.
+- At 60 fps full screen, up to 3% of refreshes were missed in a run (above). The GPU's
+  slowest frames then took 16–17 ms, at or past the 16.7 ms a frame has. Its reported time a
+  frame rises as the frame rate falls (about 4.7 ms at 120 fps, 9.3 at 60, 11 at 30, in a
+  window). A guess: macOS lowers the GPU's clock when there is less to do. Step 11b measures it.
+- The GPU time a frame can be more than the frame's interval while every refresh is met (8.4 ms
+  mean at 120 fps full screen): it adds up each command buffer's own start-to-end time
+  (`FrameRenderer.gpuTime(of:)`), and a buffer's span also covers other work the GPU runs
+  alongside it (a guess: the next frame's, or the window server's).
+- The presentation delay is learned, not known ahead: for about 10 frames after a frame-rate
+  change, and after a stall, poses can be up to a few refreshes off (worst 33 ms seen just
+  after a switch).
 
 ## Decisions
 
@@ -293,8 +339,16 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   and converts to sRGB on write (the lighting itself is drawn first into a half-float image and
   tone-mapped: [Materials and lighting](materials-and-lighting.md)). So the background is stored as sRGB bytes and
   converted to linear for the clear color (step 1).
-- **`MTKView` for the window,** rather than a hand-made `CAMetalLayer` and display link.
-  It is less code, and it handles resizing and the display's refresh rate (step 1).
+- **`MTKView` for the window,** rather than a hand-made `CAMetalLayer`: it handles the drawable
+  and resizing (step 1). It is paused and drawn from a display link of the window's own, whose
+  target time says when a frame will be seen (step 11a; MTKView's timer doesn't say).
+- **Posed for the measured presentation delay, not for the link's target alone:** frames in a
+  window at 120 fps reached the screen 25 ms after the target (step 11a). Rejected: the delay
+  as a constant (it was 0 at 30 fps).
+- **`present(_:afterMinimumDuration:)` only below the screen's rate:** it evened out 60 fps on
+  a 120 Hz screen; at the screen's own rate a minimum gap would only make frames miss (step 11a).
+- **View → Frame Rate offers 30** for fun and low power, though it doesn't improve the picture
+  (owner, 2026-12-06).
 - **The Metal 3 API, not Metal 4** (owner, 2026-12-04; `CLAUDE.md`). Step 1 was written for
   Metal 4 with command allocators, residency sets and a 10-second GPU wait; step 2 replaced it.
   Metal 3 needs no frame-pacing code: nothing the GPU reads is rewritten between frames (per-draw

@@ -54,6 +54,7 @@ final class TemporalAntialiasing {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("antialiasing encoder")
         }
+        encoder.label = "Temporal antialiasing"
         let next = 1 - current
         var uniforms = AntialiasingUniforms(reset: reset ? 1 : 0, currentWeight: Self.currentWeight,
                                             clipWidth: Self.clipWidth, background: FrameRenderer.backgroundLight)

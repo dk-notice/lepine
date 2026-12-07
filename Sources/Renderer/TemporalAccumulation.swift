@@ -49,6 +49,7 @@ final class TemporalAccumulation {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("accumulation encoder")
         }
+        encoder.label = "Accumulation"
         let next = 1 - current
         var uniforms = AccumulationUniforms(reset: reset ? 1 : 0, maxFrames: Self.maxFrames,
                                             depthTolerance: Self.depthTolerance)

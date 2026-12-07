@@ -25,7 +25,9 @@ enum RemoteControl {
     /// runs on without it).
     static func start(at path: String) {
         do {
-            channel = try ControlChannel(path: path) { line in await reply(to: line) }
+            channel = try ControlChannel(path: path, timeout: { ControlCommand.replyTimeout(for: $0) }) { line in
+                await reply(to: line)
+            }
             FileHandle.standardError.write(Data("Lepine: listening for control commands on \(path)\n".utf8))
         } catch {
             FileHandle.standardError.write(Data("Lepine: no control channel: \(error)\n".utf8))
@@ -73,6 +75,14 @@ enum RemoteControl {
             }
             parts.append("size \(Int(size.width))x\(Int(size.height))")
             return parts.joined(separator: " ")
+        case .frames(let seconds):
+            let (window, renderer) = try window()
+            guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
+            guard let (report, elapsed, rate) = await renderer.checkFrames(for: Double(seconds)) else {
+                throw ControlError("a frame check is already running")
+            }
+            guard report.frames > 0 else { throw ControlError("no frames drawn (is the window hidden?)") }
+            return FrameCheck.text(for: report, seconds: elapsed, rate: rate)
         case .camera(nil):
             let camera = try window().renderer.camera
             return String(format: "yaw %.4f pitch %.4f distance %.3f target %.3f %.3f %.3f",
@@ -133,6 +143,7 @@ enum RemoteControl {
         case .antialiasing: return onOff(ViewSettings.antialiasing)
         case .depthOfField: return defaults.string(forKey: ViewSettings.aperture) ?? ""
         case .statistics: return onOff(ViewSettings.showsStatistics)
+        case .frameRate: return String(defaults.integer(forKey: ViewSettings.frameRate))
         case .speed: return try window().renderer.clock.speed.name
         case .fullscreen: return try window().window.styleMask.contains(.fullScreen) ? "on" : "off"
         }
@@ -153,6 +164,7 @@ enum RemoteControl {
         case .antialiasing: defaults.set(on, forKey: ViewSettings.antialiasing)
         case .depthOfField: defaults.set(value, forKey: ViewSettings.aperture)
         case .statistics: defaults.set(on, forKey: ViewSettings.showsStatistics)
+        case .frameRate: defaults.set(Int(value), forKey: ViewSettings.frameRate)
         case .speed:
             // The clock is the app's, not a kept setting: View → Speed's own route.
             guard let speed = WatchClock.Speed(name: value) else { return }

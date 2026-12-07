@@ -39,6 +39,7 @@ final class SceneAccelerationStructures {
               let encoder = commandBuffer.makeAccelerationStructureCommandEncoder() else {
             throw RendererError.setupFailed("acceleration structure encoder")
         }
+        encoder.label = "Mesh acceleration structures"
         // Each build gets its own stretch of one scratch buffer, so builds may overlap.
         let sizes = descriptors.map { device.accelerationStructureSizes(descriptor: $0) }
         let offsets = sizes.reduce(into: [0]) { $0.append($0.last! + Self.aligned($1.buildScratchBufferSize)) }
@@ -113,6 +114,7 @@ final class SceneAccelerationStructures {
               let encoder = commandBuffer.makeAccelerationStructureCommandEncoder() else {
             throw RendererError.setupFailed("instance acceleration structure")
         }
+        encoder.label = "Instance acceleration structure"
         encoder.build(accelerationStructure: structure, descriptor: descriptor, scratchBuffer: scratch,
                       scratchBufferOffset: 0)
         encoder.endEncoding()

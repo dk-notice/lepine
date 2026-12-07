@@ -8,7 +8,7 @@ import SwiftUI
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
+/// aperture, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
 /// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
 /// by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
@@ -45,6 +45,8 @@ struct LepineApp: App {
     /// Whether the window shows frames per second, GPU time a frame, the lighting and the
     /// drawable's size in a corner: off by default, a debugging aid. Kept between launches.
     @AppStorage(ViewSettings.showsStatistics) private var showsStatistics = false
+    /// The most frames a second the window draws (step 11a): 120 by default. Kept between launches.
+    @AppStorage(ViewSettings.frameRate) private var frameRate = FrameRate.defaultRate
     /// Real time or slow motion, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -71,7 +73,8 @@ struct LepineApp: App {
                 MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
                              finishes: finishes,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
-                             antialiasing: antialiasing, aperture: aperture, showsStatistics: showsStatistics, clock: clock)
+                             antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
+                             showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
                     // The control channel's `set speed`, by the same route as View → Speed.
                     .onReceive(NotificationCenter.default.publisher(for: .setSpeed)) { notification in
@@ -127,6 +130,11 @@ struct LepineApp: App {
                     Text("Real Time").tag(WatchClock.Speed.realTime)
                     Text("1/10 Speed").tag(WatchClock.Speed.tenth)
                     Text("1/100 Speed").tag(WatchClock.Speed.hundredth)
+                }
+                Picker("Frame Rate", selection: $frameRate) {
+                    Text("120 fps").tag(FrameRate.fps120)
+                    Text("60 fps").tag(FrameRate.fps60)
+                    Text("30 fps").tag(FrameRate.fps30)
                 }
                 Divider()
                 Toggle("Show Statistics", isOn: $showsStatistics)

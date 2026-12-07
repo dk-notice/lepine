@@ -32,13 +32,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   lamps that dominate the studio, the usual game technique: crisp, directional, cheap, but soft
   shadows need extra filtering. (3) A better ambient occlusion (GTAO): darker crevices, still no
   cast shadows.
-- **Planned: step 11.** Smooth motion at 120 Hz (was step 8a, skipped by the owner, 2026-12-06): pose each window
-  frame at the moment it reaches the screen rather than when it is prepared (a display link
-  driving the `MTKView`, its target time passed to the clock), which removes a judder of a few
-  milliseconds in the balance ([app-and-render.md](features/app-and-render.md), Known limits);
-  and a one-minute frame check (`--measure-frames`: full screen, then frames drawn, frames that
-  missed a refresh, mean and slowest GPU time, slowest frame preparation) that would also guard
-  "draw a frame from one `Calibre.pose(at:)`" in `state.md`.
 - Turning the crown to wind the mainspring or set the hands, with the winding mechanism moving
   (the GrabCAD download includes diagrams of each stage).
 - Exploded view (discussed with the owner, 2026-12-05): pull the parts apart in about six
@@ -130,7 +123,9 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 ## Working on the project
 
-- A screen saver version of the app.
+- A screen saver version of the app. Owner, 2026-12-06: not realistic while ray tracing runs the
+  GPU this hard (it would drain a battery), not a big deal. If tried later: 30 fps (View → Frame
+  Rate), fixed work a frame, ray tracing off.
 - Hardening from the v1.0 fresh-eyes code review (2026-12-06), each a place where a later change
   breaks something silently. **Planned: step 12**, all but the frame-part roles and `OrbitCamera`'s
   6497 numbers, which go in the cleanup before a second calibre (`plan.md`, "Later batches"):

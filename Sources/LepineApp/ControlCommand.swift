@@ -10,6 +10,7 @@ import Renderer
 ///     get [option]                 the option's value, or every option as name=value
 ///     set <option> <value>         as choosing it in the View menu (and kept, as the menu keeps it)
 ///     stats                        frames per second, GPU time a frame, the drawable's size
+///     frames <seconds>             records 1 to 60 s of frames and reports how well they kept up
 ///     camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]   read, or set some
 ///     reset-view                   View → Reset View
 ///     screenshot <absolute path>   the window's next frame, exactly as drawn, as a PNG
@@ -22,6 +23,8 @@ enum ControlCommand: Equatable {
     /// The value is already checked against the option's choices.
     case set(ControlOption, String)
     case stats
+    /// Seconds to record, 1 to 60.
+    case frames(seconds: Int)
     /// Nil: read the camera.
     case camera(CameraChange?)
     case resetView
@@ -59,6 +62,11 @@ enum ControlCommand: Equatable {
         case "stats":
             try expect(arguments, count: 0, usage: "stats")
             return .stats
+        case "frames":
+            guard arguments.count == 1, let seconds = Int(arguments[0]), framesRange.contains(seconds) else {
+                throw ControlError("usage: frames <seconds, \(framesRange.lowerBound) to \(framesRange.upperBound)>")
+            }
+            return .frames(seconds: seconds)
         case "camera":
             return .camera(arguments.isEmpty ? nil : try cameraChange(arguments))
         case "reset-view":
@@ -77,8 +85,18 @@ enum ControlCommand: Equatable {
         }
     }
 
+    /// How long `frames` may record, in whole seconds.
+    static let framesRange = 1...60
+
+    /// How long the channel waits for the reply to `line`: its usual limit, plus the recording
+    /// time for `frames`.
+    static func replyTimeout(for line: String) -> TimeInterval {
+        if case .frames(let seconds)? = try? parse(line) { return ControlChannel.replyTimeout + Double(seconds) }
+        return ControlChannel.replyTimeout
+    }
+
     /// The reply to `help`: one line.
-    static let helpText = "commands: get [option]; set <option> <value>; stats; "
+    static let helpText = "commands: get [option]; set <option> <value>; stats; frames <seconds>; "
         + "camera [yaw <radians>] [pitch <radians>] [distance <mm>] [target <x> <y> <z>]; reset-view; "
         + "screenshot <absolute path.png>; time; help. options: "
         + ControlOption.allCases.map { "\($0.rawValue) \($0.choices)" }.joined(separator: ", ")
@@ -129,6 +147,7 @@ enum ControlOption: String, CaseIterable {
     case antialiasing
     case depthOfField = "depth-of-field"
     case speed
+    case frameRate = "frame-rate"
     case statistics
     case fullscreen
 
@@ -140,6 +159,7 @@ enum ControlOption: String, CaseIterable {
         case .depthOfField: Aperture.allCases.map(\.rawValue).joined(separator: "|")
         case .finishes: "all|none|" + Finishes.names.map(\.name).joined(separator: ",")
         case .speed: WatchClock.Speed.allCases.map(\.name).joined(separator: "|")
+        case .frameRate: FrameRate.allCases.map { String($0.rawValue) }.joined(separator: "|")
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: "on|off"
         }
     }
@@ -151,6 +171,7 @@ enum ControlOption: String, CaseIterable {
         case .depthOfField: Aperture(rawValue: value) != nil
         case .finishes: Finishes(argument: value) != nil
         case .speed: WatchClock.Speed(name: value) != nil
+        case .frameRate: Int(value).flatMap(FrameRate.init(rawValue:)) != nil
         case .frame, .rayTracing, .ambientOcclusion, .antialiasing, .statistics, .fullscreen: value == "on" || value == "off"
         }
     }

@@ -18,11 +18,13 @@ final class ControlChannel: Sendable {
 
     /// How long a reply may take before the connection gets "error: timed out" instead, so a
     /// screenshot asked of a window that isn't drawing (minimized) doesn't hang the client.
+    /// `timeout` may give a line longer (a `frames` check records for a while).
     static let replyTimeout: TimeInterval = 10
 
     /// Listens at `path`. A socket file left there by an app that has quit is replaced; one that
     /// another running app still answers is not, and nor is any other file.
-    init(path: String, respond: @escaping @Sendable (String) async -> String) throws(ControlChannelError) {
+    init(path: String, timeout: @escaping @Sendable (String) -> TimeInterval = { _ in replyTimeout },
+         respond: @escaping @Sendable (String) async -> String) throws(ControlChannelError) {
         self.path = path
         var address = try Self.address(path)
         if FileManager.default.fileExists(atPath: path) {
@@ -46,7 +48,7 @@ final class ControlChannel: Sendable {
             throw ControlChannelError("listening at \(path): \(error)")
         }
         self.listener = listener
-        let thread = Thread { [self] in acceptConnections(respond: respond) }
+        let thread = Thread { [self] in acceptConnections(timeout: timeout, respond: respond) }
         thread.name = "Lepine control channel"
         thread.start()
     }
@@ -61,7 +63,8 @@ final class ControlChannel: Sendable {
     /// Waits for connections in short polls rather than a blocking accept(), which closing the
     /// socket from another thread doesn't reliably wake on macOS. Only this thread closes the
     /// listener, so its descriptor number can't be reused by another socket while it still waits.
-    private func acceptConnections(respond: @escaping @Sendable (String) async -> String) {
+    private func acceptConnections(timeout: @escaping @Sendable (String) -> TimeInterval,
+                                   respond: @escaping @Sendable (String) async -> String) {
         defer { Darwin.close(listener) }
         while !isClosed.load(ordering: .relaxed) {
             var ready = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
@@ -71,14 +74,15 @@ final class ControlChannel: Sendable {
             // A client that hangs up before its reply must not kill the app with SIGPIPE.
             var on: Int32 = 1
             setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-            let thread = Thread { Self.serve(connection, respond: respond) }
+            let thread = Thread { Self.serve(connection, timeout: timeout, respond: respond) }
             thread.name = "Lepine control connection"
             thread.start()
         }
     }
 
     /// Reads lines until the client closes, replying to each before reading the next.
-    private static func serve(_ connection: Int32, respond: @escaping @Sendable (String) async -> String) {
+    private static func serve(_ connection: Int32, timeout: @escaping @Sendable (String) -> TimeInterval,
+                              respond: @escaping @Sendable (String) async -> String) {
         defer { Darwin.close(connection) }
         var pending = Data()
         var buffer = [UInt8](repeating: 0, count: 4096)
@@ -88,7 +92,7 @@ final class ControlChannel: Sendable {
             guard count > 0 else {
                 // The client is done sending: a last line without a newline still gets its reply.
                 let line = String(decoding: pending, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-                if !line.isEmpty { _ = writeAll(Data((Self.reply(to: line, respond: respond) + "\n").utf8), to: connection) }
+                if !line.isEmpty { _ = writeAll(Data((Self.reply(to: line, timeout: timeout(line), respond: respond) + "\n").utf8), to: connection) }
                 return
             }
             pending.append(contentsOf: buffer[0..<count])
@@ -97,14 +101,15 @@ final class ControlChannel: Sendable {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 pending.removeSubrange(pending.startIndex...newline)
                 guard !line.isEmpty else { continue }
-                let reply = Self.reply(to: line, respond: respond)
+                let reply = Self.reply(to: line, timeout: timeout(line), respond: respond)
                 guard writeAll(Data((reply + "\n").utf8), to: connection) else { return }
             }
         }
     }
 
     /// Waits on this connection's thread for `respond`, which may need the main thread.
-    private static func reply(to line: String, respond: @escaping @Sendable (String) async -> String) -> String {
+    private static func reply(to line: String, timeout: TimeInterval,
+                              respond: @escaping @Sendable (String) async -> String) -> String {
         let result = Mutex<String?>(nil)
         let done = DispatchSemaphore(value: 0)
         Task {
@@ -112,7 +117,7 @@ final class ControlChannel: Sendable {
             result.withLock { $0 = reply }
             done.signal()
         }
-        guard done.wait(timeout: .now() + replyTimeout) == .success else { return "error: timed out" }
+        guard done.wait(timeout: .now() + timeout) == .success else { return "error: timed out" }
         // One line per reply, whatever `respond` gave.
         return result.withLock { $0 ?? "" }.replacingOccurrences(of: "\n", with: " ")
     }

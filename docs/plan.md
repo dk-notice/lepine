@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9 and 10 done; next is step 11.
+app. Batch v1.1 in progress: steps 9, 10 and 11a done; next is step 11b.
 
 ## Finished steps
 
@@ -38,6 +38,7 @@ app. Batch v1.1 in progress: steps 9 and 10 done; next is step 11.
 | 8c | Batch-end checks (docs read against the code, fresh-eyes code review, `state.md` trimmed, Metal validation, assets); reference images re-approved and ray tracing kept as the window's default (owner, 2026-12-06); `Calibre.init` checks the hairspring's swing; tagged `v1.0` |
 | 9 | Panning: shift-drag or right-drag moves the orbit target, the grabbed point following the pointer, within 30 mm of the center; View → Reset View (⌘0); `OrbitCameraTests` |
 | 10 | Control channel: `--control` listens on an owner-only Unix socket for text lines: get and set every View option (full screen included), `stats`, `camera`, `reset-view`, `screenshot` of the presented frame, `time`; settings through the menus' user-defaults keys (`ViewSettings`); `ControlCommandTests`, `ControlChannelTests` |
+| 11a | Frame rate and frame timing: View → Frame Rate (120 / 60 / 30) and `set frame-rate`; frames drawn from a display link, each posed for its target plus the presentation delay learned from Metal (25 ms at 120 fps in a window), paced below the screen's rate; `frames <seconds>` over the control channel; GPU passes named; `FrameCheckTests`, `PresentationDelayTests` |
 
 ## Batch-end checks
 
@@ -365,12 +366,26 @@ outlines: re-read with the owner before each.
   option, read the statistics (fps, GPU time), read or set the camera, save a screenshot to a given path. Off by default. For checking the real window and for step 11's measurements without
   clicking menus. App module, plus copying a presented frame in Renderer; Apple frameworks only; tests send commands and read replies.
   Foldscape parked the same idea; Lepine's could be reused there later.
-- **11 — Measure, then cap the frame rate:** watts as well as milliseconds. The owner runs
+Goals for frame rate and quality (owner, 2026-12-06): image quality first; by default the
+window uses all the GPU it has, so it looks better on faster GPUs years from now without a code
+change (as glclock did); every effect stays a View-menu switch, to turn on and off for fun. How
+fast the grain settles after a camera move depends on samples a second, not frames a second.
+
+- **11a — Frame rate and frame timing (done):** View → Frame Rate: 120 / 60 / 30 (30 for fun and low
+  power: it doesn't improve the picture), also `set frame-rate` over the control channel. Old
+  step 8a: frames driven by a display link and each posed at the moment it reaches the screen,
+  so the balance doesn't judder. A frame check over the control channel, `frames <seconds>`
+  (not a separate `--measure-frames` launch, so 11b can measure mode after mode without
+  relaunching): frames drawn, refreshes missed, GPU time, slowest frame preparation, how far
+  posing missed the screen time. Each GPU pass named, for 11b's trace.
+- **11b — Measure:** watts as well as milliseconds. The owner runs
   `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app
-  through each mode over the control channel, a minute each; GPU profiling with Apple's command-
-  line tools (`metalperftrace`, `gpucapture`, `gpudebug`) shows which pass costs what. Then View →
-  Frame Rate (120 / 60), and old step 8a: each frame posed when it reaches the screen, and the
-  one-minute frame check (`--measure-frames`).
+  through each mode over the control channel, at each frame rate, and at 1, 2 and 4 samples a
+  pixel a frame (a temporary setting if needed); `xctrace`'s Metal System Trace gives each named
+  pass's GPU time as text (`gpucapture`'s traces open only in Xcode). Find out first what the
+  GPU time a frame (each command buffer's start to end, added up) means: in 11a it rose as the frame rate fell (4.7 ms at 120 fps, 9.3 at 60,
+  11 at 30) and passed the 8.3 ms interval at 120 fps full screen while every refresh was met
+  (`app-and-render.md`, Known limits). Step 12b sizes its budget from it.
   Results go on a performance page in `docs/features/`. Making the window smaller and enlarging it
   with MetalFX stays parked unless the watts make a case for it (a third-size image enlarged
   took 4.5 ms, against 3.1 ms to trace full size: `ray-tracing.md`).
@@ -379,14 +394,19 @@ outlines: re-read with the owner before each.
   rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
   "clear", `FrameHistory` matching a part's identity), and the bug "ray-traced jewels may have
   false surfaces inside them" (`docs/bugs.md`). Before v1.2 rewrites shaders.
+- **12b — The best the GPU can do:** the window measures each frame's GPU time and raises the
+  samples a pixel a frame until the frame's time at the chosen rate is nearly full, backing off
+  before it overruns. The default; a View-menu choice keeps one sample a frame (lighter). Every
+  existing switch stays. Replaces step 16's fixed presets (owner, 2026-12-06). Sizes its steps
+  from 11b's numbers.
 
 Not built (owner, 2026-12-06): switching to a lighter mode on battery. The app isn't used on
-battery; an Efficient preset (step 16) covers it by hand.
+battery; View → Frame Rate (11a) covers it by hand.
 
 ### Batch v1.2 — Light and shadow
 
 - **13 — Shadows without full ray tracing, and per-effect switches:** View → Ray Tracing: Off /
-  Shadows / Shadows and Reflections. Measure a shadows-only mode first (step 11's tools); if it
+  Shadows / Shadows and Reflections. Measure a shadows-only mode first (step 11b's tools); if it
   still costs too much, shadow maps from the studio's 2–4 brightest lamps. Options and reasons:
   "Real cast shadows" and "Per-effect ray-tracing switches" in `docs/ideas.md`.
 - **14 — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
@@ -394,8 +414,8 @@ battery; an Efficient preset (step 16) covers it by hand.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
   moving light needs a lamp with a direction; it lights every frame differently, so step 14's
   longer averaging has to stand down while it moves.
-- **16 — Quality presets:** View → Quality: Efficient / Balanced / Best, setting ray tracing,
-  frame rate, antialiasing and depth of field together.
+- **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
+  own, and the frame rate and the switches stay in the View menu.
 - **17 — Video export:** `--render --video out.mp4 --duration --fps`, each frame posed at
   n ÷ frame rate seconds (time is already an input), optionally with a slow camera orbit. The
   encoder comes from the owner's Foldscape project (`Foldscape/UI/MovieWriter.swift`, MIT, same

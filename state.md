@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 10, control channel)
+Updated: 2026-12-06 (step 11a, frame rate and frame timing)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -27,8 +27,10 @@ Keeping it short without losing anything:
   Part 2's
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
-  (panning) and 10 (control channel) are done; next: step 11, measuring and capping the frame
-  rate, driven over the control channel.
+  (panning), 10 (control channel) and 11a (frame rate and frame timing) are done; next: 11b,
+  measuring watts and pass times (the owner types the `sudo` password for `powermetrics`); then
+  12 (cleanup) and 12b, which fills the GPU on its own (plan changed with the owner
+  2026-12-06: goals in `docs/plan.md`, batch v1.1).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
@@ -95,6 +97,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   none being View-menu choices (MetalFX took 13 to 25 ms a frame and softened the picture);
   `--ray-tracing off` and View → Ray Tracing keep a non-ray-traced fallback (owner,
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
+- Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
+  GPU it has, so it improves on faster GPUs without a code change (step 12b); every effect stays
+  a View-menu switch; View → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
   fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
   window's default (owner, 2026-12-06, after seeing the timings). Per-effect
@@ -165,8 +170,8 @@ elsewhere, each with the test that guards it. -->
   A screw's `bridge` must name its bridge's `FramePart` exactly
   (`screwHeadsRestOnTheirBridges`).
 - Draw a frame from one `Calibre.pose(at:)`: asking each part's angle separately repeats the
-  escapement's search per part and stalls frames during a beat. Not guarded by a test (a frame
-  check is parked in `docs/ideas.md`, "Smooth motion at 120 Hz").
+  escapement's search per part and stalls frames during a beat. Not guarded by a test: the
+  control channel's `frames` shows it by hand (`prepare-slowest-ms`).
 - A calibre checks its own data when built (`Calibre.init`; the list is in
   [calibres.md](docs/features/calibres.md)): frames, arbors, parts, the hairspring's frame with
   the balance's, the dial and hands turned by `dialAngle`. A broken calibre stops the

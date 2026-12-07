@@ -157,7 +157,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
   the panned point, and the presets look at the center. `ControlCommandTests`: the control
   channel's lines read into commands, every listed choice accepted, mistakes refused with a
-  message, `time` never showing 60 seconds. `ControlChannelTests`: over a real socket, one reply
+  message, `time` never showing 60 seconds, `frames` taking 1 to 60 s. `FrameCheckTests`: the
+  `frames` check's missed refreshes, frames never shown, pose errors and reply from made-up frame
+  times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
+  screen. `ControlChannelTests`: over a real socket, one reply
   line per line in order, a last line without a newline answered, the socket owner-only, a
   stale socket replaced and a live one kept, an ordinary file left alone. What the commands do
   in the window is checked by running it ([control-channel.md](features/control-channel.md)). The window, the About panel itself, the
