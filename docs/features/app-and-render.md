@@ -332,7 +332,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   window) because macOS lowers the GPU's clock when there is less to do: measured in step
   11b-2 ([performance.md](performance.md)).
 - The GPU time a frame can be more than the frame's interval while every refresh is met (8.4 ms
-  mean at 120 fps full screen): it adds up each command buffer's own start-to-end time
+  mean at 120 fps full screen in step 11a; 7.43 ms in step 11b-2): it adds up each command buffer's own start-to-end time
   (`FrameRenderer.gpuTime(of:)`), and a buffer's span also covers time it waits behind other
   work. The passes' own times (`frames`' `passes`, which `xctrace` confirmed in step 11b-2) are
   the GPU's work.

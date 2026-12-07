@@ -15,7 +15,7 @@
 //
 // A recording to compare, over the control channel (`docs/features/control-channel.md`):
 //   set speed stopped; camera yaw 2; still 256 /tmp/s/still.png; camera yaw 2.3; then, sent on
-//   one connection so no frame comes between them, camera yaw 2 and record 60 /tmp/s/frames
+//   one connection so no frame comes between them, camera yaw 2 and record 120 /tmp/s/frames
 import CoreGraphics
 import Foundation
 import ImageIO

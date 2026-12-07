@@ -21,8 +21,8 @@ In short:
 - **Settling takes a number of frames, not a number of samples:** about 45 frames to come within
   2.5 levels of a clean still, whether each frame traces 1, 2 or 4 paths a pixel. So it is fastest
   in seconds at 120 fps (0.4 s), slowest at 30 (1.4 s).
-- **Heat changed little:** thermal pressure stayed "Nominal" through every run, two minutes at
-  57 W included.
+- **Heat changed little:** thermal pressure stayed "Nominal" through every run, including two
+  minutes at 52–57 W.
 
 ## How to use it
 
@@ -99,13 +99,14 @@ when the GPU can't keep up (MetalFX, 2 samples at 120 fps). Watts, clock and idl
 | | 60 | 60.0 | 0 | 6.42 | 1.3 | 347 | 55% |
 | | 30 | 30.0 | 0 | 6.37 | 0.5 | 350 | 79% |
 
-The CPU took 0.1–0.3 W in every run (1.0 W once, in the first run of a session), so the CPU is
+The CPU took 0.1–0.5 W in every run (1.0 W once, in the first run of a session), so the CPU is
 not a factor. Thermal pressure ("Current pressure level") was Nominal in every second of every
 run, and the app's `thermal` was `nominal`.
 
 Pass times in the default mode (ms a frame): instances 0.36, surfaces 1.41, ray-tracing 3.60,
-accumulation 0.98, antialiasing 1.07, tone-mapping 0.28. That's 7.70 ms of the 8.33 a frame has
-at 120 fps, which is why the GPU is never idle there.
+accumulation 0.98, antialiasing 1.07, tone-mapping 0.28. They add up to 7.70 ms of the 8.33 a
+frame has at 120 fps, close to full, as the 0.1% idle time says. The sum is only an estimate: it
+is more than `gpu-ms` (7.43), so passes must overlap a little on the GPU.
 
 ### More paths a pixel
 
@@ -124,7 +125,10 @@ Ray-traced with accumulation, full screen:
 | 4 | 30 | 30.0 | 0 | 12.93 | 23.4 | 1559 | 43% |
 
 At the top clock a path a pixel costs about 3.2 ms full screen (3.60, 6.72, 13.01 ms for 1, 2
-and 4). The other passes don't change with the paths. On this Mac, full screen:
+and 4). At 60 and 30 fps the other passes hardly change with the paths. At 120 fps, where the
+GPU can't keep up with 2 or 4, the instances and surfaces passes also take longer (0.36 → 2.26
+and 1.41 → 2.68 ms at 4 paths); a guess: they wait on the GPU behind the frame before. On this
+Mac, full screen:
 
 - **120 fps:** no room for a second path.
 - **60 fps:** room for 2 paths at 17 W, while 4 fill the GPU at 59 W.
@@ -151,17 +155,17 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 
 | Mode | Paths | 120 fps | 60 fps | 30 fps | Floor (frame 119) |
 |---|---|---|---|---|---|
-| Accumulation | 1 | 48 (0.40 s) | 52 (0.87 s) | 43 (1.43 s) | 1.71 levels |
-| Accumulation | 2 | 49 (0.41 s) | 47 (0.78 s) | 40 (1.33 s) | 1.52 |
-| Accumulation | 4 | 44 (0.37 s) | 46 (0.77 s) | 37 (1.23 s) | 1.41 |
+| Accumulation | 1 | 48 (0.40 s) | 52 (0.87 s) | 43 (1.43 s) | 1.71–1.72 levels |
+| Accumulation | 2 | 49 (0.41 s) | 47 (0.78 s) | 40 (1.33 s) | 1.52–1.56 |
+| Accumulation | 4 | 44 (0.37 s) | 46 (0.77 s) | 37 (1.23 s) | 1.41–1.44 |
 | MetalFX | 1 | never | never | never | 3.96 |
 | Ambient occlusion, plain | – | frame 0 | frame 0 | frame 0 | 0.5–0.7 |
 
-- **Frame 0 was already only 5–6 levels from the still.** The accumulation reprojects its
+- **Frame 0 was already only 4.9–6.0 levels from the still.** The accumulation reprojects its
   history after a move rather than starting again, so the picture is never raw grain.
-- **More paths a frame lower the floor but hardly shorten the settling.** The running mean holds
-  at most 32 frames (`TemporalAccumulation.maxFrames`), so old history fades at a fixed rate per
-  frame, whatever each frame adds.
+- **More paths a frame lower the floor but hardly shorten the settling.** The likely reason, not
+  tested: the running mean holds at most 32 frames (`TemporalAccumulation.maxFrames`), so old
+  history fades at a fixed rate per frame, whatever each frame adds.
 - **MetalFX's frames plateau at 4.0 levels:** its picture is softer than the still. Its seconds
   would also be wrong, since it runs at 28 fps whatever the chosen rate.
 - **The modes without ray tracing have no grain:** their still is studio-lit too, so frame 0 is
@@ -187,7 +191,7 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
   at 4112 × 2580, 120.0 fps, 8.33 ms frame time with no spread, 0.4 ms from the CPU's start of a
   frame to its present, and every frame "Detached" (shown without the window server compositing
   it). Its "On-GPU Time" read 0.00 ms, so it doesn't see this app's GPU work. It also reported the
-  process at 8.9 GB of memory, 5.0 GB of it Metal's, after the recordings (one-off, step 11b-2).
+  process at 8853 MiB of memory, 5037 MiB of it Metal's, after the recordings (one-off, step 11b-2).
 - **Settling limits compared:** the saved recordings re-scored at 2, 2.5 and 3 levels (above) and
   at 4 (one-off, step 11b-2).
 - **Heat:** two minutes of 4 paths a pixel at 120 fps (`--soak 120`): 57.2 W at 1578 MHz in the
@@ -202,9 +206,9 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 
 ## Known limits
 
-- Two runs of about 35 minutes of measuring showed frames not shown with nothing in front of the
-  window: 809 in a 15 s run of the plain studio light at 120 fps (taken again: 0), and 190 in the
-  soak's second minute. The system log couldn't be read from the measuring session, so whether
+- Two runs showed frames not shown with nothing in front of the window, one in each of the two
+  measuring sessions (about 10 and 15 minutes of runs): 809 in a 15 s run of the plain studio
+  light at 120 fps (taken again: 0), and 190 in the soak's second minute. The system log couldn't be read from the measuring session, so whether
   these were the GPU hangs in [bugs.md](../bugs.md) is not known.
 - The numbers are this Mac's. A smaller or larger GPU, or a smaller window, changes every row.
 - `powermetrics` samples once a second, so a run's watts are the mean of 13–15 samples, and
@@ -214,8 +218,9 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
 ## Decisions
 
 - **A smaller image enlarged by MetalFX is not worth building** (step 11b-2). The default
-  already meets 120 fps full screen. Enlarging alone took 4.5 ms at full screen, more than the
-  3.6 ms the ray tracing it would save ([ray-tracing.md](ray-tracing.md)). Power falls far more
+  already meets 120 fps full screen. Enlarging a third-size image alone took 4.5 ms at
+  3456 × 2234 in step 7b-2 ([ray-tracing.md](ray-tracing.md)), more than the 3.6 ms the whole
+  ray-tracing pass takes at 4112 × 2580, of which a third-size image would save about two thirds. Power falls far more
   from a lower frame rate: 42 W at 120 fps, 8–12 W at 60.
 - **Settling is judged within 2.5 levels of a 256-sample still** (step 11b-2): above
   accumulation's floor (1.4–1.7 levels at frame 119), below MetalFX's plateau (4.0). Reasons

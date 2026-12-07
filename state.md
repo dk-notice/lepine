@@ -32,8 +32,8 @@ Keeping it short without losing anything:
   (cleanup), then 12b, which fills the GPU on its own (goals in `docs/plan.md`, batch v1.1).
 - What 11b-2 found that steers 12b and 14: full screen at 120 fps the default already fills the
   M4 Max's GPU (42 W), so more paths a pixel fit only at 60 or 30 fps; settling takes about 45
-  frames whatever the paths, because the accumulation holds 32 frames
-  (`TemporalAccumulation.maxFrames`). Re-measure with `scripts/measure-performance.py`.
+  frames whatever the paths (likely because the accumulation holds 32 frames,
+  `TemporalAccumulation.maxFrames`; not tested). Re-measure with `scripts/measure-performance.py`.
 - GPU hangs now and then while drawing ray-traced frames, on `main` too (`docs/bugs.md`): a
   measurement that sees one (frames "not shown", `record` refusing a failed frame) is taken
   again. Keep the display awake while measuring (`docs/howto.md`, "Checking it works").
