@@ -5,6 +5,7 @@ public enum GPUPass: String, CaseIterable, Sendable {
     case instances
     case occlusionDepths = "occlusion-depths"
     case occlusion
+    case shadowMaps = "shadow-maps"
     case studioLight = "studio-light"
     case surfaces
     case rayTracing = "ray-tracing"
@@ -19,6 +20,7 @@ public enum GPUPass: String, CaseIterable, Sendable {
         case .instances: "Instance acceleration structure"
         case .occlusionDepths: "Ambient occlusion depths"
         case .occlusion: "Ambient occlusion"
+        case .shadowMaps: "Shadow maps"
         case .studioLight: "Studio light"
         case .surfaces: "Surfaces (G-buffer)"
         case .rayTracing: "Ray tracing"

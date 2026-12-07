@@ -35,10 +35,15 @@ fragment float4 meshFragment(Fragment in [[stage_in]],
                              constant FrameUniforms &frame [[buffer(1)]],
                              constant DrawUniforms &draw [[buffer(2)]],
                              constant float4 *irradianceTerms [[buffer(3)]],
+                             constant ShadowUniforms &shadowUniforms [[buffer(6), function_constant(castShadows)]],
+                             constant float4 *lightIrradiance [[buffer(7), function_constant(castShadows)]],
+                             texture2d_array<float> lightPrefiltered [[texture(3), function_constant(castShadows)]],
+                             depth2d_array<float> shadowMaps [[texture(4), function_constant(castShadows)]],
                              texture2d<float> prefiltered [[texture(0)]],
                              texture2d<float> dfgTable [[texture(1)]]) {
-    StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable);
-    return float4(light.diffuse + light.specular, 1);
+    StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable,
+                                    ShadowInputs{&shadowUniforms, lightIrradiance, lightPrefiltered, shadowMaps});
+    return float4(light.diffuse + light.specular + light.direct, 1);
 }
 
 // The same, with the motion vectors temporal antialiasing follows (step 7d-1), drawn through
@@ -48,10 +53,15 @@ fragment LightWithMotion meshMotionFragment(SurfaceFragment in [[stage_in]],
                                             constant DrawUniforms &draw [[buffer(2)]],
                                             constant float4 *irradianceTerms [[buffer(3)]],
                                             constant MotionUniforms &motion [[buffer(5)]],
+                                            constant ShadowUniforms &shadowUniforms [[buffer(6), function_constant(castShadows)]],
+                                            constant float4 *lightIrradiance [[buffer(7), function_constant(castShadows)]],
+                                            texture2d_array<float> lightPrefiltered [[texture(3), function_constant(castShadows)]],
+                                            depth2d_array<float> shadowMaps [[texture(4), function_constant(castShadows)]],
                                             texture2d<float> prefiltered [[texture(0)]],
                                             texture2d<float> dfgTable [[texture(1)]]) {
-    StudioLight light = studioLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable);
-    return withMotion(float4(light.diffuse + light.specular, 1), in, motion);
+    StudioLight light = studioLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable,
+                                    ShadowInputs{&shadowUniforms, lightIrradiance, lightPrefiltered, shadowMaps});
+    return withMotion(float4(light.diffuse + light.specular + light.direct, 1), in, motion);
 }
 
 // The tone-mapping pass: one triangle covering the screen.

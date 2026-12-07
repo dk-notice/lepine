@@ -22,8 +22,9 @@ import Renderer
 /// `--antialiasing off` leaves edges jagged, for comparison: on by default, a still is supersampled
 /// and a run of window frames antialiased over time, as the window does (step 7d-1).
 /// `--reflections off` draws ray-traced shadows alone (View → Ray Tracing → Shadows) and
-/// `--lamp-shadows off` leaves out the shadow rays aimed at the studio's lamps (step 13a); both
-/// need ray tracing.
+/// `--lamp-shadows off` leaves out the lamps' cast shadows: the shadow rays aimed at the studio's
+/// lamps (step 13a), or without ray tracing the shadow maps (step 13b-1). `--reflections` needs ray
+/// tracing.
 /// `--depth-of-field` blurs what is nearer or farther than the movement's center, as a lens at that
 /// f-number would (step 7d-2); off by default, as in the window.
 enum RenderCommand {
@@ -49,7 +50,7 @@ enum RenderCommand {
         var lighting: Lighting
         var antialiasing = true
         var aperture = Aperture.off
-        var effects = RayTracedEffects.all
+        var effects = LightingEffects.all
     }
 
     /// Returns the process exit code.
@@ -192,9 +193,9 @@ enum RenderCommand {
         }
         // A denoiser cleans up window frames only; with a still it would silently do nothing.
         // Likewise ambient occlusion, which only the non-ray-traced picture uses.
-        // And the ray-traced effects, which only ray tracing has.
+        // And reflections of other parts, which only ray tracing has.
         guard let output, denoiser == nil || rayTracing == "window", occlusion == nil || rayTracing == "off",
-              rayTracing != "off" || (reflections == nil && lampShadows == nil)
+              rayTracing != "off" || reflections == nil
         else { return nil }
         let lighting: Lighting = switch rayTracing {
         case "off": occlusion == false ? .studio : .studioWithOcclusion
@@ -204,7 +205,7 @@ enum RenderCommand {
         return Options(output: output, width: size.width, height: size.height, time: time, view: view, dial: dial,
                        showsFrame: showsFrame, finishes: finishes, lighting: lighting, antialiasing: antialiasing,
                        aperture: aperture,
-                       effects: RayTracedEffects(reflections: reflections ?? true, lampShadows: lampShadows ?? true))
+                       effects: LightingEffects(reflections: reflections ?? true, lampShadows: lampShadows ?? true))
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

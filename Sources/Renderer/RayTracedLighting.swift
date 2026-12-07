@@ -66,7 +66,7 @@ final class RayTracedLighting {
         /// Also write the studio-only light, for the accumulation.
         var writesStudioLight = false
         /// Reflections of parts and the lamps' shadows (step 13a).
-        var effects = RayTracedEffects.all
+        var effects = LightingEffects.all
         /// This frame's unjittered camera, last frame's, and each item's transform last frame
         /// (in the items' order); for a still, this frame's again, so motion is zero.
         var viewProjection: simd_float4x4

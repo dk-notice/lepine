@@ -54,8 +54,9 @@ import simd
     }
 
     @Test func studioLitFrameTimesItsPasses() throws {
-        #expect(Set(try timing(.studio).passes.keys) == [.studioLight, .antialiasing, .toneMapping])
+        // Lamp shadows are on by default: the shadow maps are drawn first (step 13b-1).
+        #expect(Set(try timing(.studio).passes.keys) == [.shadowMaps, .studioLight, .antialiasing, .toneMapping])
         #expect(Set(try timing(.studioWithOcclusion).passes.keys)
-            == [.occlusionDepths, .occlusion, .studioLight, .antialiasing, .toneMapping])
+            == [.shadowMaps, .occlusionDepths, .occlusion, .studioLight, .antialiasing, .toneMapping])
     }
 }

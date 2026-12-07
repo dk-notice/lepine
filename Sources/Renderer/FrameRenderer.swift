@@ -47,6 +47,8 @@ public final class FrameRenderer {
     private var rayTracing: RayTracedLighting?
     /// Made on the first frame lit with occlusion, likewise.
     private var occlusion: ScreenSpaceOcclusion?
+    /// Made on the first studio-lit frame with lamp shadows, likewise (step 13b-1).
+    private var shadowMaps: ShadowMaps?
     /// Made on the first frame with depth of field, likewise.
     private var depthOfField: DepthOfField?
     /// Times each pass of a window frame that asks for its timing (step 11b); nil on a GPU that
@@ -67,12 +69,12 @@ public final class FrameRenderer {
         let library = try device.makeDefaultLibrary(bundle: Bundle.module)
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "meshVertex")
-        descriptor.fragmentFunction = library.makeFunction(name: "meshFragment")
+        descriptor.fragmentFunction = try ShadowMaps.studioFunction("meshFragment", castShadows: false, library: library)
         descriptor.colorAttachments[0].pixelFormat = Self.scenePixelFormat
         descriptor.depthAttachmentPixelFormat = Self.depthPixelFormat
         let motion = MTLRenderPipelineDescriptor()
         motion.vertexFunction = library.makeFunction(name: "surfaceVertex")
-        motion.fragmentFunction = library.makeFunction(name: "meshMotionFragment")
+        motion.fragmentFunction = try ShadowMaps.studioFunction("meshMotionFragment", castShadows: false, library: library)
         Self.addMotionTargets(to: motion)
         let toneMap = MTLRenderPipelineDescriptor()
         toneMap.vertexFunction = library.makeFunction(name: "screenVertex")
@@ -143,8 +145,9 @@ public final class FrameRenderer {
     /// `liveSamplesPerPixel`: paths a pixel each `Lighting.live` frame traces (step 11b's
     /// measurements, and step 12b's budget). Ignored by other lightings.
     ///
-    /// `effects`: ray-traced lightings only: whether parts are seen in reflections and the lamps'
-    /// shadows are aimed for (`RayTracedEffects`, step 13a).
+    /// `effects`: whether parts are seen in reflections (ray-traced lightings only) and whether the
+    /// lamps cast their shadows: aimed shadow rays when ray-traced (step 13a), shadow maps when
+    /// studio-lit (step 13b-1) (`LightingEffects`).
     ///
     /// `minimumPresentationInterval`, if given, keeps `drawable` off the screen until that many
     /// seconds after the last frame shown (`present(_:afterMinimumDuration:)`): a window drawing
@@ -160,7 +163,7 @@ public final class FrameRenderer {
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             antialiasing: Bool = true, drawable: MTLDrawable? = nil,
                             minimumPresentationInterval: Double? = nil, history: FrameHistory? = nil,
-                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: RayTracedEffects = .all,
+                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: LightingEffects = .all,
                             timingHandler: (@Sendable (FrameTiming) -> Void)? = nil,
                             captureHandler: (@Sendable (OffscreenImage?) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
@@ -227,6 +230,15 @@ public final class FrameRenderer {
         case .studio, .studioWithOcclusion:
             let commandBuffer = try newCommandBuffer()
             commandBuffers = [commandBuffer]
+            // Drawn once a frame, even for a supersampled still: the parts don't move between its points.
+            var shadows: ShadowUniforms?
+            if effects.lampShadows {
+                if shadowMaps == nil {
+                    shadowMaps = try ShadowMaps(device: device, queue: commandQueue, library: library)
+                }
+                shadows = try shadowMaps!.encode(scene, meshes: meshes, seed: history?.frameIndex ?? 0,
+                                                 commandBuffer: commandBuffer, timing: timing)
+            }
             if let history {
                 // A window frame.
                 let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
@@ -241,8 +253,8 @@ public final class FrameRenderer {
                                                 previousViewProjection: previous?.viewProjection ?? unjittered,
                                                 previousModel: matrix_identity_float4x4,
                                                 targetSize: SIMD2(Float(width), Float(height)))
-                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
-                                          depth: pass.depthAttachment.texture, into: light,
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
+                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
                                           motion: (motion, previous?.transforms ?? transforms,
                                                    antialiased.motion, antialiased.depths),
                                           commandBuffer: commandBuffer, timing: timing)
@@ -254,8 +266,8 @@ public final class FrameRenderer {
                     depths = antialiased.depths
                 } else {
                     let images = try depthImages()
-                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
-                                          depth: pass.depthAttachment.texture, into: light,
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
+                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
                                           motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                           commandBuffer: commandBuffer, timing: timing)
                     depths = images?.depths
@@ -272,8 +284,10 @@ public final class FrameRenderer {
                     let sample = try sceneTarget(width: width, height: height)
                     // The last pass draws the depths for depth of field, if asked.
                     let images = point == points - 1 ? try depthImages() : nil
-                    try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
-                                          depth: pass.depthAttachment.texture, into: sample,
+                    // Each point turns the shadows' sample spiral differently, so their average is smooth.
+                    shadows?.seed = UInt32(point)
+                    try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
+                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: sample,
                                           motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                           commandBuffer: commandBuffer)
                     if let images { depths = images.depths }
@@ -285,8 +299,8 @@ public final class FrameRenderer {
             } else {
                 light = try sceneTarget(width: width, height: height)
                 let images = try depthImages()
-                try encodeStudioLight(scene, lighting: lighting, frame: frame, aspectRatio: aspectRatio,
-                                      depth: pass.depthAttachment.texture, into: light,
+                try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
+                                      aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
                                       motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                       commandBuffer: commandBuffer)
                 depths = images?.depths
@@ -431,11 +445,12 @@ public final class FrameRenderer {
         commandBuffers.reduce(0) { $0 + ($1.gpuEndTime - $1.gpuStartTime) }
     }
 
-    /// The studio-lit picture (step 7a), with ambient occlusion for `.studioWithOcclusion`, into
-    /// `light`. With `motion`, the pass also writes motion vectors and depths into the images given
+    /// The studio-lit picture (step 7a), with ambient occlusion for `.studioWithOcclusion` and
+    /// cast shadows with `shadows` (from this frame's `ShadowMaps.encode`), into `light`. With `motion`, the pass also writes motion vectors and depths into the images given
     /// (the window's antialiasing images, or depth of field's), from this frame's unjittered camera and last frame's camera and
     /// transforms (in the items' order).
-    private func encodeStudioLight(_ scene: RenderScene, lighting: Lighting, frame: FrameUniforms, aspectRatio: Float,
+    private func encodeStudioLight(_ scene: RenderScene, lighting: Lighting, frame: FrameUniforms,
+                                   shadows: ShadowUniforms?, aspectRatio: Float,
                                    depth: MTLTexture?, into light: MTLTexture,
                                    motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4],
                                             motion: MTLTexture, depths: MTLTexture)? = nil,
@@ -454,6 +469,9 @@ public final class FrameRenderer {
                                                   commandBuffer: commandBuffer, timing: timing)
             chosen = motion == nil ? occlusion.occludedPipeline : occlusion.occludedMotionPipeline
         }
+        if shadows != nil, let shadowMaps {
+            chosen = shadowMaps.studioPipeline(occluded: lighting == .studioWithOcclusion, motion: motion != nil)
+        }
         let lightPass = MTLRenderPassDescriptor()
         var attachments = [light]
         if let motion { attachments += [motion.motion, motion.depths] }
@@ -468,16 +486,18 @@ public final class FrameRenderer {
         lightPass.depthAttachment.storeAction = .dontCare
         lightPass.depthAttachment.clearDepth = 1
         try encodeMeshes(scene, frame: frame, pass: lightPass, pipeline: chosen, occlusion: occlusionImage,
-                         motion: motion.map { ($0.uniforms, $0.previousTransforms) }, pass: .studioLight,
+                         shadows: shadows, motion: motion.map { ($0.uniforms, $0.previousTransforms) }, pass: .studioLight,
                          commandBuffer: commandBuffer, timing: timing)
     }
 
     /// Draws every item of `scene` into `pass` with a pipeline whose fragment function takes the
     /// studio-lit shading's inputs, or some of them (`meshFragment`, `meshOccludedFragment`, which
     /// also reads `occlusion`, or `meshDistanceFragment`); with `motion`, a pipeline drawn through
-    /// `surfaceVertex` (`meshMotionFragment`, `meshOccludedMotionFragment`).
+    /// `surfaceVertex` (`meshMotionFragment`, `meshOccludedMotionFragment`); with `shadows`, one of
+    /// `ShadowMaps`' pipelines, which also reads the shadow lights' inputs.
     private func encodeMeshes(_ scene: RenderScene, frame: FrameUniforms, pass: MTLRenderPassDescriptor,
                               pipeline: MTLRenderPipelineState, occlusion: MTLTexture? = nil,
+                              shadows: ShadowUniforms? = nil,
                               motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4])? = nil,
                               pass gpuPass: GPUPass, commandBuffer: MTLCommandBuffer,
                               timing: PassTimestamps? = nil) throws {
@@ -500,6 +520,13 @@ public final class FrameRenderer {
         var targetSize = SIMD2<Float>(Float(pass.colorAttachments[0].texture?.width ?? 1),
                                       Float(pass.colorAttachments[0].texture?.height ?? 1))
         encoder.setFragmentBytes(&targetSize, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
+        if var shadows, let shadowMaps {
+            var terms = shadowMaps.irradiance
+            encoder.setFragmentBytes(&shadows, length: MemoryLayout<ShadowUniforms>.stride, index: 6)
+            encoder.setFragmentBytes(&terms, length: MemoryLayout<SIMD4<Float>>.stride * terms.count, index: 7)
+            encoder.setFragmentTexture(shadowMaps.prefiltered, index: 3)
+            encoder.setFragmentTexture(shadowMaps.maps, index: 4)
+        }
         for (i, item) in scene.items.enumerated() {
             let mesh = meshes[item.mesh.index]
             var draw = DrawUniforms(model: item.transform, material: item.material)

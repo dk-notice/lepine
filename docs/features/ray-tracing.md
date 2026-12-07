@@ -193,7 +193,7 @@ and not with `--ray-tracing off`.
 
 ## Files
 
-- `Sources/Renderer/Lighting.swift` (with `RayTracedEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
+- `Sources/Renderer/Lighting.swift` (with `LightingEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
   (the lamp images and list), `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
   `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,

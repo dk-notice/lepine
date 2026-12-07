@@ -19,7 +19,7 @@ struct MovementView: NSViewRepresentable {
     let aperture: Aperture
     let frameRate: FrameRate
     let rayTracingPaths: RayTracingPaths
-    let effects: RayTracedEffects
+    let effects: LightingEffects
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -163,7 +163,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     static var latestPosedDate = Date.distantPast
     /// View → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
-    var effects = RayTracedEffects.all
+    var effects = LightingEffects.all
     /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
     /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
     var fixedSamplesPerPixel: Int?
