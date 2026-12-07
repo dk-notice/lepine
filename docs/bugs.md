@@ -30,7 +30,10 @@ bugs: they are under "Known limits" on the feature's page in
   `scripts/test.sh` runs hung now and then in whichever GPU test was running
   (`RepeatedRenderTests`, `RubyRefractionTests`): 4 of 7 runs with step 13a, 2 of 5 on the
   commit before it, run alternately on the same Mac, so lamp shadows don't clearly add to it;
-  `RepeatedRenderTests` alone gave 0 in 6 runs (5,994 stills). Next: run that measurement and the stills one with another
+  `RepeatedRenderTests` alone gave 0 in 6 runs (5,994 stills). The owner's first launch after
+  step 13a logged "a frame failed on the GPU" once, the window otherwise working properly
+  (owner, 2026-12-07); advice given: if it repeats, try View → Lamp Shadows off for a while, to
+  tell lamp shadows from the old fault. Next: run that measurement and the stills one with another
   app tracing, and with the display asleep, and count; if they fail, try the CPU's wait before
   each window frame's surface pass (it costs the window its frame overlap).
 
