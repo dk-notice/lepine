@@ -111,7 +111,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - A still's paths are added up in a 32-bit float image, 16 samples a pixel per command buffer,
     so a long still doesn't trip macOS's GPU watchdog. Each is committed as soon as the next is
     made: a command queue holds at most 64 uncommitted or unfinished ones, so a still of more than
-    64 batches (1024 samples) would otherwise wait forever for a free one. A window frame's paths
+    64 batches (1024 samples) would otherwise wait forever for a free one. A supersampled still
+    draws the surfaces again at each of its 16 points; the command buffer that does so is
+    committed only once the last batch has finished on the GPU (the CPU waits for it: Decisions).
+    A window frame's paths
     (one batch, at most 16) go into a half
     float image, and the kernel also writes the visible surface's studio-only light (the step 7a
     light, which every path gives where nothing is in the way; on a clear part, its reflection
@@ -172,7 +175,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
   [performance.md](performance.md), "How Fill the GPU decides")
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
-- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `LayoutCheckTests.swift`,
+- `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `RepeatedRenderTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`
 
@@ -194,6 +197,12 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - `aStillOfMoreThan64BatchesFinishes`: a 16 × 12 floor still at 2000 samples (128 command
     buffers: 16 points × 8 batches) finishes within a minute; it runs on its own thread so a hang fails the test instead
     of stopping the run.
+- `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`: the floor under a roof, a
+  256-sample supersampled still at 128 × 96 rendered 1000 times in one renderer: every still
+  equal to the first to the byte, none failed on the GPU (about 9 s).
+- With the CPU's wait before a still's surface pass taken out, that test failed in 4 of 4 runs;
+  with it, it passed 6 of 6, and the same still at 1024 samples, 300 times, came out the same in
+  22 of 22 runs, with one GPU failure in one of them (one-off, 2026-12-07).
 - `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
   - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first
     accumulated frame against studio-lit, within 2 levels (both without antialiasing: a
@@ -306,9 +315,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   the new size settles.
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
   history, which fades out over about 32 frames.
-- Now and then a ray-traced frame fails with a GPU hang, cause unknown (`docs/bugs.md`); the
-  window counts them while it measures and logs them then or while Fill the GPU chooses the
-  paths (`failed` over the control channel).
+- Now and then a ray-traced frame still fails with a GPU hang, cause unknown (`docs/bugs.md`):
+  about one in 6,600 stills since the fix below, and seen in the window before it. The window
+  counts them while it measures and logs them then or while Fill the GPU chooses the paths
+  (`failed` over the control channel).
 - Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).
 
 ## Decisions
@@ -353,6 +363,13 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   fault can't spoil the picture for good; the count, and `BadPathTests` expecting 0 on the whole
   movement, keep a new fault from hiding behind the guard. The finite test reads the bits
   (`Finite.h`) because fast math may drop `isnan` and `isinf`.
+- **A still's surface pass waits on the CPU for the last batch's tracing** (bug fix,
+  2026-12-07). Committed while the GPU was still tracing, now and then the next batch's rays all
+  found nothing (about 1 still in 60: one batch of 16 paths lost, shadows 1.8% too light) or the
+  GPU hung (about 1 in 150). Metal's hazard tracking didn't stop it, nor did a GPU-side wait for
+  an `MTLEvent` or declaring the acceleration structures used by the surface pass; keeping the
+  queue to one or four command buffers didn't either. The cost is a gap of a fraction of a
+  millisecond at each of 15 points. Window frames, one batch each, aren't changed.
 - **The history follows identities, not meshes** (step 12-1): matching the meshes was tried and
   reverted (2026-12-06), since the hairspring swaps meshes almost every frame and the
   antialiasing restarted each time; `DrawItem.identity` stays the same through the swap.

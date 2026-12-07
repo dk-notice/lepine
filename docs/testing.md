@@ -14,7 +14,8 @@ mapping 7 to 13 µs (2026-12-07). The cost: about 19 s a full run against 13. A 
 the tests (a Lepine window left open fills it by default) still slows the passes, so close the app
 before a full run.
 
-Tests are built optimized, with asserts kept: about 20 seconds for a full run, build included.
+Tests are built optimized, with asserts kept: about 30 seconds for a full run, build included
+(`RepeatedRenderTests` takes 9 of them).
 `scripts/test.sh --debug` builds without optimization (about five minutes), for a crash report
 that points at the exact line.
 
@@ -156,6 +157,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
   ray-traced, while the floor far away and the wall's top don't. `SampleSequenceTests`: the
   tracer's R2 sample points stay spread far into a window's run (path numbers past 2^24).
+  `RepeatedRenderTests`: a supersampled ray-traced still rendered 1000 times comes out the same
+  to the byte every time, with no GPU failure (a still once lost a batch's hits or hung the GPU
+  when its surface pass overlapped the tracing).
   `LayoutCheckTests`: each
   struct Swift fills in for the shaders has the same size and field offsets on both sides (read
   from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
@@ -210,4 +214,11 @@ Planned, by the step that adds them (`docs/plan.md`):
 
 ## Opt-in tests
 
-None.
+Measurements, not run by default (`.enabled(if:)` on an environment variable):
+
+- `RepeatedRenderTests.windowFramesDontFail` (`LEPINE_MEASURE_LIVE=1 scripts/test.sh
+  RepeatedRenderTests/windowFramesDontFail`): window frames of a gilt floor under a roof drawn
+  back to back, three in flight, counting the frames that fail on the GPU, for the window's GPU
+  hangs (`docs/bugs.md`). `LEPINE_MEASURE_FRAMES` (default 5000), `LEPINE_MEASURE_WIDTH` and
+  `LEPINE_MEASURE_HEIGHT` (2560 × 1600) change it; about 70 s. Measured 2026-12-07: 0 failed in
+  2 × 5000.

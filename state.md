@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (bug: flaky GPU test suites)
+Updated: 2026-12-07 (bug: GPU hangs and rare wrong ray-traced renders)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -27,10 +27,11 @@ Keeping it short without losing anything:
   version"). Next: the owner uses it, then re-reads batch v1.2 "Light and shadow" with Claude
   (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
   step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
-- Open faults: GPU hangs now and then while drawing ray-traced frames, likely the same fault
-  that makes a ray-traced render now and then come out slightly wrong with no error (about 1 in
-  100; how to reproduce it in 10 s: `docs/bugs.md`). Next: hunt it in a session of its own. The
-  pass-timer test's flakiness was the suites sharing the GPU: tests now run one at a time
+- Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
+  and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
+  fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain rare (one in about
+  6,600 stills since, and in the window before): `docs/bugs.md` says what to try next. Close
+  Lepine before measuring: it fills the GPU by default. Tests run one at a time
   ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
   path is taken again ([performance.md](docs/features/performance.md)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
@@ -233,6 +234,11 @@ elsewhere, each with the test that guards it. -->
 - A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
+- In a ray-traced still, a command buffer that draws the surfaces again (or does other raster
+  work) between batches must be committed only after the last batch's command buffer has
+  finished: overlapping, a batch's rays now and then find nothing or hang the GPU, and Metal's
+  hazard tracking doesn't prevent it. Guarded by
+  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`.
 - Shading must not make a value that isn't finite: the accumulation and the tracer drop one and
   count it, so the picture stays clean while the fault hides. Guarded by
   `BadPathTests` (no dropped path on the whole movement) and `AccumulationTests`. A shader test

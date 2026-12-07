@@ -74,7 +74,7 @@ scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
 scripts/test.sh --debug GoingTrainTests                        # built without optimization
 ```
 
-Tests are built optimized: a full run takes about 20 seconds, build included (about five
+Tests are built optimized: a full run takes about 30 seconds, build included (about five
 minutes unoptimized, mostly the geometry tests). Tests run one at a time, because suites sharing the
 GPU skew its pass times ([testing.md](testing.md#running-them)); close Lepine before a full run
 for the same reason. A rebuild after a change takes about 24 s
