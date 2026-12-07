@@ -33,6 +33,9 @@ final class ShadowMaps {
     init(device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) throws {
         let image = try StudioEnvironment.studioImage.get()
         lights = try StudioEnvironment.shadowLights.get().lights
+        guard lights.count == ShadowLights.count else {
+            throw RendererError.setupFailed("shadow lights: the studio has \(lights.count) bright patches, not \(ShadowLights.count)")
+        }
         irradiance = lights.flatMap(\.irradiance)
 
         var pipelines: [Key: MTLRenderPipelineState] = [:]

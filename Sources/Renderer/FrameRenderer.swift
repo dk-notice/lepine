@@ -236,13 +236,16 @@ public final class FrameRenderer {
                 if shadowMaps == nil {
                     shadowMaps = try ShadowMaps(device: device, queue: commandQueue, library: library)
                 }
-                shadows = try shadowMaps!.encode(scene, meshes: meshes, seed: history?.frameIndex ?? 0,
+                // A new turn of the edges' samples each window frame only when the antialiasing
+                // averages them; otherwise the edges would shimmer.
+                let seed = history != nil && antialiasing ? history!.frameIndex : 0
+                shadows = try shadowMaps!.encode(scene, meshes: meshes, seed: seed,
                                                  commandBuffer: commandBuffer, timing: timing)
             }
             if let history {
                 // A window frame.
                 let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
-                                                     antialiased: antialiasing)
+                                                     antialiased: antialiasing, effects: effects)
                 light = try sceneTarget(width: width, height: height)
                 if antialiasing {
                     // Not on a frame that starts afresh: shown alone, it would sit off the pixels' centers.
@@ -273,7 +276,7 @@ public final class FrameRenderer {
                     depths = images?.depths
                 }
                 history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
-                               size: size, lighting: lighting, antialiased: antialiasing)
+                               size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
             } else if antialiasing {
                 // A still, supersampled: each pass into the scene target, added into the sum.
                 let sum = try stillSum(width: width, height: height)

@@ -46,6 +46,8 @@ constant float farthestBlocker = 3;
 constant float largestSearchTexels = 32;
 // Each search sample gathers four texels.
 constant int searchSamples = 16;
+// The edges' filter spreads no wider than this many texels: past it 16 samples are too sparse.
+constant float largestFilterTexels = 64;
 constant int filterSamples = 16;
 
 // Interleaved gradient noise: a value in [0, 1) that changes evenly from pixel to pixel.
@@ -124,7 +126,7 @@ static inline metal::float2 lightVisibility(constant ShadowLight &light, constan
 
     constexpr sampler compare(filter::linear, address::clamp_to_edge, compare_func::less_equal);
     // Diffuse: the whole light's disc at the blockers' distance.
-    float2 radius = max(light.spread * reach, 1.0);
+    float2 radius = clamp(light.spread * reach, 1.0, largestFilterTexels);
     float diffuse = 0;
     for (int i = 0; i < filterSamples; i++) {
         float2 offset = vogelPoint(i, filterSamples, turn + 1.0) * radius;
@@ -139,7 +141,7 @@ static inline metal::float2 lightVisibility(constant ShadowLight &light, constan
     float2 t = across.xy / across.z;
     t /= max(1.0, length(t / light.spread));
     float2 center = t * reach;
-    float2 spot = max(min(light.spread, float2(lobe)) * reach, 1.0);
+    float2 spot = clamp(min(light.spread, float2(lobe)) * reach, 1.0, largestFilterTexels);
     float specular = 0;
     for (int i = 0; i < filterSamples; i++) {
         float2 offset = center + vogelPoint(i, filterSamples, turn + 2.0) * spot;

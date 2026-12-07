@@ -183,7 +183,8 @@ enum ControlOption: String, CaseIterable {
     case rayTracing = "ray-tracing"
     /// View → Ray Tracing: Shadows and Reflections (on) or Shadows (off) (step 13a).
     case reflections
-    /// View → Lamp Shadows (step 13a).
+    /// View → Lamp Shadows: aimed shadow rays with ray tracing (step 13a), shadow maps without
+    /// (step 13b-1).
     case lampShadows = "lamp-shadows"
     case denoiser
     case ambientOcclusion = "ambient-occlusion"
