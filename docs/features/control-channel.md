@@ -58,8 +58,8 @@ Options, by the names `--render` uses where it has them: `dial` (ring, full, non
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
 `off`. `speed stopped` (View → Speed → Paused) holds the watch at the
-time of the moment the change is handled (frames are posed about 25 ms ahead of that, so the
-picture steps back that far once), and the picture keeps still; `set samples` fixes the
+time of the latest frame posed when the change is handled (frames are posed about 25 ms ahead
+of now), and the picture keeps still; `set samples` fixes the
 ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
 auto` (the default), and isn't kept for the next launch. `get samples` gives the paths a pixel the
 window traces now, whichever chose them (a fixed count even while ray tracing is off); `stats` gives it too, as `paths`. A mistake gets `error: <what was wrong>` and changes

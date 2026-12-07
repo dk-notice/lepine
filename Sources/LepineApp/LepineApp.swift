@@ -87,6 +87,12 @@ struct LepineApp: App {
         return finishes
     }
 
+    /// From the moment the frames on screen were posed for, not from now, so the hands don't step
+    /// back (`WindowRenderer.latestPosedDate`).
+    private func changeSpeed(to speed: WatchClock.Speed) {
+        clock.setSpeed(speed, at: max(Date(), WindowRenderer.latestPosedDate))
+    }
+
     var body: some Scene {
         WindowGroup("Lepine") {
             switch drawing {
@@ -105,7 +111,7 @@ struct LepineApp: App {
                     .onReceive(NotificationCenter.default.publisher(for: .setSpeed)) { notification in
                         guard let raw = notification.userInfo?["speed"] as? Double,
                               let speed = WatchClock.Speed(rawValue: raw) else { return }
-                        clock.setSpeed(speed, at: Date())
+                        changeSpeed(to: speed)
                     }
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -163,16 +169,16 @@ struct LepineApp: App {
                     Text("f/4").tag(Aperture.f4)
                 }
                 // Slowest to fastest, then Paused (step 13c); Faster and Slower step along the same order.
-                Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
+                Picker("Speed", selection: Binding(get: { clock.speed }, set: { changeSpeed(to: $0) })) {
                     ForEach(WatchClock.Speed.allCases.filter { $0 != .stopped }, id: \.self) { speed in
                         Text(speed.title).tag(speed)
                     }
                     Text(WatchClock.Speed.stopped.title).tag(WatchClock.Speed.stopped)
                 }
-                Button("Faster") { if let faster = clock.speed.faster { clock.setSpeed(faster, at: Date()) } }
+                Button("Faster") { if let faster = clock.speed.faster { changeSpeed(to: faster) } }
                     .keyboardShortcut("]")
                     .disabled(clock.speed.faster == nil)
-                Button("Slower") { if let slower = clock.speed.slower { clock.setSpeed(slower, at: Date()) } }
+                Button("Slower") { if let slower = clock.speed.slower { changeSpeed(to: slower) } }
                     .keyboardShortcut("[")
                     .disabled(clock.speed.slower == nil)
                 Picker("Frame Rate", selection: $frameRate) {

@@ -19,9 +19,17 @@ struct WatchClock {
         case stopped = 0, thousandth = 0.001, hundredth = 0.01, tenth = 0.1, realTime = 1
         case times10 = 10, times60 = 60, times3600 = 3600
 
-        /// The next choice up (`faster`) or down, or nil at either end of the list.
-        var faster: Speed? { Self.allCases.firstIndex(of: self).flatMap { $0 + 1 < Self.allCases.count ? Self.allCases[$0 + 1] : nil } }
-        var slower: Speed? { Self.allCases.firstIndex(of: self).flatMap { $0 > 0 ? Self.allCases[$0 - 1] : nil } }
+        /// The next choice up the list, or nil at its fast end.
+        var faster: Speed? {
+            let index = Self.allCases.firstIndex(of: self)! + 1
+            return index < Self.allCases.count ? Self.allCases[index] : nil
+        }
+
+        /// The next choice down the list, or nil at its slow end.
+        var slower: Speed? {
+            let index = Self.allCases.firstIndex(of: self)! - 1
+            return index >= 0 ? Self.allCases[index] : nil
+        }
     }
 
     private(set) var speed = Speed.realTime

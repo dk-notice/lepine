@@ -31,7 +31,10 @@ can't drift (`CLAUDE.md`, "Architecture"). Movement still only takes a time; `Wa
 it into one day, so ×3600 carries on past midnight.
 
 `WatchClock.Speed` lists the choices slowest first; `faster` and `slower` step along that order,
-which is also the menu's order (Paused moved to the end). `title` is the name the menu and the
+which is also the menu's order (Paused moved to the end). A speed change starts from the latest
+moment any window's frame was posed for (`WindowRenderer.latestPosedDate`), not from now:
+frames are posed 25 to 40 ms ahead of when they are prepared, and at ×3600 starting from now
+would step the hands back about 2 minutes. `title` is the name the menu and the
 window title show; `name` (in `ControlCommand.swift`) is the control channel's.
 
 ## Files
