@@ -122,9 +122,6 @@ Three parts, in `Antialiasing.metal` and the shading headers.
   shows jagged edges for a few frames.
 - The breathing hairspring changes shape between frames without motion vectors for it, so its
   coils rely on the clip and can look softer while it moves.
-- With ambient occlusion, the half-size distances are drawn with the shifted camera but read back
-  as if at the pixels' centers: a small error that changes each frame (or each pass of a
-  supersampled still), averaged by the antialiasing.
 - A supersampled still without ray tracing draws the scene 16 times.
 
 ## Decisions

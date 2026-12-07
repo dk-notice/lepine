@@ -41,7 +41,9 @@ bugs: they are under "Known limits" on the feature's page in
   the suite alone then passed 3 runs in 3. Possibly the same overlap fault (a wrong, too light
   still), not reproduced. Again on 2026-12-07 (a light session; no ray-tracing change), in a full run right
   after one that hung in the same test: its gold floor measured 61.2 with lamp shadows against
-  80.8 without, too dark this time; the suite alone then passed 5 runs in 5.
+  80.8 without, too dark this time; the suite alone then passed 5 runs in 5. Step 13b-2's full
+  run (no ray-tracing change) had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`
+  find 1 of 999 stills different; the suite alone then passed.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
@@ -77,11 +79,3 @@ bugs: they are under "Known limits" on the feature's page in
   fix to try: give the barrel's angle a period of a whole day (or of 12 hours), since nothing
   models the mainspring running down yet.
 
-- **Ambient occlusion smudges the back with dark grey halos** (seen 2026-12-07, choosing the cast
-  shadows' strength): with ray tracing off, seen low across the back (control channel `camera
-  yaw 0 pitch 0.2 distance 40`), blotchy dark grey patches spread round the balance cock's arm
-  and the screw beside the barrel ratchet, onto the plates below. They stay with View → Lamp
-  Shadows off and go with View → Ambient Occlusion off, so they come from the screen-space
-  ambient occlusion ([ambient-occlusion.md](features/ambient-occlusion.md)), not the shadow
-  maps. Reproduced in stills. First guess: its screen-space reach takes a part high above the
-  plate for one beside it. Step 13b-2 (GTAO) replaces it; check them there.

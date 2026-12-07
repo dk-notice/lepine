@@ -24,7 +24,7 @@ from earlier frames: by **temporal accumulation** (the default), by **MetalFX's 
 In the window: **View → Ray Tracing** picks Shadows and Reflections (the default), Shadows
 (parts a reflection meets darken it but aren't seen in it, so polished parts show black where
 they mirrored their neighbors: a look to compare, it saves little time) or Off (the studio light
-with ambient occlusion unless View → Ambient Occlusion is off, about half the GPU time:
+with ambient occlusion unless View → Ambient Occlusion is off, which costs much less GPU time:
 [Ambient occlusion](ambient-occlusion.md)). **View → Lamp Shadows** (on by default) aims shadow
 rays at the studio's two bright lamps; off, their shadows are soft and point nowhere, as before
 step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View → Denoiser** picks how the grain is cleaned up: Accumulation
