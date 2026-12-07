@@ -105,7 +105,7 @@ fragment GBuffer gBufferFragment(SurfaceFragment in [[stage_in]],
     // A clear part has no diffuse color, so the slot carries its absorption, and w its
     // fluorescence as −1 − fluorescence: negative marks a clear part (a film never is). The
     // G-buffer has no free target left (Metal allows eight).
-    out.diffuse = any(draw.absorption > 0) ? float4(draw.absorption, -1 - draw.fluorescence)
+    out.diffuse = isClear(draw.absorption) ? float4(draw.absorption, -1 - draw.fluorescence)
                                            : float4(diffuseColor(draw.baseColor, draw.metallic), draw.filmThickness);
     out.motion = motionVector(in, motion.targetSize);
     out.roughness = perceptualRoughness;
@@ -289,7 +289,7 @@ static Surface surfaceAt(intersection_result<triangle_data, instancing> hit, ray
     s.specular = specularColor(instance.baseColor, instance.metallic, instance.reflectance);
     s.absorption = instance.absorption;
     s.fluorescence = instance.fluorescence;
-    s.diffuse = any(s.absorption > 0) ? float3(0) : diffuseColor(instance.baseColor, instance.metallic);
+    s.diffuse = isClear(s.absorption) ? float3(0) : diffuseColor(instance.baseColor, instance.metallic);
     s.roughness = clampedRoughness(instance.roughness);
     s.filmThickness = instance.filmThickness;
     // The finish is laid out in the part's own frame: the hit point taken back into it (the
@@ -384,7 +384,7 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
         InstanceData instance = instances[hit.instance_id];
         float3 outward = normalize((instance.model * float4(objectNormalAt(hit, instances, meshes), 0)).xyz);
         float cosine = dot(outward, p.direction);
-        if (all(instance.absorption == 0) || cosine <= 0) {
+        if (!isClear(instance.absorption) || cosine <= 0) {
             p.leaves = true;
             p.origin = at - p.direction * rayOffset;
             return p;
@@ -459,7 +459,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         intersection_result<triangle_data, instancing> hit;
         if (!below) hit = closest.intersect(r, scene);
         bool leaves = below || hit.type == intersection_type::none;
-        bool clear = any(s.absorption > 0);
+        bool clear = isClear(s.absorption);
         if (leaves) light += throughput * weight * blurredStudio(studio, mirror, lod);
 
         // A clear part: what isn't reflected goes in, bent about the same microfacet normal the
@@ -546,7 +546,8 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     float4 specular = gSpecular.read(pixel);
     s.specular = specular.rgb;
     float4 diffuse = gDiffuse.read(pixel);
-    // w −1 marks a clear part, its absorption in place of the diffuse color.
+    // w −1 − fluorescence marks a clear part (`isClear`, recorded by `gBufferFragment`), its
+    // absorption in place of the diffuse color.
     bool clear = diffuse.w < 0;
     s.diffuse = clear ? float3(0) : diffuse.rgb;
     s.absorption = clear ? diffuse.rgb : float3(0);

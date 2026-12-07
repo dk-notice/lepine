@@ -95,7 +95,7 @@ final class SceneAccelerationStructures {
                 MTLPackedFloat3Make(m.columns.3.x, m.columns.3.y, m.columns.3.z)))
             descriptors[i].options = .opaque
             // Shadow rays skip clear parts (`opaqueParts` in RayTracing.metal); others see both.
-            descriptors[i].mask = item.material.absorption == .zero ? Self.opaqueMask : Self.clearMask
+            descriptors[i].mask = item.material.isClear ? Self.clearMask : Self.opaqueMask
             descriptors[i].accelerationStructureIndex = UInt32(item.mesh.index)
             instances[i] = InstanceData(model: m, material: item.material, mesh: UInt32(item.mesh.index))
         }

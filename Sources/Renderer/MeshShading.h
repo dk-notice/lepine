@@ -79,6 +79,13 @@ static inline metal::float3 specularColor(metal::float3 baseColor, float metalli
     return 0.16 * reflectance * reflectance * (1 - metallic) + baseColor * metallic;
 }
 
+// Whether light passes into a part (ruby, step 7c-3): `Material.isClear`'s rule, the only place
+// the shaders decide it. Absorption is never negative (`Material.problems`), so any positive
+// channel is the same as Swift's "not zero".
+static inline bool isClear(metal::float3 absorption) {
+    return metal::any(absorption > 0);
+}
+
 // The diffuse color: none for a metal.
 static inline metal::float3 diffuseColor(metal::float3 baseColor, float metallic) {
     return (1 - metallic) * baseColor;
