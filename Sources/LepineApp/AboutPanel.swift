@@ -46,7 +46,7 @@ enum AboutPanel {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Lepine",
             .applicationVersion: version,
-            // An empty build number, so the panel shows "Version 1.0" rather than "Version 1.0 (1)".
+            // An empty build number, so the panel shows "Version 1.1" rather than "Version 1.1 (1)".
             .version: "",
             .credits: credits(),
             NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 dk-notice. MIT License.",

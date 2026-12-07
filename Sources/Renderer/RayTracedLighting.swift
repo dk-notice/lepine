@@ -23,8 +23,8 @@ final class RayTracedLighting {
     private let tracePipeline: MTLComputePipelineState
     let accumulatePipeline: MTLComputePipelineState
     let structures: SceneAccelerationStructures
-    /// The surface and light images for the size last drawn: about 98 bytes a pixel, near 1 GB
-    /// for a 4080 × 2422 window, so only one size is kept (a resize drag passes through many).
+    /// The surface and light images for the two sizes drawn most recently: about 98 bytes a
+    /// pixel, near 1 GB each for a 4080 × 2422 window (`targets(width:height:)` says why two).
     private var targets: [SIMD2<Int>: Targets] = [:]
     /// The kept sizes, least recently used first.
     private var targetSizes: [SIMD2<Int>] = []
