@@ -33,6 +33,11 @@ struct PresentationDelay {
             hasSample = true
         }
     }
+
+    /// Forgets the estimate: the next frame seen sets it afresh.
+    mutating func reset() {
+        self = PresentationDelay()
+    }
 }
 
 /// A `PresentationDelay` that Metal's presented handlers (any thread) feed and the draw loop
@@ -45,4 +50,8 @@ final class PresentationDelayMailbox: Sendable {
     }
 
     var seconds: Double { delay.withLock { $0.seconds } }
+
+    func reset() {
+        delay.withLock { $0.reset() }
+    }
 }

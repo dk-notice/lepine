@@ -28,15 +28,9 @@ struct FrameCheck {
         var worstPoseError: Double?
     }
 
-    /// The seconds between refreshes at the chosen rate (or the display's, if it is slower).
-    let interval: Double
     private var preparations: [Double] = []
     private var gpuTimes: [Double] = []
     private var presentations: [(posedFor: Double, presented: Double)] = []
-
-    init(interval: Double) {
-        self.interval = interval
-    }
 
     mutating func recordPreparation(_ seconds: Double) {
         preparations.append(seconds)
@@ -52,7 +46,8 @@ struct FrameCheck {
         presentations.append((posedFor, presented))
     }
 
-    var report: Report {
+    /// `interval`: the seconds between refreshes at the rate the frames ran at.
+    func report(interval: Double) -> Report {
         let shown = presentations.filter { $0.presented > 0 }
         // Handlers may arrive out of order: sort by time on screen before taking the gaps.
         let times = shown.map(\.presented).sorted()
@@ -97,8 +92,8 @@ final class FrameCheckRecorder: Sendable {
     private let check: Mutex<FrameCheck>
     private let recording = Atomic<Bool>(true)
 
-    init(interval: Double) {
-        check = Mutex(FrameCheck(interval: interval))
+    init() {
+        check = Mutex(FrameCheck())
     }
 
     var isRecording: Bool { recording.load(ordering: .relaxed) }
@@ -113,5 +108,30 @@ final class FrameCheckRecorder: Sendable {
         check.withLock { $0.recordPresentation(posedFor: posedFor, presented: presented) }
     }
 
-    var report: FrameCheck.Report { check.withLock { $0.report } }
+    func report(interval: Double) -> FrameCheck.Report { check.withLock { $0.report(interval: interval) } }
+
+    /// One frame on its way to the screen during a check. Its presentation counts only once the
+    /// frame has been rendered: a frame whose render failed has its drawable dropped, which
+    /// Metal reports as presented at 0, and it would count as "not shown" with no frame drawn.
+    final class PendingFrame: Sendable {
+        private let recorder: FrameCheckRecorder
+        private let posedFor: Double
+        private let rendered = Atomic<Bool>(false)
+
+        init(recorder: FrameCheckRecorder, posedFor: Double) {
+            self.recorder = recorder
+            self.posedFor = posedFor
+        }
+
+        func markRendered() {
+            rendered.store(true, ordering: .sequentiallyConsistent)
+        }
+
+        /// From Metal's presented handler, after the render was committed (so after
+        /// `markRendered`, which comes straight after the commit, or never).
+        func presented(at time: Double) {
+            guard rendered.load(ordering: .sequentiallyConsistent) else { return }
+            recorder.recordPresentation(posedFor: posedFor, presented: time)
+        }
+    }
 }

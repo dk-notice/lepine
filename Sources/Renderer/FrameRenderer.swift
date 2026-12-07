@@ -127,7 +127,8 @@ public final class FrameRenderer {
     /// depth attachment is used for either), then one screen-covering triangle tone-maps it into
     /// the pass's color attachment. Pixels nothing covered get the background color exactly.
     ///
-    /// No frame-pacing code is needed: the per-frame values are copied in with each draw call or
+    /// No code is needed to keep the CPU and GPU from using the same memory at once (presentation
+    /// pacing is the caller's, below): the per-frame values are copied in with each draw call or
     /// put in new buffers each frame; the images drawn into are kept per size and reused, but
     /// one command queue with Metal's hazard tracking runs frames in order; and a window's
     /// drawable pool already limits how far the CPU can run ahead.

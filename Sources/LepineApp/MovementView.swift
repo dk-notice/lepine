@@ -172,6 +172,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// While the display link is drawing a frame: when that frame will reach the screen, on the
     /// media clock (`CACurrentMediaTime`).
     private var targetTimestamp: CFTimeInterval?
+    /// The display link's last gap between frames, and the screen's refresh interval.
+    private var linkInterval: Double?
+    private var screenInterval: Double?
     /// The control channel's `frames` check while it records (`checkFrames(for:)`).
     private var frameCheck: FrameCheckRecorder?
     /// How long after its target a frame reaches the screen, learned as frames are shown.
@@ -202,25 +205,30 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private func applyFrameRate() {
         let rate = Float(frameRate.rawValue)
         displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        // The delay differs from rate to rate (25 ms at 120 fps, 0 at 30): learn it again.
+        presentationDelay.reset()
     }
 
     @objc private func step(_ link: CADisplayLink) {
         targetTimestamp = link.targetTimestamp
+        // As the link runs, not as the screen says it could: a 120 Hz screen may be set to 60.
+        linkInterval = link.targetTimestamp - link.timestamp
+        screenInterval = link.duration
         view?.draw()
         targetTimestamp = nil
     }
 
-    /// The seconds between frames: the chosen rate's, or the screen's if it refreshes more slowly.
+    /// The seconds between frames, as the display link last ran them; the chosen rate's before
+    /// it has run.
     private var refreshInterval: Double {
-        let screenRate = view?.window?.screen?.maximumFramesPerSecond ?? frameRate.rawValue
-        return max(frameRate.interval, 1 / Double(max(screenRate, 1)))
+        linkInterval.map { max($0, 1e-3) } ?? frameRate.interval
     }
 
     /// The gap to keep between frames on screen when the chosen rate is below the screen's; nil
     /// at the screen's own rate, where any gap kept would only make frames miss refreshes.
     private var presentationPacing: Double? {
-        let screenRate = view?.window?.screen?.maximumFramesPerSecond ?? frameRate.rawValue
-        return frameRate.rawValue < screenRate ? frameRate.interval : nil
+        guard let screenInterval else { return nil }
+        return frameRate.interval > screenInterval * 1.5 ? frameRate.interval : nil
     }
 
     /// Records `seconds` of frames and reports how well they kept up, with how long they
@@ -228,8 +236,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// at; nil if a check is already running.
     func checkFrames(for seconds: Double) async -> (report: FrameCheck.Report, elapsed: Double, rate: Int)? {
         guard frameCheck == nil else { return nil }
-        let interval = refreshInterval
-        let recorder = FrameCheckRecorder(interval: interval)
+        let recorder = FrameCheckRecorder()
         frameCheck = recorder
         let begun = ProcessInfo.processInfo.systemUptime
         try? await Task.sleep(for: .seconds(seconds))
@@ -238,7 +245,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let elapsed = ProcessInfo.processInfo.systemUptime - begun
         // The last frames' GPU times and presentations come a frame or two late.
         try? await Task.sleep(for: .milliseconds(250))
-        return (recorder.report, elapsed, Int((1 / interval).rounded()))
+        // Read at the end: a check started just after a frame-rate change would otherwise take
+        // the old rate's interval, as the link moves to the new one a frame later.
+        let interval = refreshInterval
+        return (recorder.report(interval: interval), elapsed, Int((1 / interval).rounded()))
     }
 
     private var measures: Bool { overlay != nil || LepineMain.controlSocketPath != nil }
@@ -269,6 +279,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
               let drawable = view.currentDrawable else { return }
         let start = CACurrentMediaTime()
         // Drawn outside the display link (AppKit may ask during a resize): meant for now.
+        let fromLink = targetTimestamp != nil
         let target = targetTimestamp ?? start
         // Posed for when it will be seen: the target plus the delay frames have been shown with.
         let posedFor = target + presentationDelay.seconds
@@ -283,10 +294,13 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             }
         }
         // Added before the renderer presents it: a handler added after may miss the presentation.
-        let delay = presentationDelay
+        // Only a display-link frame tells the delay from a target; a frame check counts only
+        // frames that were rendered (a failed one's drawable is dropped, "presented" at 0).
+        let delay = fromLink ? presentationDelay : nil
+        let pending = recorder.map { FrameCheckRecorder.PendingFrame(recorder: $0, posedFor: posedFor) }
         drawable.addPresentedHandler { presented in
-            delay.record(target: target, presented: presented.presentedTime)
-            recorder?.recordPresentation(posedFor: posedFor, presented: presented.presentedTime)
+            delay?.record(target: target, presented: presented.presentedTime)
+            pending?.presented(at: presented.presentedTime)
         }
         var captureHandler: (@Sendable (OffscreenImage) -> Void)?
         let handlers = pendingCaptures
@@ -304,6 +318,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                      gpuTimeHandler: gpuTimeHandler, captureHandler: captureHandler)
             if measures { updateStatistics(drawableSize: view.drawableSize) }
             recorder?.recordPreparation(CACurrentMediaTime() - start)
+            pending?.markRendered()
             loggedError = nil
         } catch {
             // This frame wasn't drawn: its screenshots wait for the next one.

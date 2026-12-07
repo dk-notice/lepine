@@ -33,4 +33,13 @@ import Testing
         delay.record(target: 103, presented: 103.5)
         #expect(abs(delay.seconds - 0.025) < 1e-12)
     }
+
+    @Test func resetForgetsTheEstimate() {
+        var delay = PresentationDelay()
+        delay.record(target: 100, presented: 100.025)
+        delay.reset()
+        #expect(delay.seconds == 0)
+        delay.record(target: 101, presented: 101)
+        #expect(delay.seconds == 0)
+    }
 }
