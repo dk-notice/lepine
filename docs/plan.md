@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12.
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12 (12-1, 12-2, 12-3).
 
 ## Finished steps
 
@@ -389,11 +389,19 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
   `powermetrics`, `xctrace` and `metalperftrace`, repeatable with `scripts/measure-performance.py`.
   Results, and why a smaller image enlarged by MetalFX isn't worth building:
   [performance.md](features/performance.md).
-- **12 — Cleanup:** the renderer items under "Hardening from the v1.0 code review" in
-  `docs/ideas.md` (Swift and Metal struct layouts tested on the GPU, shader constants passed in
-  rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
-  "clear", `FrameHistory` matching a part's identity), and the bug "ray-traced jewels may have
-  false surfaces inside them" (`docs/bugs.md`). Before v1.2 rewrites shaders.
+- **12 — Cleanup:** before v1.2 rewrites shaders. Split (owner, 2026-12-06) so the no-change
+  check of the first isn't muddied by the mesh change of the second:
+  - **12-1 — Hardening:** the renderer items under "Hardening from the v1.0 code review" in
+    `docs/ideas.md`: Swift and Metal struct layouts and the constants the shaders copy from
+    Swift checked by one GPU test (rather than passing the constants in: the shaders stay as
+    they are), `MovementScene` placement checked against `Calibre.transform`, one rule for
+    "clear", `FrameHistory` matching a part's identity. No visible change.
+  - **12-2 — Jewel surfaces:** the bug "ray-traced jewels may have false surfaces inside them"
+    (`docs/bugs.md`): a frame part meshed as one closed surface.
+  - **12-3 — Not-a-number samples (added, owner 2026-12-06):** the bugs "green patches in the
+    ray-traced window" and "GPU hangs" (`docs/bugs.md`): the accumulation drops non-finite
+    samples and history, the tracer refuses non-finite rays. Before 12b, whose GPU timing a hang
+    spoils.
 - **12b — The best the GPU can do:** the window measures each frame's GPU busy time (11b's
   per-pass counters) and raises the
   samples a pixel a frame until the frame's time at the chosen rate is nearly full, backing off
