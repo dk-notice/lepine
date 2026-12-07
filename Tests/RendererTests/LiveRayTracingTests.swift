@@ -58,7 +58,6 @@ import simd
         let raw = try renderLive(renderer, .none) { _ in items }
         let cleanedDifference = meanDifference(cleaned, still)
         let rawDifference = meanDifference(raw, still)
-        print("MEASURE shadows \(denoiser) \(cleanedDifference) raw \(rawDifference)")
         #expect(cleanedDifference < 6, "\(denoiser): \(cleanedDifference) levels from the still")
         #expect(rawDifference > 60, "raw: \(rawDifference) levels from the still")
     }

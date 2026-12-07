@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 12c, v1.1 batch-end checks)
+Updated: 2026-12-07 (bug: flaky GPU test suites)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -27,13 +27,11 @@ Keeping it short without losing anything:
   version"). Next: the owner uses it, then re-reads batch v1.2 "Light and shadow" with Claude
   (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
   step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
-- Open faults: GPU hangs now and then while drawing ray-traced frames, and GPU test suites that
-  fail now and then (`docs/bugs.md`). The flaky tests were measured and the work paused
-  (2026-12-06), unmerged on branch `fix-flaky-gpu-tests` (findings in its
-  `docs/flaky-gpu-tests-findings.md`): `PassTimerTests` fails when suites run in parallel (5 of
-  30 runs; 0 of 20 serial, partly on battery, to repeat on power); the picture tests changed only
-  under outside GPU load (a Lepine window, say). Next: confirm on power, then fix. A measurement that sees a failed frame or
-  a bad path is taken again ([performance.md](docs/features/performance.md)).
+- Open faults: GPU hangs now and then while drawing ray-traced frames, likely the same fault
+  that makes a ray-traced render now and then come out slightly wrong with no error (about 1 in
+  100; how to reproduce it in 10 s: `docs/bugs.md`). Next: hunt it in a session of its own. The
+  pass-timer test's flakiness was the suites sharing the GPU: tests now run one at a time
+  ([testing.md](docs/testing.md#running-them)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to

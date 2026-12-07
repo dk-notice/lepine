@@ -129,7 +129,6 @@ import simd
                                                 lighting: .live(.accumulation), history: history)
         }
         let difference = meanDifference(try #require(last), still)
-        print("MEASURE accumulatedRuby \(difference)")
         #expect(difference < 6, "\(difference) levels from the still")
     }
 
@@ -151,7 +150,6 @@ import simd
         let one = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.8)])
         let two = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.55), .init(inner: 0, outer: 20, from: 0.55, to: 0.8)])
         let difference = meanDifference(one, two)
-        print("MEASURE twoRings \(difference)")
         #expect(difference < 1, "\(difference) levels apart")
     }
 

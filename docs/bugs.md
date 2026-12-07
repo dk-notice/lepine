@@ -23,29 +23,20 @@ bugs: they are under "Known limits" on the feature's page in
   `frames`). Next guesses, untested: the watchdog stopping a long command buffer while another
   app uses the GPU, or the acceleration-structure rebuild each frame.
 
-- **`LiveRayTracingTests.shadowsComeCloseToTheManySampleStill` fails now and then with MetalFX**
-  (seen 2026-12-06, step 8b's merge; not reproduced). Once in a full `scripts/test.sh` run the
-  MetalFX case came out 6.82 levels from the 1024-sample still against a limit of 6 (measured
-  4.1 in step 7d-1); the suite alone passed 3 times and the full run 3 more times. First guess:
-  MetalFX's denoiser isn't deterministic from run to run, or another suite running at the same
-  time on the GPU changes its timing-dependent state.
-
-- **`RubyRefractionTests.accumulatedRubyComesCloseToTheManySampleStill` fails now and then**
-  (seen 2026-12-06, step 10's merge; not reproduced). Once in a full `scripts/test.sh` run on
-  `main` it failed its limit of 6 levels (the log doesn't print the value); the suite alone then
-  passed 3 times and the full run passed. Step 10 didn't touch ray tracing. First guess: like the
-  MetalFX entry above, timing-dependent GPU state when suites run together.
-
-- **`PassTimerTests.aRenderPassIsTimedByItsStages` fails now and then** (seen 2026-12-06, step
-  12-2: 3 of 8 full or renderer runs on the branch, 1 of 3 full runs on `main`). It fails at
-  `toneMapping < rayTracing`. First guess: the pass times are measured while other suites use the
-  GPU at the same time, so a short pass can come out longer than the ray tracing.
-
-- **`RubyRefractionTests.aClearPartTurnedAsTwoRingsRendersAsOne` failed once** (seen
-  2026-12-06, step 12-2, in a run of the Movement, Geometry, ruby and reference suites
-  together; not reproduced: 0.0 levels in the next 13 runs, alone and in full runs). The log
-  doesn't keep the value. First guess: like the two ruby and MetalFX entries above, GPU work
-  from suites running at the same time; GPU hangs were seen in the same runs.
+  The same fault likely makes a ray-traced render now and then come out slightly wrong with no
+  error (2026-12-07). The same 1024-sample still of `LiveRayTracingTests`' floor under a roof
+  (128 × 96), rendered 299 times in one test with nothing else running, differed from the first
+  in 3 (about 1.28 levels on average, over 11,500 of its 12,288 pixels); waiting for each batch's
+  command buffer before the next still gave 1 in 299, and 2 of 3 such runs ended in a GPU hang.
+  With Metal's shader and API validation on: 0 in 299, no message (validation slows the GPU,
+  which may hide it). In full test runs the picture tests' values were the same to the last digit
+  in 79 of 80 runs without outside load, and changed in 3 of 30 while `Lepine --render` filled
+  the GPU, which also gave GPU hangs and "innocent victim" failures. This is what made
+  `LiveRayTracingTests.shadowsComeCloseToTheManySampleStill` (MetalFX, 6.82 against 6),
+  `RubyRefractionTests.accumulatedRubyComesCloseToTheManySampleStill` and
+  `aClearPartTurnedAsTwoRingsRendersAsOne` fail once each in earlier full runs; their messages
+  now print the measured value. Reproduce: a test rendering one still 300 times and counting
+  the ones whose `bgraBytes` differ (about 10 s).
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task

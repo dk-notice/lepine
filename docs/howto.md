@@ -75,7 +75,9 @@ scripts/test.sh --debug GoingTrainTests                        # built without o
 ```
 
 Tests are built optimized: a full run takes about 20 seconds, build included (about five
-minutes unoptimized, mostly the geometry tests). A rebuild after a change takes about 24 s
+minutes unoptimized, mostly the geometry tests). Tests run one at a time, because suites sharing the
+GPU skew its pass times ([testing.md](testing.md#running-them)); close Lepine before a full run
+for the same reason. A rebuild after a change takes about 24 s
 optimized against 3 s unoptimized. Asserts stay on in both. When a test crashes, the script says
 so and suggests `--debug`, whose crash report points at the exact line.
 
@@ -85,8 +87,8 @@ in `build/test.log`; SwiftPM's build folder is `build/spm`. Exit code 0 only if 
 succeeded, at least one test ran and all passed.
 
 Traps it guards against (details in the script's header): running from the wrong folder, a filter
-that matches nothing being reported as success, mixed XCTest and Swift Testing summaries, and
-build output outside `build/`.
+that matches nothing being reported as success, mixed XCTest and Swift Testing summaries, build
+output outside `build/`, and GPU suites running at the same time.
 
 `scripts/test.sh --no-gpu` leaves out the suites listed in `scripts/gpu-tests.txt` (they need a
 real GPU), for a machine without one; on the Mac, run plain `scripts/test.sh`. A new suite that
