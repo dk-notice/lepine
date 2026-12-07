@@ -148,9 +148,10 @@ static Slice traceSlice(float2 screen, uint2 q, float3 position, float3 toCamera
             else horizonCos1 = max(horizonCos1, sampleCos);
         }
     }
-    // Kept within the hemisphere round the normal.
-    slice.h0 = slice.n + clamp(acos(horizonCos0) - slice.n, -M_PI_2_F, M_PI_2_F);
-    slice.h1 = slice.n + clamp(-acos(horizonCos1) - slice.n, -M_PI_2_F, M_PI_2_F);
+    // Kept within the hemisphere round the normal. A dot product of unit vectors can round past
+    // 1, and acos of it isn't a number.
+    slice.h0 = slice.n + clamp(acos(clamp(horizonCos0, -1.0, 1.0)) - slice.n, -M_PI_2_F, M_PI_2_F);
+    slice.h1 = slice.n + clamp(-acos(clamp(horizonCos1, -1.0, 1.0)) - slice.n, -M_PI_2_F, M_PI_2_F);
     return slice;
 }
 

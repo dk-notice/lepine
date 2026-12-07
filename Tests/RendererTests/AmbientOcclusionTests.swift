@@ -124,8 +124,11 @@ import simd
                 let point = SIMD4<Float>(x.lowerBound + (x.upperBound - x.lowerBound) * Float(i) / 20, -1 + Float(j) / 5, 0, 1)
                 let clip = viewProjection * point
                 let ndc = SIMD2(clip.x, clip.y) / clip.w
-                pixels.insert(SIMD2(Int((ndc.x + 1) / 2 * Float(Self.size.width)),
-                                    Int((1 - ndc.y) / 2 * Float(Self.size.height))))
+                let pixel = SIMD2(Int((ndc.x + 1) / 2 * Float(Self.size.width)),
+                                  Int((1 - ndc.y) / 2 * Float(Self.size.height)))
+                if pixel.x >= 0, pixel.y >= 0, pixel.x < Self.size.width, pixel.y < Self.size.height {
+                    pixels.insert(pixel)
+                }
             }
         }
         return Array(pixels)

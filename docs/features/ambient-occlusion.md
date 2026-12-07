@@ -150,6 +150,10 @@ done at half size because occlusion changes slowly across the image. Each frame,
   movement, so GTAO's thickness heuristic, considered, wasn't added.
 - The reflection is tested along one direction with a 6° cone, so a rough part's reflection
   uses the visibility instead (Lagarde's rule), which doesn't know which way it points.
+- The reflection tested is off the normal rebuilt from the half-size distances, not the part's
+  own normal: on a small curved polished part (a screw's dome, a wheel's rim) the two can differ,
+  and its reflection can be judged open or blocked in a slightly wrong direction. Not seen in the
+  stills compared with ray tracing.
 - A part thinner than a half-size pixel (a hairspring coil, seen from afar) isn't in the
   distances image and gets no occlusion.
 - A polished part's reflection that points into a nearby part goes dark, where ray tracing

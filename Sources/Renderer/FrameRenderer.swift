@@ -257,7 +257,7 @@ public final class FrameRenderer {
                                                 previousModel: matrix_identity_float4x4,
                                                 targetSize: SIMD2(Float(width), Float(height)))
                     try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
-                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
+                                          depth: pass.depthAttachment.texture, into: light,
                                           motion: (motion, previous?.transforms ?? transforms,
                                                    antialiased.motion, antialiased.depths),
                                           commandBuffer: commandBuffer, timing: timing)
@@ -270,7 +270,7 @@ public final class FrameRenderer {
                 } else {
                     let images = try depthImages()
                     try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
-                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
+                                          depth: pass.depthAttachment.texture, into: light,
                                           motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                           commandBuffer: commandBuffer, timing: timing)
                     depths = images?.depths
@@ -290,7 +290,7 @@ public final class FrameRenderer {
                     // Each point turns the shadows' sample spiral differently, so their average is smooth.
                     shadows?.seed = UInt32(point)
                     try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
-                                          aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: sample,
+                                          depth: pass.depthAttachment.texture, into: sample,
                                           motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                           commandBuffer: commandBuffer)
                     if let images { depths = images.depths }
@@ -303,7 +303,7 @@ public final class FrameRenderer {
                 light = try sceneTarget(width: width, height: height)
                 let images = try depthImages()
                 try encodeStudioLight(scene, lighting: lighting, frame: frame, shadows: shadows,
-                                      aspectRatio: aspectRatio, depth: pass.depthAttachment.texture, into: light,
+                                      depth: pass.depthAttachment.texture, into: light,
                                       motion: images.map { (still, transforms, $0.motion, $0.depths) },
                                       commandBuffer: commandBuffer)
                 depths = images?.depths
@@ -453,7 +453,7 @@ public final class FrameRenderer {
     /// (the window's antialiasing images, or depth of field's), from this frame's unjittered camera and last frame's camera and
     /// transforms (in the items' order).
     private func encodeStudioLight(_ scene: RenderScene, lighting: Lighting, frame: FrameUniforms,
-                                   shadows: ShadowUniforms?, aspectRatio: Float,
+                                   shadows: ShadowUniforms?,
                                    depth: MTLTexture?, into light: MTLTexture,
                                    motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4],
                                             motion: MTLTexture, depths: MTLTexture)? = nil,
