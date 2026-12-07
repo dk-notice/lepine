@@ -39,7 +39,9 @@ bugs: they are under "Known limits" on the feature's page in
   (no renderer change) failed once in another way: `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`
   measured the matte floor under a closed roof at 83.0 with lamp shadows against 60.5 without;
   the suite alone then passed 3 runs in 3. Possibly the same overlap fault (a wrong, too light
-  still), not reproduced.
+  still), not reproduced. Again on 2026-12-07 (a light session; no ray-tracing change), in a full run right
+  after one that hung in the same test: its gold floor measured 61.2 with lamp shadows against
+  80.8 without, too dark this time; the suite alone then passed 5 runs in 5.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
