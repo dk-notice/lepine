@@ -32,9 +32,37 @@ public struct FramePart: Sendable {
         }
     }
 
+    /// A round part as if turned on a lathe: its cross-section a stack of **rings** about `axis`
+    /// (in the root frame), each ring's bottom the previous ring's top. Drawn by spinning the
+    /// cross-section round the axis, which gives one closed surface. A part stacked from slabs
+    /// has faces inside it where two slabs meet: never seen on metal, but a clear part's tracing
+    /// treats each as the edge of the ruby (step 12-2), so clear parts are turned.
+    public struct Turning: Sendable {
+        public struct Ring: Sendable {
+            /// Radii of its hole (0 for none) and its outside, millimeters.
+            public var inner: Double
+            public var outer: Double
+            public var bottom: Double
+            public var top: Double
+
+            public init(inner: Double, outer: Double, from bottom: Double, to top: Double) {
+                self.inner = inner
+                self.outer = outer
+                self.bottom = bottom
+                self.top = top
+            }
+        }
+
+        public var axis: SIMD2<Double>
+        public var rings: [Ring]
+    }
+
     public var name: String
     public var slabs: [Slab]
     public var metal: TrainPart.Metal
+    /// Set for a turned part (`init(_:turnedAbout:rings:metal:)`), whose slabs are its rings;
+    /// set only there, so the rings drawn and the slabs tested stay one shape.
+    public private(set) var turning: Turning?
     /// For a fixed wheel (the winding works' ratchet and crown wheels): its center, in the root
     /// frame, where a circular finish is centered. Nil for anything else.
     public var wheelCenter: SIMD2<Double>?
@@ -59,5 +87,25 @@ public struct FramePart: Sendable {
             return Slab(spanning.isEmpty ? outline : .subtracting(outline, .union(spanning)), from: lower, to: upper)
         }
         self.init(name, slabs, metal: metal)
+    }
+
+    /// A turned part: one slab per ring (a disc, or a disc less its hole), so everything that
+    /// reads slabs sees the same shape the lathe draws.
+    public init(_ name: String, turnedAbout axis: SIMD2<Double>, rings: [Turning.Ring], metal: TrainPart.Metal) {
+        precondition(!rings.isEmpty, "\(name): a turned part needs a ring")
+        for (lower, upper) in zip(rings, rings.dropFirst()) {
+            precondition(lower.top == upper.bottom, "\(name): each ring must start where the one below ends")
+            precondition(upper.inner < lower.outer && lower.inner < upper.outer,
+                         "\(name): neighboring rings must overlap, or the part falls into pieces")
+        }
+        for ring in rings {
+            precondition(ring.inner >= 0 && ring.outer > ring.inner, "\(name): a ring must be wider than its hole")
+        }
+        let slabs = rings.map { ring in
+            Slab(ring.inner > 0 ? .subtracting(.disc(axis, ring.outer), .disc(axis, ring.inner)) : .disc(axis, ring.outer),
+                 from: ring.bottom, to: ring.top)
+        }
+        self.init(name, slabs, metal: metal)
+        turning = Turning(axis: axis, rings: rings)
     }
 }

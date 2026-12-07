@@ -1,4 +1,5 @@
 import Geometry
+import Movement
 import Testing
 import simd
 @testable import Renderer
@@ -128,6 +129,26 @@ import simd
                                                 lighting: .live(.accumulation), history: history)
         }
         #expect(meanDifference(try #require(last), still) < 6)
+    }
+
+    /// A jewel is a frame part with steps (oil sink, chamfer). Stacked as slabs, it would have
+    /// faces inside the ruby where two slabs meet, which the tracing takes for the ruby's edge:
+    /// a ray leaves early, skipping absorption, or reflects off a mirror that isn't there. A
+    /// turned part has none (step 12-2), so a clear disc turned as two rings, one on the other,
+    /// renders as the same disc turned as one ring. Measured: 0 levels apart turned; 6.5 levels
+    /// as two slabs (one-off, step 12-2).
+    @Test func aClearPartTurnedAsTwoRingsRendersAsOne() throws {
+        let renderer = try FrameRenderer()
+        func image(_ rings: [FramePart.Turning.Ring]) throws -> OffscreenImage {
+            let disc = FramePart("disc", turnedAbout: [0, 0], rings: rings, metal: .ruby)
+            let item = DrawItem(mesh: try renderer.upload(FramePartShape.mesh(for: disc)),
+                                transform: matrix_identity_float4x4, material: Self.ruby)
+            return try render([try floor(Self.matteWhite, x: -20..<0, renderer),
+                               try floor(Self.matteBlack, x: 0..<20, renderer), item], renderer)
+        }
+        let one = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.8)])
+        let two = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.55), .init(inner: 0, outer: 20, from: 0.55, to: 0.8)])
+        #expect(meanDifference(one, two) < 1)
     }
 
     // MARK: - Scenes and measurements

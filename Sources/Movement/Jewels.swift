@@ -35,25 +35,41 @@ public enum Jewels {
         }
 
         /// A ring (or a disc, for a cap jewel) with its outer edge chamfered on the outward face,
-        /// and the oil sink as two steps narrowing towards the hole, which reads as a cone.
+        /// and the oil sink as two steps narrowing towards the hole, which reads as a cone. Turned
+        /// (`FramePart.Turning`), so the ray-traced ruby has no faces inside it.
         public var part: FramePart {
-            let axis = Watch.axis(of: arbor)
-            let edge = FlatRegion.subtracting(.disc(axis, radius + 1), .disc(axis, radius - 0.04))
-            var cuts: [FramePart.Cut]
+            // Each cut is a depth into the jewel from its outward face (oil sink, or chamfer),
+            // with the hole radius it leaves there, or the chamfer's 0.04 mm off the outside.
+            var holes: [(radius: Double, depth: Double)] = []
+            let chamferDepth = 0.04, chamferWidth = 0.04
+            let outwardTowardsBack: Bool
             switch kind {
             case .hole(let hole, let towardsBack):
                 let sink = max(0.7 * radius, hole + 0.1), depth = 0.12
-                let outer = FlatRegion.disc(axis, sink), inner = FlatRegion.disc(axis, (sink + hole) / 2)
-                cuts = [FramePart.Cut(.disc(axis, hole), from: bottom, to: top)]
-                cuts += towardsBack
-                    ? [.init(outer, from: top - depth / 2, to: top), .init(inner, from: top - depth, to: top),
-                       .init(edge, from: top - 0.04, to: top)]
-                    : [.init(outer, from: bottom, to: bottom + depth / 2), .init(inner, from: bottom, to: bottom + depth),
-                       .init(edge, from: bottom, to: bottom + 0.04)]
+                holes = [(hole, top - bottom), ((sink + hole) / 2, depth), (sink, depth / 2)]
+                outwardTowardsBack = towardsBack
             case .cap(let towardsBack):
-                cuts = towardsBack ? [.init(edge, from: top - 0.04, to: top)] : [.init(edge, from: bottom, to: bottom + 0.04)]
+                outwardTowardsBack = towardsBack
             }
-            return FramePart(name, outline: .disc(axis, radius), from: bottom, to: top, cutting: cuts, metal: .ruby)
+            // Heights where the shape steps, counted in from the outward face, rounded to a
+            // nanometer as `FramePart.init(_:outline:from:to:cutting:)` does; a cut deeper than the
+            // jewel goes through it.
+            func rounded(_ z: Double) -> Double { (z * 1e6).rounded() / 1e6 }
+            let thickness = rounded(top - bottom)
+            let depths = Set(([0, top - bottom, chamferDepth] + holes.map(\.depth)).map(rounded))
+                .filter { $0 <= thickness }.sorted()
+            var rings = zip(depths, depths.dropFirst()).map { near, far -> FramePart.Turning.Ring in
+                let inner = holes.filter { rounded($0.depth) >= far }.map(\.radius).max() ?? 0
+                let outer = rounded(chamferDepth) >= far ? radius - chamferWidth : radius
+                return outwardTowardsBack ? .init(inner: inner, outer: outer, from: top - far, to: top - near)
+                                          : .init(inner: inner, outer: outer, from: bottom + near, to: bottom + far)
+            }
+            if outwardTowardsBack { rings.reverse() }
+            // Ends exactly at the jewel's faces, so rounding never moves them.
+            rings[0].bottom = bottom
+            rings[rings.count - 1].top = top
+            for i in 1..<rings.count { rings[i].bottom = rings[i - 1].top }
+            return FramePart(name, turnedAbout: Watch.axis(of: arbor), rings: rings, metal: .ruby)
         }
     }
 

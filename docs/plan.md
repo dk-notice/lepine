@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 done; next is 12-2, then 12-3.
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 and 12-2 done; next is 12-3.
 
 ## Finished steps
 
@@ -42,6 +42,7 @@ app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 done; next is 1
 | 11b-1 | Measuring tools: each GPU pass timed from the timestamp counters (`PassTimer`; render passes by stage) with the thermal state, in `stats` and `frames`; `record <n> <folder>`, `still <samples> <path>`, `samples`, `speed stopped` over the control channel; `scripts/settling-time.swift`; `PassTimerTests` |
 | 11b-2 | Measurements: every mode at 120, 60 and 30 fps and 1, 2 and 4 paths a pixel, full screen, with GPU watts, clock and idle time from `powermetrics`; pass times cross-checked with `xctrace`; settling times within 2.5 levels; `scripts/measure-performance.py`; [performance.md](features/performance.md) |
 | 12-1 | Hardening, no visible change: `layoutOf…` kernels and `LayoutCheckTests` compare every Swift–shader struct twin and constant the shaders copy from Swift; one rule for clear parts (`Material.isClear`, the shaders' `isClear`); `DrawItem.identity`, so a window's history restarts when the parts drawn or their order change, not only their count (`FrameHistoryTests`); `MovementSceneTests` checks each drawn part against `Calibre.transform` |
+| 12-2 | Jewel surfaces: jewels turned (`FramePart.Turning`, drawn by `TurnedShape`) as one closed surface, so ray-traced rubies have no faces inside them (clearer, deeper red); `Calibre.init` refuses a stacked ruby frame part; `TurnedShapeTests`, `RubyRefractionTests.aClearPartTurnedAsTwoRingsRendersAsOne`; `back-ring` reference re-approved (owner, 2026-12-06) |
 
 ## Batch-end checks
 
@@ -396,8 +397,10 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
     struct layouts and the constants the shaders copy from Swift checked by one GPU test suite (rather than passing the constants in: the shaders stay as
     they are), `MovementScene` placement checked against `Calibre.transform`, one rule for
     "clear", `FrameHistory` matching a part's identity. No visible change.
-  - **12-2 — Jewel surfaces:** the bug "ray-traced jewels may have false surfaces inside them"
-    (`docs/bugs.md`): a frame part meshed as one closed surface.
+  - **12-2 — Jewel surfaces (done):** ray-traced jewels had faces inside them where their stacked
+    slabs met; jewels are now turned (a stepped cross-section spun round the arbor), one closed
+    surface, and plates and bridges keep their slabs (owner, 2026-12-06):
+    [ruby.md](features/ruby.md).
   - **12-3 — Not-a-number samples (added, owner 2026-12-06):** the bugs "green patches in the
     ray-traced window" and "GPU hangs" (`docs/bugs.md`): the accumulation drops non-finite
     samples and history, the tracer refuses non-finite rays. Before 12b, whose GPU timing a hang

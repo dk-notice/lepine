@@ -44,6 +44,12 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
   reflections inside, the path counts as dark. A face of another part met first (an opaque
   part: a jewel's wall is also its setting's; or another part's face seen from outside) ends the
   passage there, unbent, and the path meets that part next.
+- **One surface, nothing inside:** the passage takes every face of a clear part it meets for
+  the ruby's edge, so a clear part must have no faces inside it. The jewels are turned
+  (`FramePart.Turning`, drawn by `TurnedShape`): their stepped cross-section spun round the
+  arbor's axis, one closed surface. Stacked slabs, as the plates and bridges are drawn, would
+  leave a face where two slabs meet; `Calibre.init` refuses a ruby frame part stacked from
+  more than one slab (step 12-2).
 - **Beyond:** the ray leaving the ruby goes on as a reflection would. It reads the studio if it
   leaves the movement, or lights the part it meets, taken as at least as rough as the ruby (the
   path regularization reflections use). A path through a clear part may take one more
@@ -75,6 +81,8 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
   `FrameRenderer.swift` (`DrawUniforms`), `SceneAccelerationStructures.swift` (`InstanceData`,
   instance masks)
 - `Sources/LepineApp/MovementScene.swift` (the ruby material)
+- `Sources/Movement/FramePart.swift` (`Turning`), `Jewels.swift` (the jewels' rings),
+  `Sources/Geometry/TurnedShape.swift` (the lathe); `Tests/GeometryTests/TurnedShapeTests.swift`
 - `Tests/RendererTests/RubyRefractionTests.swift`, listed in `scripts/gpu-tests.txt`;
   `Tests/AppTests/ReferenceImageTests.swift`
 
@@ -90,10 +98,22 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
   - `aPrismReflectsLightInsideIt`: a 45° prism of pale ruby seen straight down shows the studio
     beside it through its top by total internal reflection (brightness 0.14; with internal
     reflections lost, 0.06); no pixel black.
+  - `aClearPartTurnedAsTwoRingsRendersAsOne`: a ruby disc turned as two rings one on the other
+    renders as the same disc turned as one ring (0 levels apart; 6.5 with the jewels' old
+    stacked slabs, one face inside the ruby).
   - `accumulatedRubyComesCloseToTheManySampleStill`: 32 window frames of the slab within 6 levels
     of a 1024-sample still (measured 1.3 with antialiasing, step 7d-1; 3.6 before).
-- `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06). The
-  other cases changed within the tolerance.
+- `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06, step
+  7c-3). The other cases changed within the tolerance.
+- `TurnedShapeTests`: every jewel's mesh is closed, holds its rings' volume, and its surface is
+  only what shows (no face inside).
+- `ReferenceImageTests`: `back-ring` re-made with turned jewels, clearer and deeper red where
+  the slabs' inner faces had made the top of each jewel milky (owner approved, 2026-12-06, step
+  12-2); the other cases within the tolerance.
+- Stills of the back at 3200 × 2000, before and after turning the jewels: the milky top layer
+  gone, the steel pinion's leaves now seen through a bridge jewel; the same with segments four
+  times as fine, so the spokes are the pinion, not the lathe's facets; `--ray-tracing window`
+  the same (one-off, step 12-2).
 - Faults planted one at a time: every passage lost, the shadow mask removed (both caught by the
   slab and thickness tests), no absorption (thickness and glow tests), no glow (glow test),
   internal reflections lost (prism test; the first version of the test, a slab seen at 60°,
@@ -137,6 +157,11 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
 - **A reflection of the open studio counts whole, then the path goes in;** only a reflection
   that meets a part competes with refraction. Lamp highlights on the jewels stay noise-free
   (step 7c-3).
+- **Jewels turned, not stacked** (step 12-2): one closed surface by construction. Meshing
+  every frame part as one surface would mean tracing each step's exposed ring separately,
+  whose edges don't meet the walls' exactly: hairline cracks a ray slips through. Opaque parts
+  keep their slabs. The oil sink keeps its two steps (owner, 2026-12-06); a true cone is in
+  `docs/ideas.md`.
 - **Shadow rays skip clear parts** rather than being traced through them. Solid rubies darkened
   what is seen through them. Bending shadow rays through them can't be done with any-hit rays
   (step 7c-3).

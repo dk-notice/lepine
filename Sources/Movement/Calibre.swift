@@ -87,6 +87,11 @@ public struct Calibre: Sendable {
                              "\(name): \(part.name) must be mounted for the dial's angle (Hand.part(in:dialAngle:))")
             }
         }
+        for part in frameParts where part.metal == .ruby {
+            precondition(part.turning != nil || part.slabs.count == 1,
+                         "\(name): \(part.name) is clear ruby stacked from slabs; turn it (FramePart.Turning), "
+                         + "or its tracing meets faces inside it")
+        }
         let spring = placements[index[hairspringFrame]!], balance = placements[arborFrames[escapement.balance.arbor]!]
         precondition(spring.turning == .fixed && spring.parent == balance.parent && spring.origin == balance.origin
                      && spring.orientation.vector == balance.orientation.vector,

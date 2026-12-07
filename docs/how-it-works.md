@@ -101,7 +101,9 @@ Code terms:
   stack of **slabs**: each a flat region between two heights, often found from an outline less
   its **cuts** (`FramePart.Cut`), regions removed between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
   overlapped and cut, with a signed distance (negative inside); Geometry traces it into
-  outlines by marching squares (`RegionContour`).
+  outlines by marching squares (`RegionContour`). A **turned** part (`FramePart.Turning`, the
+  jewels) is a stack of rings about an axis, drawn by spinning its cross-section (`TurnedShape`)
+  as one closed surface; its slabs are its rings.
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
 - **Pitch circle:** the circle on which two meshing wheels touch; their centers sit the sum of
   their pitch radii apart. **Addendum** and **dedendum:** how far a tooth reaches above and below
@@ -158,7 +160,7 @@ Code terms:
 | Folder | Holds |
 |---|---|
 | `Sources/Movement/` | Watch time, calibres and their tree of frames, the shared gear-train, escapement and hairspring rules, wheel and hand specs, the going train's and motion works' layout, the escapement and pallet fork, the balance and hairspring, every arbor's angle, the hands, the dial's layout, the frame (plates and bridges as flat regions, with the jewels, shock settings and screws) |
-| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes, region tracing (marching squares), text outlines |
+| `Sources/Geometry/` | Mesh generation: outlines, triangulation, extrusion, wheel, hand, train-part, hairspring, dial and frame shapes (turned parts on a lathe), region tracing (marching squares), text outlines |
 | `Sources/Renderer/` | Metal renderer: shaders, materials, the studio environment and its prefiltering (`Resources/` holds the studio image), ray tracing, screen-space ambient occlusion, antialiasing (supersampling, temporal antialiasing, motion vectors), depth of field, tone mapping, camera, uploaded meshes, offscreen images, each pass's GPU time from the timestamp counters |
 | `Sources/LepineApp/` | The app: window, View → Dial, View → Frame, View → Finishes, View → Ray Tracing, View → Denoiser, View → Ambient Occlusion, View → Antialiasing, View → Depth of Field, View → Frame Rate (`FrameRate`), View → Speed, View → Reset View and View → Show Statistics menus, `--render`; the About panel (`AboutPanel`, which holds the version); the statistics overlay (`FrameStatistics`, `StatisticsOverlay`); frame timing (`PresentationDelay`, `FrameCheck`); the clock and slow motion; the orbit camera and its mouse input; the control channel (`ControlChannel`, `ControlCommand`, `RemoteControl`, `ViewSettings`) |
 | `Tests/` | Swift Testing suites, one target per module (Movement, Geometry, Renderer, App); reference images in `Tests/AppTests/References/` |

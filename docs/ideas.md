@@ -12,6 +12,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - A case, crystal and crown, with the case back opening to show the movement. glclock's hinged
   lid and reflective crystal are a reference for the look (`ASSETS.md`).
 - A tick sound on each beat.
+- Jewels with a true cone for the oil sink and a sloped chamfer instead of steps (step 12-2):
+  the jewels are turned now (`FramePart.Turning`), but each ring is a rectangle in
+  cross-section, so a slope needs sloped rings in `Turning`, `TurnedShape.crossSection` and the
+  slabs the tests read; it changes how the ray-traced jewels look, so it waits for the owner's eye.
 - The balance's swing shrinking as the mainspring runs down (running time: 53 hours,
   ETA's CT 6497-2; the -1's document gives 46 hours minimum), with a way to wind it.
 - Motion blur on the fast parts (balance, escape wheel), as glclock does.
