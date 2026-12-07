@@ -70,6 +70,11 @@ import simd
         let all = identities(Self.times[0], dial: .ring, frame: true)
         #expect(Set(all).count == all.count)
         // A moment with the balance elsewhere, so the hairspring is another of its shapes.
+        func hairspringMesh(_ time: WatchTime) -> MeshHandle {
+            scene.scene(at: time, camera: Self.camera, dial: .ring, showsFrame: true, finishes: .all)
+                .items[scene.calibre.parts.count].mesh
+        }
+        #expect(hairspringMesh(Self.times[1]) != hairspringMesh(Self.times[0]))
         #expect(identities(Self.times[1], dial: .ring, frame: true) == all)
         let partial = identities(Self.times[0], dial: .none, frame: false)
         #expect(Set(partial).isSubset(of: all) && partial.count < all.count)
