@@ -176,9 +176,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   off as three lights of the expected size and place, each pixel over the threshold and the
   studio's own, and the softbox gives over half the light of a surface facing it.
   `ShadowMapTests`: an open floor keeps its light with cast shadows; a post's lamp shadow lands
-  where the ray tracing's does, at least as dark and no more than twice; the softbox's shadow on
-  a matte floor is deep; a polished floor is shadowed only in its highlight, as ray-traced; a
-  clear post casts none ([Cast shadows](features/cast-shadows.md)).
+  where the ray tracing's does, at full depth at least as dark and no more than twice, at the
+  default strength (0.4) about that share; the softbox's shadow on a matte floor is deep, and
+  still plain at the default; a polished floor is shadowed only in its highlight, as ray-traced
+  (at full depth); a clear post casts none ([Cast shadows](features/cast-shadows.md)).
   `AccumulationTests`: the accumulation kernel, run on hand-made images, keeps a planted
   not-a-number or infinity out of its mean: a bad sample on a pixel's first frame doesn't spread
   to its neighbors, a bad sample with history leaves the mean as it was, and a bad history pixel

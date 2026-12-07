@@ -239,7 +239,7 @@ public final class FrameRenderer {
                 // A new turn of the edges' samples each window frame only when the antialiasing
                 // averages them; otherwise the edges would shimmer.
                 let seed = history != nil && antialiasing ? history!.frameIndex : 0
-                shadows = try shadowMaps!.encode(scene, meshes: meshes, seed: seed,
+                shadows = try shadowMaps!.encode(scene, meshes: meshes, seed: seed, strength: effects.shadowStrength,
                                                  commandBuffer: commandBuffer, timing: timing)
             }
             if let history {

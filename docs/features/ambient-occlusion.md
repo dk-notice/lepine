@@ -78,7 +78,8 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
     tracing's darkening); the floor 8 mm away and the block's top stay within 1% (measured
     unchanged).
 - `ReferenceImageTests`: `back-ring-occlusion`, the back with ambient occlusion (and cast
-  shadows since step 13b-1, re-approved by the owner, 2026-12-07).
+  shadows since step 13b-1, re-approved by the owner, 2026-12-07; again at the shadows' 0.4
+  strength, re-approved 2026-12-07).
 - `RenderCommandTests.ambientOcclusionCanBeTurnedOffWithoutRayTracing`.
 - Faults planted one at a time, each failing the wall test: the occlusion never applied; the blur
   and the upsampling ignoring distance, so occlusion bleeds across edges (one-off, step 7b-3).

@@ -56,7 +56,7 @@ import simd
     @Test func shadowMapStructsMatchSwift() throws {
         try Self.check("layoutOfShadowMaps",
                        Self.layout(ShadowLight.self, \.toMap, \.direction, \.spread, \.texelsPerMM, \.depthPerMM)
-                       + Self.layout(ShadowUniforms.self, \.lights, \.seed, \.bias)
+                       + Self.layout(ShadowUniforms.self, \.lights, \.seed, \.bias, \.strength)
                        + [UInt32(ShadowLights.count)])
     }
 

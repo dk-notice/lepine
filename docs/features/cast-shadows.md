@@ -2,13 +2,16 @@
 
 ## What it does
 
-With ray tracing off, the studio's large softbox and its two small bright lamps cast shadows:
-each part shades what lies beyond it, away from the light, with edges as soft as the light is
-wide. Before this, the picture without ray tracing had only [ambient occlusion](ambient-occlusion.md),
-which darkens gaps evenly and points nowhere. The ring of black it drew round the dial-side
-wheels came mostly from the softbox's light, which now casts a shadow to one side instead.
+With ray tracing off, the studio's large softbox and its two small bright lamps cast shadows: each
+part shades what lies beyond it, away from the light, with edges as soft as the light is wide. A
+shadow takes away 40% of the blocked light, not all of it (Decisions). Before this, the picture
+without ray tracing had only [ambient occlusion](ambient-occlusion.md), which darkens gaps evenly
+and points nowhere.
 
 ![The dial side up close, ray tracing off, with cast shadows](../images/cast-shadows-dial.png)
+
+(Control channel: `set ray-tracing off`, `camera yaw 3.1416 pitch 0.05 distance 30`,
+`still 16 <path>`, scaled to 720 pixels wide.)
 
 The same view with View → Lamp Shadows off (ambient occlusion alone):
 
@@ -56,7 +59,11 @@ ray tracing's shadow rays skip them.
 **The shading** (`StudioLight.h`, `CastShadows.h`): the studio-lit pass takes each light's share
 of the diffuse light and of the reflection away from the whole studio's, and adds it back as far
 as its map lets it reach. Where nothing is in the way the sum is the light without
-shadows (within a level: each subtraction is kept from going below zero). How far it reaches is worked out by percentage-closer soft shadows (Fernando, NVIDIA,
+shadows (within a level: each subtraction is kept from going below zero). Where something is,
+the shadow strength (`LightingEffects.shadowStrength`, 0.4, passed to the shader in
+`ShadowUniforms`) gives part of it back: a share that gets past, `lit`, becomes
+`mix(1, lit, strength)` (strength clamped to 0…1), for the diffuse light and the reflection
+alike. How far it reaches is worked out by percentage-closer soft shadows (Fernando, NVIDIA,
 2005):
 
 1. *Blockers:* 16 samples, each gathering four texels, look round the point for anything nearer
@@ -110,24 +117,34 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
   up and about 118° apart; every light pixel over the threshold and equal to the studio's; the
   lights hold between a fifth and three fifths of the studio's light; the softbox gives over half
   the diffuse light of a surface facing it.
-- `ShadowMapTests` (a post 0.6 mm tall on a floor, seen from 2 mm): an open floor, matte or
-  polished, from either side, with or without ambient occlusion, is within a level of the picture
-  without shadows; the brighter lamp's shadow lands where the ray tracing's does, at least as dark
-  and no more than twice (measured 17.9 levels, ray-traced 11.6), and its mirror spot isn't
-  darkened in either; the softbox's shadow on a matte floor is over 30 levels deep; a polished
-  floor is unchanged where the shadow misses its highlight and over 50 levels darker where a post
-  shadows the highlight, as ray-traced; a clear post casts none.
+- `ShadowMapTests` (a post 0.6 mm tall on a floor, seen from 2 mm). The shadows' place and shape
+  are checked at full depth (strength 1), the default's depth beside it: an open floor, matte or
+  polished, from either side, with or without ambient occlusion, at either strength, is within a
+  level of the picture without shadows; the brighter lamp's shadow lands where the ray tracing's
+  does, at full depth at least as dark and no more than twice (measured 17.9 levels, ray-traced
+  11.6), at the default between 0.2 and 0.6 of full depth (measured 4.8), and its mirror spot
+  isn't darkened in either; the softbox's shadow on a matte floor is over 30 levels deep at full
+  depth (measured 87.6) and over 12 at the default (measured 20.7); a polished floor is unchanged
+  where the shadow misses its highlight and, at full depth, over 50 levels darker where a post
+  shadows the highlight (measured 253.7 → 157.5), as ray-traced; a clear post casts none.
 - `ReferenceImageTests`: `back-ring-studio` and `back-ring-occlusion` (the back without ray
-  tracing) changed in 0.8% and 1.1% of their pixels, along the shadows' edges; shown to the owner
-  and re-approved (owner, 2026-12-07).
+  tracing) changed in 0.8% and 1.1% of their pixels, along the shadows' edges, re-approved by the
+  owner (2026-12-07); at the 0.4 strength again in 0.59% and 0.89% (lighter shadows), shown to
+  the owner and re-approved (owner, 2026-12-07).
 - `LayoutCheckTests.shadowMapStructsMatchSwift`: `ShadowLight`, `ShadowUniforms` and the lights'
   count match between Swift and Metal. `PassTimerTests`: studio-lit frames time `shadow-maps`.
   `RenderCommandTests`: `--lamp-shadows` accepted with `--ray-tracing off`, `--reflections` not.
-- The whole picture against ray tracing (one-off, step 13b-1): the darkening the post makes at
-  its shadow spot, with ambient occlusion and cast shadows against ray-traced: 47 against 23
-  levels from the back (lamp), 104 against 17 from the dial side (softbox), the near spot
-  22 against 13 and 3 against 2. The softbox gives over half that floor's light and the post
+- The whole picture against ray tracing (one-off, step 13b-1, at full depth): the darkening the
+  post makes at its shadow spot, with ambient occlusion and cast shadows against ray-traced: 47
+  against 23 levels from the back (lamp), 104 against 17 from the dial side (softbox), the near
+  spot 22 against 13 and 3 against 2. The softbox gives over half that floor's light and the post
   hides all of it from the spot, so the deep shadow is the physical one.
+- The strength, by eye (one-off, 2026-12-07): the dial side close up and the back from six
+  angles (low, steep, both sides, close to the balance) at 100%, 60%, 40% and 25%, ray tracing
+  off, shown to the owner. On the back 40% and 25% look nearly the same; the darkest smudges
+  there come from ambient occlusion, not the shadow maps: they stay with Lamp Shadows off and go
+  with Ambient Occlusion off. Shadowing only the diffuse light at 40% (reflections at full depth)
+  was tried and left the back looking as at 100%, since most of it is polished metal.
 - Faults found on the way (one-off, step 13b-1): shading a reflection by whether the light's
   center is blocked put a dark band across a gilt wheel under the hour hand, which the ray-traced
   picture doesn't have; without the receiver-plane bias a post's top shadowed itself; a 48-texel
@@ -160,6 +177,11 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
 - With ambient occlusion on, gaps are lighter than before: the lights' light reaching into them
   is no longer darkened by it, only by their shadows.
 - Rubies, drawn opaque without ray tracing, cast no shadow (Decisions).
+- A shadow over a bright reflection of the softbox on polished metal hardly shows: the
+  reflection is so far past white that 60% of it still is (a mirror floor: 253.7 → 252.8 levels,
+  against 7.5 ray-traced).
+- The shadows are fainter than physically right: matte surfaces that the softbox lights get back
+  60% of its blocked light (Decisions).
 
 ## Decisions
 
@@ -181,5 +203,12 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
   (step 13b-1): about 1.2 ms a full-screen frame on an M4 Max.
 - **Clear parts cast no shadow** (step 13b-1), as with the ray tracing's shadow rays, though the
   picture without ray tracing draws them opaque: the two pictures agree on what blocks light.
+- **Shadow strength 0.4** (owner, 2026-12-07, after seeing the dial side at 100%, 60%, 40% and
+  25%, and the back at 40% and 25% from six angles): at full depth the shadows are physically
+  right (the softbox gives over half a dial-facing surface's light), but looked too dark ("Could
+  we make the shadows much more subtle?"), and the ray-traced picture's matte shadows are fainter
+  too. It applies to the diffuse light and the reflection alike: applied to the diffuse light
+  alone, the back looked as at full depth. Not a View-menu setting; the tests check the shapes at
+  full depth through `LightingEffects.shadowStrength`.
 - **The ray-traced picture as the reference only where it is exact** (owner asked to check
   against it, 2026-12-07): lamp shadows' place and polished reflections, not matte shadows' depth.

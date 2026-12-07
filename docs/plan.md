@@ -477,6 +477,8 @@ battery; View → Frame Rate (11a) covers it by hand.
       and reasons: [cast-shadows.md](features/cast-shadows.md), "Decisions".
     - **13b-2 — GTAO:** Activision's ground-truth ambient occlusion (2016) in place of SAO:
       darker, more accurate crevices, and polished metal's reflections darkened in deep gaps.
+      Owner asked (2026-12-07), not yet agreed: fix the dark grey smudges today's ambient
+      occlusion draws on the back (`docs/bugs.md`); to settle: how the result is compared.
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
     (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".

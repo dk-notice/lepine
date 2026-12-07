@@ -37,5 +37,6 @@ kernel void layoutOfShadowMaps(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(ShadowUniforms, lights);
     LAYOUT_FIELD(ShadowUniforms, seed);
     LAYOUT_FIELD(ShadowUniforms, bias);
+    LAYOUT_FIELD(ShadowUniforms, strength);
     out[n++] = SHADOW_LIGHT_COUNT;
 }

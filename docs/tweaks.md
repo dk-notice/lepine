@@ -28,9 +28,3 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **`LampShadowTests` isn't in `scripts/gpu-tests.txt`** (seen 2026-12-07, step 13b-1): it
   ray-traces through Metal, so `scripts/test.sh --no-gpu` would run it on a machine without a
   GPU and fail. Add it with a comment, as the other GPU suites.
-- **Cast shadows without ray tracing are too dark** (owner, 2026-12-07, after trying step
-  13b-1: "Could we make the shadows much more subtle?"). Advice given: add a shadow strength, the
-  share of a light's blocked light taken away (now all of it), and pick it from close-ups at 25%,
-  40% and 60%; edges and directions stay. Physically the softbox's shadows are this deep (it gives
-  over half a dial-facing surface's light), but the ray-traced picture's are fainter, so a lower
-  strength also brings the two pictures closer. `ShadowMapTests`' darkness bounds move with it.
