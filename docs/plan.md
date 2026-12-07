@@ -7,7 +7,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1 and 13c done; next 13b-2 (GTAO), then 14a.
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2 and 13c done; next 14a.
 
 ## Finished steps
 
@@ -49,6 +49,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 12c | v1.1 batch-end checks: docs read against the code (four agents, then a check of the corrections), `state.md` trimmed, Metal validation, assets; from the fresh-eyes review the tracer's R2 sample points in fixed point (in floats they stood still after about 10 hours of a window's run; `SampleSequenceTests`), Fill the GPU holding at one path on long frames and keeping a failed frame's hold through restarts, ray-tracing images kept for two sizes; version 1.1, tagged `v1.1` and released |
 | 13a | The lamps cast shadows: the studio's two bright lamps split off (`StudioLamps`, over 50 times its mean) and shadow rays aimed at them, combined with the blurred studio's lobe by multiple importance sampling, on the visible surface; the rest shadowed as before; View → Ray Tracing (Off, Shadows, Shadows and Reflections) and View → Lamp Shadows, `--reflections`, `--lamp-shadows`, `set reflections`, `set lamp-shadows`; about 2 ms more a frame full screen on an M4 Max; `LampShadowTests`; `back-ring` reference re-approved (owner, 2026-12-07) |
 | 13b-1 | Cast shadows without ray tracing: the studio's softbox and two lamps (`ShadowLights`, pixels over 10 times its mean, whole light) each draw a 2048² depth map a frame (`ShadowMaps`, one layered pass); the studio-lit shading takes each light's share away where blocked, with PCSS edges from each light's ellipse, a receiver-plane bias, and reflections shadowed towards the part of the light they show; View → Lamp Shadows and `--lamp-shadows` work without ray tracing; about 1.2 ms a frame full screen on an M4 Max; `ShadowLightTests`, `ShadowMapTests`; `back-ring-studio` and `back-ring-occlusion` references re-approved (owner, 2026-12-07) |
+| 13b-2 | GTAO in place of SAO for the picture without ray tracing: two slices a pixel, a 3 mm reach set against ray tracing, samples exactly on their slice, each pixel divided by its open sky; polished reflections darkened by a third slice aimed along the reflection (GTAO's bent-normal cone blackened them beside edges); the dark halos round the balance cock's index and the click gone; about 0.5 ms more a frame at 2560 × 1600 on an M4 Max; `AmbientOcclusionTests.aRaisedThinPlateLeavesNoHaloBesideIt`, `aMirrorDarkensWhereItReflectsAWall`; `back-ring-occlusion` reference re-made |
 | 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
 
 ## Batch-end checks
@@ -475,10 +476,10 @@ battery; View → Frame Rate (11a) covers it by hand.
       View → Lamp Shadows works in both modes. Tests require the shadows to fall where the
       ray-traced ones do, and the light where nothing is in the way to stay as it was. Options
       and reasons: [cast-shadows.md](features/cast-shadows.md), "Decisions".
-    - **13b-2 — GTAO:** Activision's ground-truth ambient occlusion (2016) in place of SAO:
-      darker, more accurate crevices, and polished metal's reflections darkened in deep gaps.
-      Owner asked (2026-12-07), not yet agreed: fix the dark grey smudges today's ambient
-      occlusion draws on the back (`docs/bugs.md`); to settle: how the result is compared.
+    - **13b-2 — GTAO (done):** Activision's ground-truth ambient occlusion (2016) in place of
+      SAO, set and checked against ray-traced stills and tests; the dark grey halos SAO drew on
+      the back are gone (owner agreed, 2026-12-07). How and why:
+      [ambient-occlusion.md](features/ambient-occlusion.md).
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
     (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".

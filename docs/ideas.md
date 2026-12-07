@@ -22,11 +22,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
   could set the focus to its depth (read back from the depth image), easing there over a fraction
   of a second as a camera's focus does.
-- **Planned: step 13b-2.** GTAO (Activision's ground-truth ambient occlusion, 2016) in place of
-  SAO for the picture without ray tracing: darker, more accurate crevices, and polished parts'
-  reflections darkened in deep gaps, which cast shadows (step 13b-1,
-  [cast-shadows.md](features/cast-shadows.md)) can't do: there polished parts stay lighter than
-  ray-traced.
 - Ray tracing's matte shadows from the softbox are faint (found in step 13b-1, 2026-12-07): a
   blocked diffuse ray takes away the studio blurred to roughness 0.6, spreading the softbox over
   half the sky, so a post that hides the whole softbox from a matte floor darkens it 17 levels

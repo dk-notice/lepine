@@ -155,7 +155,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   sharp, a sharp part keeps its outline against a blurred one behind, and a blurred part in front
   veils a sharp one behind as a disc's segment does. `AmbientOcclusionTests`: a lone floor keeps
   the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
-  ray-traced, while the floor far away and the wall's top don't. `SampleSequenceTests`: the
+  ray-traced, while the floor far away and the wall's top don't; beside a thin raised plate a
+  floor (matte, mirror, polished) darkens no more than ray-traced, so no halos; a mirror beside
+  a dark wall goes dark where it reflects the wall. `SampleSequenceTests`: the
   tracer's R2 sample points stay spread far into a window's run (path numbers past 2^24).
   `RepeatedRenderTests`: a supersampled ray-traced still rendered 1000 times comes out the same
   to the byte every time, with no GPU failure (a still once lost a batch's hits or hung the GPU
