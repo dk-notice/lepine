@@ -7,7 +7,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2 and 13c done; next 14a.
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c and 14a done; next 14b.
 
 ## Finished steps
 
@@ -51,6 +51,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 13b-1 | Cast shadows without ray tracing: the studio's softbox and two lamps (`ShadowLights`, pixels over 10 times its mean, whole light) each draw a 2048² depth map a frame (`ShadowMaps`, one layered pass); the studio-lit shading takes each light's share away where blocked, with PCSS edges from each light's ellipse, a receiver-plane bias, and reflections shadowed towards the part of the light they show; View → Lamp Shadows and `--lamp-shadows` work without ray tracing; about 1.2 ms a frame full screen on an M4 Max; `ShadowLightTests`, `ShadowMapTests`; `back-ring-studio` and `back-ring-occlusion` references re-approved (owner, 2026-12-07) |
 | 13b-2 | GTAO in place of SAO for the picture without ray tracing: two slices a pixel, a 3 mm reach set against ray tracing, samples exactly on their slice, each pixel divided by its open sky; polished reflections darkened by a third slice aimed along the reflection (GTAO's bent-normal cone blackened them beside edges); the dark halos round the balance cock's index and the click gone; 0.4–0.5 ms more a frame at 2560 × 1600 on an M4 Max; `AmbientOcclusionTests.aRaisedThinPlateLeavesNoHaloBesideIt`, `aMirrorDarkensWhereItReflectsAWall`; `back-ring-occlusion` reference re-made |
 | 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
+| 14a | Resolution scaling: View → Resolution Scaling (Off, Dynamic by default, 50%, 33%); a ray-traced window frame traced smaller and enlarged by MetalFX's temporal scaler (`TemporalScaler`) in place of the temporal antialiasing, the accumulation filling in the background, depth of field from enlarged depths; Dynamic (`ResolutionBudget`) only when frames fall under 75% of the chosen rate with the GPU busy and one path, 100% to 50% in tenths; the window makes scalers in the background; `set scaling`, `scale` in `stats`, the size in the overlay, `--render --scaling`; `ScaledRayTracingTests`, `ResolutionBudgetTests` |
 
 ## Batch-end checks
 
@@ -485,16 +486,12 @@ battery; View → Frame Rate (11a) covers it by hand.
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".
   - Moving light (step 15) can turn the whole studio (`environmentTurn` already exists) instead
     of needing a lamp; to raise in step 15's proposal.
-- **14a — Dynamic resolution** (owner, 2026-12-07): when the chosen View → Frame Rate can't
-  be held at one path a pixel, the window ray-traces a smaller image and MetalFX's temporal
-  scaler (`MTLFXTemporalScaler`, variable input size) enlarges it, the size floating frame to
-  frame; Fill the GPU drops paths first, then resolution. Never on a GPU that keeps up (image
-  quality first). Needed on an M4 Pro with a 5K display, where full screen holds only 30 fps at
-  one path ([performance.md](features/performance.md), "On an M4 Pro"). Reuses the owner's
-  dynamic MetalFX scaling from Foldscape (MIT, same owner), as step 17 reuses its movie writer.
-  To settle in its proposal: the scaler replaces the temporal antialiasing in scaled frames; the
-  accumulation runs at the smaller size; how sharp it looks beside MetalFX's denoiser, which
-  softened the picture. Details: "Dynamic resolution" in `docs/ideas.md`.
+- **14a — Resolution scaling (done):** View → Resolution Scaling: Off, Dynamic (default), 50%,
+  33% (owner, 2026-12-07). A ray-traced frame traced smaller and enlarged by MetalFX's temporal
+  scaler in place of the temporal antialiasing; Dynamic only when frames fall under 75% of the
+  chosen rate, never below half, paths first (owner, 2026-12-07: image quality over a sustained
+  120 fps). Built for the M4 Pro with a 5K display; on the M4 Max it doesn't step in. How and why:
+  [resolution-scaling.md](features/resolution-scaling.md).
 - **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
   past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a

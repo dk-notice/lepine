@@ -142,7 +142,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
   the background keeps its color; the history starts again after a change; MetalFX waits for a
   resize to settle; the jitter stays in the pixel; a raw frame at 4 paths a pixel comes closer
-  to the still than at 1. `PassTimerTests`: a ray-traced window frame times each of its passes
+  to the still than at 1. `ScaledRayTracingTests` (step 14a): window frames traced at a half and a
+  third and enlarged by MetalFX come about as close to a 1024-sample still as full-size ones,
+  with and without depth of field; the background keeps its color; a new scale starts the history
+  again; the traced size never asks MetalFX for more than 3×; a window makes its scalers in the
+  background. `PassTimerTests`: a ray-traced window frame times each of its passes
   (acceleration structure, surfaces, tracing, accumulation, antialiasing, depth of field, tone
   mapping), each inside the frame's GPU time, and a studio-lit one its own passes; a render pass
   is timed by its stages (tone mapping under the tracing). `AntialiasingTests`: a slanted slab's edges,
@@ -209,6 +213,12 @@ Planned, by the step that adds them (`docs/plan.md`):
   doesn't swing between two counts, drops to one after a failed frame and holds there
   through a restart, stays at one while frames at one path run long, and starts again
   for a new frame rate or window size but not for the display link's small wobble.
+  `ResolutionBudgetTests` (step 14a): fed made-up GPU times, with frames drawn only as fast as
+  that GPU finishes them, View → Resolution Scaling → Dynamic stays at full size at 88% of the
+  rate, scales at half the rate and settles where the rate holds, never goes below half, doesn't
+  scale while paths can still go or when the GPU isn't the cause, climbs back to full size,
+  doesn't swing, ignores a pause in drawing, goes back to full size when half doesn't hold
+  either, and starts again for a new rate or size.
   `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
   `OrbitCameraTests`: a pan keeps the grabbed point (at the target's depth) under the pointer

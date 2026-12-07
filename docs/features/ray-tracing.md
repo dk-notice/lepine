@@ -31,7 +31,9 @@ step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View →
 (the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
 frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
 frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
-power. All are kept between launches; Denoiser and Ray Tracing Paths are greyed out while ray
+power. **View → Resolution Scaling** traces a smaller picture for MetalFX to enlarge, by default
+only when the frame rate falls well short ([Resolution scaling](resolution-scaling.md)). All are
+kept between launches; Denoiser, Ray Tracing Paths and Resolution Scaling are greyed out while ray
 tracing is off. Lamp Shadows also works with ray tracing off, by shadow maps of the lamps and
 the softbox ([Cast shadows](cast-shadows.md)). View → Show Statistics shows the paths each frame traces.
 

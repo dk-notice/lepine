@@ -31,7 +31,7 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Lamp shadows from the large softbox too (step 13a, 2026-12-07): at a lamp threshold of 10 or
   20 times the studio's mean the softbox is a lamp and its shadows fall away from it, but the
   window's grain after 32 frames doubled (6–12 levels from a clean still against 3–5). Worth
-  trying again with more paths a pixel (step 14a or 14b), or two aimed rays a path.
+  trying again with more paths a pixel (step 14b), or two aimed rays a path.
 - Cheaper lamp shadows (step 13a, 2026-12-07): about 2 ms a frame full screen on an M4 Max, of
   which about 0.13 ms is the larger shader and the rest lamp look-ups and rays. Ideas: an alias
   table in place of the binary search; skipping the lamp work on surfaces facing away from both
@@ -117,16 +117,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
-- **Planned: step 14a.** Dynamic resolution (owner, 2026-12-07): on a GPU that can't hold the
-  chosen frame rate at one path a pixel, trace a smaller image and enlarge it with MetalFX's
-  temporal scaler (`MTLFXTemporalScaler`, variable input size), the size floating frame to frame
-  (paths go first, then resolution). Found on an M4 Pro Mac mini with a 5K display: full screen
-  (6144 × 3456 pixels, about 21 million) holds 30 fps at one path with the GPU 90% busy, so 60
-  and 120 can't hold ([performance.md](features/performance.md), "On an M4 Pro"). The owner's
-  Foldscape project (MIT, same owner) already does dynamic MetalFX scaling; reuse it. Open
-  questions: the scaler replaces the temporal antialiasing in scaled frames; the accumulation
-  runs at the smaller size; sharpness, since MetalFX's denoiser softened the picture. Step 11b-2
-  measured enlarging at 4–8 ms on the M4 Max and didn't build it because that GPU keeps up.
 - Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
