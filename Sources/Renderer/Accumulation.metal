@@ -29,6 +29,8 @@ struct AccumulationUniforms {
     uint reset;            // nonzero: ignore the history (the first frame, or after a change)
     float maxFrames;       // frames in the running mean at most: more is smoother but lags more
     float depthTolerance;  // largest relative depth difference still taken as the same surface
+    uint fillsBackground;  // nonzero: uncovered pixels get `background`, for MetalFX's scaler (step 14a)
+    float4 background;
 };
 
 // This frame's difference from the studio light, averaged over the pixels within `radius` that
@@ -75,7 +77,9 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
     if (d.x == 0) {
         difference.write(float4(0), pixel);
         depth.write(float4(0), pixel);
-        light.write(float4(0), pixel);  // alpha 0: the tone-mapping pass draws the background
+        // Alpha 0: the tone-mapping pass draws the background. MetalFX's scaler keeps no such
+        // marker, so a frame it enlarges gets the background's light written in.
+        light.write(u.fillsBackground ? u.background : float4(0), pixel);
         return;
     }
     float3 exact = studio.read(pixel).rgb;
@@ -136,4 +140,6 @@ kernel void layoutOfAccumulation(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(AccumulationUniforms, reset);
     LAYOUT_FIELD(AccumulationUniforms, maxFrames);
     LAYOUT_FIELD(AccumulationUniforms, depthTolerance);
+    LAYOUT_FIELD(AccumulationUniforms, fillsBackground);
+    LAYOUT_FIELD(AccumulationUniforms, background);
 }

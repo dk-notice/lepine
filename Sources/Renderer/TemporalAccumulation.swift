@@ -43,15 +43,18 @@ final class TemporalAccumulation {
         light = try make(.rgba16Float)
     }
 
-    /// Encodes this frame's accumulation from the traced `targets` into `light`.
-    func encode(_ targets: RayTracedLighting.Targets, reset: Bool, pipeline: MTLComputePipelineState,
+    /// Encodes this frame's accumulation from the traced `targets` into `light`. With
+    /// `background`, uncovered pixels get that light (for MetalFX's scaler) instead of alpha 0.
+    func encode(_ targets: RayTracedLighting.Targets, reset: Bool, background: SIMD4<Float>? = nil,
+                pipeline: MTLComputePipelineState,
                 into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws {
         guard let encoder = commandBuffer.makeComputeCommandEncoder(.accumulation, timing: timing) else {
             throw RendererError.setupFailed("accumulation encoder")
         }
         let next = 1 - current
         var uniforms = AccumulationUniforms(reset: reset ? 1 : 0, maxFrames: Self.maxFrames,
-                                            depthTolerance: Self.depthTolerance)
+                                            depthTolerance: Self.depthTolerance,
+                                            fillsBackground: background == nil ? 0 : 1, background: background ?? .zero)
         encoder.setComputePipelineState(pipeline)
         for (i, texture) in [targets.liveLight, targets.studioLight, targets.motion, targets.depths,
                              differences[current], depths[current], differences[next], depths[next],
@@ -71,4 +74,6 @@ struct AccumulationUniforms {
     var reset: UInt32
     var maxFrames: Float
     var depthTolerance: Float
+    var fillsBackground: UInt32 = 0
+    var background: SIMD4<Float> = .zero
 }

@@ -26,6 +26,7 @@ public final class FrameHistory {
     private var pendingSize: (size: SIMD2<Int>, frames: Int)?
     private var accumulation: TemporalAccumulation?
     private var antialiasing: TemporalAntialiasing?
+    private var scaler: TemporalScaler?
 
     public init() {}
 
@@ -94,6 +95,17 @@ public final class FrameHistory {
         if let antialiasing, antialiasing.width == width, antialiasing.height == height { return antialiasing }
         let made = try TemporalAntialiasing(width: width, height: height, device: device)
         antialiasing = made
+        return made
+    }
+
+    /// MetalFX's scaler from this traced size to this window size (step 14a), made when either
+    /// changes. A change of the traced size also means no previous frame, so it starts afresh.
+    func scaler(input: SIMD2<Int>, output: SIMD2<Int>, device: MTLDevice) throws -> TemporalScaler {
+        if let scaler, SIMD2(scaler.inputWidth, scaler.inputHeight) == input,
+           SIMD2(scaler.outputWidth, scaler.outputHeight) == output { return scaler }
+        let made = try TemporalScaler(inputWidth: input.x, inputHeight: input.y,
+                                      outputWidth: output.x, outputHeight: output.y, device: device)
+        scaler = made
         return made
     }
 

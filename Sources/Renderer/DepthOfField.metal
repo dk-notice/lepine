@@ -22,6 +22,19 @@ using namespace metal;
 
 // Full size to half: each 2 × 2 block's light averaged, and its nearest depth, so a part's
 // outline keeps the part's depth.
+// Depths of a frame traced smaller than the window (step 14a, dynamic resolution) brought to
+// the window's size, each pixel taking the nearest traced one: the blur then reads them by the
+// window's pixels, like any other frame's.
+kernel void enlargeDepths(texture2d<float, access::read> traced [[texture(0)]],
+                          texture2d<float, access::write> enlarged [[texture(1)]],
+                          uint2 pixel [[thread_position_in_grid]]) {
+    uint2 size = uint2(enlarged.get_width(), enlarged.get_height());
+    if (pixel.x >= size.x || pixel.y >= size.y) return;
+    uint2 tracedSize = uint2(traced.get_width(), traced.get_height());
+    uint2 p = min(uint2((float2(pixel) + 0.5) * float2(tracedSize) / float2(size)), tracedSize - 1);
+    enlarged.write(traced.read(p), pixel);
+}
+
 kernel void halveForDepthOfField(texture2d<float, access::read> light [[texture(0)]],
                                  texture2d<float, access::read> depths [[texture(1)]],
                                  texture2d<float, access::write> halved [[texture(2)]],

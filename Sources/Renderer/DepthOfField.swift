@@ -23,6 +23,7 @@ final class DepthOfField {
     private let halvePipeline: MTLComputePipelineState
     private let tilePipeline: MTLComputePipelineState
     private let gatherPipeline: MTLComputePipelineState
+    private let enlargePipeline: MTLComputePipelineState
     /// Tone mapping that blends in the blur as it reads each pixel (`toneMapDepthOfFieldFragment`).
     let toneMapPipeline: MTLRenderPipelineState
     private let device: MTLDevice
@@ -36,7 +37,8 @@ final class DepthOfField {
         /// Half size: the blurred light.
         let blurred: MTLTexture
         /// For a studio-lit picture with no depths of its own: motion vectors (not used) and depths,
-        /// drawn beside the light (`LightWithMotion` in Motion.h).
+        /// drawn beside the light (`LightWithMotion` in Motion.h). `depths` also holds a scaled
+        /// ray-traced frame's depths enlarged (`enlarged`).
         let motion: MTLTexture
         let depths: MTLTexture
     }
@@ -51,6 +53,7 @@ final class DepthOfField {
         halvePipeline = try pipeline("halveForDepthOfField")
         tilePipeline = try pipeline("findLargestBlur")
         gatherPipeline = try pipeline("gatherDepthOfField")
+        enlargePipeline = try pipeline("enlargeDepths")
         let toneMap = MTLRenderPipelineDescriptor()
         toneMap.vertexFunction = library.makeFunction(name: "screenVertex")
         toneMap.fragmentFunction = library.makeFunction(name: "toneMapDepthOfFieldFragment")
@@ -120,6 +123,23 @@ final class DepthOfField {
         return Blur(light: light, depths: depths, images: images, uniforms: uniforms)
     }
 
+    /// `depths` of a frame traced smaller than the window, enlarged into this size's `depths`
+    /// image (step 14a), for `encode`. Timed as part of the depth of field.
+    func enlarged(_ depths: MTLTexture, width: Int, height: Int, into commandBuffer: MTLCommandBuffer,
+                  timing: PassTimestamps? = nil) throws -> MTLTexture {
+        let images = try self.images(width: width, height: height)
+        guard let encoder = commandBuffer.makeComputeCommandEncoder(.depthOfField, timing: timing) else {
+            throw RendererError.setupFailed("depth enlarging encoder")
+        }
+        encoder.setComputePipelineState(enlargePipeline)
+        encoder.setTexture(depths, index: 0)
+        encoder.setTexture(images.depths, index: 1)
+        encoder.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        encoder.endEncoding()
+        return images.depths
+    }
+
     /// The images for a target of this size, made on first use; emptied past a few sizes, as a
     /// window being resized leaves old ones behind.
     func images(width: Int, height: Int) throws -> Images {
@@ -145,7 +165,7 @@ final class DepthOfField {
             tiles: try make(.r16Float, (halfWidth + tile - 1) / tile, (halfHeight + tile - 1) / tile, readWrite),
             blurred: try make(.rgba16Float, halfWidth, halfHeight, readWrite),
             motion: try make(TemporalDenoiser.motionFormat, width, height, [.renderTarget, .shaderRead]),
-            depths: try make(RayTracedLighting.depthsFormat, width, height, [.renderTarget, .shaderRead]))
+            depths: try make(RayTracedLighting.depthsFormat, width, height, [.renderTarget, .shaderRead, .shaderWrite]))
         images[key] = made
         return made
     }
