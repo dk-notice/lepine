@@ -14,7 +14,7 @@ included.
 
 ![The dial side at 10:08:30, with the open chapter ring showing the motion works](docs/images/readme-dial.png)
 
-**Version 1.0.** What it shows:
+**Version 1.1.** What it shows:
 
 - **The going train** (barrel, center, third, fourth and escape wheels with their pinions), each
   turning at its true rate with the clock, stepping 6 times a second.

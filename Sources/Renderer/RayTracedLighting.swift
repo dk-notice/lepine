@@ -26,6 +26,8 @@ final class RayTracedLighting {
     /// The surface and light images for the size last drawn: about 98 bytes a pixel, near 1 GB
     /// for a 4080 × 2422 window, so only one size is kept (a resize drag passes through many).
     private var targets: [SIMD2<Int>: Targets] = [:]
+    /// The kept sizes, least recently used first.
+    private var targetSizes: [SIMD2<Int>] = []
 
     struct Targets {
         let position: MTLTexture
@@ -244,11 +246,13 @@ final class RayTracedLighting {
 
     /// The images for a target of this size, made on first use. Two sizes are kept, so two
     /// windows of different sizes (one renderer draws every window) don't remake about 1 GB of
-    /// images a frame each (v1.1 code review); a third size empties them, as a resize goes.
+    /// images a frame each (v1.1 code review); a new size replaces the one used least recently.
     private func targets(width: Int, height: Int) throws -> Targets {
         let size = SIMD2(width, height)
+        targetSizes.removeAll { $0 == size }
+        targetSizes.append(size)
         if let existing = targets[size] { return existing }
-        if targets.count >= 2 { targets.removeAll() }
+        while targetSizes.count > 2 { targets[targetSizes.removeFirst()] = nil }
         func make(_ format: MTLPixelFormat, _ usage: MTLTextureUsage) throws -> MTLTexture {
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width,
                                                                       height: height, mipmapped: false)

@@ -144,7 +144,7 @@ import Testing
     @Test func aFailedFrameHoldsThroughARestart() {
         var budget = PathBudget()
         Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002, failsAt: 8), seconds: 9)
-        let traced = Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002), seconds: 20, start: 9,
+        let traced = Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002), seconds: 28.9, start: 9,
                               width: 1280, height: 800)
         #expect(Set(traced) == [1])  // the hold runs to 38 s
         let after = Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002), seconds: 5, start: 38.5,

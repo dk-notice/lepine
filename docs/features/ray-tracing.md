@@ -299,8 +299,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   the ring but darkened shadows by 20 levels, so it isn't used.
 - With Denoiser → None the window's edges stay jagged: it is kept raw, unantialiased
   ([Antialiasing](antialiasing.md)).
-- The ray-tracing images take about 98 bytes a pixel, near 1 GB for a 4080 × 2422 window; only
-  the last size drawn is kept. Each window adds 32 bytes a pixel for its accumulation, and
+- The ray-tracing images take about 98 bytes a pixel, near 1 GB for a 4080 × 2422 window; the
+  two sizes drawn most recently are kept (so two windows of different sizes don't remake them
+  each frame, step 12c), up to about 2 GB. Each window adds 32 bytes a pixel for its accumulation, and
   MetalFX's output and its own memory; during a resize the old-size MetalFX denoiser stays until
   the new size settles.
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten

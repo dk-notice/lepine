@@ -5,7 +5,7 @@ import AppKit
 enum AboutPanel {
     /// The version the panel shows. `scripts/make-app.sh` reads it from this line into the app's
     /// Info.plist, so it is written in one place only.
-    static let version = "1.0"
+    static let version = "1.1"
 
     /// What Lepine is, and where its outside material came from (the README's credits; every
     /// source and its license: `ASSETS.md`). Markdown, so the links can be clicked.
