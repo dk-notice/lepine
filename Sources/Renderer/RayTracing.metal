@@ -384,7 +384,10 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
         InstanceData instance = instances[hit.instance_id];
         float3 outward = normalize((instance.model * float4(objectNormalAt(hit, instances, meshes), 0)).xyz);
         float cosine = dot(outward, p.direction);
-        if (!isClear(instance.absorption) || cosine <= 0) {
+        // Not clear: `!isClear(instance.absorption)`, written out because the helper here makes the
+        // compiler build slightly different floating-point code, which the ruby's paths magnify
+        // into changed pixels (up to 94 levels in 150 pixels of a 640 × 400 still, step 12-1).
+        if (all(instance.absorption == 0) || cosine <= 0) {
             p.leaves = true;
             p.origin = at - p.direction * rayOffset;
             return p;
