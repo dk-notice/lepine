@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 12-1, hardening)
+Updated: 2026-12-06 (step 12-2, jewel surfaces)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -29,8 +29,9 @@ Keeping it short without losing anything:
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
   (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b (measuring tools,
   then the measurements: [performance.md](docs/features/performance.md)) are done. Step 12 is
-  split (owner, 2026-12-06): 12-1 (hardening) is done; next 12-2 (jewel surfaces), then 12-3
-  (not-a-number samples: the green patches and GPU hangs), then 12b, which fills the GPU on its
+  split (owner, 2026-12-06): 12-1 (hardening) and 12-2 (jewel surfaces: jewels turned as one
+  closed surface) are done; next 12-3 (not-a-number samples: the green patches and GPU hangs),
+  then 12b, which fills the GPU on its
   own (goals in `docs/plan.md`, batch v1.1).
 - What 11b-2 found that steers 12b and 14: full screen at 120 fps the default already fills the
   M4 Max's GPU (42 W), so more paths a pixel fit only at 60 or 30 fps; settling takes about 45
@@ -149,8 +150,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 elsewhere, each with the test that guards it. -->
 
 - Meshes must be closed and face outwards: the renderer culls back faces, so an open or inverted
-  mesh shows holes. Guarded by `WheelShapeTests` and `ExtrusionTests` (closed edges, positive
-  volume).
+  mesh shows holes. Guarded by `WheelShapeTests`, `ExtrusionTests` and `TurnedShapeTests`
+  (closed edges, positive volume).
 - Parts must keep clear of each other and meshing teeth must interlock (going train, motion
   works, hands): moving an axis, a height or a tooth count can break it. Guarded by
   `TrainClearanceTests` and `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`, which
@@ -238,7 +239,10 @@ elsewhere, each with the test that guards it. -->
   rays skip clear parts by instance mask (`SceneAccelerationStructures.opaqueMask`,
   `opaqueParts` in `RayTracing.metal`, their match guarded by `LayoutCheckTests`), so a new mask
   bit must keep opaque parts on bit 0. The studio-lit picture draws clear parts opaque, so the
-  two lightings disagree on them by design. Guarded by `RubyRefractionTests`.
+  two lightings disagree on them by design. A clear part must have no faces inside it (the
+  tracer takes each for the ruby's edge): a ruby frame part is turned (`FramePart.Turning`),
+  and `Calibre.init` refuses one stacked from slabs. Guarded by `RubyRefractionTests` and
+  `TurnedShapeTests`.
 - Every studio-lit window pass with antialiasing draws through `surfaceVertex` and writes
   motion vectors and depths (`LightWithMotion` in `Motion.h`) in the formats the ray-traced
   G-buffer uses, since one resolve reads both; a new studio-lit fragment for the window needs a

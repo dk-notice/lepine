@@ -77,7 +77,11 @@ plus 0.02 mm, with a chamfered outer edge and a stepped **oil sink** in the face
 wheel. The third, fourth and escape jewels sit in the plate's holes below (Ø 1.2 mm, z −1.99
 to −1.67), the center's higher up (Ø 2.0, z −1.15 to −0.72), and the bridges'
 holes above (Ø 1.8 to 2.5 mm, about z 1.32 to 1.77), each top a little below the bridge's back;
-the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a plain disc.
+the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a plain disc. Jewels
+are **turned** (`FramePart.Turning`): a stack of rings about the arbor's axis, drawn by spinning
+the cross-section (`TurnedShape`) as one closed surface, since clear ruby would show the faces
+stacked slabs leave inside; their slabs, one per ring, are what the tests read
+([Ruby jewels](ruby.md)).
 
 **Shock settings** (`ShockSettings`). Stepped steel rings in the plate's and the cock's radius 1.22 mm
 holes round the balance staff. Each holds a hole jewel the pivot passes through, a cap jewel
@@ -117,7 +121,8 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 ## Files
 
 - `Sources/Movement/FlatRegion.swift`: regions and their signed distance.
-- `Sources/Movement/FramePart.swift`: a part as slabs, or as an outline less cuts.
+- `Sources/Movement/FramePart.swift`: a part as slabs, as an outline less cuts, or turned
+  (rings about an axis).
 - `Sources/Movement/MainPlate.swift`: the plate's holes, sinks and recesses.
 - `Sources/Movement/Bridges.swift`: the four bridges' outlines, holes, reliefs and recesses.
 - `Sources/Movement/Jewels.swift`, `ShockSettings.swift`, `WindingWorks.swift`, `Regulator.swift`,
@@ -126,7 +131,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   fittings) and their height range.
 - `Sources/Movement/FlatRegion.swift`: also the grown and toothed regions.
 - `Sources/Geometry/RegionContour.swift`: marching squares, thinning, holes.
-- `Sources/Geometry/FramePartShape.swift`: slabs to meshes.
+- `Sources/Geometry/FramePartShape.swift`: slabs to meshes; `TurnedShape.swift`: turned parts.
 - `Sources/LepineApp/MovementScene.swift` (drawing, materials), `LepineApp.swift` (View → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
 - `Tests/MovementTests/FrameFittingTests.swift`, `WindingWorksTests.swift`, `RegulatorTests.swift`;
@@ -238,7 +243,9 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   bridge's bearing 1.22 mm (arbor 1.2), the fork pocket shaped to this fork (step 6a).
 - **Diameter from ETA (36.60 mm)**, not the model's 36.4 / 37.2 mm; height as the model's
   (4.21 mm from plate to bridges), checked within 0.3 mm of ETA's 4.50 (step 6a).
-- **Jewels, settings and screws are frame parts**, slabs like the bridges, not train parts:
+- **Jewels turned** (step 12-2): see [Ruby jewels](ruby.md), "Decisions".
+- **Jewels, settings and screws are frame parts**, like the bridges (slabs, or turned for the
+  jewels), not train parts:
   they don't move, they show and hide with View → Frame (so frame-off still draws exactly the
   old scene), and the frame's clearance tests check them against every moving part (step 6b).
 - **Bridges written as an outline less cuts**, so adding a screw sink or a chamfer is one line,

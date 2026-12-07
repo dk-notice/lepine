@@ -54,13 +54,13 @@ bugs: they are under "Known limits" on the feature's page in
   passed 3 times and the full run passed. Step 10 didn't touch ray tracing. First guess: like the
   MetalFX entry above, timing-dependent GPU state when suites run together.
 
-- **Ray-traced jewels may have false surfaces inside them** (found 2026-12-06 by the v1.0
-  code review, from reading the code; not seen in a picture). A frame part's mesh is one closed
-  solid per slab (`FramePartShape`), and a hole jewel's oil sink and chamfer cuts split it into
-  stacked slabs, so faces lie inside the ruby. Opaque parts never show them, but
-  `throughClearPart` (`RayTracing.metal`) treats each as a ruby-to-air surface: beyond about 35°
-  a mirror inside the jewel, otherwise a ray leaving the ruby early and skipping absorption.
-  `RubyRefractionTests` uses single slabs only. Fix: mesh a frame part as one closed surface
-  (only the exposed rings where slabs step), with a test that a two-slab clear block renders as
-  a one-slab one.
+- **`PassTimerTests.aRenderPassIsTimedByItsStages` fails now and then** (seen 2026-12-06, step
+  12-2: 3 of 8 full or renderer runs on the branch, 1 of 3 full runs on `main`). It fails at
+  `toneMapping < rayTracing`. First guess: the pass times are measured while other suites use the
+  GPU at the same time, so a short pass can come out longer than the ray tracing.
 
+- **`RubyRefractionTests.aClearPartTurnedAsTwoRingsRendersAsOne` failed once** (seen
+  2026-12-06, step 12-2, in a run of the Movement, Geometry, ruby and reference suites
+  together; not reproduced: 0.0 levels in the next 13 runs, alone and in full runs). The log
+  doesn't keep the value. First guess: like the two ruby and MetalFX entries above, GPU work
+  from suites running at the same time; GPU hangs were seen in the same runs.

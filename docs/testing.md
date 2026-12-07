@@ -96,6 +96,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   and holds its outline's area × thickness; its tip is at its length, its outline symmetric,
   its ring and hub holes there; at 10:08:30 each hand's tip, placed by the calibre, is at the
   right clock position seen from the dial.
+  `TurnedShapeTests`: every jewel, turned, is one closed surface holding its rings' volume, its
+  surface only what shows (no face inside, where stacked slabs would leave one).
   `DialShapeTests`: the "none" style has no plate, the ring and full plates are closed and hold their volume, every printing
   piece is closed, parts at the dial's heights pass through holes, printing sits on the plate,
   numerals stand at their hours and read the right way round from the dial. `LetteringTests`:
@@ -126,7 +128,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   deep blue face on and gains red at 80°, and no film is plain steel; blued floors also match
   ray-traced in `RayTracingTests`. `RubyRefractionTests`: ruby shows the floor beneath it where
   an opaque slab hides it, a thicker slab is darker and redder, the glow adds red, a 45° prism
-  reflects totally inside, and accumulated window frames come close to a many-sample still.
+  reflects totally inside, a disc turned as two rings renders as one turned as one ring, and accumulated window frames come close to a many-sample still.
   `LiveRayTracingTests`: window frames: an accumulated lone floor equals the studio-lit one from
   the first frame; after 32 frames accumulation and MetalFX come within 6 levels of a
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
