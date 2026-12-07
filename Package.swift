@@ -19,7 +19,7 @@ let package = Package(
         .executableTarget(name: "LepineApp", dependencies: ["Movement", "Geometry", "Renderer"]),
         .testTarget(name: "MovementTests", dependencies: ["Movement"]),
         .testTarget(name: "GeometryTests", dependencies: ["Geometry", "Movement"]),
-        .testTarget(name: "RendererTests", dependencies: ["Renderer", "Geometry"]),
+        .testTarget(name: "RendererTests", dependencies: ["Renderer", "Geometry", "Movement"]),
         // Reference images of the whole scene, as the app builds it. The stored PNGs are read
         // from References/ by path, not bundled.
         .testTarget(name: "AppTests", dependencies: ["LepineApp", "Movement", "Renderer"],

@@ -2,10 +2,12 @@ import Movement
 
 /// The mesh of a plate or bridge (`FramePart`), in the plate's frame (it doesn't move): each slab's
 /// region traced into outlines (`RegionContour`) and extruded between the slab's heights. Each
-/// slab is a closed solid of its own; where two meet, their faces lie inside the part and are
-/// never seen.
+/// slab is a closed solid of its own; where two meet, their faces lie inside the part, never seen
+/// on metal. A turned part (a jewel) is spun from its cross-section instead (`TurnedShape`): one
+/// closed surface, since clear ruby would show faces inside it.
 public enum FramePartShape {
     public static func mesh(for part: FramePart) -> Mesh {
+        if let turning = part.turning { return TurnedShape.mesh(for: turning) }
         var mesh = Mesh()
         for slab in part.slabs { mesh.append(self.mesh(for: slab)) }
         return mesh
