@@ -48,6 +48,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 12b | The best the GPU can do: View → Ray Tracing Paths, Fill the GPU (default) or One a Frame; `PathBudget` adds a path a pixel each second or so while frames take under 80% of their time, takes one away over 92% or on long frames; full screen on the M4 Max it settles on 1, 3 and 8 paths at 120, 60 and 30 fps (41–45 W); paths in the overlay, `stats`, `paths` and `samples auto` over the control channel; `PathBudgetTests`; [performance.md](features/performance.md) |
 | 12c | v1.1 batch-end checks: docs read against the code (four agents, then a check of the corrections), `state.md` trimmed, Metal validation, assets; from the fresh-eyes review the tracer's R2 sample points in fixed point (in floats they stood still after about 10 hours of a window's run; `SampleSequenceTests`), Fill the GPU holding at one path on long frames and keeping a failed frame's hold through restarts, ray-tracing images kept for two sizes; version 1.1, tagged `v1.1` and released |
 | 13a | The lamps cast shadows: the studio's two bright lamps split off (`StudioLamps`, over 50 times its mean) and shadow rays aimed at them, combined with the blurred studio's lobe by multiple importance sampling, on the visible surface; the rest shadowed as before; View → Ray Tracing (Off, Shadows, Shadows and Reflections) and View → Lamp Shadows, `--reflections`, `--lamp-shadows`, `set reflections`, `set lamp-shadows`; about 2 ms more a frame full screen on an M4 Max; `LampShadowTests`; `back-ring` reference re-approved (owner, 2026-12-07) |
+| 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
 
 ## Batch-end checks
 
@@ -467,6 +468,9 @@ battery; View → Frame Rate (11a) covers it by hand.
   - **13b — Cast shadows without ray tracing (only if still wanted):** shadow maps from the same
     two lamps (`StudioLamps`), so the picture without ray tracing gets their shadows. Options and
     reasons: "Real cast shadows" in `docs/ideas.md`.
+  - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
+    (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
+    [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".
   - Moving light (step 15) can turn the whole studio (`environmentTurn` already exists) instead
     of needing a lamp; to raise in step 15's proposal.
 - **14a — Dynamic resolution** (owner, 2026-12-07): when the chosen View → Frame Rate can't
@@ -494,7 +498,7 @@ battery; View → Frame Rate (11a) covers it by hand.
 
 ### Later batches (outlines)
 
-- **Seeing how it works:** better slow motion (pause, step a beat, speed slider); an escapement
+- **Seeing how it works:** stepping a beat at a time while paused (speeds and pause: step 13c); an escapement
   close-up with each phase named (needs the stepping), with click to focus; part labels on
   hover; exploded view; cutaway. The tick sound is small enough for a `/light-step`.
 - **The watch itself:** case, crystal and crown with an opening case back (first: winding needs a

@@ -47,14 +47,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   spread. Needs a wider zoom range. Rejected: every part at its own height (a tall, unreadable
   stack). Later: an assembly animation in ETA's assembly order. Pairs with the labeled mode
   below; could make a Part 2 batch, "seeing how it works", with the slow-motion idea.
-- Better slow motion (discussed with the owner, 2026-12-05): View → Speed (1/10, 1/100) shows
-  each 8.3 ms lift as under a second, then a wait. First choice: pause, with arrow keys to step
-  a beat (1/6 s) forward or back, or a few ms through the lift. Then a speed slider from 1/1000
-  to ×60 or ×3600; fast-forward shows the hour and center wheels turn, the hands then snapping
-  back to real time. Rejected: slowing only during the lift (distorts the balance's swing).
+- Better slow motion (discussed with the owner, 2026-12-05): speeds from 1/1000 to ×3600 and
+  pause were built in step 13c ([speed.md](features/speed.md)), as menu choices rather than a
+  slider. Still to do: while paused, arrow keys to step a beat (1/6 s) forward or back, or a few
+  ms through the lift. Rejected: slowing only during the lift (distorts the balance's swing).
   A timeline to drag overlaps with stepping. All of it is the App's clock; Movement still only
-  takes a time. Small enough to be one step, perhaps late in Part 1 to help check the
-  escapement.
+  takes a time.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
 - **Planned: step 15.** A moving light (owner, 2026-12-05): a slow sweep, or a sunbeam through a window, dragging
   highlights across the polished parts. Shows off step 7's materials best; do it right after

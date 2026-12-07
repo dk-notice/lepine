@@ -32,9 +32,9 @@ it into one day, so ×3600 carries on past midnight.
 
 `WatchClock.Speed` lists the choices slowest first; `faster` and `slower` step along that order,
 which is also the menu's order (Paused moved to the end). A speed change starts from the latest
-moment any window's frame was posed for (`WindowRenderer.latestPosedDate`), not from now:
-frames are posed 25 to 40 ms ahead of when they are prepared, and at ×3600 starting from now
-would step the hands back about 2 minutes. `title` is the name the menu and the
+moment any window's frame was posed for (`WindowRenderer.latestPosedDate`), or from now if that
+is already past: frames are posed a few tens of ms ahead of when they are prepared, and at
+×3600 starting from now would step the hands back a minute or two. `title` is the name the menu and the
 window title show; `name` (in `ControlCommand.swift`) is the control channel's.
 
 ## Files
@@ -42,6 +42,9 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
 - `Sources/LepineApp/WatchClock.swift`: the clock, the speeds, their order and titles.
 - `Sources/LepineApp/LepineApp.swift`: View → Speed, Faster and Slower, the window title, and
   `set speed` from the control channel.
+- `Sources/LepineApp/MovementView.swift`: reads the clock for each frame and keeps
+  `WindowRenderer.latestPosedDate`.
+- `Sources/Movement/WatchTime.swift`: wraps the time into one day.
 - `Sources/LepineApp/ControlCommand.swift` (`WatchClock.Speed.name`),
   `RemoteControl.swift` (`get` and `set speed`).
 - `Tests/AppTests/WatchClockTests.swift`, `Tests/AppTests/ControlCommandTests.swift`.
@@ -54,10 +57,18 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
   `fasterAndSlowerStepThroughEveryChoice` checks the order and both ends.
 - `ControlCommandTests.everySpeedHasItsOwnName`: every speed's control name reads back to it and
   is accepted.
+- In the built app over the control channel, each speed moved `time` by its multiple over 2 s
+  (×10: 20.2 s, ×60: 2 min 1 s, ×3600: 2 h 1 min, 1/1000: 2 ms) and Paused held it; ×3600
+  screenshots a second apart showed the hands an hour and a half apart; View → Speed listed the
+  choices in order, Faster went ×60 → ×3600 with the title "Lepine — ×3600 Speed", Slower went
+  1/1000 → Paused and no further; pausing from ×3600 showed no step back (one-off, step 13c).
 
 ## Not checked
 
 - Whether fast motion looks smooth: judged by eye only.
+- The ⌘] and ⌘[ keys themselves (desktop control couldn't send them; the menu items were used),
+  and the greyed-out ends as seen in the menu. No test covers the menu, the window title or the
+  `latestPosedDate` starting point.
 
 ## Known limits
 

@@ -58,7 +58,7 @@ Options, by the names `--render` uses where it has them: `dial` (ring, full, non
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
 `off`. `speed stopped` (View → Speed → Paused) holds the watch at the
-time of the latest frame posed when the change is handled (frames are posed about 25 ms ahead
+time of the latest frame posed when the change is handled (frames are posed a few tens of ms ahead
 of now), and the picture keeps still; `set samples` fixes the
 ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
 auto` (the default), and isn't kept for the next launch. `get samples` gives the paths a pixel the
@@ -282,8 +282,6 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - A pass's time counts any overlap with other work on the GPU, and depends on the GPU's clock,
   which macOS changes with the load.
 - `frames` reads the thermal state once, at its end.
-- After `speed stopped`, any other speed carries on from the time shown; Real Time goes back to
-  the real time.
 - `still` stops the window drawing until it is done (3 s at 256 paths a pixel full screen), and
   answers `error: no frame drawn yet` before the window's first frame. It isn't refused for a
   minimized window, as `screenshot` and `record` are.
@@ -315,8 +313,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - A render pass is timed as its vertex stage plus its fragment stage: timed from the vertex
   stage's start to the fragment stage's end, tone mapping took 6.7 ms of a 6.8 ms frame, as the
   vertex stage starts early alongside earlier work (step 11b).
-- A stopped watch and `samples` are the control channel's only, not View-menu choices (owner
-  agreed, 2026-12-06): measuring aids. Since step 12b View → Ray Tracing Paths chooses the
+- `samples` is the control channel's only, not a View-menu choice (owner agreed, 2026-12-06): a
+  measuring aid. (A stopped watch was too, until step 13c made it View → Speed → Paused.) Since step 12b View → Ray Tracing Paths chooses the
   paths, and `samples` overrides it until `auto`. `samples` takes doublings up to one batch of
   paths (16), the plan's 1, 2 and 4 among them.
 - Settling is judged against a `still` of the window's own view, not `--render`, whose cameras
