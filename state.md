@@ -33,7 +33,8 @@ Keeping it short without losing anything:
   tracing, the back's dark halos gone; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
   Step 14a done (View → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
   not yet tried on the owner's M4 Pro with the 5K display, the case it was built for.
-  Next: 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  The owner tried 14a and found it good (2026-12-07). Next: 14a-2 (the View menu split, agreed
+  2026-12-07) or 14b, the owner's pick (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
