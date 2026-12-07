@@ -38,7 +38,8 @@ included.
   center (or the point panned to), as a macro lens does.
 - **Navigation:** drag to turn it, shift-drag or right-drag to move it across the window, scroll
   or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. View →
-  Show Statistics shows frames per second and the GPU's time a frame. Lepine → About Lepine
+  Frame Rate draws 120, 60 or 30 frames a second. View → Show Statistics shows frames per
+  second and the GPU's time a frame. Lepine → About Lepine
   shows the version and credits.
 
 ![The going train with the frame hidden (View → Frame off)](docs/images/readme-train.png)

@@ -164,13 +164,15 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    outside the sandbox, as above), then send lines with
    `nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"`: set any View option, move the
    camera, `screenshot <absolute path>` for the window's frame exactly as drawn, `stats` for
-   frames per second and GPU time, `time` for the time the hands show
+   frames per second and GPU time, `frames <seconds>` for missed refreshes and how far poses
+   missed the screen, `time` for the time the hands show
    ([control-channel.md](features/control-channel.md)). No desktop control needed. The settings
    it changes are the owner's own (the menus' and the next launch's): note them first
    (`defaults read io.github.dk-notice.lepine`) and set them back afterwards.
 
-Screenshots can't show smoothness (dropped frames, stutter) or how the motion feels: those are
-judged by eye on the running app. View → Show Statistics shows frames per second and GPU time a
+Screenshots can't show smoothness or how the motion feels: that is judged by eye on the running
+app. `frames` counts missed refreshes; keep the display awake while it runs (a sleeping display
+shows every frame as not shown). View → Show Statistics shows frames per second and GPU time a
 frame; `--render --ray-tracing window` (or `off`) prints GPU time per frame.
 
 ## Reading by kind of step

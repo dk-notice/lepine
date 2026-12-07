@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9 and 10 done; next is step 11a.
+app. Batch v1.1 in progress: steps 9, 10 and 11a done; next is step 11b.
 
 ## Finished steps
 
@@ -38,6 +38,7 @@ app. Batch v1.1 in progress: steps 9 and 10 done; next is step 11a.
 | 8c | Batch-end checks (docs read against the code, fresh-eyes code review, `state.md` trimmed, Metal validation, assets); reference images re-approved and ray tracing kept as the window's default (owner, 2026-12-06); `Calibre.init` checks the hairspring's swing; tagged `v1.0` |
 | 9 | Panning: shift-drag or right-drag moves the orbit target, the grabbed point following the pointer, within 30 mm of the center; View → Reset View (⌘0); `OrbitCameraTests` |
 | 10 | Control channel: `--control` listens on an owner-only Unix socket for text lines: get and set every View option (full screen included), `stats`, `camera`, `reset-view`, `screenshot` of the presented frame, `time`; settings through the menus' user-defaults keys (`ViewSettings`); `ControlCommandTests`, `ControlChannelTests` |
+| 11a | Frame rate and frame timing: View → Frame Rate (120 / 60 / 30) and `set frame-rate`; frames drawn from a display link, each posed for its target plus the presentation delay learned from Metal (25 ms at 120 fps in a window), paced below the screen's rate; `frames <seconds>` over the control channel; GPU passes named; `FrameCheckTests`, `PresentationDelayTests` |
 
 ## Batch-end checks
 
@@ -370,7 +371,7 @@ window uses all the GPU it has, so it looks better on faster GPUs years from now
 change (as glclock did); every effect stays a View-menu switch, to turn on and off for fun. How
 fast the grain settles after a camera move depends on samples a second, not frames a second.
 
-- **11a — Frame rate and frame timing:** View → Frame Rate: 120 / 60 / 30 (30 for fun and low
+- **11a — Frame rate and frame timing (done):** View → Frame Rate: 120 / 60 / 30 (30 for fun and low
   power: it doesn't improve the picture), also `set frame-rate` over the control channel. Old
   step 8a: frames driven by a display link and each posed at the moment it reaches the screen,
   so the balance doesn't judder. A frame check over the control channel, `frames <seconds>`
@@ -381,7 +382,10 @@ fast the grain settles after a camera move depends on samples a second, not fram
   `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app
   through each mode over the control channel, at each frame rate, and at 1, 2 and 4 samples a
   pixel a frame (a temporary setting if needed); `xctrace`'s Metal System Trace gives each named
-  pass's GPU time as text (`gpucapture`'s traces open only in Xcode).
+  pass's GPU time as text (`gpucapture`'s traces open only in Xcode). Find out first what the
+  GPU time a frame (each command buffer's start to end, added up) means: in 11a it rose as the frame rate fell (4.7 ms at 120 fps, 9.3 at 60,
+  11 at 30) and passed the 8.3 ms interval at 120 fps full screen while every refresh was met
+  (`app-and-render.md`, Known limits). Step 12b sizes its budget from it.
   Results go on a performance page in `docs/features/`. Making the window smaller and enlarging it
   with MetalFX stays parked unless the watts make a case for it (a third-size image enlarged
   took 4.5 ms, against 3.1 ms to trace full size: `ray-tracing.md`).
