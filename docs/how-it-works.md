@@ -101,7 +101,9 @@ Code terms:
   stack of **slabs**: each a flat region between two heights, often found from an outline less
   its **cuts** (`FramePart.Cut`), regions removed between two heights. A **flat region** (`FlatRegion`) is circles and polygons joined,
   overlapped and cut, with a signed distance (negative inside); Geometry traces it into
-  outlines by marching squares (`RegionContour`).
+  outlines by marching squares (`RegionContour`). A **turned** part (`FramePart.Turning`, the
+  jewels) is a stack of rings about an axis, drawn by spinning its cross-section (`TurnedShape`)
+  as one closed surface; its slabs are its rings.
 - **Module (gear):** tooth size; pitch diameter = module × number of teeth.
 - **Pitch circle:** the circle on which two meshing wheels touch; their centers sit the sum of
   their pitch radii apart. **Addendum** and **dedendum:** how far a tooth reaches above and below

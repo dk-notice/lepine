@@ -103,12 +103,13 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
     stacked slabs, one face inside the ruby).
   - `accumulatedRubyComesCloseToTheManySampleStill`: 32 window frames of the slab within 6 levels
     of a 1024-sample still (measured 1.3 with antialiasing, step 7d-1; 3.6 before).
-- `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06). The
-  other cases changed within the tolerance.
+- `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06, step
+  7c-3). The other cases changed within the tolerance.
 - `TurnedShapeTests`: every jewel's mesh is closed, holds its rings' volume, and its surface is
   only what shows (no face inside).
 - `ReferenceImageTests`: `back-ring` re-made with turned jewels, clearer and deeper red where
-  the slabs' inner faces had made the top of each jewel milky (owner approved, 2026-12-06).
+  the slabs' inner faces had made the top of each jewel milky (owner approved, 2026-12-06, step
+  12-2); the other cases within the tolerance.
 - Stills of the back at 3200 × 2000, before and after turning the jewels: the milky top layer
   gone, the steel pinion's leaves now seen through a bridge jewel; the same with segments four
   times as fine, so the spokes are the pinion, not the lathe's facets; `--ray-tracing window`

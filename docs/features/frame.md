@@ -62,7 +62,8 @@ grid cell's edges, then thinned to within 0.002 mm and sorted into outer boundar
 Each loop starts at its lowest grid crossing, so the outlines, and every render, come out the
 same on each run. Blocks of 16 × 16 cells far from the boundary are skipped. Each outline is
 extruded between the slab's heights (`Extrusion`), and a part's slabs are joined into one mesh,
-built once at start-up and drawn unmoved.
+built once at start-up and drawn unmoved. A turned part (a jewel) is spun from its cross-section
+instead (`TurnedShape`), one closed surface.
 
 **What sits where.** The plate: Ø 36.60 mm, z −2.25 to 0. The bridges stand on its back face
 (z 0) and reach 1.95 mm (the train-wheel bridge 1.96); the balance cock reaches 1.25 and stands
@@ -77,7 +78,7 @@ plus 0.02 mm, with a chamfered outer edge and a stepped **oil sink** in the face
 wheel. The third, fourth and escape jewels sit in the plate's holes below (Ø 1.2 mm, z −1.99
 to −1.67), the center's higher up (Ø 2.0, z −1.15 to −0.72), and the bridges'
 holes above (Ø 1.8 to 2.5 mm, about z 1.32 to 1.77), each top a little below the bridge's back;
-the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a plain disc. Jewels
+the pallet arbor's in the plate and the pallet bridge. A **cap jewel** is a disc, chamfered on its outward edge as the hole jewels are. Jewels
 are **turned** (`FramePart.Turning`): a stack of rings about the arbor's axis, drawn by spinning
 the cross-section (`TurnedShape`) as one closed surface, since clear ruby would show the faces
 stacked slabs leave inside; their slabs, one per ring, are what the tests read
