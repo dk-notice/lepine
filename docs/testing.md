@@ -186,8 +186,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections` and `--lamp-shadows` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
-  wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
-  chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
+  wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow and fast motion run at their speed from
+  when it was chosen (×3600 past midnight), real time again shows the real time, stopped holds
+  the time shown, and View → Faster and Slower step through every speed in order. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and
   dropped paths added up since the start, and the overlay naming the paths a pixel only when
@@ -206,7 +207,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   channel's lines read into commands, every listed choice accepted, mistakes refused with a
   message, `time` never showing 60 seconds, `frames` taking 1 to 60 s, `record` and `still`
   read with paths holding spaces and given long enough to answer, `samples` (with `auto`),
-  `paths` and `speed stopped`.
+  `paths` and `speed stopped`, and every speed's name.
   `FrameCheckTests`: the `frames` check's missed refreshes, frames never shown, pose errors,
   pass times averaged and listed in frame order, failed frames and dropped paths counted, and
   reply from made-up frame times. `PresentationDelayTests`: the learned delay between a frame's target and its time on

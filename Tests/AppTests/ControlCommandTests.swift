@@ -98,6 +98,15 @@ import Testing
         #expect(parse("set speed stopped") == .success(.set(.speed, "stopped")))
     }
 
+    /// Every View → Speed choice has a name the channel takes (step 13c), and each name is its own.
+    @Test func everySpeedHasItsOwnName() {
+        for speed in WatchClock.Speed.allCases {
+            #expect(WatchClock.Speed(name: speed.name) == speed)
+            #expect(ControlOption.speed.accepts(speed.name))
+        }
+        #expect(ControlOption.speed.choices == "stopped|1/1000|1/100|1/10|real-time|x10|x60|x3600")
+    }
+
     /// A recording waits for its frames and their PNGs; a still for its render.
     @Test func measuringCommandsWaitLongEnough() {
         #expect(ControlCommand.replyTimeout(for: "record 120 /tmp/a") == ControlChannel.replyTimeout + 30)

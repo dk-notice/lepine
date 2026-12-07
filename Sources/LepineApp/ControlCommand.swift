@@ -240,10 +240,14 @@ extension ControlOption {
 extension WatchClock.Speed {
     var name: String {
         switch self {
-        case .realTime: "real-time"
-        case .tenth: "1/10"
-        case .hundredth: "1/100"
         case .stopped: "stopped"
+        case .thousandth: "1/1000"
+        case .hundredth: "1/100"
+        case .tenth: "1/10"
+        case .realTime: "real-time"
+        case .times10: "x10"
+        case .times60: "x60"
+        case .times3600: "x3600"
         }
     }
 

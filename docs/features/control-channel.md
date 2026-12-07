@@ -54,10 +54,10 @@ file, when it quits.
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
 `reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
-`depth-of-field` (off, f/16, f/8, f/4), `speed` (real-time, 1/10, 1/100, stopped), `frame-rate`
+`depth-of-field` (off, f/16, f/8, f/4), `speed` (stopped, 1/1000, 1/100, 1/10, real-time, x10, x60, x3600: [speed.md](speed.md)), `frame-rate`
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
-`off`. Two are the control channel's only, for measuring: `speed stopped` holds the watch at the
+`off`. `speed stopped` (View → Speed → Paused) holds the watch at the
 time of the moment the change is handled (frames are posed about 25 ms ahead of that, so the
 picture steps back that far once), and the picture keeps still; `set samples` fixes the
 ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
@@ -282,8 +282,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - A pass's time counts any overlap with other work on the GPU, and depends on the GPU's clock,
   which macOS changes with the load.
 - `frames` reads the thermal state once, at its end.
-- With `speed stopped`, View → Speed shows no choice checked; 1/10 or 1/100 carries on from the
-  time shown, Real Time goes back to the real time.
+- After `speed stopped`, any other speed carries on from the time shown; Real Time goes back to
+  the real time.
 - `still` stops the window drawing until it is done (3 s at 256 paths a pixel full screen), and
   answers `error: no frame drawn yet` before the window's first frame. It isn't refused for a
   minimized window, as `screenshot` and `record` are.

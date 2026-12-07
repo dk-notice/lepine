@@ -3,8 +3,8 @@ import Testing
 @testable import LepineApp
 @testable import Movement
 
-/// Slow motion: the time shown runs slower from the moment it is chosen, and going back to real
-/// time shows the real time again.
+/// View → Speed: the time shown runs slower, faster or not at all from the moment a speed is
+/// chosen, and going back to real time shows the real time again.
 @Suite struct WatchClockTests {
     private let zone = TimeZone(identifier: "Europe/Zurich")!
     /// 2026-12-05 10:08:30 in Zurich (UTC+1).
@@ -41,5 +41,30 @@ import Testing
         #expect(clock.time(at: start + 60, in: zone).secondsSinceMidnight == 36_510)
         clock.setSpeed(.tenth, at: start + 60, in: zone)
         #expect(abs(clock.time(at: start + 70, in: zone).secondsSinceMidnight - (36_510 + 1)) < 1e-6)
+    }
+
+    /// Fast motion (step 13c): ×3600 shows an hour a second, carrying on across midnight.
+    @Test func fastMotionRunsAtItsMultipleFromWhenItWasChosen() {
+        var clock = WatchClock()
+        clock.setSpeed(.times60, at: start, in: zone)
+        #expect(abs(clock.time(at: start + 10, in: zone).secondsSinceMidnight - (36_510 + 600)) < 1e-6)
+        clock.setSpeed(.times3600, at: start + 10, in: zone)
+        // 14 seconds at an hour a second: 10:18:30 plus 14 hours is 00:18:30 the next day.
+        #expect(abs(clock.time(at: start + 24, in: zone).secondsSinceMidnight - (18 * 60 + 30)) < 1e-6)
+        clock.setSpeed(.realTime, at: start + 24, in: zone)
+        #expect(clock.time(at: start + 24, in: zone) == WatchTime(date: start + 24, timeZone: zone))
+    }
+
+    /// View → Faster and Slower step through every choice in order, Paused at the slow end and
+    /// ×3600 at the fast end, and go no further.
+    @Test func fasterAndSlowerStepThroughEveryChoice() {
+        let order: [WatchClock.Speed] = [.stopped, .thousandth, .hundredth, .tenth, .realTime, .times10, .times60, .times3600]
+        #expect(WatchClock.Speed.allCases == order)
+        for (slow, fast) in zip(order, order.dropFirst()) {
+            #expect(slow.faster == fast)
+            #expect(fast.slower == slow)
+        }
+        #expect(WatchClock.Speed.stopped.slower == nil)
+        #expect(WatchClock.Speed.times3600.faster == nil)
     }
 }
