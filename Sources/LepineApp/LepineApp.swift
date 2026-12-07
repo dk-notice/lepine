@@ -33,7 +33,8 @@ struct LepineApp: App {
     /// With ray tracing: parts seen in reflections (Shadows and Reflections, the default) or only
     /// darkening (Shadows) (step 13a). Kept between launches.
     @AppStorage(ViewSettings.reflections) private var reflections = true
-    /// With ray tracing: shadow rays aimed at the studio's lamps (step 13a): on by default (owner,
+    /// The lamps' cast shadows: with ray tracing, shadow rays aimed at the studio's lamps (step
+    /// 13a); without, shadow maps of its lamps and softbox (step 13b-1). On by default (owner,
     /// 2026-12-07). Kept between launches.
     @AppStorage(ViewSettings.lampShadows) private var lampShadows = true
     /// How a ray-traced frame's grain is cleaned up; accumulation by default (owner,
@@ -102,7 +103,7 @@ struct LepineApp: App {
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
                              rayTracingPaths: rayTracingPaths,
-                             effects: RayTracedEffects(reflections: reflections, lampShadows: lampShadows),
+                             effects: LightingEffects(reflections: reflections, lampShadows: lampShadows),
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
                     // Away from real time the hands don't show the real time: the title says why.
@@ -146,8 +147,8 @@ struct LepineApp: App {
                     Text("Shadows").tag(RayTracingChoice.shadows)
                     Text("Shadows and Reflections").tag(RayTracingChoice.shadowsAndReflections)
                 }
+                // With ray tracing, aimed shadow rays (step 13a); without, shadow maps (step 13b-1).
                 Toggle("Lamp Shadows", isOn: $lampShadows)
-                    .disabled(!rayTracing)
                 Picker("Denoiser", selection: $denoiser) {
                     Text("Accumulation").tag(LiveDenoiser.accumulation)
                     Text("MetalFX").tag(LiveDenoiser.metalFX)

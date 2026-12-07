@@ -50,12 +50,14 @@ final class ScreenSpaceOcclusion {
         distance.depthAttachmentPixelFormat = FrameRenderer.depthPixelFormat
         let occluded = MTLRenderPipelineDescriptor()
         occluded.vertexFunction = library.makeFunction(name: "meshVertex")
-        occluded.fragmentFunction = library.makeFunction(name: "meshOccludedFragment")
+        occluded.fragmentFunction = try ShadowMaps.studioFunction("meshOccludedFragment", castShadows: false,
+                                                                  library: library)
         occluded.colorAttachments[0].pixelFormat = FrameRenderer.scenePixelFormat
         occluded.depthAttachmentPixelFormat = FrameRenderer.depthPixelFormat
         let occludedMotion = MTLRenderPipelineDescriptor()
         occludedMotion.vertexFunction = library.makeFunction(name: "surfaceVertex")
-        occludedMotion.fragmentFunction = library.makeFunction(name: "meshOccludedMotionFragment")
+        occludedMotion.fragmentFunction = try ShadowMaps.studioFunction("meshOccludedMotionFragment", castShadows: false,
+                                                                        library: library)
         FrameRenderer.addMotionTargets(to: occludedMotion)
         guard let estimate = library.makeFunction(name: "estimateOcclusion"),
               let blur = library.makeFunction(name: "blurOcclusion") else {

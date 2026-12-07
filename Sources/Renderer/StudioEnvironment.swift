@@ -145,6 +145,59 @@ struct StudioEnvironment {
         self.irradiance = Self.irradianceTerms(smallPixels, width: smallWidth, height: smallHeight)
     }
 
+    /// Blurs each of `images` (RGBA floats laid out as the studio image) for every roughness, as
+    /// `prefiltered` is made, into its own slice of `target`, a 2D texture array shaped as
+    /// `prefiltered`: the shadow lights' shares (`ShadowMaps`, step 13b-1). Waits for the GPU.
+    static func prefilter(_ images: [[Float]], width: Int, height: Int, into target: MTLTexture,
+                          device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) throws {
+        let sourceDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba32Float, width: width, height: height, mipmapped: true)
+        sourceDescriptor.usage = .shaderRead
+        sourceDescriptor.storageMode = .shared
+        guard let function = library.makeFunction(name: "prefilterEnvironment"),
+              let commandBuffer = queue.makeCommandBuffer() else {
+            throw RendererError.setupFailed("light prefiltering")
+        }
+        let pipeline = try device.makeComputePipelineState(function: function)
+        var kept: [MTLTexture] = []  // alive until the GPU is done
+        for (slice, pixels) in images.enumerated() {
+            guard let source = device.makeTexture(descriptor: sourceDescriptor),
+                  let blit = commandBuffer.makeBlitCommandEncoder() else {
+                throw RendererError.setupFailed("light prefiltering")
+            }
+            pixels.withUnsafeBytes { bytes in
+                source.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+                               withBytes: bytes.baseAddress!, bytesPerRow: width * 16)
+            }
+            blit.generateMipmaps(for: source)
+            blit.endEncoding()
+            guard let compute = commandBuffer.makeComputeCommandEncoder() else {
+                throw RendererError.setupFailed("light prefiltering")
+            }
+            compute.setComputePipelineState(pipeline)
+            compute.setTexture(source, index: 0)
+            kept.append(source)
+            for level in 0..<prefilteredLevels {
+                guard let view = target.makeTextureView(pixelFormat: target.pixelFormat, textureType: .type2D,
+                                                        levels: level..<(level + 1), slices: slice..<(slice + 1))
+                else { throw RendererError.setupFailed("light prefiltering level view") }
+                kept.append(view)
+                var parameters = PrefilterParameters(
+                    roughness: Float(level) / Float(prefilteredLevels - 1), sampleCount: 512,
+                    sourceTexelSolidAngle: 4 * .pi / Float(width * height))
+                compute.setTexture(view, index: 1)
+                compute.setBytes(&parameters, length: MemoryLayout<PrefilterParameters>.stride, index: 0)
+                compute.dispatchThreads(MTLSize(width: view.width, height: view.height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+            }
+            compute.endEncoding()
+        }
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        if let error = commandBuffer.error { throw RendererError.gpuFailed(error.localizedDescription) }
+        withExtendedLifetime(kept) {}
+    }
+
     /// The studio image decoded once per process: every renderer (the tests make several)
     /// shares it.
     static let studioImage: Result<StudioImage, Error> = Result { try StudioImage.load() }
@@ -157,6 +210,8 @@ struct StudioEnvironment {
 
     /// Its lamps, split off once per process too.
     static let studioLamps: Result<StudioLamps, Error> = Result { StudioLamps(try studioImage.get()) }
+    /// The lights that cast shadows without ray tracing (`ShadowLights`, step 13b-1), likewise.
+    static let shadowLights: Result<ShadowLights, Error> = Result { ShadowLights(try studioImage.get()) }
 }
 
 /// Twin of `PrefilterParameters` in Environment.metal.
@@ -214,21 +269,37 @@ extension StudioEnvironment {
                 for column in 0..<width {
                     let phi = ((Double(column) + 0.5) / Double(width) - 0.5) * 2 * .pi
                     // As directionFromEquirect in EnvironmentMapping.h.
-                    let x = sin(theta) * sin(phi), y = cos(theta), z = -sin(theta) * cos(phi)
+                    let d = SIMD3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
                     let i = (row * width + column) * 4
-                    let light = SIMD3(Double(p[i]), Double(p[i + 1]), Double(p[i + 2])) * solidAngle
-                    sums[0] += light
-                    sums[1] += light * y
-                    sums[2] += light * z
-                    sums[3] += light * x
-                    sums[4] += light * (x * y)
-                    sums[5] += light * (y * z)
-                    sums[6] += light * (3 * z * z - 1)
-                    sums[7] += light * (x * z)
-                    sums[8] += light * (x * x - y * y)
+                    add(SIMD3(Double(p[i]), Double(p[i + 1]), Double(p[i + 2])) * solidAngle, from: d, to: &sums)
                 }
             }
         }
+        return terms(sums)
+    }
+
+    /// The same terms for light arriving from a list of directions (in the studio's frame), each
+    /// with its light times solid angle: a shadow light's share (`ShadowLights`).
+    static func irradianceTerms(of samples: [(direction: SIMD3<Float>, light: SIMD3<Float>)]) -> [SIMD4<Float>] {
+        var sums = [SIMD3<Double>](repeating: .zero, count: 9)
+        for s in samples { add(SIMD3<Double>(s.light), from: SIMD3<Double>(s.direction), to: &sums) }
+        return terms(sums)
+    }
+
+    private static func add(_ light: SIMD3<Double>, from d: SIMD3<Double>, to sums: inout [SIMD3<Double>]) {
+        let x = d.x, y = d.y, z = d.z
+        sums[0] += light
+        sums[1] += light * y
+        sums[2] += light * z
+        sums[3] += light * x
+        sums[4] += light * (x * y)
+        sums[5] += light * (y * z)
+        sums[6] += light * (3 * z * z - 1)
+        sums[7] += light * (x * z)
+        sums[8] += light * (x * x - y * y)
+    }
+
+    private static func terms(_ sums: [SIMD3<Double>]) -> [SIMD4<Float>] {
         // Basis constants squared (one for projecting, one for evaluating) times the cosine
         // lobe's weight per band (π, 2π/3, π/4), over π.
         let c0 = 0.282095, c1 = 0.488603, c2 = 1.092548, c3 = 0.315392, c4 = 0.546274

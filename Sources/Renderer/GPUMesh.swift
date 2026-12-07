@@ -1,11 +1,16 @@
 import Geometry
 import Metal
+import simd
 
 /// A mesh's vertices and triangle indices in GPU buffers, uploaded once and never changed.
 struct GPUMesh {
     let vertices: MTLBuffer
     let indices: MTLBuffer
     let indexCount: Int
+    /// A sphere round the mesh in its own frame (the middle of its box): the shadow maps' extent
+    /// (`ShadowMaps`, step 13b-1).
+    let boundingCenter: SIMD3<Float>
+    let boundingRadius: Float
     /// Bytes from one vertex to the next: position and normal, three floats each.
     static let vertexStride = 24
 
@@ -34,5 +39,9 @@ struct GPUMesh {
         self.vertices = vertices
         self.indices = indices
         self.indexCount = mesh.indices.count
+        let positions = mesh.positions
+        let low = positions.reduce(positions[0], simd_min), high = positions.reduce(positions[0], simd_max)
+        boundingCenter = (low + high) / 2
+        boundingRadius = positions.reduce(Float(0)) { max($0, distance($1, (low + high) / 2)) }
     }
 }

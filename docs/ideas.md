@@ -22,13 +22,17 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Click to focus (step 7d-2): depth of field focuses on the orbit target only; a click on a part
   could set the focus to its depth (read back from the depth image), easing there over a fraction
   of a second as a camera's focus does.
-- **Planned: step 13b.** Real cast shadows without ray tracing (owner, 2026-12-05 and
-  2026-12-06: "the non-raytraced version could use some work"). With ray tracing it was built in
-  step 13a: the studio's two bright lamps (`StudioLamps`) cast aimed shadows. Without it, ambient
-  occlusion has no direction, so nothing casts a shadow: zoomed in on the dial side, the dial
-  ring over the center wheel throws none. Options: (1) shadow maps from the same two lamps, the
-  usual game technique: crisp, directional, cheap, soft edges need filtering; (2) a better
-  ambient occlusion (GTAO): darker crevices, still no cast shadows.
+- **Planned: step 13b-2.** GTAO (Activision's ground-truth ambient occlusion, 2016) in place of
+  SAO for the picture without ray tracing: darker, more accurate crevices, and polished parts'
+  reflections darkened in deep gaps, which cast shadows (step 13b-1,
+  [cast-shadows.md](features/cast-shadows.md)) can't do: there polished parts stay lighter than
+  ray-traced.
+- Ray tracing's matte shadows from the softbox are faint (found in step 13b-1, 2026-12-07): a
+  blocked diffuse ray takes away the studio blurred to roughness 0.6, spreading the softbox over
+  half the sky, so a post that hides the whole softbox from a matte floor darkens it 17 levels
+  ray-traced against 104 with shadow maps (the softbox gives over half that floor's light). Only
+  the dial and printing are matte. Ideas: read the unblurred studio along a blocked diffuse ray,
+  or aim diffuse rays at the softbox as at the lamps (more grain: see below).
 - Lamp shadows from the large softbox too (step 13a, 2026-12-07): at a lamp threshold of 10 or
   20 times the studio's mean the softbox is a lamp and its shadows fall away from it, but the
   window's grain after 32 frames doubled (6–12 levels from a clean still against 3–5). Worth

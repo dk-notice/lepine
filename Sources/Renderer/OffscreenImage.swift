@@ -54,7 +54,7 @@ extension FrameRenderer {
     /// pass the same history to a run of frames to render them as a window would.
     public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int, lighting: Lighting = .studio,
                                 antialiasing: Bool = true, history: FrameHistory? = nil,
-                                liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: RayTracedEffects = .all,
+                                liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: LightingEffects = .all,
                                 timingHandler: (@Sendable (FrameTiming) -> Void)? = nil) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)

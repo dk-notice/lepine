@@ -31,8 +31,9 @@ step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View →
 (the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
 frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
 frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
-power. All are kept between launches; Lamp Shadows, Denoiser and Ray Tracing Paths are greyed out
-while ray tracing is off. View → Show Statistics shows the paths each frame traces.
+power. All are kept between launches; Denoiser and Ray Tracing Paths are greyed out while ray
+tracing is off. Lamp Shadows also works with ray tracing off, by shadow maps of the lamps and
+the softbox ([Cast shadows](cast-shadows.md)). View → Show Statistics shows the paths each frame traces.
 
 ```
 swift run Lepine --render frame.png                       # ray-traced, 256 samples a pixel
@@ -55,8 +56,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 ```
 
 `--denoiser` takes `accumulation` (the default), `metalFX` or `none`, and only with
-`--ray-tracing window`. `--reflections` and `--lamp-shadows` take `on` (the default) or `off`,
-and not with `--ray-tracing off`.
+`--ray-tracing window`. `--reflections` and `--lamp-shadows` take `on` (the default) or `off`;
+`--reflections` not with `--ray-tracing off`, `--lamp-shadows` there switching the shadow maps
+([Cast shadows](cast-shadows.md)).
 
 ## How it works
 
@@ -181,8 +183,8 @@ and not with `--ray-tracing off`.
   antialiased over time after it.
 - **Shared rules:** `MeshShading.h` holds the vertex layout, the uniforms and Filament's material
   rules used by both `Shaders.metal` and `RayTracing.metal`, so the two lightings agree.
-- **Swift and shader twins:** six `.metal` files (Accumulation, AmbientOcclusion,
-  Antialiasing, Environment, RayTracing, Shaders) each have a `layoutOf…` kernel
+- **Swift and shader twins:** seven `.metal` files (Accumulation, AmbientOcclusion,
+  Antialiasing, Environment, RayTracing, Shaders, ShadowMaps) each have a `layoutOf…` kernel
   (`LayoutCheck.h`) writing the sizes and field offsets of the structs Swift fills in that the
   file defines or includes, and the constants it copies from Swift, into a buffer; `LayoutCheckTests` compares them with Swift's `MemoryLayout`
   (step 12-1). The kernels are never used to draw.
@@ -193,7 +195,7 @@ and not with `--ray-tracing off`.
 
 ## Files
 
-- `Sources/Renderer/Lighting.swift` (with `RayTracedEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
+- `Sources/Renderer/Lighting.swift` (with `LightingEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
   (the lamp images and list), `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
   `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
@@ -203,7 +205,7 @@ and not with `--ray-tracing off`.
   Denoiser, Ray Tracing Paths),
   `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
   [performance.md](performance.md), "How Fill the GPU decides")
-- `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
+- `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of seven `.metal` files
 - `Tests/RendererTests/RayTracingTests.swift`, `LampShadowTests.swift`, `LiveRayTracingTests.swift`, `RepeatedRenderTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`
@@ -279,11 +281,12 @@ and not with `--ray-tracing off`.
   2^31 and the last 64, are at least 0.05 apart round the wrapped square (always at least 0.079
   in exact R2); before the fix it failed from 2^24 on (`samplePointsForTest`, a kernel in
   `RayTracing.metal`).
-- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look) and
+- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the studio light without ambient occlusion, with cast shadows) and
   `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
   The stills were unchanged by step 7b-2 (the suite passed unchanged).
 - `RenderCommandTests`: `--ray-tracing`, `--samples`, `--denoiser`, `--reflections` and
-  `--lamp-shadows` parsing (the last two on by default, refused with `--ray-tracing off`).
+  `--lamp-shadows` parsing (the last two on by default; `--reflections` refused with
+  `--ray-tracing off`, `--lamp-shadows` accepted there since step 13b-1).
 - Faults planted one at a time, each failing its test: the blocked light not subtracted (roof
   test); every hit treated as a miss (reflection test); the surface pass dropping a metal's color
   (match test); the intersector's winding set back to counterclockwise (reflection test)
@@ -423,8 +426,9 @@ and not with `--ray-tracing off`.
   step 7a exactly (step 7b-1).
 - **`--ray-tracing on|off` keeps a non-ray-traced picture reachable**, as the fallback the plan
   promises, and View → Ray Tracing does the same in the window (owner, 2026-12-05). Since step
-  7b-3 that picture has ambient occlusion; `--ambient-occlusion off` and the reference case
-  `back-ring-studio` keep the plain 7a look.
+  7b-3 that picture has ambient occlusion, and since step 13b-1 cast shadows;
+  `--ambient-occlusion off --lamp-shadows off` keeps the plain 7a look, and the reference case
+  `back-ring-studio` is it with cast shadows.
 - **256 samples a pixel for stills:** within 7 pixels of a 1024-sample render at 1280 × 800, for
   0.1 s more than no ray tracing (step 7b-1).
 - **The window traces every pixel, at full resolution** (owner, 2026-12-05: full resolution

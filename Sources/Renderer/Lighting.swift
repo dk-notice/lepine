@@ -26,14 +26,17 @@ public enum Lighting: Sendable, Equatable {
     public static let liveSamplesPerPixel = 1
 }
 
-/// What ray tracing adds to the studio light besides plain shadows (step 13a): View → Ray Tracing
-/// (Shadows, or Shadows and Reflections) and View → Lamp Shadows. Ignored without ray tracing.
-public struct RayTracedEffects: Sendable, Equatable {
-    /// Parts a reflection meets are lit and seen in it; off, they only darken (Shadows).
+/// What the lighting adds to the plain studio light: View → Ray Tracing (Shadows, or Shadows and
+/// Reflections) and View → Lamp Shadows.
+public struct LightingEffects: Sendable, Equatable {
+    /// Ray-traced only: parts a reflection meets are lit and seen in it; off, they only darken
+    /// (Shadows) (step 13a).
     public var reflections: Bool
-    /// Shadow rays aimed at the studio's two bright lamps (`StudioLamps`), so their shadows fall
-    /// away from them; off, all the studio's shadows are found as before step 13a: soft, and
-    /// without the lamps' direction on metal. About 2 ms more a frame full screen on an M4 Max.
+    /// The lamps cast shadows that fall away from them. Ray-traced: shadow rays aimed at the
+    /// studio's two bright lamps (`StudioLamps`, step 13a; about 2 ms more a frame full screen on
+    /// an M4 Max); off, all the studio's shadows are found as before: soft, and without the lamps'
+    /// direction on metal. Studio-lit: shadow maps of the two lamps and the softbox
+    /// (`ShadowMaps`, step 13b-1); off, no part casts a shadow.
     public var lampShadows: Bool
 
     public init(reflections: Bool = true, lampShadows: Bool = true) {
@@ -42,7 +45,7 @@ public struct RayTracedEffects: Sendable, Equatable {
     }
 
     /// Every effect: the default.
-    public static let all = RayTracedEffects()
+    public static let all = LightingEffects()
 }
 
 /// How a ray-traced window frame's grain is cleaned up (step 7b-2).

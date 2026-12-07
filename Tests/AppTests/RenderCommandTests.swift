@@ -96,17 +96,19 @@ import Renderer
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window", "--ambient-occlusion", "on"]) == nil)
     }
 
-    /// `--reflections off` (shadows alone) and `--lamp-shadows off` change what ray tracing adds;
-    /// both default to on, and mean nothing without ray tracing, so they are refused there.
-    @Test func rayTracedEffectsAreOnUnlessTurnedOff() throws {
+    /// `--reflections off` (shadows alone) and `--lamp-shadows off` change what the lighting adds;
+    /// both default to on. Reflections of other parts mean nothing without ray tracing, so that one
+    /// is refused there; the lamps cast shadows either way (step 13b-1: shadow maps).
+    @Test func lightingEffectsAreOnUnlessTurnedOff() throws {
         #expect(try #require(RenderCommand.parse(["--render", "a.png"])).effects == .all)
         #expect(try #require(RenderCommand.parse(["--render", "a.png", "--reflections", "off"])).effects
-                == RayTracedEffects(reflections: false))
+                == LightingEffects(reflections: false))
         #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window", "--lamp-shadows", "off"]))
-                    .effects == RayTracedEffects(lampShadows: false))
+                    .effects == LightingEffects(lampShadows: false))
         #expect(RenderCommand.parse(["--render", "a.png", "--reflections", "maybe"]) == nil)
         #expect(RenderCommand.parse(["--render", "a.png", "--lamp-shadows"]) == nil)
-        #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--lamp-shadows", "on"]) == nil)
+        #expect(try #require(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--lamp-shadows", "off"]))
+                    .effects == LightingEffects(lampShadows: false))
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--reflections", "off"]) == nil)
     }
 

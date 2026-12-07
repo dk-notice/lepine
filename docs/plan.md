@@ -7,7 +7,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); step 13a done; next, 13b if still wanted, else 14a.
+(2026-12-07: step 14a added); steps 13a, 13b-1 and 13c done; next 13b-2 (GTAO), then 14a.
 
 ## Finished steps
 
@@ -48,6 +48,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 12b | The best the GPU can do: View → Ray Tracing Paths, Fill the GPU (default) or One a Frame; `PathBudget` adds a path a pixel each second or so while frames take under 80% of their time, takes one away over 92% or on long frames; full screen on the M4 Max it settles on 1, 3 and 8 paths at 120, 60 and 30 fps (41–45 W); paths in the overlay, `stats`, `paths` and `samples auto` over the control channel; `PathBudgetTests`; [performance.md](features/performance.md) |
 | 12c | v1.1 batch-end checks: docs read against the code (four agents, then a check of the corrections), `state.md` trimmed, Metal validation, assets; from the fresh-eyes review the tracer's R2 sample points in fixed point (in floats they stood still after about 10 hours of a window's run; `SampleSequenceTests`), Fill the GPU holding at one path on long frames and keeping a failed frame's hold through restarts, ray-tracing images kept for two sizes; version 1.1, tagged `v1.1` and released |
 | 13a | The lamps cast shadows: the studio's two bright lamps split off (`StudioLamps`, over 50 times its mean) and shadow rays aimed at them, combined with the blurred studio's lobe by multiple importance sampling, on the visible surface; the rest shadowed as before; View → Ray Tracing (Off, Shadows, Shadows and Reflections) and View → Lamp Shadows, `--reflections`, `--lamp-shadows`, `set reflections`, `set lamp-shadows`; about 2 ms more a frame full screen on an M4 Max; `LampShadowTests`; `back-ring` reference re-approved (owner, 2026-12-07) |
+| 13b-1 | Cast shadows without ray tracing: the studio's softbox and two lamps (`ShadowLights`, pixels over 10 times its mean, whole light) each draw a 2048² depth map a frame (`ShadowMaps`, one layered pass); the studio-lit shading takes each light's share away where blocked, with PCSS edges from each light's ellipse, a receiver-plane bias, and reflections shadowed towards the part of the light they show; View → Lamp Shadows and `--lamp-shadows` work without ray tracing; about 1.2 ms a frame full screen on an M4 Max; `ShadowLightTests`, `ShadowMapTests`; `back-ring-studio` and `back-ring-occlusion` references re-approved (owner, 2026-12-07) |
 | 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
 
 ## Batch-end checks
@@ -363,8 +364,8 @@ Split in three (2026-12-06):
 - **8c — v1.0:** batch-end checks (`docs/howto.md`), reference images re-approved by the owner,
   tag `v1.0`.
 
-Better shadows without ray tracing (owner asked 2026-12-05/06; "Real cast shadows" in
-`docs/ideas.md`) wait for Part 2: a feature with options to weigh, not polish (Claude's
+Better shadows without ray tracing (owner asked 2026-12-05/06; built in step 13b-1,
+[cast-shadows.md](features/cast-shadows.md)) wait for Part 2: a feature with options to weigh, not polish (Claude's
 recommendation, left to Claude by the owner, 2026-12-06).
 
 # Part 2 — improving a working version
@@ -465,9 +466,17 @@ battery; View → Frame Rate (11a) covers it by hand.
     rays aimed at them (lamp sampling, owner's choice 2026-12-07, after filtered importance
     sampling speckled); View → Ray Tracing: Off / Shadows / Shadows and Reflections, View →
     Lamp Shadows on by default (owner, 2026-12-07). How and why: [ray-tracing.md](features/ray-tracing.md).
-  - **13b — Cast shadows without ray tracing (only if still wanted):** shadow maps from the same
-    two lamps (`StudioLamps`), so the picture without ray tracing gets their shadows. Options and
-    reasons: "Real cast shadows" in `docs/ideas.md`.
+  - **13b — The picture without ray tracing** (split, owner, 2026-12-07): ray tracing's Shadows
+    mode is the full tracer without reflections, so it saves no power; the picture with ray
+    tracing off stays the cheap, grain-free one, checked against the ray-traced picture of the
+    same scenes.
+    - **13b-1 — Cast shadows (done):** soft shadow maps (PCSS, sized from each light's real width) from
+      the studio's two bright lamps and its large softbox, so ray tracing off gets their shadows;
+      View → Lamp Shadows works in both modes. Tests require the shadows to fall where the
+      ray-traced ones do, and the light where nothing is in the way to stay as it was. Options
+      and reasons: [cast-shadows.md](features/cast-shadows.md), "Decisions".
+    - **13b-2 — GTAO:** Activision's ground-truth ambient occlusion (2016) in place of SAO:
+      darker, more accurate crevices, and polished metal's reflections darkened in deep gaps.
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
     (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".

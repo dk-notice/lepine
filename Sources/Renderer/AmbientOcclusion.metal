@@ -148,8 +148,8 @@ kernel void blurOcclusion(texture2d<float, access::read> input [[texture(0)]],
 static float4 occludedLight(Fragment in, constant FrameUniforms &frame, constant DrawUniforms &draw,
                             constant float4 *irradianceTerms, texture2d<float> prefiltered,
                             texture2d<float> dfgTable, texture2d<float, access::read> occlusion,
-                            float2 targetSize) {
-    StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable);
+                            float2 targetSize, ShadowInputs shadows) {
+    StudioLight light = studioLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable, shadows);
     float3 toCamera = frame.cameraPosition - in.worldPosition;
     float d = length(toCamera);
     // The four half-size samples around this pixel, weighted by nearness and by how close their
@@ -177,7 +177,8 @@ static float4 occludedLight(Fragment in, constant FrameUniforms &frame, constant
     // Lagarde and de Rousiers 2014: a polished surface keeps more of its reflection than its
     // diffuse light when looked at square on; a rough one darkens as its diffuse light does.
     float specularOcclusion = saturate(pow(NoV + a, exp2(-16 * clampedRoughness(filteredRoughness(draw.roughness, n)) - 1)) - 1 + a);
-    return float4(light.diffuse * a + light.specular * specularOcclusion, 1);
+    // The shadow lights' share (with cast shadows) has its own shadows, not this darkening.
+    return float4(light.diffuse * a + light.specular * specularOcclusion + light.direct, 1);
 }
 
 fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
@@ -187,8 +188,13 @@ fragment float4 meshOccludedFragment(Fragment in [[stage_in]],
                                      texture2d<float> prefiltered [[texture(0)]],
                                      texture2d<float> dfgTable [[texture(1)]],
                                      texture2d<float, access::read> occlusion [[texture(2)]],
-                                     constant float2 &targetSize [[buffer(4)]]) {
-    return occludedLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable, occlusion, targetSize);
+                                     constant float2 &targetSize [[buffer(4)]],
+                                     constant ShadowUniforms &shadowUniforms [[buffer(6), function_constant(castShadows)]],
+                                     constant float4 *lightIrradiance [[buffer(7), function_constant(castShadows)]],
+                                     texture2d_array<float> lightPrefiltered [[texture(3), function_constant(castShadows)]],
+                                     depth2d_array<float> shadowMaps [[texture(4), function_constant(castShadows)]]) {
+    return occludedLight(in, frame, draw, irradianceTerms, prefiltered, dfgTable, occlusion, targetSize,
+                         ShadowInputs{&shadowUniforms, lightIrradiance, lightPrefiltered, shadowMaps});
 }
 
 // The same, with the motion vectors temporal antialiasing follows (step 7d-1), drawn through
@@ -201,9 +207,13 @@ fragment LightWithMotion meshOccludedMotionFragment(SurfaceFragment in [[stage_i
                                                     constant MotionUniforms &motion [[buffer(5)]],
                                                     texture2d<float> prefiltered [[texture(0)]],
                                                     texture2d<float> dfgTable [[texture(1)]],
-                                                    texture2d<float, access::read> occlusion [[texture(2)]]) {
+                                                    texture2d<float, access::read> occlusion [[texture(2)]],
+                                                    constant ShadowUniforms &shadowUniforms [[buffer(6), function_constant(castShadows)]],
+                                                    constant float4 *lightIrradiance [[buffer(7), function_constant(castShadows)]],
+                                                    texture2d_array<float> lightPrefiltered [[texture(3), function_constant(castShadows)]],
+                                                    depth2d_array<float> shadowMaps [[texture(4), function_constant(castShadows)]]) {
     return withMotion(occludedLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable,
-                                    occlusion, targetSize), in, motion);
+                                    occlusion, targetSize, ShadowInputs{&shadowUniforms, lightIrradiance, lightPrefiltered, shadowMaps}), in, motion);
 }
 
 #include "LayoutCheck.h"

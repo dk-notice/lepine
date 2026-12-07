@@ -10,17 +10,18 @@ photographed studio all round the movement, so smooth parts show crisp reflectio
 softboxes and white backdrop, and rougher parts show softer, blurred ones. The reflections move
 across the parts as the watch is turned. The studio lights the movement but isn't seen: the
 background stays plain dark gray. This page is the studio light alone, as View → Ambient
-Occlusion off (with ray tracing off) and `--ray-tracing off --ambient-occlusion off` give it:
-parts don't shadow or reflect each other. Ambient occlusion darkens the gaps
-([Ambient occlusion](ambient-occlusion.md)); ray tracing adds shadows and reflections
+Occlusion and View → Lamp Shadows off (with ray tracing off) and `--ray-tracing off
+--ambient-occlusion off --lamp-shadows off` give it: parts don't shadow or reflect each other.
+Ambient occlusion darkens the gaps ([Ambient occlusion](ambient-occlusion.md)), the softbox and
+lamps cast shadows ([Cast shadows](cast-shadows.md)); ray tracing adds shadows and reflections
 ([Ray tracing](ray-tracing.md)), from the same materials.
 
 ![The back at 10:08:30](../images/materials-back.png)
 
 ## How to use it
 
-Nothing to set: ambient occlusion and ray tracing both build on it; View → Ambient Occlusion off,
-with ray tracing off, shows it alone.
+Nothing to set: ambient occlusion, cast shadows and ray tracing all build on it; View → Ambient
+Occlusion and View → Lamp Shadows off, with ray tracing off, show it alone.
 
 ## How it works
 
@@ -45,7 +46,8 @@ with ray tracing off, shows it alone.
 - **The studio** is Poly Haven's "Studio Small 09" (`Sources/Renderer/Resources/`, 2048 × 1024,
   Radiance `.hdr`, CC0: [ASSETS.md](../../ASSETS.md)), an equirectangular image keeping real light
   levels: its lamps are over 500 times brighter than its average (its two brightest are split
-  off for the ray tracing's aimed shadow rays, step 13a: [Ray tracing](ray-tracing.md)). `StudioEnvironment` loads it
+  off for the ray tracing's aimed shadow rays, step 13a: [Ray tracing](ray-tracing.md); with its
+  softbox they cast shadows without ray tracing, step 13b-1: [Cast shadows](cast-shadows.md)). `StudioEnvironment` loads it
   once through ImageIO as 32-bit floats and prepares it at start-up on the GPU
   (`Environment.metal`), by Karis's split sum as Filament uses it:
   - **blurred studio:** six mip levels of 1024 × 512 down, level i the studio as reflected by
@@ -104,7 +106,8 @@ with ray tracing off, shows it alone.
   fluorescence outside 0…1, a negative or NaN film, negative or NaN absorption, fluorescence on an
   opaque material). The renderer refuses a scene whose materials have problems.
 - `ReferenceImageTests`: all five stored images re-made at 10:08:30 and shown to the owner
-  before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting.
+  before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting, with
+  the softbox's and lamps' cast shadows since step 13b-1 ([Cast shadows](cast-shadows.md)).
 - Faults planted one at a time, each failing its test: the blurred studio always read at
   level 0 (`roughSurfaceBlursTheStudio`); f0 fixed at 4% for metals too
   (`metalTintsItsReflectionsButANonMetalDoesNot`); the diffuse sum's directions turned upside

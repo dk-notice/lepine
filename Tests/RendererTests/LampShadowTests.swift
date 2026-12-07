@@ -60,11 +60,11 @@ import simd
         let postOutline = Outline(outer: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]])
         let post = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: postOutline, thickness: Double(height))),
                             transform: translation(0, 0, height / 2), material: Self.matteWhite)
-        func farAgainstNear(_ effects: RayTracedEffects) throws -> Float {
+        func farAgainstNear(_ effects: LightingEffects) throws -> Float {
             let image = try render([floor, post], effects, renderer)
             return meanGreen(image, around: -reach * 0.75) - meanGreen(image, around: reach * 0.75)
         }
-        let lamps = try farAgainstNear(.all), without = try farAgainstNear(RayTracedEffects(lampShadows: false))
+        let lamps = try farAgainstNear(.all), without = try farAgainstNear(LightingEffects(lampShadows: false))
         #expect(lamps < without - 3, "far against near: \(lamps) with lamp shadows, \(without) without")
     }
 
@@ -84,12 +84,12 @@ import simd
                             transform: translation(0, 0, 0.85), material: Self.matteWhite)
         let inside = Camera(position: [0, 0, 0.5], target: [0, 0, 0], fieldOfView: .pi / 2, near: 0.05, far: 100)
         let scene = RenderScene(camera: inside, items: [try floorItem(material, renderer), roof])
-        func meanLevel(_ effects: RayTracedEffects) throws -> Float {
+        func meanLevel(_ effects: LightingEffects) throws -> Float {
             let image = try renderer.renderOffscreen(scene, width: Self.size.width, height: Self.size.height,
                                                      lighting: Self.lighting, effects: effects)
             return meanColor(image, rows: 0..<Self.size.height, columns: 0..<Self.size.width).y
         }
-        let lamps = try meanLevel(.all), without = try meanLevel(RayTracedEffects(lampShadows: false))
+        let lamps = try meanLevel(.all), without = try meanLevel(LightingEffects(lampShadows: false))
         #expect(lamps <= without + 2, "\(lamps) with lamp shadows, \(without) without")
         if material.metallic == 1 { #expect(lamps >= without - 2) }
     }
@@ -104,7 +104,7 @@ import simd
                              material: .dielectric([0.8, 0.02, 0.02], roughness: 0.5))
         let items = [try floorItem(Self.mirror, renderer), block]
         let reflections = try render(items, .all, renderer)
-        let shadows = try render(items, RayTracedEffects(reflections: false), renderer)
+        let shadows = try render(items, LightingEffects(reflections: false), renderer)
         let rows = 0..<24, columns = 0..<Self.size.width
         let withReflections = meanColor(reflections, rows: rows, columns: columns)
         let alone = meanColor(shadows, rows: rows, columns: columns)
@@ -154,7 +154,7 @@ import simd
                         transform: translation(0, 0, -0.5), material: material)
     }
 
-    private func render(_ items: [DrawItem], _ effects: RayTracedEffects, _ renderer: FrameRenderer) throws -> OffscreenImage {
+    private func render(_ items: [DrawItem], _ effects: LightingEffects, _ renderer: FrameRenderer) throws -> OffscreenImage {
         try renderer.renderOffscreen(RenderScene(camera: camera, items: items), width: Self.size.width,
                                      height: Self.size.height, lighting: Self.lighting, effects: effects)
     }

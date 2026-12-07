@@ -53,7 +53,7 @@ file, when it quits.
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
-`reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
+`reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows, with or without ray tracing), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (stopped, 1/1000, 1/100, 1/10, real-time, x10, x60, x3600: [speed.md](speed.md)), `frame-rate`
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
@@ -96,7 +96,7 @@ frames 616 missed 1 not-shown 0 failed 0 bad-paths 0 gpu-ms 7.03 slowest-ms 7.61
 
 **Pass times.** `stats` and `frames` end with each GPU pass's mean time a frame, in
 milliseconds, in the order a frame runs them, over the frames that ran it: `instances` (the
-frame's acceleration structure), `occlusion-depths`, `occlusion`, `studio-light`, `surfaces`,
+frame's acceleration structure), `shadow-maps`, `occlusion-depths`, `occlusion`, `studio-light`, `surfaces`,
 `ray-tracing`, `accumulation`, `antialiasing`, `depth-of-field`, `tone-mapping` and `capture` (a
 screenshot's or recording's copy). MetalFX's denoiser isn't timed: it encodes its own work, and
 shows only in `gpu-ms`. A pass's time is the GPU's busy time on it, not the frame's span, so the

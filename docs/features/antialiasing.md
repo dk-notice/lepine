@@ -118,7 +118,7 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 ## Known limits
 
 - A moving edge softens over about a pixel: the history is read between pixels every frame. A
-  frame right after a change (of size, lighting, antialiasing or the items shown) starts afresh and
+  frame right after a change (of size, lighting, the lighting's effects, antialiasing or the items shown) starts afresh and
   shows jagged edges for a few frames.
 - The breathing hairspring changes shape between frames without motion vectors for it, so its
   coils rely on the clip and can look softer while it moves.
