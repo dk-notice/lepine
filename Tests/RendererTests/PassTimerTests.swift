@@ -50,6 +50,7 @@ import simd
         let timing = try timing(.live(.accumulation))
         let toneMapping = try #require(timing.passes[.toneMapping])
         let rayTracing = try #require(timing.passes[.rayTracing])
+        print("MEASURE passTimer toneMapping \(toneMapping) rayTracing \(rayTracing)")
         #expect(toneMapping < rayTracing, "tone mapping \(toneMapping) s, ray tracing \(rayTracing) s")
     }
 
