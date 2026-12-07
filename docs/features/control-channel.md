@@ -73,7 +73,7 @@ frames 616 missed 1 not-shown 0 failed 0 bad-paths 0 gpu-ms 7.03 slowest-ms 7.61
   (a gap of two intervals on screen is one). `not-shown`: frames rendered that never reached
   the screen (a display asleep or a window covered shows them all here).
 - `failed`: frames whose GPU work failed (a GPU hang stopped by the system's watchdog, say); the
-  window also logs each one (`Lepine: a frame failed on the GPU`). `bad-paths`: ray-traced paths
+  window also logs the first of each run of failures (`Lepine: a frame failed on the GPU …`). `bad-paths`: ray-traced paths
   the tracer dropped because they came out infinite or not-a-number, or would have traced a ray
   that isn't traceable ([ray-tracing.md](ray-tracing.md), "Bad paths"). Both should be 0; either
   one spoils a measurement, which is taken again (`scripts/measure-performance.py` marks such a

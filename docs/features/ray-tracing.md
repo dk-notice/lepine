@@ -254,6 +254,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - GPU hangs: 90 s of live frames of a gilt floor under a matte roof at 2560 × 1600, waiting for
   each, gave 0 failed in 8,220 frames and 1 in 7,894 after the fix, so the not-a-number paths
   weren't their cause (one-off, step 12-3; `docs/bugs.md`).
+- The window, full screen (4112 × 2580, ray tracing with accumulation, frame on), ran ten
+  60-second `frames` checks: about 72,000 frames, `failed 0` and `bad-paths 0` in each, no green
+  patch in the screenshot after (one-off, step 12-3). The last check had 608 frames not shown
+  with none failed, likely the window covered or the display dimming as the run ended.
 
 ## Not checked
 
