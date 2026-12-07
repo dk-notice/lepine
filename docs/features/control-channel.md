@@ -41,8 +41,8 @@ file, when it quits.
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in the View menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> thermal <state> passes <pass> <ms> …`, over the last half second; `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
-| `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> failed <n> bad-paths <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
 | `reset-view` | `ok`; View → Reset View |
@@ -66,12 +66,19 @@ A `frames` check (step 11a) answers how well the window kept up:
 
 ```
 $ echo 'frames 5' | nc -U "$S"
-frames 616 missed 1 not-shown 0 gpu-ms 7.03 slowest-ms 7.61 prepare-slowest-ms 2.04 pose-error-ms -0.00 worst-ms 8.33 over 5.15 s at 120 fps thermal nominal passes instances 0.85 surfaces 1.45 ray-tracing 3.42 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
+frames 616 missed 1 not-shown 0 failed 0 bad-paths 0 gpu-ms 7.03 slowest-ms 7.61 prepare-slowest-ms 2.04 pose-error-ms -0.00 worst-ms 8.33 over 5.15 s at 120 fps thermal nominal passes instances 0.85 surfaces 1.45 ray-tracing 3.42 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 ```
 
 - `frames`: frames prepared. `missed`: refreshes at the frame rate that showed no new frame
   (a gap of two intervals on screen is one). `not-shown`: frames rendered that never reached
   the screen (a display asleep or a window covered shows them all here).
+- `failed`: frames whose GPU work failed (a GPU hang stopped by the system's watchdog, say); the
+  window also logs each one (`Lepine: a frame failed on the GPU`). `bad-paths`: ray-traced paths
+  the tracer dropped because they came out infinite or not-a-number, or would have traced a ray
+  that isn't traceable ([ray-tracing.md](ray-tracing.md), "Bad paths"). Both should be 0; either
+  one spoils a measurement, which is taken again (`scripts/measure-performance.py` marks such a
+  run with `!`). A failed frame usually shows in `not-shown` as well, since it never reached the
+  screen. `stats` gives both counts since the window began measuring, because they are rare.
 - `gpu-ms`, `slowest-ms`: GPU time a frame, as `stats` measures it. `prepare-slowest-ms`: the
   longest the CPU took to prepare a frame, which shows a stall such as posing a part
   separately (`state.md`, "Draw a frame from one `Calibre.pose(at:)`").

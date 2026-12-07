@@ -89,6 +89,14 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - *Clear parts* (rubies): a path goes into the part, bent, absorbed and reflected inside, and
     on to what lies beyond, and the part glows red by fluorescence ([Ruby jewels](ruby.md)).
     Shadow rays skip clear parts (instance masks).
+  - *Bad paths* (step 12-3): a path that comes out infinite or not-a-number, or would trace a
+    ray whose origin or direction isn't finite or whose direction has no length (what Metal's
+    intersector does with one is undefined), is dropped: the noise-free studio-only light takes
+    its place, and an atomic counter adds it up (`FrameTiming.badPaths`, read by the control
+    channel's `stats` and `frames`). Shaders are compiled with fast math, under which the compiler
+    may drop `isnan` and `isinf`, so `Finite.h` tests the float's exponent bits instead. On the
+    whole movement none is dropped (`BadPathTests`); before step 12-3 a rounding fault in the GGX
+    sampling dropped about one path in 370,000, which reached the window as green patches.
   - Samples: the first two dimensions of each path from the R2 sequence (Roberts, 2018), shifted per
     pixel; the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
     always give the same ray, so a render repeats exactly; window frames add the frame count to
@@ -111,7 +119,11 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   frames of history, in place of its own single sample it takes the mean difference of its neighbors on the same surface (depth within
   1%, normals within about 25°) within 3 pixels for its first two frames and 1 pixel for the next
   two (the disocclusion blur of SVGF, Schied et al. 2017): behind the swinging balance a band of
-  plate is uncovered every frame. Background pixels are left to the tone-mapping pass.
+  plate is uncovered every frame. Background pixels are left to the tone-mapping pass. A value
+  that isn't finite never enters the mean (step 12-3): a bad sample counts as no sample, a bad
+  history pixel as no history, a neighbor with a bad value is left out of the blur, and a history
+  tap of weight 0 isn't read at all (0 × not-a-number is not-a-number). The antialiasing and
+  depth of field take a whole pixel that isn't finite as dark.
 - **MetalFX** (`TemporalDenoiser`, one per window): Apple's `MTLFXTemporalDenoisedScaler` at
   full resolution (input and output the same size), fed the frame, its depth, motion vectors,
   normals, roughness and diffuse and specular albedo. The camera is jittered by a sub-pixel
@@ -145,14 +157,14 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `Sources/Renderer/Lighting.swift`, `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
   `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
-  `RayTracing.metal`, `Accumulation.metal`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
+  `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
   `LepineApp.swift` (View → Ray Tracing, View → Denoiser), `MovementView.swift`
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
 - `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `LayoutCheckTests.swift`,
-  `FrameHistoryTests.swift`;
-  `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`
+  `FrameHistoryTests.swift`, `AccumulationTests.swift`;
+  `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`
 
 ## How it was checked
 
@@ -232,6 +244,17 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   by up to 94 levels, from different floating-point code alone, so it stays written out
   (one-off, step 12-1).
 
+- `AccumulationTests`: planted not-a-number and infinite samples and history pixels stay out of
+  the mean and don't spread. With the old accumulation shader every one of its six cases failed
+  (one-off, step 12-3).
+- `BadPathTests`: no path dropped in 240 live frames of the whole movement from five views.
+  Before the GGX fix it counted 166 (back 20, dial 13, back flat 24, close on the escapement 92,
+  grazing 17), and a breakdown by cause put every one at the reflection ray's half-vector on
+  surfaces without a finish (one-off, step 12-3).
+- GPU hangs: 90 s of live frames of a gilt floor under a matte roof at 2560 × 1600, waiting for
+  each, gave 0 failed in 8,220 frames and 1 in 7,894 after the fix, so the not-a-number paths
+  weren't their cause (one-off, step 12-3; `docs/bugs.md`).
+
 ## Not checked
 
 - Smoothness in the running window, the View menu switches and resizing with each denoiser: a
@@ -263,8 +286,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   the new size settles.
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
   history, which fades out over about 32 frames.
-- One GPU hang ("Caused GPU Hang Error") was seen once in about 15 window renders during step
-  7b-2 and didn't repeat.
+- Now and then a ray-traced frame fails with a GPU hang, cause unknown (`docs/bugs.md`); the
+  window counts and logs them (`failed` over the control channel).
 - Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).
 
 ## Decisions
@@ -300,6 +323,11 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Swift and shader twins checked by a test, not shared:** the shader constants copied from
   Swift stay constants, checked by `LayoutCheckTests`, rather than being passed in as function
   constants or uniforms, so the drawing code didn't change (step 12-1).
+- **Bad values are dropped and counted, and their cause fixed** (step 12-3): the accumulation
+  keeps them out of its mean and the tracer drops a bad path for the studio-only light, so one
+  fault can't spoil the picture for good; the count, and `BadPathTests` expecting 0 on the whole
+  movement, keep a new fault from hiding behind the guard. The finite test reads the bits
+  (`Finite.h`) because fast math may drop `isnan` and `isinf`.
 - **The history follows identities, not meshes** (step 12-1): matching the meshes was tried and
   reverted (2026-12-06), since the hairspring swaps meshes almost every frame and the
   antialiasing restarted each time; `DrawItem.identity` stays the same through the swap.

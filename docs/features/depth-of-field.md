@@ -126,11 +126,6 @@ pictures and antialiased window frames have depths anyway.
 - At f/4 full screen the window's GPU time (about 14 ms) is over a 120 Hz frame's 8.3 ms;
   f/16 and f/8 fit. Offscreen the same frame measures 8.3 ms; why the window's is higher is not
   known. Accepted as it is (owner, 2026-12-06).
-- Once, early in the step, large green patches appeared in the window while apertures were being
-  switched, grew over a second or two and stayed; they could not be made to appear again, by
-  hand or in a test switching apertures over hundreds of frames. If they return, View → Depth
-  of Field → Off tells which holds them: depth of field (they go at once) or a frame-to-frame
-  history (they fade or stay).
 - A disc's radius is at most 40 pixels; blur farther out of focus is capped there.
 - The focus is fixed at the orbit target; there's no clicking to focus.
 - Blur is gathered at half size: a very thin part far out of focus can lose its color into what

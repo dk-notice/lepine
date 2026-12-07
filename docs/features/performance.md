@@ -51,8 +51,8 @@ A row of the output:
     19:12:46–19:13:01 thermal nominal passes instances 0.36 surfaces 1.41 ray-tracing 3.60 accumulation 0.98 antialiasing 1.07 tone-mapping 0.28
 ```
 
-A row starting with `!` had frames not shown (the window covered, or a failed GPU frame): take
-it again.
+A row starting with `!` had frames not shown (the window covered), frames that failed on the
+GPU, or ray-traced paths dropped (`failed` and `bad-paths` in the `frames` reply): take it again.
 
 ## How it works
 

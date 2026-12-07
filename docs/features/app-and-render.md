@@ -322,8 +322,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   added to both by hand (`ASSETS.md` lists them all).
 - On macOS 26 and later the system draws its own rim round the icon; whether a future macOS
   puts it on a gray tile (as it does with icons off Apple's grid) can only be seen by looking.
-- Errors while drawing a window frame go only to the system log; a frame that failed on the GPU
-  is noticed only by the control channel's `screenshot` and `record`, which refuse it.
+- Errors while drawing a window frame go only to the system log. A frame that failed on the GPU
+  is counted and logged only while the window measures (with `--control` or the statistics
+  overlay: `failed` in `stats` and `frames`, [control-channel.md](control-channel.md)); otherwise
+  only Metal's own log has it.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement

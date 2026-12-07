@@ -27,7 +27,8 @@ import Testing
         #expect(result.allSatisfy { $0.frames == 1 })
     }
 
-    /// A bad sample once the pixel has a history: the mean stays what it was and keeps its frames.
+    /// A bad sample once the pixel has a history: the mean stays what it was, and so does its count
+    /// of frames.
     /// Without the check, the bad value entered the mean for good.
     @Test(arguments: [Float.nan, .infinity])
     func aBadSampleLeavesTheMeanAsItWas(_ bad: Float) throws {
@@ -37,7 +38,8 @@ import Testing
         run.historyFrames = 10
         let result = try run.accumulate(reset: false)
         #expect(result.allSatisfy { abs($0.light - (Self.studio + Self.difference)) < 1e-5 })
-        #expect(result.allSatisfy { $0.frames == 11 })
+        #expect(result.filter { $0.frames == 10 }.count == 1)  // the bad pixel's
+        #expect(result.filter { $0.frames == 11 }.count == Self.size * Self.size - 1)
     }
 
     /// A bad history pixel (as the green patches had) is gone a frame later: no pixel reads it,

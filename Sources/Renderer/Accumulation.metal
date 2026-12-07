@@ -111,13 +111,16 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
             frames = 0;
         }
     }
+    float held = frames;
     frames = min(frames + 1, u.maxFrames);
     // Radius 3 (a 7 × 7 block) for a pixel's first two frames, 1 for its next two, then none.
     if (frames <= 4) {
         now = neighborhoodDifference(pixel, frames <= 2 ? 3 : 1, d.x, normalize(normals.read(pixel).xyz),
                                      estimate, studio, depths, normals);
     } else if (!isFinite(now)) {
-        now = mean;  // no sample this frame: the mean stays as it was
+        // No sample this frame: the mean and its count stay as they were (held > 4 here).
+        now = mean;
+        frames = held;
     }
     mean += (now - mean) / frames;
     difference.write(float4(mean, frames), pixel);

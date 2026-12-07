@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 and 12-2 done; next is 12-3.
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1, 12-2 and 12-3 done; next is 12b.
 
 ## Finished steps
 
@@ -43,6 +43,7 @@ app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 and 12-2 done; 
 | 11b-2 | Measurements: every mode at 120, 60 and 30 fps and 1, 2 and 4 paths a pixel, full screen, with GPU watts, clock and idle time from `powermetrics`; pass times cross-checked with `xctrace`; settling times within 2.5 levels; `scripts/measure-performance.py`; [performance.md](features/performance.md) |
 | 12-1 | Hardening, no visible change: `layoutOf…` kernels and `LayoutCheckTests` compare every Swift–shader struct twin and constant the shaders copy from Swift; one rule for clear parts (`Material.isClear`, the shaders' `isClear`); `DrawItem.identity`, so a window's history restarts when the parts drawn or their order change, not only their count (`FrameHistoryTests`); `MovementSceneTests` checks each drawn part against `Calibre.transform` |
 | 12-2 | Jewel surfaces: jewels turned (`FramePart.Turning`, drawn by `TurnedShape`) as one closed surface, so ray-traced rubies have no faces inside them (clearer, deeper red); `Calibre.init` refuses a stacked ruby frame part; `TurnedShapeTests`, `RubyRefractionTests.aClearPartTurnedAsTwoRingsRendersAsOne`; `back-ring` reference re-approved (owner, 2026-12-06) |
+| 12-3 | Not-a-number samples: the accumulation keeps infinite and not-a-number values out of its mean (`AccumulationTests`); the tracer refuses untraceable rays and drops bad paths for the studio light, counted (`FrameTiming.badPaths`); `ggxHalfVector`'s sine clamped, the cause of the green patches (`BadPathTests`: 166 dropped paths in 240 frames before, 0 after); `failed` and `bad-paths` in `stats` and `frames` |
 
 ## Batch-end checks
 
@@ -401,10 +402,11 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
     slabs met; jewels are now turned (a stepped cross-section spun round the arbor), one closed
     surface, and plates and bridges keep their slabs (owner, 2026-12-06):
     [ruby.md](features/ruby.md).
-  - **12-3 — Not-a-number samples (added, owner 2026-12-06):** the bugs "green patches in the
-    ray-traced window" and "GPU hangs" (`docs/bugs.md`): the accumulation drops non-finite
-    samples and history, the tracer refuses non-finite rays. Before 12b, whose GPU timing a hang
-    spoils.
+  - **12-3 — Not-a-number samples (done):** the green patches came from GGX sampling taking the
+    root of a negative number about once in 370,000 paths; fixed, and the accumulation, the
+    tracer and the control channel now drop and count bad values and failed frames:
+    [ray-tracing.md](features/ray-tracing.md), "Bad paths". The GPU hangs remain, with another
+    cause (`docs/bugs.md`).
 - **12b — The best the GPU can do:** the window measures each frame's GPU busy time (11b's
   per-pass counters) and raises the
   samples a pixel a frame until the frame's time at the chosen rate is nearly full, backing off
