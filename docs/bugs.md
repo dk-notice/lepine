@@ -15,6 +15,7 @@ bugs: they are under "Known limits" on the feature's page in
   part of the dial ring, the two wheels at the top left and a pinion turned green while keeping
   their shading; on the ring the green stops along a straight vertical and a straight
   horizontal line (screen space, not a part's outline), and the rest of the picture is right.
+  The owner saw it bleed in over time, like grain settling in reverse (2026-12-06).
   Capture: `build/green.png` (local, not committed). First guess, from reading the code, not
   yet tested: one ray-traced sample came out not-a-number or infinite in some color channels and
   entered the accumulation's running mean (`Accumulation.metal`), which never washes a NaN out;
