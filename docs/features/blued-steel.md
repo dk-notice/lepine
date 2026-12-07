@@ -85,7 +85,7 @@ and tone mapping):
 - `BluedSteelTests` compares a blued floor and a plain steel floor seen from the same place, channel by channel:
   - face on, the blued one reflects blue at over 0.2 of the steel's, red under a tenth of its blue, green under half;
   - at 80° off the normal, red's share of blue rises by over 0.1 (`bluedSteelTurnsPurpleAtASlant`);
-  - a film of 0 is exactly plain steel.
+  - `noFilmIsPlainSteel`: a film of 0 gives the same material as plain steel (no rendering).
 - `RayTracingTests`: a blued floor (roughness 0.05) gives the same image ray-traced as with the
   studio light alone, within 2 levels, seen straight down and from 45°.
 - `FinishAssignmentTests.screwsHandsAndHairspringAreBlued`: with bluing on, all 11 screws, the 3
@@ -109,7 +109,7 @@ and tone mapping):
 - How the color moves while orbiting: tried by hand only.
 - The model's colors against photographs, beyond judging by eye.
 - Whether the film costs frame time: the window ran at 116 fps, not compared with before
-  (step 8 measures frame time).
+  (GPU times per mode: [Performance](performance.md)).
 
 ## Known limits
 

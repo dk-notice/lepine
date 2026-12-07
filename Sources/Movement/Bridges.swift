@@ -1,6 +1,6 @@
 import Foundation
 
-/// The bridges: brass plates screwed to the main plate's back that hold the arbors' upper pivots.
+/// The bridges: plates (brass, drawn rhodium-plated) screwed to the main plate's back that hold the arbors' upper pivots.
 /// The **barrel bridge** holds the barrel and the center arbor; the **train-wheel bridge** the
 /// third, fourth and escape arbors; the **balance cock**, a single arm fixed at one end, the
 /// balance staff; and the **pallet bridge**, under the balance, the pallet arbor. Each is a stack

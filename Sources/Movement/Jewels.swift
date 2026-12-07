@@ -95,7 +95,7 @@ public enum Jewels {
         Jewel(name: "pallet jewel, upper", arbor: .palletFork, kind: .hole(radius: 0.22, oilSinkTowardsBack: true),
               radius: 0.5, bottom: -0.80, top: -0.50),
         // The balance's, in its shock settings. The model's lower cap jewel reaches 0.05 mm into
-        // the pivot's end; here it stops at the pivot (−2.05).
+        // the pivot's end; here it stops 0.01 mm short of the pivot's end (−2.05).
         Jewel(name: "balance cap jewel, lower", arbor: .balance, kind: .cap(outwardTowardsBack: false), radius: 0.8, bottom: -2.15, top: -2.06),
         Jewel(name: "balance jewel, lower", arbor: .balance, kind: .hole(radius: 0.125, oilSinkTowardsBack: false),
               radius: 0.45, bottom: -1.97, top: -1.70),

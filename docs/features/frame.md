@@ -169,8 +169,8 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   checks against its true shape).
 - `FrameClearanceTests.palletForkClearsTheFrameAcrossItsSwing`: the fork's pieces by their true
   outlines, from 1° beyond one banking to 1° beyond the other, keep 0.01 mm clear.
-- `FrameClearanceTests.everyArborIsHeldBelowAndAbove`: each arbor turning in jewels has a slab
-  below and one above with a hole at its axis and material on a 2 mm circle round it.
+- `FrameClearanceTests.everyArborIsHeldBelowAndAbove`: each arbor but the minute and hour wheels
+  (the barrel included, in its brass bearing) has a slab below and one above with a hole at its axis and material on a 2 mm circle round it.
 - `FrameClearanceTests.frameMatchesETAsSize`: Ø 36.60 mm, nothing reaching past the plate, and
   a height within 0.3 mm of ETA's 4.50 without exceeding it (4.29 mm, to the click screw's top).
 - `FrameClearanceTests.framePartIsAClosedSolidThatFollowsItsShape`: every slab of every part is
@@ -253,7 +253,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   not a re-cut of every slab; cut heights are rounded to 1e-6 mm so two meant to meet don't
   leave a sliver slab (step 6b).
 - **Jewel holes fitted to this model's arbors** (arbor radius + 0.02 mm), and the lower cap
-  jewel stopped at the pivot's end (−2.05) where the model's reaches 0.05 mm into it (step 6b).
+  jewel stopped 0.01 mm short of the pivot's end (−2.05; its top at −2.06) where the model's reaches 0.05 mm into it (step 6b).
 - **The balance's shock settings drawn**, though the plan didn't list them: the 6497-2 has
   Incabloc, and the balance's jewels need something to sit in (step 6b, owner 2026-12-05).
 - **Screws: heads only**; the shank would sit hidden inside the bridge and plate (step 6b).

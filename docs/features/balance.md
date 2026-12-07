@@ -73,7 +73,8 @@ end may then be up to 4.7° off the staff's angle, which doesn't show on the rou
 
 **Slow motion** is in the App module (`WatchClock`): while slowed, each frame's time is the time
 shown when the speed was chosen plus the real time since, times the speed. It is still worked out
-from the clock rather than added up frame by frame, so it can't drift. All windows share one
+from the clock rather than added up frame by frame, so it can't drift. A fourth speed, stopped,
+is reached only over the control channel (`set speed stopped`). All windows share one
 clock.
 
 ## Files

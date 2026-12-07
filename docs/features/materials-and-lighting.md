@@ -60,7 +60,8 @@ with ray tracing off, shows it alone.
   direction-to-image mapping the shaders use (`Environment.metal`, `Shaders.metal`,
   `RayTracing.metal`, and `StudioLight.h`, which `AmbientOcclusion.metal` includes); `StudioEnvironment.irradianceTerms` repeats it
   in Swift.
-- **Shading** (`StudioLight.h`, `studioLight`, called by `meshFragment` in `Shaders.metal`): the specular part reads the blurred studio in
+- **Shading** (`StudioLight.h`, `studioLight`, called by `meshFragment` and `meshMotionFragment` in `Shaders.metal` and by the occluded
+  versions in `AmbientOcclusion.metal`): the specular part reads the blurred studio in
   the reflected direction at the level for the surface's roughness, times the DFG term, with
   Filament's energy compensation so rough metals don't go dark; the diffuse part (non-metals)
   is the base color times the spherical-harmonic light, times one less what the specular part
@@ -69,8 +70,11 @@ with ray tracing off, shows it alone.
   (`rgba16Float`, one per target size, kept in `sceneTargets`), then one screen-covering
   triangle tone-maps it into the sRGB target: exposure 1.15, then Khronos PBR Neutral, which
   leaves colors below about 0.76 unchanged apart from a small offset (at most 0.04) and rolls
-  brighter ones off towards white. Pixels
-  no mesh covered (alpha 0) get the background color exactly, so the background is unchanged.
+  brighter ones off towards white. Without antialiasing, pixels no mesh covered (alpha 0) get
+  the background color exactly. With it (the default) the lit image is first supersampled
+  (stills) or antialiased over time (the window), and the background rides in the light as
+  `FrameRenderer.backgroundLight`, within a level of its color
+  ([Antialiasing](antialiasing.md)).
 
 ## Files
 
@@ -112,8 +116,8 @@ with ray tracing off, shows it alone.
 
 - How the reflections move while orbiting: tried by hand, as desktop-control tools can't drive
   the bare executable.
-- Frame rate with the extra pass, and the start-up time the prefiltering adds: not measured
-  (step 8). A whole `--render` from the release build took about 2 seconds.
+- The start-up time the prefiltering adds: not measured. GPU times per mode:
+  [Performance](performance.md). A whole `--render` from the release build took about 2 seconds.
 - The shader's spherical-harmonic sum against `irradianceTerms`' (only the Swift side is tested).
 
 ## Known limits
