@@ -68,8 +68,13 @@ public struct FrameTiming: Sendable, Equatable {
 /// (`MTLCounterSamplingPoint.atStageBoundary`; probed on an M4 Max: draw and dispatch boundaries
 /// are not supported), so a pass is one encoder. Its samples go into a counter sample buffer
 /// through the pass descriptor's `sampleBufferAttachments`, read back once the frame is done.
-/// A pass's time runs from its first stage's start to its last stage's end, so a render pass
-/// that overlaps the next one on the GPU (as tile-based GPUs do) counts the overlap in both.
+///
+/// A render pass is timed as its vertex stage plus its fragment stage, each start to end, not
+/// from the vertex stage's start to the fragment stage's end: the vertex stage starts as soon
+/// as the pass is scheduled, often alongside earlier work, while the fragment stage waits for
+/// the images it reads. Timed start to end, the tone-mapping pass took 6.7 ms of a 6.8 ms frame
+/// (full screen, ray-traced); timed by stage, 0.25 ms (step 11b, M4 Max). A stage that overlaps
+/// other work on the GPU still counts the overlap.
 ///
 /// Unchecked Sendable: Metal's objects aren't marked Sendable, but the device and counter set
 /// are only read after `init`, and sample buffers pass from frame to frame under a lock.
@@ -121,7 +126,7 @@ final class PassTimer: @unchecked Sendable {
     /// buffer back for another frame.
     func finish(_ timestamps: PassTimestamps) -> [GPUPass: Double] {
         defer { recycle(timestamps) }
-        let count = timestamps.passes.count * 2
+        let count = timestamps.intervals.count * 2
         guard count > 0, let data = try? timestamps.buffer.resolveCounterRange(0..<count) else { return [:] }
         let ticks = data.withUnsafeBytes { Array($0.bindMemory(to: MTLCounterResultTimestamp.self)) }
         guard ticks.count >= count else { return [:] }
@@ -129,7 +134,7 @@ final class PassTimer: @unchecked Sendable {
         let gpuSpan = Double(now.gpu &- calibration.gpu)
         let nanosecondsPerTick = gpuSpan > 0 ? Double(now.cpu &- calibration.cpu) / gpuSpan : 1
         var times: [GPUPass: Double] = [:]
-        for (i, pass) in timestamps.passes.enumerated() {
+        for (i, pass) in timestamps.intervals.enumerated() {
             let start = ticks[2 * i].timestamp, end = ticks[2 * i + 1].timestamp
             // A sample the GPU couldn't take reads as MTLCounterErrorValue.
             guard start != MTLCounterErrorValue, end != MTLCounterErrorValue, end >= start else { continue }
@@ -139,22 +144,28 @@ final class PassTimer: @unchecked Sendable {
     }
 }
 
-/// One frame's pass timestamps while it is being encoded: which pass each pair of samples
-/// belongs to. Encoders made through the `MTLCommandBuffer` methods below take the next pair.
+/// One frame's pass timestamps while it is being encoded: which pass each pair of samples (an
+/// interval) belongs to. Encoders made through the `MTLCommandBuffer` methods below take the next
+/// pair, a render pass two.
 final class PassTimestamps {
     let buffer: MTLCounterSampleBuffer
-    private(set) var passes: [GPUPass] = []
+    /// The pass each interval belongs to: interval i is samples 2i and 2i + 1.
+    private(set) var intervals: [GPUPass] = []
 
     init(buffer: MTLCounterSampleBuffer) {
         self.buffer = buffer
     }
 
-    /// The sample indices for the next pass, or nil when the buffer is full (the pass then goes
-    /// untimed).
+    /// The sample indices for the next interval, or nil when the buffer is full (the pass then
+    /// goes untimed).
     fileprivate func next(_ pass: GPUPass) -> (start: Int, end: Int)? {
-        guard (passes.count + 1) * 2 <= PassTimer.samplesPerFrame else { return nil }
-        passes.append(pass)
-        return (passes.count * 2 - 2, passes.count * 2 - 1)
+        guard hasRoom(for: 1) else { return nil }
+        intervals.append(pass)
+        return (intervals.count * 2 - 2, intervals.count * 2 - 1)
+    }
+
+    fileprivate func hasRoom(for count: Int) -> Bool {
+        (intervals.count + count) * 2 <= PassTimer.samplesPerFrame
     }
 }
 
@@ -173,18 +184,18 @@ extension MTLCommandBuffer {
         return encoder
     }
 
-    /// A render encoder for `descriptor`, labeled for `pass` and timed (from the vertex stage's
-    /// start to the fragment stage's end) if `timing` is given. Changes the descriptor's sample
-    /// attachment.
+    /// A render encoder for `descriptor`, labeled for `pass` and timed (its vertex stage and its
+    /// fragment stage, added up: `PassTimer`) if `timing` is given. Changes the descriptor's
+    /// sample attachment.
     func makeRenderCommandEncoder(_ pass: GPUPass, descriptor: MTLRenderPassDescriptor,
                                   timing: PassTimestamps?) -> MTLRenderCommandEncoder? {
         let attachment = descriptor.sampleBufferAttachments[0]!
-        if let timing, let (start, end) = timing.next(pass) {
+        if let timing, timing.hasRoom(for: 2), let vertex = timing.next(pass), let fragment = timing.next(pass) {
             attachment.sampleBuffer = timing.buffer
-            attachment.startOfVertexSampleIndex = start
-            attachment.endOfVertexSampleIndex = MTLCounterDontSample
-            attachment.startOfFragmentSampleIndex = MTLCounterDontSample
-            attachment.endOfFragmentSampleIndex = end
+            attachment.startOfVertexSampleIndex = vertex.start
+            attachment.endOfVertexSampleIndex = vertex.end
+            attachment.startOfFragmentSampleIndex = fragment.start
+            attachment.endOfFragmentSampleIndex = fragment.end
         } else {
             attachment.sampleBuffer = nil
         }

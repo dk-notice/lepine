@@ -42,6 +42,17 @@ import simd
         }
     }
 
+    /// A render pass is timed by its stages, not from the vertex stage's start (which runs ahead
+    /// alongside earlier passes) to the fragment stage's end: tone mapping, one triangle reading
+    /// one image, takes less than the tracing. Timed start to end it took nearly the whole frame
+    /// in the window (6.7 of 6.8 ms, step 11b).
+    @Test func aRenderPassIsTimedByItsStages() throws {
+        let timing = try timing(.live(.accumulation))
+        let toneMapping = try #require(timing.passes[.toneMapping])
+        let rayTracing = try #require(timing.passes[.rayTracing])
+        #expect(toneMapping < rayTracing, "tone mapping \(toneMapping) s, ray tracing \(rayTracing) s")
+    }
+
     @Test func studioLitFrameTimesItsPasses() throws {
         #expect(Set(try timing(.studio).passes.keys) == [.studioLight, .antialiasing, .toneMapping])
         #expect(Set(try timing(.studioWithOcclusion).passes.keys)
