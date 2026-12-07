@@ -174,7 +174,7 @@ final class RayTracedLighting {
                 // the GPU. Metal's hazard tracking, a wait for an `MTLEvent` on the GPU, and
                 // declaring the acceleration structures used by the surface pass didn't stop it;
                 // the CPU's wait did (`RepeatedRenderTests`; `docs/features/ray-tracing.md`). It
-                // costs a gap of microseconds on the GPU at each of a still's new points.
+                // costs a gap of a fraction of a millisecond on the GPU at each of a still's new points.
                 if batch.point != batches[index - 1].point {
                     previous.waitUntilCompleted()
                     try encodeSurfaces(point: batch.point, into: next)

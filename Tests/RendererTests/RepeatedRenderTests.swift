@@ -14,11 +14,10 @@ import simd
     static let matteWhite = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)
     static let renders = 1000
 
-    /// `LiveRayTracingTests`' floor under a roof, 300 times at 256 samples a pixel (16 points of
+    /// `LiveRayTracingTests`' floor under a roof, 1000 times at 256 samples a pixel (16 points of
     /// 16 samples: one batch a point, so the surfaces are drawn again before every batch but the
-    /// first): every still the same to the byte as the first, none failed on the GPU. Before the
-    /// fix, a run of 300 gave 1 to 7 different stills and 1 to 4 GPU hangs (about 8 s at 1024
-    /// samples; this takes about 4 s).
+    /// first): every still the same to the byte as the first, none failed on the GPU. About 9 s.
+    /// Without the fix it failed in 4 of 4 runs (300 renders caught it in 2 of 3).
     @Test func aRayTracedStillComesOutTheSameEveryTime() throws {
         let renderer = try FrameRenderer()
         let scene = RenderScene(camera: camera, items: try Self.floorUnderARoof(renderer, floor: Self.matteWhite))
@@ -39,7 +38,7 @@ import simd
         #expect(failures.isEmpty, "\(failures.count) failed: \(failures.first ?? "")")
     }
 
-    /// A measurement, not run by default (`docs/testing.md`, "Measurements"): window frames drawn
+    /// A measurement, not run by default (`docs/testing.md`, "Opt-in tests"): window frames drawn
     /// back to back, up to three in flight as a window draws them, counting the frames that fail
     /// on the GPU. For the window's GPU hangs (`docs/bugs.md`). Set LEPINE_MEASURE_LIVE to run it;
     /// LEPINE_MEASURE_FRAMES (default 5000), LEPINE_MEASURE_WIDTH and _HEIGHT (2560 × 1600)
@@ -72,6 +71,13 @@ import simd
             (color: try target(FrameRenderer.colorPixelFormat), depth: try target(FrameRenderer.depthPixelFormat))
         }
         let start = Date()
+        var committed = 0
+        defer {
+            // Every frame committed finishes before the semaphore goes: one freed below its
+            // start value traps, which would crash the run if a frame threw part-way.
+            for _ in 0..<min(committed, 3) { inFlight.wait() }
+            for _ in 0..<3 { inFlight.signal() }
+        }
         for k in 0..<frames {
             inFlight.wait()
             let pass = MTLRenderPassDescriptor()
@@ -85,9 +91,10 @@ import simd
                 count.lock.unlock()
                 inFlight.signal()
             })
+            committed += 1
         }
-        for _ in 0..<3 { inFlight.wait() }
-        for _ in 0..<3 { inFlight.signal() }  // a semaphore freed below its start value traps
+        for _ in 0..<min(committed, 3) { inFlight.wait() }
+        for _ in 0..<min(committed, 3) { inFlight.signal() }
         let report = String(format: "MEASURE window frames: %d of %d at %d × %d failed, %.1f s", count.failed,
                             count.finished, width, height, Date().timeIntervalSince(start))
         print(report)

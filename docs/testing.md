@@ -10,7 +10,7 @@ SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all o
 Tests run one at a time (`swift test --no-parallel`). Run in parallel, suites shared the GPU and
 slowed each other's passes: `PassTimerTests.aRenderPassIsTimedByItsStages` saw tone mapping take
 35 to 650 µs instead of about 9 and failed in 5 of 30 full runs; one at a time, 0 of 30, tone
-mapping 7 to 13 µs (2026-12-07). The cost: about 19 s a full run against 13. A busy GPU outside
+mapping 7 to 13 µs (2026-12-07). The cost: about 19 s a full run against 13 (before `RepeatedRenderTests`). A busy GPU outside
 the tests (a Lepine window left open fills it by default) still slows the passes, so close the app
 before a full run.
 
