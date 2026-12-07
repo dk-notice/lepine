@@ -266,7 +266,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   measured but not built.
 - **Temporal accumulation is the window's default, MetalFX and none are View-menu choices**
   (owner, 2026-12-05). MetalFX at full resolution took 13 to 25 ms a frame (40 to 75 fps) and
-  softened the picture; accumulation keeps open faces exact for under 1 ms more than raw.
+  softened the picture (full screen at 4112 × 2580 it holds only 28 fps:
+  [performance.md](performance.md)); accumulation keeps open faces exact for under 1 ms more than raw.
 - **Accumulate the difference from the studio-only light, not the light itself** (step 7b-2):
   open faces need no history, so highlights don't smear on moving parts, and a mismatch between
   the two estimates only costs lag, never a wrong picture.

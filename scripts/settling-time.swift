@@ -9,13 +9,13 @@
 // Distance: the mean difference per color channel, in 8-bit sRGB levels (0 to 255), as
 // LiveRayTracingTests measures it, over the movement's pixels only: those where the still isn't
 // the plain background (sRGB 30, 30, 32: `FrameRenderer.backgroundSRGB`), which is exact in
-// every frame and would only water the number down. `levels` is the limit, 4 if not given. Prints each frame's
+// every frame and would only water the number down. `levels` is the limit, 2.5 if not given (chosen in step 11b-2: docs/features/performance.md). Prints each frame's
 // distance, then "settled at frame N" (frames counted from 0, the first frame recorded) or "not
 // settled"; exits 1 if it can't compare or never settles.
 //
 // A recording to compare, over the control channel (`docs/features/control-channel.md`):
 //   set speed stopped; camera yaw 2; still 256 /tmp/s/still.png; camera yaw 2.3; then, sent on
-//   one connection so no frame comes between them, camera yaw 2 and record 60 /tmp/s/frames
+//   one connection so no frame comes between them, camera yaw 2 and record 120 /tmp/s/frames
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -52,7 +52,7 @@ func distance(_ frame: [UInt8], _ still: [UInt8]) -> Double {
 
 let arguments = CommandLine.arguments
 guard (3...4).contains(arguments.count), let still = pixels(arguments[2]),
-      let limit = arguments.count == 4 ? Double(arguments[3]) : 4 else {
+      let limit = arguments.count == 4 ? Double(arguments[3]) : 2.5 else {
     print("usage: swift -O scripts/settling-time.swift <recording folder> <still.png> [levels]")
     exit(1)
 }

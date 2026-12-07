@@ -329,11 +329,13 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - At 60 fps full screen, up to 3% of refreshes were missed in a run (above). The GPU's
   slowest frames then took 16–17 ms, at or past the 16.7 ms a frame has. Its reported time a
   frame rises as the frame rate falls (about 4.7 ms at 120 fps, 9.3 at 60, 11 at 30, in a
-  window). A guess: macOS lowers the GPU's clock when there is less to do. Step 11b measures it.
+  window) because macOS lowers the GPU's clock when there is less to do: measured in step
+  11b-2 ([performance.md](performance.md)).
 - The GPU time a frame can be more than the frame's interval while every refresh is met (8.4 ms
-  mean at 120 fps full screen): it adds up each command buffer's own start-to-end time
-  (`FrameRenderer.gpuTime(of:)`), and a buffer's span also covers other work the GPU runs
-  alongside it (a guess: the next frame's, or the window server's).
+  mean at 120 fps full screen in step 11a; 7.43 ms in step 11b-2): it adds up each command buffer's own start-to-end time
+  (`FrameRenderer.gpuTime(of:)`), and a buffer's span also covers time it waits behind other
+  work. The passes' own times (`frames`' `passes`, which `xctrace` confirmed in step 11b-2) are
+  the GPU's work.
 - The presentation delay is learned, not known ahead: for about 10 frames after a frame-rate
   change, and after a stall, poses can be up to a few refreshes off (worst 33 ms seen just
   after a switch).

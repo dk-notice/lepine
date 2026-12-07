@@ -105,8 +105,8 @@ D=/tmp/settle; rm -rf $D; mkdir -p $D        # record doesn't empty its folder
 echo 'set speed stopped' | nc -U "$S"; sleep 1   # the clock stops on the app's next update
 printf '%s\n' 'camera yaw 0' "still 256 $D/still.png" 'camera yaw 0.3' | nc -U "$S"
 sleep 1                                          # frames drawn turned away, to settle from
-printf '%s\n' 'camera yaw 0' "record 60 $D/frames" | nc -U "$S"   # one connection: no frame between them
-swift -O scripts/settling-time.swift $D/frames $D/still.png 4
+printf '%s\n' 'camera yaw 0' "record 120 $D/frames" | nc -U "$S"   # one connection: no frame between them
+swift -O scripts/settling-time.swift $D/frames $D/still.png 2.5
 ```
 
 Without the first pause the still may be posed a moment before the clock stopped; without the
@@ -115,7 +115,7 @@ seen once).
 
 The script prints each frame's distance from the still (the mean difference per color channel,
 in 8-bit levels, over the movement's pixels: the background is exact in every frame) and the
-first frame from which every frame stays within the limit (4 levels if not given), or `not
+first frame from which every frame stays within the limit (2.5 levels if not given; why: [performance.md](performance.md)), or `not
 settled` with exit status 1. It reads every `frame-*.png` in the folder. Run it with `-O`:
 unoptimized, 60 full-screen frames took 3.5 minutes, optimized 3.5 s.
 
@@ -184,6 +184,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - `Sources/LepineApp/WatchClock.swift`: `stopped`.
 - `Sources/Renderer/PassTimer.swift`, `GPUPass.swift`, `FrameTiming.swift`: pass times.
 - `scripts/settling-time.swift`: a recording against a still.
+- `scripts/measure-performance.py`: every mode measured in turn
+  ([performance.md](performance.md)).
 - `Sources/Renderer/FrameRenderer.swift` (`renderFrame`'s `captureHandler`) and
   `Sources/Renderer/OffscreenImage.swift` (`encodeCapture`): the copy of a presented frame.
 
@@ -244,7 +246,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - A client hanging up before its reply. The socket is set not to raise SIGPIPE, which would
   otherwise kill the app, but that path wasn't exercised.
 - A relative `--control` path.
-- `record 120` at full screen and 120 fps, and a `still` at thousands of paths a pixel.
+- A `still` at thousands of paths a pixel. (`record 120` at full screen ran in step 11b-2's
+  settling times: [performance.md](performance.md).)
 - Thermal states other than `nominal`.
 
 ## Known limits
