@@ -16,6 +16,12 @@ bugs: they are under "Known limits" on the feature's page in
   MetalFX's denoiser isn't deterministic from run to run, or another suite running at the same
   time on the GPU changes its timing-dependent state.
 
+- **`RubyRefractionTests.accumulatedRubyComesCloseToTheManySampleStill` fails now and then**
+  (seen 2026-12-06, step 10's merge; not reproduced). Once in a full `scripts/test.sh` run on
+  `main` it failed its limit of 6 levels (the log doesn't print the value); the suite alone then
+  passed 3 times and the full run passed. Step 10 didn't touch ray tracing. First guess: like the
+  MetalFX entry above, timing-dependent GPU state when suites run together.
+
 - **Ray-traced jewels may have false surfaces inside them** (found 2026-12-06 by the v1.0
   code review, from reading the code; not seen in a picture). A frame part's mesh is one closed
   solid per slab (`FramePartShape`), and a hole jewel's oil sink and chamfer cuts split it into
