@@ -113,7 +113,7 @@ swift run Lepine --render frame.png --dial full         # dial: ring (default), 
 swift run Lepine --render frame.png --frame off         # without the plates, bridges, jewels and screws
 swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (View → Ray Tracing off)
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
-swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
+swift run Lepine --render frame.png --ray-tracing window  # as the window draws it with one path a pixel
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4

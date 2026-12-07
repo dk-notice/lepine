@@ -204,7 +204,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
-    `jitterStaysInsideThePixelAndAveragesToItsCenter`.
+    `jitterStaysInsideThePixelAndAveragesToItsCenter`, `moreSamplesAFrameMakeLessGrain`.
 - `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look) and
   `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
   The stills were unchanged by step 7b-2 (the suite passed unchanged).
@@ -273,7 +273,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   screenshot can't show them, and desktop-control tools can't drive the bare executable; they are
   tried by hand.
 - 120 Hz in the window itself: the times above are offscreen GPU times; the window adds the
-  system's compositing. Step 8 measures frame timing in the app.
+  system's compositing; the window's own frame timing is measured in
+  [performance.md](performance.md).
 - How close the result is to a full path tracer: there is no reference renderer to compare with.
   Light that bounces more than twice between parts is missing, so deep gaps between polished
   parts are a little darker than in reality.
@@ -299,7 +300,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
   history, which fades out over about 32 frames.
 - Now and then a ray-traced frame fails with a GPU hang, cause unknown (`docs/bugs.md`); the
-  window counts and logs them (`failed` over the control channel).
+  window counts them while it measures and logs them then or while Fill the GPU chooses the
+  paths (`failed` over the control channel).
 - Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).
 
 ## Decisions
@@ -322,8 +324,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `back-ring-studio` keep the plain 7a look.
 - **256 samples a pixel for stills:** within 7 pixels of a 1024-sample render at 1280 × 800, for
   0.1 s more than no ray tracing (step 7b-1).
-- **The window traces every pixel, one path each** (owner, 2026-12-05: full resolution first,
-  then decide). Tracing is cheap (3.1 ms full screen); a smaller image enlarged by MetalFX was
+- **The window traces every pixel, at full resolution** (owner, 2026-12-05: full resolution
+  first, then decide); since step 12b with as many paths a pixel as the GPU has time for, or
+  one ([performance.md](performance.md)). Tracing is cheap (3.1 ms full screen); a smaller image enlarged by MetalFX was
   measured but not built.
 - **Temporal accumulation is the window's default, MetalFX and none are View-menu choices**
   (owner, 2026-12-05). MetalFX at full resolution took 13 to 25 ms a frame (40 to 75 fps) and

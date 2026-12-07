@@ -13,7 +13,7 @@ swift run Lepine --render frame.png --dial none          # dial: ring (default),
 swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
 swift run Lepine --render frame.png --ray-tracing off    # no ray tracing, ambient occlusion (View → Ray Tracing off); prints GPU time
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
-swift run Lepine --render frame.png --ray-tracing window # as the window draws it; prints GPU time per frame
+swift run Lepine --render frame.png --ray-tracing window # as the window draws it at one path a pixel; prints GPU time per frame
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
@@ -149,7 +149,8 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    and the dial side, then look at them. This is the main check for anything visible: positions, hands
    showing the right time, materials. Use times that make mistakes obvious, such as 10:08:30
    (hands apart) and 12:00:00 (hands together). Stills average 256 samples a pixel; `--ray-tracing
-   window` shows the window's real-time look (one sample a pixel, cleaned up over 60 frames)
+   window` shows the window's real-time look with View → Ray Tracing Paths → One a Frame (one sample a
+   pixel, cleaned up over 60 frames; Fill the GPU's count only in the window)
    and prints its GPU time per frame.
 2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
    automated desktop-control tool), which show that wheels turn and the hands keep time; dragging
@@ -335,5 +336,5 @@ Lepine's own steps for the shared procedures above.
 ### Undoing a step
 
 - To look at an earlier version: `git checkout <commit>` (a merge commit from the log, or a tag
-  such as `v1.0` once one exists), rebuild with `swift build -c release`, try
+  such as `v1.0`), rebuild with `swift build -c release`, try
   `.build/release/Lepine`, then `git checkout main` and rebuild to come back.

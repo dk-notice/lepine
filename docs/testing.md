@@ -163,11 +163,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   `Tests/AppTests/References/`. `MovementSceneTests`: every drawn part sits where
   `Calibre.transform` puts it (within 1e-4, at a whole second and inside a beat), and each item
   keeps its identity when other parts are hidden or the hairspring changes shape.
-  `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, a beat
-  apart, drop no path as not finite (`FrameTiming.badPaths`).
+  `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
+  of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
-  wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
+  wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and

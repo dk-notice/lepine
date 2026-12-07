@@ -46,8 +46,10 @@ part of the movement in view at the starting zoom. Scroll, or pinch on a trackpa
 between 25 and 250 mm from that point. View → Reset View (⌘0) brings the front window back to
 the starting view: the back, tilted, centered. Each window keeps its own view. View → Dial
 picks the dial for every window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
+View → Finishes switches each machined finish ([Finishes](finishes.md));
 View → Ray Tracing, View → Denoiser and View → Ambient Occlusion choose how every window is lit
-([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)); View → Antialiasing
+([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), and View → Ray
+Tracing Paths how many paths a pixel the window traces ([Performance](performance.md)); View → Antialiasing
 smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
 what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Frame Rate
 draws 120, 60 or 30 frames a second, kept between launches (fewer frames use less power but
@@ -71,19 +73,20 @@ Ray-traced, accumulation, 1 path, antialiased
 ```
 
 - **fps:** frames the window actually drew in the last half second, per second. The display
-  asks for 120; fewer means frames took too long (or macOS slowed the window down).
+  link asks for View → Frame Rate's choice (120 by default); fewer means frames took too long (or macOS slowed the window down).
 - **GPU:** how long the GPU worked on each frame, the mean and the slowest over the last half
   second, in milliseconds: each of the frame's command buffers from start to end, added up, as
   `--ray-tracing window` prints offscreen. Gaps where the GPU waited don't count. A 120 Hz frame
   has 8.3 ms. "GPU –" means no time has come back yet.
 - **Lighting:** "Ray-traced, accumulation", "Ray-traced, MetalFX", "Ray-traced, no denoiser",
   "Ambient occlusion" or "Studio light" (the window's five lightings), followed by
+  the paths a pixel each frame traces while ray-traced (", 3 paths"), then
   ", antialiased" while temporal antialiasing runs (not with MetalFX or no denoiser), then the
   aperture while depth of field is on (", f/8").
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like View → Dial, Frame, Finishes, the lighting items, Antialiasing and Depth of Field (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like View → Dial, Frame, Finishes, the lighting items, Ray Tracing Paths, Antialiasing, Depth of Field and Frame Rate (not Speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
 for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 
@@ -182,8 +185,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   (`xctrace`) shows each pass's time by name (step 11a). The window also times each pass itself
   from the GPU's timestamp counters (`PassTimer`, step 11b; [control-channel.md](control-channel.md),
   "Measuring").
-- While View → Show Statistics is on, with `--control`, or during a `frames` check,
-  `WindowRenderer` hands `renderFrame` a timing handler:
+- While View → Show Statistics is on, with `--control`, during a `frames` check, or while Fill
+  the GPU chooses the paths, `WindowRenderer` hands `renderFrame` a timing handler:
   the Renderer adds it to the frame's last command buffer before the commit, and when that buffer
   completes (on a Metal thread) it passes the frame's `FrameTiming`: its GPU time,
   `FrameRenderer.gpuTime(of:)`, and each pass's time.
@@ -206,7 +209,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   button goes down), and scroll and pinch into zoom. View → Reset View posts a notification;
   the view whose window is the main window sets its camera back to `.back`. `--view` picks the
   `dial`, `back` or `back-flat` preset; `--render` has no pan.
-- Offscreen, `renderOffscreen(_:width:height:lighting:antialiasing:history:)` draws into a shared-memory texture,
+- Offscreen, `renderOffscreen(_:width:height:lighting:antialiasing:history:liveSamplesPerPixel:timingHandler:)` draws into a shared-memory texture,
   with a depth texture that lives only in GPU tile memory. It waits for the GPU (reporting a GPU
   error from any of the frame's command buffers) and returns an `OffscreenImage` (the pixel bytes). That image can write itself as a PNG
   through ImageIO.
@@ -218,7 +221,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `Sources/LepineApp/LepineMain.swift`, `LepineApp.swift`, `MovementView.swift`,
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
   `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`,
-  `AboutPanel.swift`, `FrameRate.swift`, `PresentationDelay.swift`, `FrameCheck.swift`
+  `AboutPanel.swift`, `FrameRate.swift`, `PresentationDelay.swift`, `FrameCheck.swift`,
+  `ViewSettings.swift`, `PathBudget.swift` ([Performance](performance.md)); the control channel's
+  files: [control-channel.md](control-channel.md)
 - `scripts/make-app.sh`, `scripts/make-icon.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
   `GPUMesh.swift`, `OffscreenImage.swift`; materials and the studio:
@@ -227,7 +232,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `Tests/RendererTests/OffscreenImageTests.swift`, `Tests/MovementTests/WatchTimeTests.swift`,
   `Tests/AppTests/ReferenceImageTests.swift`, `Tests/AppTests/RenderCommandTests.swift`,
   `Tests/AppTests/FrameStatisticsTests.swift`, `Tests/AppTests/AboutPanelTests.swift`,
-  `Tests/AppTests/FrameCheckTests.swift`, `Tests/AppTests/PresentationDelayTests.swift`
+  `Tests/AppTests/FrameCheckTests.swift`, `Tests/AppTests/PresentationDelayTests.swift`,
+  `Tests/AppTests/OrbitCameraTests.swift`, `Tests/AppTests/MovementSceneTests.swift`,
+  `Tests/AppTests/WatchClockTests.swift`
 
 ## How it was checked
 
@@ -242,13 +249,14 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing
-  over once.
+  over once; failed frames and dropped paths add up from the start; the overlay names the paths
+  when ray-traced.
 - `FrameCheckTests`: frames on every refresh miss none; a gap counts the refreshes it spans
   (two intervals, one missed), a wobble of under a millisecond doesn't; presentations arriving
   out of order are sorted first; frames never shown are counted apart, and a failed render's
   dropped drawable not at all; pose error signed in the mean and by size in the worst; the reply
   line; GPU times and preparation summed; pass times averaged over the frames that ran them and
-  listed in frame order; results arriving after recording stops still count.
+  listed in frame order; results arriving after recording stops still count; failed frames and dropped paths counted.
   `PresentationDelayTests`: the first frame taken whole, one odd frame moving it a tenth of
   the way, frames never shown, early or stalled ignored, `reset()`.
 - `build/Lepine.app --control`, `frames` over the socket at 2032 × 1202 and full screen at
@@ -323,9 +331,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - On macOS 26 and later the system draws its own rim round the icon; whether a future macOS
   puts it on a gray tile (as it does with icons off Apple's grid) can only be seen by looking.
 - Errors while drawing a window frame go only to the system log. A frame that failed on the GPU
-  is counted and logged only while the window measures (with `--control` or the statistics
-  overlay: `failed` in `stats` and `frames`, [control-channel.md](control-channel.md)); otherwise
-  only Metal's own log has it.
+  is counted only while the window measures (with `--control` or the statistics overlay:
+  `failed` in `stats` and `frames`, [control-channel.md](control-channel.md)), and logged then
+  or while Fill the GPU chooses the paths (the default when ray-traced); otherwise only Metal's
+  own log has it.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement

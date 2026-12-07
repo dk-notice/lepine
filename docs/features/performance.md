@@ -51,7 +51,7 @@ the watch stands still on purpose.
 A row of the output:
 
 ```
-  ray-traced, accumulation @120                fps  119.7 missed    4 not-shown    0 gpu-ms   7.43 slowest  10.54 | gpu  42.3 W cpu   0.1 W clock  1578 MHz idle   0.1% pressure Nominal (13 s)
+  ray-traced, accumulation @120                paths    1 fps  119.7 missed    4 not-shown    0 gpu-ms   7.43 slowest  10.54 | gpu  42.3 W cpu   0.1 W clock  1578 MHz idle   0.1% pressure Nominal (13 s)
     19:12:46–19:13:01 thermal nominal passes instances 0.36 surfaces 1.41 ray-tracing 3.60 accumulation 0.98 antialiasing 1.07 tone-mapping 0.28
 ```
 
@@ -62,8 +62,8 @@ GPU, or ray-traced paths dropped (`failed` and `bad-paths` in the `frames` reply
 
 `scripts/measure-performance.py` talks to the window over the control channel
 ([control-channel.md](control-channel.md)). It first sets full screen and View → Reset View.
-Each run then sets every View option to a known value (the defaults, statistics off), waits 5 s,
-and asks `frames 15`. `powermetrics` writes a sample a second to its file. The script averages
+Each run then sets every View option to a known value (the defaults but one path a pixel, Fill
+the GPU only in the "fill" runs; statistics off), waits 5 s (15 s for a fill run), and asks `frames 15`. `powermetrics` writes a sample a second to its file. The script averages
 the samples whose whole second lies inside the run's 15 s. Its watts are the GPU's and the CPU's
 own, not the whole Mac's. Its clock is the GPU's mean frequency while active. Its idle time is
 the share of each second the GPU did nothing.
@@ -225,8 +225,9 @@ After each change it waits half a second before judging again, so the frames tra
 old count have arrived and macOS has moved the GPU's clock. It climbs a path at a time rather
 than working out how many fit from one frame's times, because macOS slows the clock when the
 GPU has time to spare (below): at 60 fps one path's 5.46 ms at 1011 MHz (step 11b-2) would predict room for
-far fewer paths than the 3 that fit at the top clock. A new frame rate or window size starts
-again from one path. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
+far fewer paths than the 3 that fit at the top clock. A new frame rate or window size (any change of a pixel) starts
+again from one path, and so does a frame that isn't ray-traced: turning ray tracing off and on
+climbs from one again. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
 control channel, sets the count instead.
 
 ## Files
@@ -255,8 +256,9 @@ control channel, sets the count instead.
 - **Settling limits compared:** the saved recordings re-scored at 2, 2.5 and 3 levels (above) and
   at 4 (one-off, step 11b-2).
 - **Fill the GPU's rules:** `PathBudgetTests`, with made-up GPU times (rises, holds, never past
-  16, backs off on long frames but lets a lone slow frame pass, doesn't swing, drops to one after a failed frame, starts again
-  for a new rate or size).
+  16, stays at one when one fills the frame, backs off on long frames but lets a lone slow frame
+  pass, doesn't swing, drops to one after a failed frame, starts again for a new rate or size
+  but not for an interval that only wobbles).
 - **Fill the GPU in the window:** the tables above (step 12b). Its View-menu item was read and
   chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
   One a Frame at 30 fps. With another app using the GPU at the same time, it backed off from 3
