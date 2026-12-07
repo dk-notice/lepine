@@ -162,12 +162,23 @@ final class RayTracedLighting {
             if index == 0 {
                 commandBuffer = first
             } else {
-                commandBuffers.last!.commit()
+                let previous = commandBuffers.last!
+                previous.commit()
                 guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
-                // The surfaces again, only when this batch is at another point than the last.
-                if batch.point != batches[index - 1].point { try encodeSurfaces(point: batch.point, into: next) }
+                // The surfaces again, only when this batch is at another point than the last, and
+                // committed only once the GPU has finished tracing the last batch. Committed while
+                // it was still tracing, about 1 still in 60 lost every hit of one batch (all its
+                // rays found nothing: the shadows came out 1.8% too light) and about 1 in 150 hung
+                // the GPU. Metal's hazard tracking, a wait for an `MTLEvent` on the GPU, and
+                // declaring the acceleration structures used by the surface pass didn't stop it;
+                // the CPU's wait did (`RepeatedRenderTests`; `docs/features/ray-tracing.md`). It
+                // costs a gap of microseconds on the GPU at each of a still's new points.
+                if batch.point != batches[index - 1].point {
+                    previous.waitUntilCompleted()
+                    try encodeSurfaces(point: batch.point, into: next)
+                }
             }
             uniforms.firstSample = UInt32(start)
             uniforms.sampleCount = UInt32(batch.samples)
