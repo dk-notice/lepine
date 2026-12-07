@@ -7,7 +7,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); step 13a done; next, 13b if still wanted, else 14a.
+(2026-12-07: step 14a added); step 13a done; 13b split into 13b-1 (cast shadows) and 13b-2 (GTAO), then 14a.
 
 ## Finished steps
 
@@ -465,9 +465,17 @@ battery; View → Frame Rate (11a) covers it by hand.
     rays aimed at them (lamp sampling, owner's choice 2026-12-07, after filtered importance
     sampling speckled); View → Ray Tracing: Off / Shadows / Shadows and Reflections, View →
     Lamp Shadows on by default (owner, 2026-12-07). How and why: [ray-tracing.md](features/ray-tracing.md).
-  - **13b — Cast shadows without ray tracing (only if still wanted):** shadow maps from the same
-    two lamps (`StudioLamps`), so the picture without ray tracing gets their shadows. Options and
-    reasons: "Real cast shadows" in `docs/ideas.md`.
+  - **13b — The picture without ray tracing** (split, owner, 2026-12-07): ray tracing's Shadows
+    mode is the full tracer without reflections, so it saves no power; the picture with ray
+    tracing off stays the cheap, grain-free one, checked against the ray-traced picture of the
+    same scenes.
+    - **13b-1 — Cast shadows:** soft shadow maps (PCSS, sized from each light's real width) from
+      the studio's two bright lamps and its large softbox, so ray tracing off gets their shadows;
+      View → Lamp Shadows works in both modes. Tests require the shadows to fall where the
+      ray-traced ones do, and the light where nothing is in the way to stay as it was. Options
+      and reasons: "Real cast shadows" in `docs/ideas.md`.
+    - **13b-2 — GTAO:** Activision's ground-truth ambient occlusion (2016) in place of SAO:
+      darker, more accurate crevices, and polished metal's reflections darkened in deep gaps.
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
     (2026-12-07) and small: View → Speed from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".
