@@ -86,7 +86,9 @@ enum RemoteControl {
             try window().renderer.camera = .back
             return "ok"
         case .screenshot(let path):
-            let renderer = try window().renderer
+            let (window, renderer) = try window()
+            // A minimized window draws nothing, so its next frame would never come.
+            guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
             let image = await withCheckedContinuation { continuation in
                 renderer.captureNextFrame { continuation.resume(returning: $0) }
             }
@@ -156,10 +158,12 @@ enum RemoteControl {
 
     // MARK: The window
 
-    /// The main window and its renderer, or the first Lepine window's.
+    /// The main window and its renderer; else the first Lepine window on screen; else any, even
+    /// minimized or on another Space (settings still work there; a screenshot needs it drawing).
     private static func window() throws -> (window: NSWindow, renderer: WindowRenderer) {
-        let windows = NSApp.windows.filter(\.isVisible)
-        let ordered = windows.filter(\.isMainWindow) + windows.filter { !$0.isMainWindow }
+        let windows = NSApp.windows
+        let ordered = windows.filter(\.isMainWindow) + windows.filter { !$0.isMainWindow && $0.isVisible }
+            + windows.filter { !$0.isMainWindow && !$0.isVisible }
         for window in ordered {
             if let view = window.contentView.flatMap(movementView(in:)), let renderer = view.windowRenderer {
                 return (window, renderer)

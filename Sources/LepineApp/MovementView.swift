@@ -28,7 +28,8 @@ struct MovementView: NSViewRepresentable {
         view.preferredFramesPerSecond = 120
         // The control channel's screenshots copy the presented picture, which a framebuffer-only
         // drawable doesn't allow; it stays framebuffer-only (a little faster) without `--control`.
-        view.framebufferOnly = RemoteControl.channel == nil
+        // Read from the arguments: the view can be made before the channel has started.
+        view.framebufferOnly = LepineMain.controlSocketPath == nil
         view.delegate = context.coordinator
         view.windowRenderer = context.coordinator
         return view
@@ -155,7 +156,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
-    private var measures: Bool { overlay != nil || RemoteControl.channel != nil }
+    private var measures: Bool { overlay != nil || LepineMain.controlSocketPath != nil }
 
     /// Hands the next frame this window draws, exactly as presented, to `handler`.
     func captureNextFrame(_ handler: @escaping @MainActor (OffscreenImage) -> Void) {
@@ -168,7 +169,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             let overlay = StatisticsOverlay()
             overlay.place(in: view)
             self.overlay = overlay
-            if RemoteControl.channel == nil {  // otherwise it never stopped measuring
+            if LepineMain.controlSocketPath == nil {  // otherwise it never stopped measuring
                 statistics.reset()
                 _ = gpuTimes.collect()  // any left from the last time it showed
             }
