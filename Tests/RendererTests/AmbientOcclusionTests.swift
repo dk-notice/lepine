@@ -84,6 +84,63 @@ import simd
 
     static let polishedSteel = Material.metal(Material.steel, roughness: 0.2)
 
+    /// A mirror floor seen from low on the left, a dark wall 3 mm high over its right half: the
+    /// floor just left of the wall mirrors the wall's dark face, not the studio, so ray-traced it
+    /// goes dark, and with occlusion it must too (the slice aimed along the reflection finds the
+    /// wall above the mirror direction). Farther out, where the reflection passes over the wall,
+    /// it keeps the studio's light. Without the reflection's slice this fails: the floor beside
+    /// the wall keeps the studio's reflection.
+    @Test func aMirrorDarkensWhereItReflectsAWall() throws {
+        let renderer = try FrameRenderer()
+        let camera = Camera(position: [-8, 0, 5], target: [-1, 0, 0], fieldOfView: .pi / 3, near: 0.1, far: 100)
+        let wallOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let wall = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: wallOutline, thickness: 3)),
+                            transform: translation(0, 0, 1.5), material: Material.dielectric([0.03, 0.03, 0.03], roughness: 1))
+        let items = [try floorItem(Self.mirror, renderer), wall]
+        func image(_ lighting: Lighting) throws -> OffscreenImage {
+            try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                         width: Self.size.width, height: Self.size.height, lighting: lighting)
+        }
+        let plain = try image(.studio), occluded = try image(.studioWithOcclusion)
+        let traced = try image(.rayTraced(samplesPerPixel: 64))
+        // The floor 0.2 to 1.2 mm from the wall (its reflection meets the wall 0.4 to 0.9 mm up)
+        // and 4 to 6 mm from it (the reflection clears the wall's top).
+        let beside = floorPixels(camera, x: -1.2 ... -0.2), open = floorPixels(camera, x: -6 ... -4)
+        func ratio(_ image: OffscreenImage, _ pixels: [SIMD2<Int>]) -> Float {
+            brightness(image, pixels) / brightness(plain, pixels)
+        }
+        #expect(ratio(traced, beside) < 0.5)       // the wall really darkens the mirror there
+        #expect(1 - ratio(occluded, beside) > 0.5 * (1 - ratio(traced, beside)))
+        #expect(abs(ratio(occluded, open) - 1) < 0.02)
+    }
+
+    /// The pixels showing the floor (z = 0) between these x, within 1 mm of y = 0.
+    private func floorPixels(_ camera: Camera, x: ClosedRange<Float>) -> [SIMD2<Int>] {
+        let aspect = Float(Self.size.width) / Float(Self.size.height)
+        let viewProjection = camera.projectionMatrix(aspectRatio: aspect) * camera.viewMatrix
+        var pixels: Set<SIMD2<Int>> = []
+        for i in 0...20 {
+            for j in 0...10 {
+                let point = SIMD4<Float>(x.lowerBound + (x.upperBound - x.lowerBound) * Float(i) / 20, -1 + Float(j) / 5, 0, 1)
+                let clip = viewProjection * point
+                let ndc = SIMD2(clip.x, clip.y) / clip.w
+                pixels.insert(SIMD2(Int((ndc.x + 1) / 2 * Float(Self.size.width)),
+                                    Int((1 - ndc.y) / 2 * Float(Self.size.height))))
+            }
+        }
+        return Array(pixels)
+    }
+
+    /// Mean linear brightness of these pixels.
+    private func brightness(_ image: OffscreenImage, _ pixels: [SIMD2<Int>]) -> Float {
+        var sum = SIMD3<Float>.zero
+        for p in pixels {
+            let c = image.pixel(x: p.x, y: p.y)
+            sum += Material.linear(fromSRGB: SIMD3(Float(c.red), Float(c.green), Float(c.blue)) / 255)
+        }
+        return simd_dot(sum / Float(pixels.count), [0.2126, 0.7152, 0.0722])
+    }
+
     // MARK: - Scenes and measurements
 
     /// A 40 mm square floor, its top face at z = 0.

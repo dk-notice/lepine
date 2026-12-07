@@ -4,7 +4,7 @@ import simd
 /// Screen-space ambient occlusion for `Lighting.studioWithOcclusion` (step 7b-3; GTAO since step 13b-2): the studio light
 /// darkened where the image shows a point enclosed by nearby parts, without ray tracing. The
 /// scene's distances from the camera are drawn at half size, two compute passes estimate the
-/// occlusion and the open sky's direction from them and blur them, and the studio-lit pass (`occludedPipeline`) applies it. How,
+/// occlusion and the reflections' from them and blur them, and the studio-lit pass (`occludedPipeline`) applies it. How,
 /// and where the technique comes from: AmbientOcclusion.metal.
 final class ScreenSpaceOcclusion {
     /// How far a surface can occlude a point, in millimeters. Set against the ray-traced still
@@ -31,7 +31,7 @@ final class ScreenSpaceOcclusion {
     struct Images {
         let distance: MTLTexture
         let depth: MTLTexture
-        /// (visibility, distance, bent normal packed): estimated into the first, blurred across into the second and
+        /// (visibility, distance, mirror visibility): estimated into the first, blurred across into the second and
         /// back, so the first holds the result.
         let occlusion: [MTLTexture]
     }
