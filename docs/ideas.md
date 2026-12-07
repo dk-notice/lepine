@@ -143,13 +143,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   first period after it mixes frames from before the gap with a GPU whose clock has slowed,
   which could cost one needless step down and a 30 s hold (low confidence: not seen; restart
   the period when its frames are more than a period apart, as `FrameStatistics` does).
-- More statistics without `sudo` (owner asked, 2026-12-07; not yet agreed). Public APIs: GPU
-  utilization % (IOKit's `IOAccelerator` `PerformanceStatistics`, as btop reads it), Metal's
-  `currentAllocatedSize`, the app's CPU %. Private but needing no `sudo`: GPU and CPU watts and
-  the GPU's clock through IOReport, temperatures through SMC/HID (as macmon, mactop and Stats
-  do), each showing "–" if it can't be read. Could replace `powermetrics` in
-  `scripts/measure-performance.py`. References: macmon (Rust, MIT), Stats (Swift, MIT), mactop,
-  btop.
+- **Planned: step 14a-3.** More statistics without `sudo` (owner asked and agreed, 2026-12-07):
+  public readings plus IOReport's watts and GPU clock, no temperatures. Scope: `plan.md`, step 14a-3.
 
 ## Not taken
 
