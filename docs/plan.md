@@ -378,14 +378,25 @@ fast the grain settles after a camera move depends on samples a second, not fram
   (not a separate `--measure-frames` launch, so 11b can measure mode after mode without
   relaunching): frames drawn, refreshes missed, GPU time, slowest frame preparation, how far
   posing missed the screen time. Each GPU pass named, for 11b's trace.
-- **11b — Measure:** watts as well as milliseconds. The owner runs
-  `sudo powermetrics --samplers gpu_power` (types the password once) while Claude steps the app
-  through each mode over the control channel, at each frame rate, and at 1, 2 and 4 samples a
-  pixel a frame (a temporary setting if needed); `xctrace`'s Metal System Trace gives each named
-  pass's GPU time as text (`gpucapture`'s traces open only in Xcode). Find out first what the
-  GPU time a frame (each command buffer's start to end, added up) means: in 11a it rose as the frame rate fell (4.7 ms at 120 fps, 9.3 at 60,
-  11 at 30) and passed the 8.3 ms interval at 120 fps full screen while every refresh was met
-  (`app-and-render.md`, Known limits). Step 12b sizes its budget from it.
+- **11b — Measure:** watts as well as milliseconds, and what macOS can say about why (owner
+  agreed, 2026-12-06). May split into 11b-1 (the tools) and 11b-2 (the measurements).
+  - The owner runs `sudo powermetrics --samplers gpu_power,thermal` (types the password once)
+    while Claude steps the app through each mode over the control channel, at each frame rate,
+    and at 1, 2 and 4 samples a pixel a frame (a temporary setting if needed): GPU watts, clock
+    speed and idle time, and thermal pressure. The clock should explain why the GPU time a
+    frame (each command buffer's start to end, added up) rose as the frame rate fell in 11a
+    (4.7 ms at 120 fps, 9.3 at 60, 11 at 30) and passed the 8.3 ms interval at 120 fps full
+    screen while every refresh was met (`app-and-render.md`, Known limits).
+  - Each named pass's GPU time inside the app from Metal's timestamp counters
+    (`MTLCounterSampleBuffer`, sampled at stage boundaries), in `stats`, and the app's
+    `ProcessInfo.thermalState`: real busy time, which step 12b sizes its budget from.
+    `xctrace`'s Metal System Trace cross-checks it (`gpucapture`'s traces open only in Xcode);
+    `metalperftrace listen` is tried, to see what it reports.
+  - `record <n> <folder>` over the control channel: the window's next n frames as PNGs,
+    through step 10's screenshot copy. From them, a settling time: frames after a camera move
+    until the picture comes within a set distance of a 256-sample still, for each mode and
+    frame rate, so steps 12b and 14 are judged by a number. Not video export (step 17 stays
+    where it is, owner 2026-12-06): that renders offline and can't show the live window.
   Results go on a performance page in `docs/features/`. Making the window smaller and enlarging it
   with MetalFX stays parked unless the watts make a case for it (a third-size image enlarged
   took 4.5 ms, against 3.1 ms to trace full size: `ray-tracing.md`).
@@ -394,7 +405,8 @@ fast the grain settles after a camera move depends on samples a second, not fram
   rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
   "clear", `FrameHistory` matching a part's identity), and the bug "ray-traced jewels may have
   false surfaces inside them" (`docs/bugs.md`). Before v1.2 rewrites shaders.
-- **12b — The best the GPU can do:** the window measures each frame's GPU time and raises the
+- **12b — The best the GPU can do:** the window measures each frame's GPU busy time (11b's
+  per-pass counters) and raises the
   samples a pixel a frame until the frame's time at the chosen rate is nearly full, backing off
   before it overruns. The default; a View-menu choice keeps one sample a frame (lighter). Every
   existing switch stays. Replaces step 16's fixed presets (owner, 2026-12-06). Sizes its steps

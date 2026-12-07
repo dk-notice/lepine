@@ -28,7 +28,8 @@ Keeping it short without losing anything:
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
   (panning), 10 (control channel) and 11a (frame rate and frame timing) are done; next: 11b,
-  measuring watts and pass times (the owner types the `sudo` password for `powermetrics`); then
+  measuring watts, GPU clock, thermal pressure and per-pass times, and a `record` command for
+  settling times (the owner types the `sudo` password for `powermetrics`); then
   12 (cleanup) and 12b, which fills the GPU on its own (plan changed with the owner
   2026-12-06: goals in `docs/plan.md`, batch v1.1).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
