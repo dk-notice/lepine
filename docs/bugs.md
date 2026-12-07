@@ -75,3 +75,11 @@ bugs: they are under "Known limits" on the feature's page in
   fix to try: give the barrel's angle a period of a whole day (or of 12 hours), since nothing
   models the mainspring running down yet.
 
+- **Ambient occlusion smudges the back with dark grey halos** (seen 2026-12-07, choosing the cast
+  shadows' strength): with ray tracing off, seen low across the back (control channel `camera
+  yaw 0 pitch 0.2 distance 40`), blotchy dark grey patches spread round the balance cock's arm
+  and the screw beside the barrel ratchet, onto the plates below. They stay with View → Lamp
+  Shadows off and go with View → Ambient Occlusion off, so they come from the screen-space
+  ambient occlusion ([ambient-occlusion.md](features/ambient-occlusion.md)), not the shadow
+  maps. Reproduced in stills. First guess: its screen-space reach takes a part high above the
+  plate for one beside it. Step 13b-2 (GTAO) replaces it; check them there.

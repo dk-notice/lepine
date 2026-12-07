@@ -38,10 +38,17 @@ public struct LightingEffects: Sendable, Equatable {
     /// direction on metal. Studio-lit: shadow maps of the two lamps and the softbox
     /// (`ShadowMaps`, step 13b-1); off, no part casts a shadow.
     public var lampShadows: Bool
+    /// Studio-lit only: the share of a shadow light's light taken away where it is blocked.
+    /// 1 takes it all, as is physically right, but looked too dark; the default 0.4 leaves
+    /// shadows fainter and closer to the ray-traced picture's matte shadows (owner, 2026-12-07;
+    /// cast-shadows.md, "Decisions"). The app always uses the default; tests set 1 to check the
+    /// shadows' shape at full depth.
+    public var shadowStrength: Float
 
-    public init(reflections: Bool = true, lampShadows: Bool = true) {
+    public init(reflections: Bool = true, lampShadows: Bool = true, shadowStrength: Float = 0.4) {
         self.reflections = reflections
         self.lampShadows = lampShadows
+        self.shadowStrength = shadowStrength
     }
 
     /// Every effect: the default.

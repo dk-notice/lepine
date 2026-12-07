@@ -67,6 +67,8 @@ static inline StudioLight studioLight(Fragment in, constant FrameUniforms &frame
             shareSpecular += s;
             float2 lit = lightVisibility(shadows.uniforms->lights[k], *shadows.uniforms, shadows.maps, k,
                                          in.worldPosition, n, r, roughness * roughness, turn);
+            // A strength below 1 gives back part of the blocked light: fainter shadows.
+            lit = mix(1.0, lit, shadows.uniforms->strength);
             light.direct += lit.x * d + lit.y * s;
         }
         light.diffuse = max(light.diffuse - shareDiffuse, 0.0);

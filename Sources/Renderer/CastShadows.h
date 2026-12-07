@@ -37,6 +37,7 @@ struct ShadowUniforms {
     ShadowLight lights[SHADOW_LIGHT_COUNT];
     uint seed;              // turns the sample spiral differently in each frame or supersample
     float bias;             // mm along the light a blocker must be nearer than the point
+    float strength;         // the share of a blocked light taken away: 1 all of it
 };
 
 // The blocker search looks for blockers up to this far from the point along the light, in mm:

@@ -115,9 +115,11 @@ final class ShadowMaps {
     /// Draws the maps for this frame's scene and returns the uniforms the studio-lit pass reads
     /// them with. Clear parts (rubies) cast no shadow, as with ray tracing's shadow rays.
     /// `seed` turns the edges' sample spiral: a new one each frame or supersample point.
-    func encode(_ scene: RenderScene, meshes: [GPUMesh], seed: UInt32, commandBuffer: MTLCommandBuffer,
+    /// `strength` is `LightingEffects.shadowStrength`.
+    func encode(_ scene: RenderScene, meshes: [GPUMesh], seed: UInt32, strength: Float, commandBuffer: MTLCommandBuffer,
                 timing: PassTimestamps?) throws -> ShadowUniforms {
-        var uniforms = ShadowUniforms(seed: seed, bounds: Self.bounds(of: scene, meshes: meshes), lights: lights)
+        var uniforms = ShadowUniforms(seed: seed, strength: strength, bounds: Self.bounds(of: scene, meshes: meshes),
+                                      lights: lights)
         let pass = MTLRenderPassDescriptor()
         pass.depthAttachment.texture = maps
         pass.depthAttachment.loadAction = .clear
@@ -211,11 +213,13 @@ struct ShadowUniforms {
     var lights: (ShadowLight, ShadowLight, ShadowLight)
     var seed: UInt32
     var bias: Float
+    var strength: Float
 
-    init(seed: UInt32, bounds: (center: SIMD3<Float>, radius: Float), lights: [ShadowLights.Light]) {
+    init(seed: UInt32, strength: Float, bounds: (center: SIMD3<Float>, radius: Float), lights: [ShadowLights.Light]) {
         let maps = lights.map { ShadowLight($0, center: bounds.center, radius: bounds.radius) }
         self.lights = (maps[0], maps[1], maps[2])
         self.seed = seed
         bias = ShadowMaps.bias
+        self.strength = strength
     }
 }

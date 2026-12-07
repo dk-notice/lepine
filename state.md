@@ -100,7 +100,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   softbox and the two lamps, under the same View → Lamp Shadows switch; checked against the
   ray-traced picture only where it is exact (lamp shadows' place, polished reflections), since
   its matte softbox shadows are too faint (owner, 2026-12-07; step 13b-1,
-  [cast-shadows.md](docs/features/cast-shadows.md), "Decisions").
+  [cast-shadows.md](docs/features/cast-shadows.md), "Decisions"). They take away 40% of the
+  blocked light, not all, because full depth looked too dark (owner, 2026-12-07).
 - Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
   2026-12-07), View → Lamp Shadows on by default though 120 fps full screen won't hold on an M4
   Max until step 14a (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
