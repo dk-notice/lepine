@@ -11,7 +11,10 @@ import simd
 /// accumulation's already clean light. Timed with blank inputs on an M4 Max at 4112 × 2580: 1.67 ms
 /// from 83% of the size, 1.32 from 67%, 1.03 from 50%, about what the antialiasing it replaces
 /// takes (1.1 to 1.4 ms) (one-off, step 14a). The denoiser's enlarging took 4 to 8 ms (step 7b-2).
-final class TemporalScaler {
+///
+/// Sendable only so it can be made on another thread (`FrameHistory.makesScalersInBackground`):
+/// it is handed over whole and then used by one window's frames alone.
+final class TemporalScaler: @unchecked Sendable {
     let inputWidth: Int
     let inputHeight: Int
     let outputWidth: Int
@@ -56,6 +59,10 @@ final class TemporalScaler {
         self.outputHeight = outputHeight
         self.scaler = scaler
         self.output = output
+    }
+
+    func fits(input: SIMD2<Int>, output: SIMD2<Int>) -> Bool {
+        SIMD2(inputWidth, inputHeight) == input && SIMD2(outputWidth, outputHeight) == output
     }
 
     /// Encodes the enlarging of `light` (input-sized, carrying its own background) into `output`,

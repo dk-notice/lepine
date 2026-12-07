@@ -333,9 +333,13 @@ public final class FrameRenderer {
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
-            // Traced smaller and enlarged by MetalFX (step 14a), or at the target's size.
-            let scaled = denoiser == .accumulation && liveScale < 1
-            let traced = scaled ? Self.tracedSize(width: width, height: height, scale: liveScale) : size
+            // Traced smaller and enlarged by MetalFX (step 14a), or at the target's size. While a
+            // window's new scaler is being made, at the size its last one takes, or full size.
+            let scaler = denoiser == .accumulation && liveScale < 1
+                ? try history.scaler(input: Self.tracedSize(width: width, height: height, scale: liveScale),
+                                     output: size, device: device) : nil
+            let scaled = scaler != nil
+            let traced = scaler.map { SIMD2($0.inputWidth, $0.inputHeight) } ?? size
             // Keyed by the traced size, so a new scale starts the history afresh.
             let previous = history.previousFrame(size: traced, identities: identities, lighting: lighting,
                                                  antialiased: antialiasing, effects: effects)
@@ -373,8 +377,7 @@ public final class FrameRenderer {
                                         pipeline: rayTracing!.accumulatePipeline,
                                         into: commandBuffers.last!, timing: timing)
                 light = accumulation.light
-                if scaled {
-                    let scaler = try history.scaler(input: traced, output: size, device: device)
+                if let scaler {
                     scaler.encode(light: light, targets: targets, jitter: jitter, resetHistory: previous == nil,
                                   into: commandBuffers.last!)
                     light = scaler.output

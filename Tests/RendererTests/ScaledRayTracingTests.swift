@@ -1,3 +1,4 @@
+import Foundation
 import Geometry
 import Testing
 import simd
@@ -99,6 +100,29 @@ import simd
         let full = meanDifference(try renderLive(renderer, scale: 1, camera: lens) { _ in items }, still)
         let scaled = meanDifference(try renderLive(renderer, scale: 0.5, camera: lens) { _ in items }, still)
         #expect(scaled < full + 2, "scaled \(scaled), full size \(full) levels from the still")
+    }
+
+    /// A window makes a new scaler off the frame (making one took 145 ms, over a second the first
+    /// time): until it is ready, none (full size), then the last one while the next is made.
+    @Test func aWindowMakesItsScalersInTheBackground() throws {
+        let device = try FrameRenderer().device
+        let history = FrameHistory()
+        history.makesScalersInBackground = true
+        let output = SIMD2(256, 192)
+        func waitFor(_ input: SIMD2<Int>) throws -> TemporalScaler? {
+            for _ in 0..<500 {
+                if let scaler = try history.scaler(input: input, output: output, device: device),
+                   scaler.fits(input: input, output: output) { return scaler }
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            return nil
+        }
+        #expect(try history.scaler(input: SIMD2(128, 96), output: output, device: device) == nil)
+        let half = try #require(try waitFor(SIMD2(128, 96)))
+        // Asked for a third: the half-size one meanwhile.
+        let meanwhile = try history.scaler(input: SIMD2(86, 64), output: output, device: device)
+        #expect(meanwhile === half)
+        #expect(try waitFor(SIMD2(86, 64)) != nil)
     }
 
     // MARK: - Scenes and measurements

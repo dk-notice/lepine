@@ -119,6 +119,30 @@ import Testing
         #expect(budget.update(at: 21, interval: 1.0 / 30, width: 6144, height: 3456, paths: 1) == 1)
     }
 
+    /// A pause in drawing (the display asleep for 10 s) on a GPU that already misses refreshes at
+    /// full size (88% of the rate, busy) doesn't count as slow frames.
+    @Test func aPauseInDrawingDoesNotShrinkThePicture() {
+        var budget = ResolutionBudget()
+        let gpu = GPU(fixed: 0.001, traced: 0.0084)
+        Self.run(&budget, gpu: gpu, rate: 120, seconds: 1.7)
+        let after = Self.run(&budget, gpu: gpu, rate: 120, seconds: 10, start: 11.7)
+        #expect(Set(after) == [1])
+    }
+
+    /// When even half size can't hold the rate (MetalFX's enlarging is paid at the window's size,
+    /// so it costs much more than its share of the pixels), it goes back to full size once the
+    /// hold is over, where the rate is still above the line, and stays there.
+    @Test func goesBackToFullSizeWhenHalfSizeDoesNotHoldEither() {
+        var budget = ResolutionBudget()
+        // Under a passing load full size falls well short; afterwards it gets 90.5% of 120 fps
+        // (9.2 ms), while half size takes 9.0 ms, still over the frame.
+        let loaded = Self.run(&budget, gpu: GPU(fixed: 0.008, traced: 0.012), rate: 120, seconds: 10)
+        #expect(loaded.last! < 1)
+        let after = Self.run(&budget, gpu: GPU(fixed: 0.0084, traced: 0.0008), rate: 120, seconds: 60, start: 10)
+        #expect(after.last == 1)
+        #expect(Set(after.suffix(1200)) == [1])  // the last 10 s at full size
+    }
+
     @Test func fixedChoicesScaleByTheirShare() {
         #expect(ResolutionScaling.off.fixedScale == 1)
         #expect(ResolutionScaling.dynamic.fixedScale == nil)

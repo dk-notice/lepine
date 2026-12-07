@@ -44,7 +44,9 @@ enum ResolutionScaling: String, CaseIterable {
 /// unless the rate falls well short again.
 ///
 /// Each change restarts the accumulation and makes a new MetalFX scaler, so it judges a whole
-/// second of frames and a size that ran long isn't tried again for 30 s.
+/// second of frames and a size that ran long isn't tried again for 30 s. When even half size
+/// can't hold the rate, it tries full size again every 30 s or so. A gap in the frames (the
+/// window not drawing) starts the judging again rather than counting as slow frames.
 struct ResolutionBudget {
     /// The sizes it traces at, as shares of the window's width and height: a tenth apart, from
     /// full size down to half (owner, 2026-12-07: never below half in Dynamic).
@@ -65,6 +67,11 @@ struct ResolutionBudget {
     private(set) var scale = 1.0
     private var conditions: (interval: Double, width: Int, height: Int)?
     private var changed = -Double.infinity
+    /// When `update` last ran: a gap of more than `pause` seconds means the window stopped
+    /// drawing (display asleep, window hidden), which mustn't count as slow frames. Half a second:
+    /// longer than any frame a GPU this slow would draw (half size at 2 fps).
+    private var lastUpdate: Double?
+    static let pause = 0.5
     /// The period being gathered: when it started, its frames drawn and their GPU times.
     private var periodStart: Double?
     private var frames = 0
@@ -96,6 +103,13 @@ struct ResolutionBudget {
             changed = time
         }
         if let ceiling, time >= ceiling.until { self.ceiling = nil }
+        defer { lastUpdate = time }
+        if let lastUpdate, time - lastUpdate > Self.pause {
+            // The window stopped drawing for a while: start the period again from here.
+            periodStart = nil
+            frames = 0
+            gpuTimes.removeAll(keepingCapacity: true)
+        }
         guard time - changed >= Self.settleTime else { return scale }
         guard let periodStart else {
             periodStart = time
@@ -118,6 +132,14 @@ struct ResolutionBudget {
         } else if busy > PathBudget.full || long >= PathBudget.longFrames {
             if let smaller = Self.scales.first(where: { $0 < scale - 1e-9 }) {
                 change(to: smaller, ceiling: (scale, time + Self.ceilingHold), at: time)
+                return scale
+            }
+            // Even the smallest size doesn't hold the rate: scaling isn't buying what it costs
+            // (MetalFX's enlarging is paid at the window's size), so once full size's hold is
+            // over, try it again; it comes back down if it still falls well short. Without this,
+            // a picture shrunk under a passing load could stay small for good (step 14a review).
+            if ceiling == nil {
+                change(to: 1, ceiling: nil, at: time)
                 return scale
             }
         } else if busy < PathBudget.roomy, let larger = Self.scales.last(where: { $0 > scale + 1e-9 }),

@@ -1,5 +1,7 @@
+import Foundation
 import Metal
 import simd
+import Synchronization
 
 /// What one window's previous frame drew, for `Lighting.live` (step 7b-2) and temporal
 /// antialiasing in any lighting (step 7d-1): each item's transform and the camera, so every
@@ -27,6 +29,13 @@ public final class FrameHistory {
     private var accumulation: TemporalAccumulation?
     private var antialiasing: TemporalAntialiasing?
     private var scaler: TemporalScaler?
+    /// A scaler being made in the background (`makesScalersInBackground`).
+    private let scalerMaking = ScalerMaking()
+    /// Whether a new MetalFX scaler is made off the frame, the frames meanwhile drawn at the size
+    /// the last one takes (or at full size): a window's, where making one stalls the picture
+    /// (145 ms on an M4 Max, over a second the first time; step 14a). Off, as for offscreen
+    /// renders and tests, it is made at once and the frame waits.
+    public var makesScalersInBackground = false
 
     public init() {}
 
@@ -100,13 +109,24 @@ public final class FrameHistory {
 
     /// MetalFX's scaler from this traced size to this window size (step 14a), made when either
     /// changes. A change of the traced size also means no previous frame, so it starts afresh.
-    func scaler(input: SIMD2<Int>, output: SIMD2<Int>, device: MTLDevice) throws -> TemporalScaler {
-        if let scaler, SIMD2(scaler.inputWidth, scaler.inputHeight) == input,
-           SIMD2(scaler.outputWidth, scaler.outputHeight) == output { return scaler }
-        let made = try TemporalScaler(inputWidth: input.x, inputHeight: input.y,
-                                      outputWidth: output.x, outputHeight: output.y, device: device)
-        scaler = made
-        return made
+    /// Made in the background with `makesScalersInBackground`: until it is ready, the last scaler
+    /// if it enlarges to this window size (the frame is then traced at its size), else nil (the
+    /// frame is drawn at full size); a scaler that can't be made gives nil for its sizes, without
+    /// trying again each frame.
+    func scaler(input: SIMD2<Int>, output: SIMD2<Int>, device: MTLDevice) throws -> TemporalScaler? {
+        if let scaler, scaler.fits(input: input, output: output) { return scaler }
+        guard makesScalersInBackground else {
+            let made = try TemporalScaler(inputWidth: input.x, inputHeight: input.y,
+                                          outputWidth: output.x, outputHeight: output.y, device: device)
+            scaler = made
+            return made
+        }
+        if let made = scalerMaking.made(input: input, output: output, device: device) {
+            scaler = made
+            return made
+        }
+        if let scaler, SIMD2(scaler.outputWidth, scaler.outputHeight) == output { return scaler }
+        return nil
     }
 
     /// This frame's camera jitter in pixels, each axis within ±0.5: the Halton sequence in bases
@@ -127,5 +147,45 @@ public final class FrameHistory {
             i /= base
         }
         return result
+    }
+}
+
+/// One MetalFX scaler being made on another thread for `FrameHistory`: what is asked for, and
+/// what came of it.
+private final class ScalerMaking: Sendable {
+    private struct State {
+        var sizes: (input: SIMD2<Int>, output: SIMD2<Int>)?
+        /// Nil until made, and for good if it couldn't be: those sizes are then drawn at full size.
+        var made: TemporalScaler?
+    }
+    private let state = Mutex(State())
+
+    /// The scaler for these sizes if it has been made; otherwise nil, and it is started (once).
+    /// A request for other sizes replaces the one before (its scaler, when made, is dropped).
+    func made(input: SIMD2<Int>, output: SIMD2<Int>, device: MTLDevice) -> TemporalScaler? {
+        let start: Bool = state.withLock { state in
+            if let sizes = state.sizes, sizes.input == input, sizes.output == output {
+                return false
+            }
+            state = State(sizes: (input, output))
+            return true
+        }
+        if start {
+            nonisolated(unsafe) let device = device
+            DispatchQueue.global(qos: .userInitiated).async { [self] in
+                let made = try? TemporalScaler(inputWidth: input.x, inputHeight: input.y,
+                                               outputWidth: output.x, outputHeight: output.y, device: device)
+                state.withLock { state in
+                    guard let sizes = state.sizes, sizes.input == input, sizes.output == output else { return }
+                    state.made = made
+                }
+            }
+            return nil
+        }
+        return state.withLock { state in
+            guard let made = state.made else { return nil }
+            state = State()  // handed over: the history holds it now
+            return made
+        }
     }
 }

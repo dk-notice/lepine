@@ -187,7 +187,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// The time the last frame drawn was posed for, which a `still` renders again.
     private(set) var lastPosedTime: WatchTime?
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
-    let history = FrameHistory()
+    let history: FrameHistory = {
+        let history = FrameHistory()
+        history.makesScalersInBackground = true  // a new scaler would stall the window (step 14a)
+        return history
+    }()
     /// The statistics overlay while shown (View → Show Statistics), with what it sums up. Frame
     /// times are only gathered while it shows or the control channel is on.
     private var overlay: StatisticsOverlay?
