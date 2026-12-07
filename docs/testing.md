@@ -171,14 +171,21 @@ Planned, by the step that adds them (`docs/plan.md`):
   chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and
-  dropped paths added up since the start. `AboutPanelTests`:
+  dropped paths added up since the start, and the overlay naming the paths a pixel only when
+  ray tracing. `PathBudgetTests` (step 12b): fed made-up GPU times, View → Ray Tracing Paths'
+  budget starts at one path, adds paths while frames take under 80% of their time and holds
+  below 92%, stays at one when one fills the frame, never passes 16, comes down when frames run
+  long, doesn't swing between two counts, drops to one after a failed frame, and starts again
+  for a new frame rate or window size but not for the display link's small wobble.
+  `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
   `OrbitCameraTests`: a pan keeps the grabbed point (at the target's depth) under the pointer
   at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
   the panned point, and the presets look at the center. `ControlCommandTests`: the control
   channel's lines read into commands, every listed choice accepted, mistakes refused with a
   message, `time` never showing 60 seconds, `frames` taking 1 to 60 s, `record` and `still`
-  read with paths holding spaces and given long enough to answer, `samples` and `speed stopped`.
+  read with paths holding spaces and given long enough to answer, `samples` (with `auto`),
+  `paths` and `speed stopped`.
   `FrameCheckTests`: the `frames` check's missed refreshes, frames never shown, pose errors,
   pass times averaged and listed in frame order, failed frames and dropped paths counted, and
   reply from made-up frame times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
