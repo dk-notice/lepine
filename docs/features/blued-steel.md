@@ -53,7 +53,7 @@ out ([Finishes](finishes.md)).
   G-buffer's diffuse color (a half float, exact for whole nanometers up to 2048). A part hit by
   a reflection ray reads it from `InstanceData`.
 - **The steel under the film is a shader constant** (`steelUnderFilm`, `Material.steel` as linear
-  RGB), not the material's f0. The ray tracing reads f0 from a half-float G-buffer, and the
+  RGB, its match checked by `LayoutCheckTests`), not the material's f0. The ray tracing reads f0 from a half-float G-buffer, and the
   film's red is a near-cancelling sum: that rounding alone made the traced and studio images
   differ by 4 levels in dark red.
 

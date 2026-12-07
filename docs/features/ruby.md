@@ -55,6 +55,11 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
 - **No shadows from rubies:** shadow rays skip clear parts by instance mask
   (`SceneAccelerationStructures.opaqueMask`/`clearMask`, `opaqueParts` in the shader). Treated as
   solid, a jewel put everything seen through it in its own shadow and came out grey.
+- **What counts as clear:** `Material.isClear` (absorption not zero) in Swift, `isClear` in
+  `MeshShading.h` (any absorption above zero) in the shaders; the same rule, since absorption is
+  never negative (`Material.problems`). The instance mask, the G-buffer's marker and the tracer
+  follow it; one test in `throughClearPart` is written out rather than calling `isClear`, so the
+  pictures stayed the same (step 12-1).
 - **In the G-buffer:** the visible surface's absorption goes in the diffuse color's place, and
   its alpha is −1 − fluorescence: negative marks a clear part, since a film thickness never is.
   All eight color targets are in use.

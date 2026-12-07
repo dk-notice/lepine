@@ -141,7 +141,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   hairspring's mesh nearest the balance's angle and the dial in the style asked for. Each is
   placed through the calibre's tree of frames from one `Calibre.pose(at:)` per frame; the
   part's own turn (its arbor's angle plus its `mountingAngle`) is done in single precision so
-  pictures match the ones from before the tree ([calibres.md](calibres.md)). The window and `--render` use the
+  pictures match the ones from before the tree ([calibres.md](calibres.md));
+  `MovementSceneTests` checks every part lands where `Calibre.transform` puts it. Each item
+  carries an identity for the window's history: the moving parts by their place in the
+  calibre's list, then the hairspring, the dial, its printing and the frame parts. The window and `--render` use the
   same scene, so a still frame shows the window's parts and positions at that time; `--render`
   ray-traces it unless `--ray-tracing off`, which gives the window's look with ray tracing off
   exactly; `--ray-tracing window` gives its look with ray tracing on.

@@ -145,11 +145,18 @@ Planned, by the step that adds them (`docs/plan.md`):
   sharp, a sharp part keeps its outline against a blurred one behind, and a blurred part in front
   veils a sharp one behind as a disc's segment does. `AmbientOcclusionTests`: a lone floor keeps
   the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
-  ray-traced, while the floor far away and the wall's top don't.
+  ray-traced, while the floor far away and the wall's top don't. `LayoutCheckTests`: each
+  struct Swift fills in for the shaders has the same size and field offsets on both sides (read
+  from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
+  (`steelUnderFilm`, the finish codes, `opaqueParts`) are equal; the texture and buffer indices
+  and the G-buffer's order are still matched by hand. `FrameHistoryTests`: a window's history
+  is kept for the same items and starts again when the list is reordered or an item swapped.
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
   dial style and from the back with and without the frame, and the back without ray tracing,
   with ambient occlusion and with the plain studio light, rendered as `--render` does, against
-  `Tests/AppTests/References/`.
+  `Tests/AppTests/References/`. `MovementSceneTests`: every drawn part sits where
+  `Calibre.transform` puts it (within 1e-4, at a whole second and inside a beat), and each item
+  keeps its identity when other parts are hidden or the hairspring changes shape.
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was

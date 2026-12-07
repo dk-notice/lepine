@@ -76,8 +76,10 @@ import simd
         }
         #expect(hairspringMesh(Self.times[1]) != hairspringMesh(Self.times[0]))
         #expect(identities(Self.times[1], dial: .ring, frame: true) == all)
-        let partial = identities(Self.times[0], dial: .none, frame: false)
-        #expect(Set(partial).isSubset(of: all) && partial.count < all.count)
-        #expect(identities(Self.times[0], dial: .none, frame: true).allSatisfy(all.contains))
+        // Hiding the dial or the frame drops their items and leaves every other number as it was.
+        let n = scene.calibre.parts.count
+        let dialIdentities = [all[n + 1], all[n + 2]]
+        #expect(identities(Self.times[0], dial: .none, frame: true) == all.filter { !dialIdentities.contains($0) })
+        #expect(identities(Self.times[0], dial: .ring, frame: false) == Array(all.prefix(n + 3)))
     }
 }

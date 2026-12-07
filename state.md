@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 11b-2, measurements)
+Updated: 2026-12-06 (step 12-1, hardening)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -28,8 +28,10 @@ Keeping it short without losing anything:
   order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
   (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b (measuring tools,
-  then the measurements: [performance.md](docs/features/performance.md)) are done; next: 12
-  (cleanup), then 12b, which fills the GPU on its own (goals in `docs/plan.md`, batch v1.1).
+  then the measurements: [performance.md](docs/features/performance.md)) are done. Step 12 is
+  split (owner, 2026-12-06): 12-1 (hardening) is done; next 12-2 (jewel surfaces), then 12-3
+  (not-a-number samples: the green patches and GPU hangs), then 12b, which fills the GPU on its
+  own (goals in `docs/plan.md`, batch v1.1).
 - What 11b-2 found that steers 12b and 14: full screen at 120 fps the default already fills the
   M4 Max's GPU (42 W), so more paths a pixel fit only at 60 or 30 fps; settling takes about 45
   frames whatever the paths (likely because the accumulation holds 32 frames,
@@ -183,8 +185,9 @@ elsewhere, each with the test that guards it. -->
   the balance's, the dial and hands turned by `dialAngle`. A broken calibre stops the
   app at start-up with a message. `CalibreTests` covers the 6497's placement.
 - `MovementScene` does each part's own turn in single precision, as before the frame tree; doing
-  it in double changes edge pixels (step 6d). Not guarded by a test: the reference images
-  tolerate such changes.
+  it in double changes edge pixels (step 6d). Each drawn part must stay where
+  `Calibre.transform` puts it: guarded by `MovementSceneTests` (within 1e-4, because the escape
+  arbor's angle arrives unreduced: `docs/tweaks.md`).
 - The direction-to-image mapping in `EnvironmentMapping.h` (the shader files that include it, directly or through `StudioLight.h`) must match
   `StudioEnvironment.irradianceTerms` in Swift, or the diffuse light turns away from the reflections.
   Not guarded by a test (`MaterialTests` checks the Swift side only).
@@ -198,18 +201,21 @@ elsewhere, each with the test that guards it. -->
   `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which
   `Shaders.metal` also includes, for the tone-mapping pass), and
   `PrefilterParameters` in `StudioEnvironment.swift` must match `Environment.metal`.
-  `OffscreenImageTests.meshIsDrawnWhereTheCameraSeesIt` catches a gross mismatch only;
-  `ReferenceImageTests` catches subtler ones.
+  Guarded by `LayoutCheckTests` (sizes and field offsets, through the `layoutOf…` kernel of the
+  `.metal` file that defines or includes the struct: a new twin or field goes in both the
+  kernel and the test). Texture and buffer indices, the G-buffer's order and the depth of
+  field's `tileSize` (copied into `DepthOfField.swift`) are not: render tests catch gross
+  mismatches.
 - The two lightings must agree where nothing is in the way: a material rule changed in
   `Shaders.metal` alone, or the surface pass in `RayTracing.metal` alone, makes stills and the
   window differ. Shared rules live in `MeshShading.h`, the studio light in `StudioLight.h`.
   Guarded by `RayTracingTests.rayTracedLightMatchesTheStudioWhereNothingIsInTheWay` (and, for the
   plain and occluded studio light, `AmbientOcclusionTests.aLoneFloorKeepsTheStudioLight`).
-- The scene's item list must keep its order from frame to frame: window ray tracing and
-  antialiased studio-lit frames match each part to last frame's by its place in the list
-  (`FrameHistory`) for motion vectors; a change of
-  length starts the history again, a reordering of the same length would not. Not guarded by a
-  test.
+- Window ray tracing and antialiased studio-lit frames match each part to last frame's by its
+  place in the list (`FrameHistory`) for motion vectors, and only while the items' identities
+  (`DrawItem.identity`) are last frame's in the same order. In a scene whose list changes, each
+  item needs an identity of its own that stays with its part (the hairspring keeps one through its shape swaps). Guarded by
+  `FrameHistoryTests` and `MovementSceneTests.eachPartKeepsItsOwnIdentity`.
 - Metal's ray intersector calls the meshes' front faces clockwise (the rasterizer calls them
   counterclockwise); the other setting makes rays hit the inside of each part's far face, which
   spoils reflections but not shadows. Guarded by
@@ -224,10 +230,13 @@ elsewhere, each with the test that guards it. -->
   must equal `Material.steel` in linear RGB; the ray tracing reads the visible surface's film
   thickness from the alpha of the G-buffer's diffuse color, so nothing else may use that alpha
   (MetalFX gets the same image as its diffuse albedo; it looked right with a blued screw).
-  The agreement is guarded by `RayTracingTests` (blued floors); the constant's match is not.
-- A clear part (ruby) puts its absorption in the G-buffer's diffuse color and −1 − fluorescence
-  in its alpha (negative marks it clear); shadow rays skip clear parts by instance mask
-  (`SceneAccelerationStructures.opaqueMask`, `opaqueParts` in `RayTracing.metal`), so a new mask
+  The agreement is guarded by `RayTracingTests` (blued floors), the constant's match by
+  `LayoutCheckTests`.
+- A clear part (ruby) is one with `Material.isClear` (the shaders' `isClear`, one rule; one
+  written-out copy in `throughClearPart`, `docs/tweaks.md`). It puts its absorption in the
+  G-buffer's diffuse color and −1 − fluorescence in its alpha (negative marks it clear); shadow
+  rays skip clear parts by instance mask (`SceneAccelerationStructures.opaqueMask`,
+  `opaqueParts` in `RayTracing.metal`, their match guarded by `LayoutCheckTests`), so a new mask
   bit must keep opaque parts on bit 0. The studio-lit picture draws clear parts opaque, so the
   two lightings disagree on them by design. Guarded by `RubyRefractionTests`.
 - Every studio-lit window pass with antialiasing draws through `surfaceVertex` and writes

@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12 (12-1, 12-2, 12-3).
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; 12-1 done; next is 12-2, then 12-3.
 
 ## Finished steps
 
@@ -41,6 +41,7 @@ app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12 (12-
 | 11a | Frame rate and frame timing: View → Frame Rate (120 / 60 / 30) and `set frame-rate`; frames drawn from a display link, each posed for its target plus the presentation delay learned from Metal (25 ms at 120 fps in a window), paced below the screen's rate; `frames <seconds>` over the control channel; GPU passes named; `FrameCheckTests`, `PresentationDelayTests` |
 | 11b-1 | Measuring tools: each GPU pass timed from the timestamp counters (`PassTimer`; render passes by stage) with the thermal state, in `stats` and `frames`; `record <n> <folder>`, `still <samples> <path>`, `samples`, `speed stopped` over the control channel; `scripts/settling-time.swift`; `PassTimerTests` |
 | 11b-2 | Measurements: every mode at 120, 60 and 30 fps and 1, 2 and 4 paths a pixel, full screen, with GPU watts, clock and idle time from `powermetrics`; pass times cross-checked with `xctrace`; settling times within 2.5 levels; `scripts/measure-performance.py`; [performance.md](features/performance.md) |
+| 12-1 | Hardening, no visible change: `layoutOf…` kernels and `LayoutCheckTests` compare every Swift–shader struct twin and constant the shaders copy from Swift; one rule for clear parts (`Material.isClear`, the shaders' `isClear`); `DrawItem.identity`, so a window's history restarts when the parts drawn or their order change, not only their count (`FrameHistoryTests`); `MovementSceneTests` checks each drawn part against `Calibre.transform` |
 
 ## Batch-end checks
 
@@ -391,9 +392,8 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
   [performance.md](features/performance.md).
 - **12 — Cleanup:** before v1.2 rewrites shaders. Split (owner, 2026-12-06) so the no-change
   check of the first isn't muddied by the mesh change of the second:
-  - **12-1 — Hardening:** the renderer items under "Hardening from the v1.0 code review" in
-    `docs/ideas.md`: Swift and Metal struct layouts and the constants the shaders copy from
-    Swift checked by one GPU test (rather than passing the constants in: the shaders stay as
+  - **12-1 — Hardening (done):** renderer items from the v1.0 code review: Swift and Metal
+    struct layouts and the constants the shaders copy from Swift checked by one GPU test suite (rather than passing the constants in: the shaders stay as
     they are), `MovementScene` placement checked against `Calibre.transform`, one rule for
     "clear", `FrameHistory` matching a part's identity. No visible change.
   - **12-2 — Jewel surfaces:** the bug "ray-traced jewels may have false surfaces inside them"
