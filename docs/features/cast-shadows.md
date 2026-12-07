@@ -2,10 +2,11 @@
 
 ## What it does
 
-With ray tracing off, the studio's large softbox and its two small bright lamps cast shadows:
-each part shades what lies beyond it, away from the light, with edges as soft as the light is
-wide. A shadow takes away 40% of the blocked light, not all of it (Decisions). Before this, the picture without ray tracing had only [ambient occlusion](ambient-occlusion.md),
-which darkens gaps evenly and points nowhere.
+With ray tracing off, the studio's large softbox and its two small bright lamps cast shadows: each
+part shades what lies beyond it, away from the light, with edges as soft as the light is wide. A
+shadow takes away 40% of the blocked light, not all of it (Decisions). Before this, the picture
+without ray tracing had only [ambient occlusion](ambient-occlusion.md), which darkens gaps evenly
+and points nowhere.
 
 ![The dial side up close, ray tracing off, with cast shadows](../images/cast-shadows-dial.png)
 
@@ -61,7 +62,8 @@ as its map lets it reach. Where nothing is in the way the sum is the light witho
 shadows (within a level: each subtraction is kept from going below zero). Where something is,
 the shadow strength (`LightingEffects.shadowStrength`, 0.4, passed to the shader in
 `ShadowUniforms`) gives part of it back: a share that gets past, `lit`, becomes
-`mix(1, lit, strength)`, for the diffuse light and the reflection alike. How far it reaches is worked out by percentage-closer soft shadows (Fernando, NVIDIA,
+`mix(1, lit, strength)` (strength clamped to 0…1), for the diffuse light and the reflection
+alike. How far it reaches is worked out by percentage-closer soft shadows (Fernando, NVIDIA,
 2005):
 
 1. *Blockers:* 16 samples, each gathering four texels, look round the point for anything nearer

@@ -267,7 +267,7 @@ elsewhere, each with the test that guards it. -->
   look-up. A change to the prefiltering or its levels must change them too, or closed gaps turn
   light or black. Guarded by `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`.
 - Cast shadows without ray tracing take each shadow light's share from the whole studio's light
-  and give it back as far as its map lets it reach, so in the open the sum is the light without
+  and give it back as far as its map lets it reach (and the strength allows), so in the open the sum is the light without
   shadows: each light's prefiltered image must be made exactly as `prefiltered` is
   (`StudioEnvironment.prefilter`) and its irradiance terms by the same basis
   (`irradianceTerms(of:)`). Every studio-lit fragment function takes the function constant
