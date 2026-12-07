@@ -28,7 +28,11 @@ Keeping it short without losing anything:
   (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
   step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: GPU hangs now and then while drawing ray-traced frames, and GPU test suites that
-  fail now and then, likely when suites share the GPU (`docs/bugs.md`). A measurement that sees a failed frame or
+  fail now and then (`docs/bugs.md`). The flaky tests were measured and the work paused
+  (2026-12-06), unmerged on branch `fix-flaky-gpu-tests` (findings in its
+  `docs/flaky-gpu-tests-findings.md`): `PassTimerTests` fails when suites run in parallel (5 of
+  30 runs; 0 of 20 serial, partly on battery, to repeat on power); the picture tests changed only
+  under outside GPU load (a Lepine window, say). Next: confirm on power, then fix. A measurement that sees a failed frame or
   a bad path is taken again ([performance.md](docs/features/performance.md)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
