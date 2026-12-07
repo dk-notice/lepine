@@ -22,3 +22,4 @@ LayoutCheckTests      # runs the shaders' layout kernels on a Metal device
 MovementSceneTests    # uploads the scene's meshes to a Metal device
 BadPathTests          # renders live ray-traced frames of the whole movement
 AccumulationTests     # runs the accumulation's compute kernel on a Metal device
+SampleSequenceTests   # runs the tracer's sample points on a Metal device

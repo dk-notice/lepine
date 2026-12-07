@@ -145,6 +145,12 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   size (`tileSize` in `DepthOfField.metal`, copied into `DepthOfField.swift`); render tests
   catch only gross mismatches.
 
+- Hardening from the v1.1 fresh-eyes code review (2026-12-06, step 12c), not done: Fill the
+  GPU doesn't restart its half-second period after a gap in drawing (a covered window), so the
+  first period after it mixes frames from before the gap with a GPU whose clock has slowed,
+  which could cost one needless step down and a 30 s hold (low confidence: not seen; restart
+  the period when its frames are more than a period apart, as `FrameStatistics` does).
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,

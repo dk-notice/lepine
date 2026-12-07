@@ -405,7 +405,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private func choosePaths(drawableSize: CGSize) -> Bool {
         let timings = budgetTimes.collect()
         guard case .live = lighting, fixedSamplesPerPixel == nil, rayTracingPaths == .fillGPU else {
-            pathBudget = PathBudget()
+            pathBudget.restart()
             liveSamplesPerPixel = fixedSamplesPerPixel ?? 1
             return false
         }

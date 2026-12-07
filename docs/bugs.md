@@ -46,3 +46,23 @@ bugs: they are under "Known limits" on the feature's page in
   together; not reproduced: 0.0 levels in the next 13 runs, alone and in full runs). The log
   doesn't keep the value. First guess: like the two ruby and MetalFX entries above, GPU work
   from suites running at the same time; GPU hangs were seen in the same runs.
+
+- **The control channel keeps working on a command it has answered "timed out"** (found
+  2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
+  isn't cancelled (`ControlChannel.swift`), so the next line on the connection runs beside it;
+  a `screenshot` of a hidden (not minimized) window waits for a frame forever and writes its PNG
+  long after the error, and a retry queues another. `record` finishes when the frame numbered
+  `count − 1` arrives, but each frame's handler is its own main-actor task, so if the last lands
+  first the earlier ones are dropped ("couldn't write every frame"); a window closed while
+  recording never finishes it. First fix to try: finish on the number of frames received, hand
+  pending captures `nil` when the window's renderer detaches, and drop captures the channel has
+  given up on.
+
+- **A window frame that fails part-way through encoding leaves its history out of step**
+  (found 2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced: it needs a
+  Metal resource that can't be made). `FrameRenderer` flips the accumulation's `current` image
+  and records the frame's history before the depth of field, tone mapping and capture are
+  encoded; if one of those throws, the last command buffer isn't committed and the next frame
+  reads a history that was never written as if it were the last frame's. First fix to try:
+  record the history and flip `current` just before the commit, or start the history again
+  when a frame throws.

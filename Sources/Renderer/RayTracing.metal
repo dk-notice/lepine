@@ -226,7 +226,11 @@ static float2 samplePoint(uint i, uint2 pixel, uint dimension) {
         return float2(a >> 8, b >> 8) / 16777216.0;
     }
     float2 shift = float2(h & 0xffffu, h >> 16) / 65536.0;
-    return fract(float2(0.5) + float(i) * float2(0.7548776662466927, 0.5698402909980532) + shift);
+    // In 32-bit fixed point (the two constants are R2's 0.75487766 and 0.56984029 times 2^32,
+    // 2^31 its 0.5): a window's path numbers keep growing, and in floats the points fell onto a
+    // grid past 2^20 and stood still past 2^24 (`SampleSequenceTests`).
+    uint2 r = 0x80000000u + i * uint2(3242174889u, 2447445414u);
+    return fract(float2(r >> 8) / 16777216.0 + shift);
 }
 
 // A direction above the surface, more often near its normal (density cos θ / π).
@@ -644,4 +648,11 @@ kernel void layoutOfRayTracing(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(TraceUniforms, writesStudioLight);
     LAYOUT_FIELD(TraceUniforms, background);
     out[n++] = opaqueParts;
+}
+
+// For `SampleSequenceTests`: path `first + n`'s first-dimension point for one pixel, so a test
+// can check the sequence still spreads its points this far into a window's run.
+kernel void samplePointsForTest(device float2 *out [[buffer(0)]], constant uint &first [[buffer(1)]],
+                                uint n [[thread_position_in_grid]]) {
+    out[n] = samplePoint(first + n, uint2(0), 0);
 }

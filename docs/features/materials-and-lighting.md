@@ -70,8 +70,9 @@ with ray tracing off, shows it alone.
   (`rgba16Float`, one per target size, kept in `sceneTargets`), then one screen-covering
   triangle tone-maps it into the sRGB target: exposure 1.15, then Khronos PBR Neutral, which
   leaves colors below about 0.76 unchanged apart from a small offset (at most 0.04) and rolls
-  brighter ones off towards white. Without antialiasing, pixels no mesh covered (alpha 0) get
-  the background color exactly. With it (the default) the lit image is first supersampled
+  brighter ones off towards white. Without antialiasing (and without MetalFX, which carries it
+  too: [Ray tracing](ray-tracing.md)), pixels no mesh covered (alpha 0) get the background
+  color exactly. With it (the default) the lit image is first supersampled
   (stills) or antialiased over time (the window), and the background rides in the light as
   `FrameRenderer.backgroundLight`, within a level of its color
   ([Antialiasing](antialiasing.md)).

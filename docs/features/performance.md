@@ -62,8 +62,8 @@ GPU, or ray-traced paths dropped (`failed` and `bad-paths` in the `frames` reply
 
 `scripts/measure-performance.py` talks to the window over the control channel
 ([control-channel.md](control-channel.md)). It first sets full screen and View → Reset View.
-Each run then sets every View option to a known value (the defaults but one path a pixel, Fill
-the GPU only in the "fill" runs; statistics off), waits 5 s (15 s for a fill run), and asks `frames 15`. `powermetrics` writes a sample a second to its file. The script averages
+Each run then sets every View option to a known value (the defaults but one path a pixel, then
+the run's own: Fill the GPU, or 2 or 4 samples; statistics off), waits 5 s (15 s for a fill run), and asks `frames 15`. `powermetrics` writes a sample a second to its file. The script averages
 the samples whose whole second lies inside the run's 15 s. Its watts are the GPU's and the CPU's
 own, not the whole Mac's. Its clock is the GPU's mean frequency while active. Its idle time is
 the share of each second the GPU did nothing.
@@ -218,8 +218,9 @@ second of frames at a time:
 
 - mean under 80% of the time between frames: one more path (up to 16);
 - mean over 92%, or two or more frames longer than the time between frames: one fewer, and
-  the count that ran long isn't tried again for 30 s;
-- a frame that failed on the GPU: back to one path for 30 s.
+  the count that ran long isn't tried again for 30 s (at one path it just holds);
+- a frame that failed on the GPU: back to one path for 30 s, a hold that a new rate or size,
+  or ray tracing switched off and on, doesn't lift (`PathBudget.restart`).
 
 After each change it waits half a second before judging again, so the frames traced with the
 old count have arrived and macOS has moved the GPU's clock. It climbs a path at a time rather
@@ -257,8 +258,9 @@ control channel, sets the count instead.
   at 4 (one-off, step 11b-2).
 - **Fill the GPU's rules:** `PathBudgetTests`, with made-up GPU times (rises, holds, never past
   16, stays at one when one fills the frame, backs off on long frames but lets a lone slow frame
-  pass, doesn't swing, drops to one after a failed frame, starts again for a new rate or size
-  but not for an interval that only wobbles).
+  pass, doesn't swing, drops to one after a failed frame and holds there through a restart,
+  stays at one while frames at one path run long, starts again for a new rate or size but not
+  for an interval that only wobbles).
 - **Fill the GPU in the window:** the tables above (step 12b). Its View-menu item was read and
   chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
   One a Frame at 30 fps. With another app using the GPU at the same time, it backed off from 3

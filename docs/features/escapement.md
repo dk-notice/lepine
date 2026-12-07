@@ -33,7 +33,7 @@ let time = WatchTime(secondsSinceMidnight: 36_510.163)
 Escapement.balanceAngle(at: time)   // radians; ±280° swing, through center before each beat
 Escapement.forkAngle(at: time)      // the lever's direction, between its two bankings
 Escapement.trainBeats(at: time)     // 219,060 and a fraction: the escape wheel's advance in half-teeth
-calibre.pose(at: time).angle(of: .escape)   // every arbor's angle, from one search
+Calibre.eta6497.pose(at: time).angle(of: .escape)   // every arbor's angle, from one search
 ```
 
 ## How it works

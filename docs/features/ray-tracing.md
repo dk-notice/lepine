@@ -101,7 +101,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     whole movement none is dropped (`BadPathTests`); before step 12-3 a rounding fault in the GGX
     sampling dropped about one path in 370,000, which reached the window as green patches.
   - Samples: the first two dimensions of each path from the R2 sequence (Roberts, 2018), shifted per
-    pixel; the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
+    pixel, worked out in 32-bit fixed point so the points stay spread however far a window's
+    path numbers run (in floats they fell onto a grid past 2^20 paths and stood still past
+    2^24, about 10 hours at 8 paths and 60 fps; found in the v1.1 code review); the rest from a hash (PCG, a fast integer scrambler). The same pixel and sample number
     always give the same ray, so a render repeats exactly; window frames add the paths traced by
     earlier frames to the sample number (`FrameHistory.nextSequenceOffset`), so each frame traces
     new rays even when the count changes from frame to frame (step 12b; before, the frame count
@@ -205,6 +207,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
     `jitterStaysInsideThePixelAndAveragesToItsCenter`, `moreSamplesAFrameMakeLessGrain`.
+- `SampleSequenceTests`: 64 consecutive points of the R2 dimensions, from path 0, 2^20, 2^24,
+  2^31 and the last 64, are at least 0.05 apart round the wrapped square (always at least 0.079
+  in exact R2); before the fix it failed from 2^24 on (`samplePointsForTest`, a kernel in
+  `RayTracing.metal`).
 - `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the step 7a look) and
   `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
   The stills were unchanged by step 7b-2 (the suite passed unchanged).

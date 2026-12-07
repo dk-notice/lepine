@@ -242,12 +242,13 @@ final class RayTracedLighting {
         encoder.endEncoding()
     }
 
-    /// The images for a target of this size, made on first use; emptied past a few sizes, as
-    /// `FrameRenderer`'s scene targets are.
+    /// The images for a target of this size, made on first use. Two sizes are kept, so two
+    /// windows of different sizes (one renderer draws every window) don't remake about 1 GB of
+    /// images a frame each (v1.1 code review); a third size empties them, as a resize goes.
     private func targets(width: Int, height: Int) throws -> Targets {
         let size = SIMD2(width, height)
         if let existing = targets[size] { return existing }
-        targets.removeAll()
+        if targets.count >= 2 { targets.removeAll() }
         func make(_ format: MTLPixelFormat, _ usage: MTLTextureUsage) throws -> MTLTexture {
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width,
                                                                       height: height, mipmapped: false)

@@ -58,7 +58,8 @@ public struct FramePart: Sendable {
     }
 
     public var name: String
-    public var slabs: [Slab]
+    /// Set only in the initializers: a turned part's slabs are its rings (`turning`).
+    public private(set) var slabs: [Slab]
     public var metal: TrainPart.Metal
     /// Set for a turned part (`init(_:turnedAbout:rings:metal:)`), whose slabs are its rings;
     /// set only there, so the rings drawn and the slabs tested stay one shape.

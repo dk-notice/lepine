@@ -77,8 +77,8 @@ An open ETA 6497-style movement that keeps real time, viewed from any angle. Par
   2026-12-04; was 18,000 for the 6497-1).
 - Drag to orbit (dial side and back), scroll to zoom.
 - Brass, steel and ruby look convincing full-screen.
-- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped:
-  step 8).
+- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped,
+  step 8 below).
 - Tests pass, docs are current, `main` is tagged `v1.0`.
 
 Measurements come from the GrabCAD models in `reference/` (see `ASSETS.md`); each step that needs

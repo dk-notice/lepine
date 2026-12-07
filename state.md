@@ -28,7 +28,7 @@ Keeping it short without losing anything:
   (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
   step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: GPU hangs now and then while drawing ray-traced frames, and GPU test suites that
-  fail now and then when run together (`docs/bugs.md`). A measurement that sees a failed frame or
+  fail now and then, likely when suites share the GPU (`docs/bugs.md`). A measurement that sees a failed frame or
   a bad path is taken again ([performance.md](docs/features/performance.md)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).

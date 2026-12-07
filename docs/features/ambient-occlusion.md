@@ -47,7 +47,7 @@ runs four passes (`ScreenSpaceOcclusion`, `AmbientOcclusion.metal`):
    behind it. It is wider than the 4 × 4 block, so it averages the 16 spiral turns into a smooth
    result.
 4. **Lighting** (`meshOccludedFragment`, or `meshOccludedMotionFragment` when antialiased over
-   time, which also writes motion vectors and depths): the usual studio-lit pass at full size
+   time or with depth of field on, which also writes motion vectors and depths): the usual studio-lit pass at full size
    (`StudioLight.h`, shared with the plain one), reading the occlusion from the four nearest
    half-size samples, weighted by nearness and by how close their distance is to the pixel's own.
    Diffuse light is multiplied by the occlusion; reflections by Lagarde and de Rousiers's
