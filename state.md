@@ -31,8 +31,9 @@ Keeping it short without losing anything:
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
-  fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain rare (one in about
-  6,600 stills since, and in the window before): `docs/bugs.md` says what to try next. Close
+  fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain: one in about
+  6,600 stills, but on 2026-12-07 a full test run hung in some GPU test about half the time,
+  with or without step 13a; a failed run is run again. `docs/bugs.md` says what to try next. Close
   Lepine before measuring: it fills the GPU by default. Tests run one at a time
   ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
   path is taken again ([performance.md](docs/features/performance.md)).

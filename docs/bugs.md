@@ -26,7 +26,11 @@ bugs: they are under "Known limits" on the feature's page in
   app had nothing else on the GPU), or the display sleeping or dimming. In the window a frame
   builds its acceleration structure between the last frame's tracing and its surface pass, an
   order that never failed in stills; `RepeatedRenderTests.windowFramesDontFail` gave 0 failed
-  frames in 2 × 5000 at 2560 × 1600. Next: run that measurement and the stills one with another
+  frames in 2 × 5000 at 2560 × 1600. On 2026-12-07 (after step 13a's merge) full
+  `scripts/test.sh` runs hung now and then in whichever GPU test was running
+  (`RepeatedRenderTests`, `RubyRefractionTests`): 4 of 7 runs with step 13a, 2 of 5 on the
+  commit before it, run alternately on the same Mac, so lamp shadows don't clearly add to it;
+  `RepeatedRenderTests` alone gave 0 in 6 runs (5,994 stills). Next: run that measurement and the stills one with another
   app tracing, and with the display asleep, and count; if they fail, try the CPU's wait before
   each window frame's surface pass (it costs the window its frame overlap).
 
