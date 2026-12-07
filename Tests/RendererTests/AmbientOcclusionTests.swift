@@ -61,7 +61,7 @@ import simd
     /// A thin plate (0.3 mm thick) held 0.3 mm above the floor over its right half, as the
     /// regulator's index stands over the balance cock: seen from above, the floor beside its edge
     /// reflects the open studio straight up, past the plate. Screen-space occlusion drew dark
-    /// halos there (`docs/bugs.md`, step 13b-2), most on polished metal, whose look is nearly all
+    /// halos there (before step 13b-2), most on polished metal, whose look is nearly all
     /// reflection. The floor beside the edge may darken only about as much as ray-traced.
     /// Measured darker by: ray-traced 7%, 0% and 0.2% (matte, mirror, polished); SAO 19%, 13% and
     /// 25%; GTAO 7%, 0% and 0%.

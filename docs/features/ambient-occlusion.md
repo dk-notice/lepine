@@ -53,8 +53,8 @@ done at half size because occlusion changes slowly across the image. Each frame,
      two slices give with nothing in the way, so an open surface is exactly 1 in every pixel.
      The slices are turned differently in each pixel of a 4 × 4 block (a Bayer ordering).
    - **A third slice aimed along the reflection** off the rebuilt normal, so the reflection lies
-     in its plane: the share of a 6° cone round the reflection that lies between its horizons is
-     the mirror visibility.
+     in its plane: the share of a cone reaching 6° either side of the reflection that lies
+     between its horizons is the mirror visibility.
 3. **Blur** (`blurOcclusion`, twice: across, then down): a Gaussian over 9 samples of both
    values that only takes samples within 2% of the pixel's distance, so a wheel's occlusion
    doesn't spill onto the plate behind it. It is wider than the 4 × 4 block, so it averages the
@@ -82,7 +82,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
 ## How it was checked
 
 - `AmbientOcclusionTests` (a floor seen straight down from 10 mm, unless said):
-  - `aLoneFloorKeepsTheStudioLight`: a matte and a polished floor alone, with and without
+  - `aLoneFloorKeepsTheStudioLight`: a matte and a mirror floor alone, with and without
     occlusion, differ by at most 2 levels per channel. It caught three real faults while GTAO
     was written: samples taken from the nearest pixel stray off their slice and rise above an
     open floor's horizon; two slices' estimate, exact only on average, rippled round 1 and was
@@ -91,8 +91,8 @@ done at half size because occlusion changes slowly across the image. Each frame,
   - `theFloorBesideAWallGoesDarkAndOpenFacesDoNot`: beside a block 1 mm high, the floor goes
     12% darker with occlusion and 14% ray-traced (the test asks for at least half of ray
     tracing's darkening); the floor 8 mm away and the block's top stay within 1%.
-  - `aRaisedThinPlateLeavesNoHaloBesideIt` (step 13b-2, from the halos in `docs/bugs.md`): a
-    0.3 mm plate held 0.3 mm above a matte, a mirror and a polished floor. Beside its edge
+  - `aRaisedThinPlateLeavesNoHaloBesideIt` (step 13b-2, from the dark halos SAO drew on the
+    back: Decisions): a 0.3 mm plate held 0.3 mm above a matte, a mirror and a polished floor. Beside its edge
     ray tracing darkens them 7%, 0% and 0.2%; SAO 19%, 13% and 25% (the test failed); GTAO 7%,
     0% and 0%.
   - `aMirrorDarkensWhereItReflectsAWall` (step 13b-2): a mirror floor seen from low down beside
@@ -100,7 +100,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
     out, where the reflection clears the wall, unchanged. With the reflection's slice switched
     off it fails (unchanged beside the wall too) (one-off, step 13b-2).
 - `ReferenceImageTests`: `back-ring-occlusion`, the back with ambient occlusion and cast shadows
-  (GTAO: to be shown to the owner before it replaces the stored image).
+  (re-made for GTAO, approved by the owner, 2026-12-07).
 - `RenderCommandTests.ambientOcclusionCanBeTurnedOffWithoutRayTracing`.
 - Faults planted one at a time, each failing the wall test: the occlusion never applied; the blur
   and the upsampling ignoring distance, so occlusion bleeds across edges (one-off, step 7b-3).
@@ -148,7 +148,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
 - A horizon takes every part as solid down to the surface: light that would pass under a raised
   part is taken as blocked. Against ray tracing this made no visible difference on the
   movement, so GTAO's thickness heuristic, considered, wasn't added.
-- The reflection is tested along one direction with a 6° cone, so a rough part's reflection
+- The reflection is tested along one direction, 6° either side, so a rough part's reflection
   uses the visibility instead (Lagarde's rule), which doesn't know which way it points.
 - The reflection tested is off the normal rebuilt from the half-size distances, not the part's
   own normal: on a small curved polished part (a screw's dome, a wheel's rim) the two can differ,

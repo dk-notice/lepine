@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (light session: cast shadows at 40% strength)
+Updated: 2026-12-07 (step 13b-2: GTAO)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -29,7 +29,9 @@ Keeping it short without losing anything:
   Step 13c (speed choices, 1/1000 to ×3600 and Paused) moved forward and done at the owner's
   request ([speed.md](docs/features/speed.md)). Step 13b split (owner, 2026-12-07): 13b-1 done
   (without ray tracing the softbox and two lamps cast soft shadows by shadow maps;
-  [cast-shadows.md](docs/features/cast-shadows.md)). Next: 13b-2 (GTAO), then 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  [cast-shadows.md](docs/features/cast-shadows.md)); 13b-2 done (GTAO in place of SAO, set against ray
+  tracing, the back's dark halos gone; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
+  Next: 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -93,7 +95,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   way to save power (owner, 2026-12-06, step 12b). How it decides:
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
 - Without ray tracing the picture should look as good as possible, because ray tracing ran the
-  fans: screen-space ambient occlusion, on by default with ray tracing off; ray tracing stays the
+  fans: screen-space ambient occlusion (GTAO since step 13b-2, its reach set against ray-traced
+  tests), on by default with ray tracing off; ray tracing stays the
   window's default (owner, 2026-12-06, after seeing the timings)
   (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
 - Without ray tracing, shadow maps (not hardware shadow rays: the low-power picture) of the

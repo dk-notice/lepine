@@ -168,7 +168,7 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
 - No reflections of other parts, and the rest of the studio isn't shadowed in reflections by
   the maps: a polished part's reflection is darkened where it points into a nearby part by the
   ambient occlusion instead ([Ambient occlusion](ambient-occlusion.md)), dark where ray tracing
-  shows that part mirrored.
+  shows that part mirrored, often brighter.
 - The first frame with cast shadows prefilters the three lights on the GPU and waits for it: a
   pause, once per run (with splitting the lights off on the CPU), on the first frame without ray
   tracing with Lamp Shadows on.

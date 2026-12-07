@@ -35,6 +35,9 @@ In short:
   against 0.48 ms; no refresh missed in 10 s ([Cast shadows](cast-shadows.md)). The ambient
   occlusion and plain studio light rows below were measured without them; since step 13b-1
   `scripts/measure-performance.py` sets Lamp Shadows on.
+- **GTAO (step 13b-2) replaced SAO**, whose estimate and blur took 0.56 ms against GTAO's
+  0.92–1.10 ms at 2560 × 1600 and 120 fps on an M4 Max ([Ambient occlusion](ambient-occlusion.md)).
+  The ambient occlusion rows below were measured with SAO.
 
 ## How to use it
 
