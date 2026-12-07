@@ -66,7 +66,7 @@ M4 Max (back view, frame hidden):
 ```
 120 fps
 GPU 6.9 ms, slowest 7.6 ms
-Ray-traced, accumulation, antialiased
+Ray-traced, accumulation, 1 path, antialiased
 4080 × 2422 px
 ```
 

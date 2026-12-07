@@ -61,8 +61,8 @@ Options, by the names `--render` uses where it has them: `dial` (ring, full, non
 time of the moment the change is handled (frames are posed about 25 ms ahead of that, so the
 picture steps back that far once), and the picture keeps still; `set samples` fixes the
 ray-traced paths a pixel each window frame traces, in place of `paths`, until `set samples
-auto` (the default), and isn't kept for the next launch. `get samples` gives the paths the last
-frame traced, whichever chose them; `stats` gives it too, as `paths`. A mistake gets `error: <what was wrong>` and changes
+auto` (the default), and isn't kept for the next launch. `get samples` gives the paths a pixel the
+window traces now, whichever chose them (a fixed count even while ray tracing is off); `stats` gives it too, as `paths`. A mistake gets `error: <what was wrong>` and changes
 nothing.
 
 A `frames` check (step 11a) answers how well the window kept up:

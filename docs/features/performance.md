@@ -25,8 +25,8 @@ In short:
 - **Heat changed little:** thermal pressure stayed "Nominal" through every run, including two
   minutes at 52–57 W.
 - **Fill the GPU (the default since step 12b) settles on 1 path a pixel at 120 fps, 3 at 60 and
-  8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate without missing
-  a refresh. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
+  8 at 30**, full screen with the whole movement, drawing 41–45 W at every rate, with 2 missed
+  refreshes in 15 s at 120 fps and none at 60 or 30. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
 
 ## How to use it
 
@@ -141,7 +141,7 @@ Mac, full screen:
 ### Filling the GPU
 
 Step 12b, full screen, from View → Reset View, 15 s runs (13 s of `powermetrics`), each after
-15 s for the budget to climb. One a Frame is the same as the 1-path rows above, measured again
+15 s for the budget to climb (5 s for One a Frame). One a Frame is the same as the 1-path rows above, measured again
 in the same session:
 
 | Ray Tracing Paths | Rate | Paths | fps | Missed | GPU ms | GPU W | Clock MHz | Idle |
@@ -224,7 +224,7 @@ second of frames at a time:
 After each change it waits half a second before judging again, so the frames traced with the
 old count have arrived and macOS has moved the GPU's clock. It climbs a path at a time rather
 than working out how many fit from one frame's times, because macOS slows the clock when the
-GPU has time to spare (below): at 60 fps one path's 5.5 ms at 990 MHz would predict room for
+GPU has time to spare (below): at 60 fps one path's 5.46 ms at 1011 MHz (step 11b-2) would predict room for
 far fewer paths than the 3 that fit at the top clock. A new frame rate or window size starts
 again from one path. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
 control channel, sets the count instead.
@@ -255,7 +255,7 @@ control channel, sets the count instead.
 - **Settling limits compared:** the saved recordings re-scored at 2, 2.5 and 3 levels (above) and
   at 4 (one-off, step 11b-2).
 - **Fill the GPU's rules:** `PathBudgetTests`, with made-up GPU times (rises, holds, never past
-  16, backs off on long frames, doesn't swing, drops to one after a failed frame, starts again
+  16, backs off on long frames but lets a lone slow frame pass, doesn't swing, drops to one after a failed frame, starts again
   for a new rate or size).
 - **Fill the GPU in the window:** the tables above (step 12b). Its View-menu item was read and
   chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
@@ -290,7 +290,7 @@ control channel, sets the count instead.
   low-power 30 fps was offered and not chosen.
 - **The budget climbs one path at a time and backs off on the mean or on long frames** (step
   12b): 80% and 92% of the frame, two long frames a half second and a 30 s hold are first
-  guesses; on the running window they gave the counts above without a missed refresh (measured
+  guesses; on the running window they gave the counts above with at most 2 missed refreshes in 15 s (measured
   before the long-frame rule was added in review; the run after it was disturbed by another app
   on the GPU, so the table wasn't taken again). Rejected:
   predicting the count from one frame's pass times, which macOS's clock changes mislead.

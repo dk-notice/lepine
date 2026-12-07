@@ -120,8 +120,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
   as one accumulation-tuning step.
 - Part paths with View → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
-  paths a pixel only, so at 120 fps full screen, where one path takes 89% of the frame, the
-  remaining 0.6 ms or so goes unused. A second path on part of the pixels (a checkerboard, or
+  paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
+  (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
   where the history is short, as in the grain entry above) would use it. For step 14: the
   accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
   weighting by paths would let a richer frame count for more.

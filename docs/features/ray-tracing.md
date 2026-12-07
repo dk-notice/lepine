@@ -168,7 +168,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`),
   `LepineApp.swift` (View → Ray Tracing, View → Denoiser, View → Ray Tracing Paths),
   `MovementView.swift`, `PathBudget.swift` (step 12b; how it decides:
-  [performance.md](performance.md), "Filling the GPU")
+  [performance.md](performance.md), "How Fill the GPU decides")
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of six `.metal` files
 - `Tests/RendererTests/RayTracingTests.swift`, `LiveRayTracingTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;

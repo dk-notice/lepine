@@ -175,7 +175,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   ray tracing. `PathBudgetTests` (step 12b): fed made-up GPU times, View → Ray Tracing Paths'
   budget starts at one path, adds paths while frames take under 80% of their time and holds
   below 92%, stays at one when one fills the frame, never passes 16, comes down when frames run
-  long, doesn't swing between two counts, drops to one after a failed frame, and starts again
+  long (on the mean, or two frames past the frame's time, while a lone slow frame is let pass),
+  doesn't swing between two counts, drops to one after a failed frame, and starts again
   for a new frame rate or window size but not for the display link's small wobble.
   `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.

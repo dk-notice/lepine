@@ -160,7 +160,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
     /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
     var fixedSamplesPerPixel: Int?
-    /// Paths a pixel the last ray-traced frame traced; 1 while not ray tracing.
+    /// Paths a pixel the coming ray-traced frame traces: the control channel's fixed count, or
+    /// else 1 while not ray tracing.
     private(set) var liveSamplesPerPixel = Lighting.liveSamplesPerPixel
     /// How many paths fit in a frame, while View → Ray Tracing Paths fills the GPU.
     private var pathBudget = PathBudget()
