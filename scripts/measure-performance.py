@@ -7,7 +7,7 @@
 #                                  [--only <label>] [--soak <seconds>]
 #   scripts/measure-performance.py --settling build/settle [--limit 2.5] [--only <label>]
 #
-# Before it: open the app with the control channel, full screen if that is what is measured
+# Settling times need `swift` (Xcode). Before it: open the app with the control channel, full screen if that is what is measured
 # (open build/Lepine.app --args --control; the script sets fullscreen on), keep the display awake
 # (caffeinate -d), and in another terminal start
 #   sudo powermetrics -i 1000 --samplers gpu_power,cpu_power,thermal -o build/powermetrics.txt
@@ -72,7 +72,10 @@ def send(*lines, timeout=80):
     """Sends lines on one connection and returns the replies, one per line."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         s.settimeout(timeout)
-        s.connect(SOCKET)
+        try:
+            s.connect(SOCKET)
+        except (ConnectionRefusedError, FileNotFoundError):
+            sys.exit(f"no control channel at {SOCKET}: open build/Lepine.app --args --control")
         s.sendall(("".join(line + "\n" for line in lines)).encode())
         data = b""
         while data.count(b"\n") < len(lines):
@@ -133,8 +136,11 @@ def power_samples(path):
 
 
 def power_over(path, start, end):
-    """Means of the samples that lie wholly inside [start, end], and the pressures seen."""
-    inside = [v for t, v in power_samples(path) if t - v["elapsed"] / 1000 >= start and t <= end]
+    """Means of the samples that lie wholly inside [start, end], and the pressures seen.
+    powermetrics stamps a sample's end to the whole second, so its real end may be up to 1 s
+    after the stamp."""
+    inside = [v for t, v in power_samples(path)
+              if t - v["elapsed"] / 1000 >= start and t + 1 <= end]
     if not inside:
         return None
     mean = {}
@@ -193,7 +199,8 @@ def settle(label, settings, folder, limit):
     send(f"still 256 {run}/still.png", f"camera yaw {yaw + 0.3}", timeout=120)
     time.sleep(1)  # frames drawn turned away, to settle from
     send(f"camera yaw {yaw}", f"record 120 {run}/frames", timeout=120)
-    result = subprocess.run(["swift", "-O", "scripts/settling-time.swift", f"{run}/frames",
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settling-time.swift")
+    result = subprocess.run(["swift", "-O", script, f"{run}/frames",
                              f"{run}/still.png", str(limit)], capture_output=True, text=True)
     last = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else result.stderr.strip()
     m = re.search(r"^settled at frame (\d+)", last)
@@ -203,14 +210,18 @@ def settle(label, settings, folder, limit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seconds", type=int, default=15)
+    parser.add_argument("--seconds", type=int, default=15, choices=range(1, 61), metavar="1-60",
+                        help="each run's `frames` check (the app takes 1 to 60 s)")
     parser.add_argument("--powermetrics")
     parser.add_argument("--only", help="run only the labels containing this text")
-    parser.add_argument("--soak", type=int, help="run the heaviest mode this many seconds")
-    parser.add_argument("--settling", metavar="FOLDER",
-                        help="measure settling times instead, keeping the frames in FOLDER")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--soak", type=int, help="run the heaviest mode this many seconds")
+    kind.add_argument("--settling", metavar="FOLDER",
+                      help="measure settling times instead, keeping the frames in FOLDER")
     parser.add_argument("--limit", type=float, default=2.5, help="settled within this many levels")
     args = parser.parse_args()
+    if args.soak and args.only:
+        parser.error("--soak runs one mode only; --only doesn't apply")
     if not os.path.exists(SOCKET):
         sys.exit(f"no control channel at {SOCKET}: open build/Lepine.app --args --control")
     # The view decides how many pixels are ray-traced, so every session measures the same one.
@@ -218,8 +229,10 @@ def main():
     send("set fullscreen on", "reset-view")
     time.sleep(3)  # the full-screen animation
     if args.soak:
+        # Each minute sets the same options again (samples dips to 1 and back for a moment), then
+        # waits the usual 5 s before its check.
         settings = MODES["ray-traced, accumulation"] + [("samples", "4"), ("frame-rate", "120")]
-        for n in range(max(1, args.soak // 60)):  # 5 s between minutes, settings unchanged
+        for n in range(max(1, args.soak // 60)):
             print_row(measure(f"soak, 4 samples @120, minute {n + 1}", settings, 60, args.powermetrics))
         return
     for label, settings in runs():
