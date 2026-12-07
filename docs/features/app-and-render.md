@@ -54,8 +54,8 @@ Tracing Paths how many paths a pixel the window traces ([Performance](performanc
 smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
 what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Frame Rate
 draws 120, 60 or 30 frames a second, kept between launches (fewer frames use less power but
-don't make each frame look better); View → Speed slows every window to 1/10 or 1/100 of real time, or back
-([Balance and hairspring](balance.md)), and always starts at Real Time. View → Show Statistics
+don't make each frame look better); View → Speed runs every window slower, faster or paused, and back to real time
+([Speed](speed.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
 second (below). Lepine → About Lepine shows the icon, the version, what Lepine is, the credits
 (with links) and the license. View → Enter Full Screen fills the screen. Closing the last window quits the app. If Metal can't start (for
@@ -173,7 +173,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   for target + the presentation delay (`PresentationDelay`): how long after its target a frame
   has really been reaching the screen, learned from Metal's presented handlers (smoothed over
   about 10 frames, learned again on a frame-rate change). For that moment `WindowRenderer`
-  reads the clock (`WatchClock`: the local time, or slowed time while View → Speed is slowed;
+  reads the clock (`WatchClock`: the local time, or another speed's time while View → Speed isn't Real Time;
   all windows share one), asks the scene for that time seen from the window's camera and passes
   it to the renderer. All windows share one renderer and one scene.
 - Below the screen's refresh rate (60 or 30 on a 120 Hz screen) the renderer presents each

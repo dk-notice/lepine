@@ -15,9 +15,8 @@ fork's notch, the safety roller with its crescent, the hairspring behind](../ima
 ## How to use it
 
 Run the app and look at the back. At real speed the balance's swing is visible, but each beat's
-lift is over within about a frame. View → Speed → 1/10 Speed or 1/100 Speed slows everything
-down (the hands too, so they fall behind the real time); View → Speed → Real Time jumps back to
-the real time. Stills work too, from the dial side with no dial, where the rollers aren't hidden
+lift is over within about a frame. View → Speed → 1/10 Speed, 1/100 Speed or 1/1000 Speed
+slows everything down, the hands too ([speed.md](speed.md)). Stills work too, from the dial side with no dial, where the rollers aren't hidden
 by the balance:
 
 ```
@@ -71,12 +70,6 @@ each with its own mesh built at start-up (`HairspringShape`, a strip swept along
 each frame draws the one nearest the balance's angle (`Hairspring.shapeIndex(for:)`). The inner
 end may then be up to 4.7° off the staff's angle, which doesn't show on the round collet.
 
-**Slow motion** is in the App module (`WatchClock`): while slowed, each frame's time is the time
-shown when the speed was chosen plus the real time since, times the speed. It is still worked out
-from the clock rather than added up frame by frame, so it can't drift. A fourth speed, stopped,
-is reached only over the control channel (`set speed stopped`). All windows share one
-clock.
-
 ## Files
 
 - `Sources/Movement/Balance.swift` (axis, rest angle, impulse pin, the fork driven by the pin,
@@ -84,10 +77,9 @@ clock.
   spiral and its shapes), `LeverEscapement.swift` (the swing, `forkAngle(drivenAt:)`),
   `PalletFork.swift` (horns, guard pin), `Calibre.swift` (`Pose.balanceAngle`), `Arbor.swift`
 - `Sources/Geometry/HairspringShape.swift`
-- `Sources/LepineApp/WatchClock.swift`, `LepineApp.swift` (View → Speed), `MovementView.swift`,
-  `MovementScene.swift` (draws the nearest hairspring)
+- `Sources/LepineApp/MovementScene.swift` (draws the nearest hairspring)
 - `Tests/MovementTests/BalanceTests.swift`, `Tests/GeometryTests/BalanceClearanceTests.swift`,
-  `Tests/GeometryTests/FlatOutlines.swift`, `Tests/AppTests/WatchClockTests.swift`
+  `Tests/GeometryTests/FlatOutlines.swift`
 
 ## How it was checked
 
@@ -110,8 +102,6 @@ clock.
   - Nothing on another arbor at the hairspring's heights reaches within 0.02 mm of it.
   - The balance's pieces, and the hairspring at both ends of the swing and at rest, are closed
     solids, faces outwards; the hairspring holds its length × width × height within 2%.
-- `WatchClockTests`: real time is the local time; 1/100 runs 0.1 s in 10 s and changing to 1/10
-  carries on from the time shown; back to real time shows the real time.
 - `TrainClearanceTests.unmeshedPartsDontTouch` covers the balance against every other arbor except
   the fork.
 - Stills from the back and the dial side through one beat (10:08:30.1595 to .1655) were looked
@@ -121,7 +111,6 @@ clock.
 
 ## Not checked
 
-- View → Speed in the running app: tried by hand only.
 - How smooth the balance and the breathing look at real speed: judged by eye only.
 - The clearance test samples one period at one time of day; every period is the same motion.
 
@@ -145,9 +134,6 @@ clock.
 - **Hairspring as 61 prebuilt shapes, the nearest drawn** (owner, 2026-12-04: meshes are built
   once). Each is a strip built directly, not an outline through ear clipping, which would take
   time in proportion to the square of its 2,800 points (step 5b).
-- **Slow motion is not kept between launches,** so Lepine always opens at the real time; going
-  back to real time jumps to the real time rather than carrying on from the slowed time (step 5b,
-  owner agreed the slow-motion choice 2026-12-05).
 - **Heights changed from the model:** the impulse pin's bottom raised from −1.30 to −1.20 so it
   stays above the guard pin; the pallet arbor's top lowered from −0.30 to −0.35 to clear the
   balance's rim (step 5b).

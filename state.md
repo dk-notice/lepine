@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 13a: the lamps cast shadows)
+Updated: 2026-12-07 (step 13c: speed choices)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -26,7 +26,8 @@ Keeping it short without losing anything:
   tagged `v1.1` and released on GitHub with a notarized app (`docs/howto.md`, "Releasing a
   version"). Batch v1.2 "Light and shadow" (re-read with the owner 2026-12-07, step 14a added):
   step 13a done (the studio's two bright lamps cast aimed shadows; [ray-tracing.md](docs/features/ray-tracing.md)).
-  Next: 13b (shadows without ray tracing) only if the owner still wants it after trying 13a,
+  Step 13c (speed choices, 1/1000 to ×3600 and Paused) moved forward and done at the owner's
+  request ([speed.md](docs/features/speed.md)). Next: 13b (shadows without ray tracing) only if the owner still wants it after trying 13a,
   else 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
@@ -114,8 +115,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 - During the lift the fork points at the impulse pin, set at 1.262 mm (not the model's 1.04) so
   it carries the fork exactly between the bankings; the horns are shaped to the pin's path
   (step 5b; [balance.md](docs/features/balance.md)).
-- Slow motion (View → Speed, owner agreed 2026-12-05) is the App's clock running slower from the
-  moment chosen; Movement still only takes a time, and real time is shown again on return.
+- View → Speed (slow motion agreed 2026-12-05, 1/1000 to ×3600 and Paused 2026-12-07) is the
+  App's clock running at another speed from the moment chosen; Movement still only takes a time,
+  and real time is shown again on return ([speed.md](docs/features/speed.md)).
 - Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
   only numbers are copied into the code (step 3; motion works added in step 4a).
 - Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch

@@ -35,7 +35,11 @@ bugs: they are under "Known limits" on the feature's page in
   (owner, 2026-12-07); advice given: if it repeats, try View → Lamp Shadows off for a while, to
   tell lamp shadows from the old fault. Next: run that measurement and the stills one with another
   app tracing, and with the display asleep, and count; if they fail, try the CPU's wait before
-  each window frame's surface pass (it costs the window its frame overlap).
+  each window frame's surface pass (it costs the window its frame overlap). Step 13c's full run
+  (no renderer change) failed once in another way: `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`
+  measured the matte floor under a closed roof at 83.0 with lamp shadows against 60.5 without;
+  the suite alone then passed 3 runs in 3. Possibly the same overlap fault (a wrong, too light
+  still), not reproduced.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
@@ -56,3 +60,18 @@ bugs: they are under "Known limits" on the feature's page in
   reads a history that was never written as if it were the last frame's. First fix to try:
   record the history and flip `current` just before the commit, or start the history again
   when a frame throws.
+
+- **No window at the first launch of a fresh build, once** (seen 2026-12-07, step 13c): `open
+  build/Lepine.app --args --control` started the app (the control channel answered "no Lepine
+  window open") but no window appeared for about 20 s; `open build/Lepine.app` again opened
+  one. Not reproduced in two more launches, one right after rebuilding the bundle. First guess:
+  the saved window frame's name had just changed (`docs/tweaks.md`), or window restoration.
+
+- **The barrel jumps 72° at midnight** (found 2026-12-07, step 13c's review; measured with a
+  throwaway test): `Calibre.pose` at 23:59:59.9999 and 00:00:00 differ by −1.257 rad (a fifth of
+  a turn) for the barrel; every other arbor is within 0.01 rad. The time wraps each day
+  (`WatchTime`) and the barrel doesn't make a whole number of turns a day. Once a day at real
+  time, but every 24 s at View → Speed → ×3600; the barrel is mostly under its bridge. First
+  fix to try: give the barrel's angle a period of a whole day (or of 12 hours), since nothing
+  models the mainspring running down yet.
+

@@ -157,6 +157,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         didSet { if frameRate != oldValue { applyFrameRate() } }
     }
     var clock = WatchClock()
+    /// The latest moment any window's frame has been posed for: up to a few tens of ms ahead of
+    /// now. A speed change starts from there, so the picture carries on from the time already on
+    /// screen rather than stepping back (at ×3600, 40 ms is 2.4 minutes; step 13c).
+    static var latestPosedDate = Date.distantPast
     /// View → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
     var effects = RayTracedEffects.all
@@ -333,7 +337,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let target = targetTimestamp ?? start
         // Posed for when it will be seen: the target plus the delay frames have been shown with.
         let posedFor = target + presentationDelay.seconds
-        let now = clock.time(at: Date(timeIntervalSinceNow: posedFor - start))
+        let posedDate = Date(timeIntervalSinceNow: posedFor - start)
+        Self.latestPosedDate = max(Self.latestPosedDate, posedDate)
+        let now = clock.time(at: posedDate)
         let recorder = frameCheck
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
         let fills = choosePaths(drawableSize: view.drawableSize)

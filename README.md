@@ -20,7 +20,8 @@ included.
   turning at its true rate with the clock, stepping 6 times a second.
 - **The escapement and balance:** the balance swinging with a breathing hairspring, its impulse
   pin flicking the pallet fork, which lets the escape wheel forward half a tooth at each beat.
-  View → Speed slows it to 1/10 or 1/100 to watch.
+  View → Speed slows it down (1/10, 1/100, 1/1000) to watch, speeds it up (×10, ×60, ×3600)
+  to see the hands and slow wheels turn, or pauses it; ⌘] and ⌘[ step faster and slower.
 - **The dial side:** the motion works, three blued hands showing local time, and a white dial
   with Roman numerals: an open chapter ring, a full dial or none (View → Dial).
 - **The frame:** the main plate and bridges with their ruby jewels, the balance's shock

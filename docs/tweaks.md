@@ -18,3 +18,10 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **The tracer's not-clear test in `throughClearPart` is written out** (step 12-1) rather than
   calling `isClear`, to keep the pictures unchanged: switch it to `isClear` when v1.2 changes the
   ray-traced pictures anyway.
+- **The window forgets its size when the window's contents change type** (seen 2026-12-07, step
+  13c): macOS saves the frame under a name SwiftUI builds from the view's full type
+  (`NSWindow Frame SwiftUI.WindowGroup<…>` in the app's defaults), so adding a modifier (step 13c's
+  window title, step 10's `.onReceive`) opens the next launch at the default size. Give the
+  window a fixed frame name (a `WindowGroup` id, or `setFrameAutosaveName` on the `NSWindow`)
+  and check the size survives a rebuild with a changed view.
+

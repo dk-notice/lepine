@@ -8,7 +8,7 @@ import SwiftUI
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Lamp Shadows, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, View → Reset View bringing the camera back,
+/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, fast motion or a pause (with View → Faster and Slower), View → Reset View bringing the camera back,
 /// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
 /// by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
@@ -56,7 +56,7 @@ struct LepineApp: App {
     /// How many ray-traced paths a pixel each window frame traces (step 12b): as many as fit by
     /// default, or one. Kept between launches.
     @AppStorage(ViewSettings.rayTracingPaths) private var rayTracingPaths = RayTracingPaths.fillGPU
-    /// Real time or slow motion, one clock for every window so they all show the same time. Not
+    /// Real time, slower, faster or paused, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
     /// One renderer and one scene, shared by every window. Created once; if Metal can't start,
@@ -87,6 +87,12 @@ struct LepineApp: App {
         return finishes
     }
 
+    /// From the moment the frames on screen were posed for, not from now, so the hands don't step
+    /// back (`WindowRenderer.latestPosedDate`).
+    private func changeSpeed(to speed: WatchClock.Speed) {
+        clock.setSpeed(speed, at: max(Date(), WindowRenderer.latestPosedDate))
+    }
+
     var body: some Scene {
         WindowGroup("Lepine") {
             switch drawing {
@@ -99,11 +105,13 @@ struct LepineApp: App {
                              effects: RayTracedEffects(reflections: reflections, lampShadows: lampShadows),
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
+                    // Away from real time the hands don't show the real time: the title says why.
+                    .navigationTitle(clock.speed == .realTime ? "Lepine" : "Lepine — \(clock.speed.title)")
                     // The control channel's `set speed`, by the same route as View → Speed.
                     .onReceive(NotificationCenter.default.publisher(for: .setSpeed)) { notification in
                         guard let raw = notification.userInfo?["speed"] as? Double,
                               let speed = WatchClock.Speed(rawValue: raw) else { return }
-                        clock.setSpeed(speed, at: Date())
+                        changeSpeed(to: speed)
                     }
             case .failure(let error):
                 Text("Lepine can't draw: \(String(describing: error))")
@@ -160,11 +168,19 @@ struct LepineApp: App {
                     Text("f/8").tag(Aperture.f8)
                     Text("f/4").tag(Aperture.f4)
                 }
-                Picker("Speed", selection: Binding(get: { clock.speed }, set: { clock.setSpeed($0, at: Date()) })) {
-                    Text("Real Time").tag(WatchClock.Speed.realTime)
-                    Text("1/10 Speed").tag(WatchClock.Speed.tenth)
-                    Text("1/100 Speed").tag(WatchClock.Speed.hundredth)
+                // Slowest to fastest, then Paused (step 13c); Faster and Slower step along the same order.
+                Picker("Speed", selection: Binding(get: { clock.speed }, set: { changeSpeed(to: $0) })) {
+                    ForEach(WatchClock.Speed.allCases.filter { $0 != .stopped }, id: \.self) { speed in
+                        Text(speed.title).tag(speed)
+                    }
+                    Text(WatchClock.Speed.stopped.title).tag(WatchClock.Speed.stopped)
                 }
+                Button("Faster") { if let faster = clock.speed.faster { changeSpeed(to: faster) } }
+                    .keyboardShortcut("]")
+                    .disabled(clock.speed.faster == nil)
+                Button("Slower") { if let slower = clock.speed.slower { changeSpeed(to: slower) } }
+                    .keyboardShortcut("[")
+                    .disabled(clock.speed.slower == nil)
                 Picker("Frame Rate", selection: $frameRate) {
                     Text("120 fps").tag(FrameRate.fps120)
                     Text("60 fps").tag(FrameRate.fps60)
