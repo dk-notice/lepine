@@ -6,7 +6,7 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1 in progress: steps 9, 10, 11a and 11b-1 done; next is step 11b-2.
+app. Batch v1.1 in progress: steps 9, 10, 11a and 11b done; next is step 12.
 
 ## Finished steps
 
@@ -39,6 +39,7 @@ app. Batch v1.1 in progress: steps 9, 10, 11a and 11b-1 done; next is step 11b-2
 | 9 | Panning: shift-drag or right-drag moves the orbit target, the grabbed point following the pointer, within 30 mm of the center; View → Reset View (⌘0); `OrbitCameraTests` |
 | 10 | Control channel: `--control` listens on an owner-only Unix socket for text lines: get and set every View option (full screen included), `stats`, `camera`, `reset-view`, `screenshot` of the presented frame, `time`; settings through the menus' user-defaults keys (`ViewSettings`); `ControlCommandTests`, `ControlChannelTests` |
 | 11a | Frame rate and frame timing: View → Frame Rate (120 / 60 / 30) and `set frame-rate`; frames drawn from a display link, each posed for its target plus the presentation delay learned from Metal (25 ms at 120 fps in a window), paced below the screen's rate; `frames <seconds>` over the control channel; GPU passes named; `FrameCheckTests`, `PresentationDelayTests` |
+| 11b-2 | Measurements: every mode at 120, 60 and 30 fps and 1, 2 and 4 paths a pixel, full screen, with GPU watts, clock and idle time from `powermetrics`; pass times cross-checked with `xctrace`; settling times within 2.5 levels; `scripts/measure-performance.py`; [performance.md](features/performance.md) |
 | 11b-1 | Measuring tools: each GPU pass timed from the timestamp counters (`PassTimer`; render passes by stage) with the thermal state, in `stats` and `frames`; `record <n> <folder>`, `still <samples> <path>`, `samples`, `speed stopped` over the control channel; `scripts/settling-time.swift`; `PassTimerTests` |
 
 ## Batch-end checks
@@ -370,7 +371,9 @@ outlines: re-read with the owner before each.
 Goals for frame rate and quality (owner, 2026-12-06): image quality first; by default the
 window uses all the GPU it has, so it looks better on faster GPUs years from now without a code
 change (as glclock did); every effect stays a View-menu switch, to turn on and off for fun. How
-fast the grain settles after a camera move depends on samples a second, not frames a second.
+fast the grain settles after a camera move depends on frames, not paths a pixel: about 45 frames
+whatever each traces, so 0.4 s at 120 fps and 1.4 s at 30; more paths a frame lower the grain
+left (measured in step 11b-2: [performance.md](features/performance.md)).
 
 - **11a — Frame rate and frame timing (done):** View → Frame Rate: 120 / 60 / 30 (30 for fun and low
   power: it doesn't improve the picture), also `set frame-rate` over the control channel. Old
@@ -379,27 +382,13 @@ fast the grain settles after a camera move depends on samples a second, not fram
   (not a separate `--measure-frames` launch, so 11b can measure mode after mode without
   relaunching): frames drawn, refreshes missed, GPU time, slowest frame preparation, how far
   posing missed the screen time. Each GPU pass named, for 11b's trace.
-- **11b — Measure:** watts as well as milliseconds, and what macOS can say about why (owner
-  agreed, 2026-12-06). Split (owner, 2026-12-06): 11b-1, the tools (done: per-pass GPU times,
+- **11b — Measure (done):** watts as well as milliseconds, and what macOS can say about why
+  (owner agreed, 2026-12-06). Split (owner, 2026-12-06): 11b-1, the tools (per-pass GPU times,
   thermal state, `record`, `still`, `samples`, a stopped watch, `scripts/settling-time.swift`;
-  [control-channel.md](features/control-channel.md), "Measuring"); 11b-2, the measurements below
-  with `powermetrics`, `xctrace` and `metalperftrace`, and the performance page.
-  - 11b-2: the owner runs `sudo powermetrics --samplers gpu_power,thermal` (types the password
-    once) while Claude steps the app through each mode over the control channel, at each frame
-    rate, and at `samples` 1, 2 and 4: GPU watts, clock speed and idle time, and thermal
-    pressure, beside `frames`' pass times. The clock should explain why the GPU time a frame
-    (each command buffer's start to end, added up) rose as the frame rate fell in 11a (4.7 ms
-    at 120 fps, 9.3 at 60, 11 at 30) and passed the 8.3 ms interval at 120 fps full screen while
-    every refresh was met (`app-and-render.md`, Known limits).
-  - 11b-2: `xctrace`'s Metal System Trace cross-checks the pass times (`gpucapture`'s traces
-    open only in Xcode); `metalperftrace listen` is tried, to see what it reports.
-  - 11b-2: a settling time for each mode and frame rate (`record` after a camera move against a
-    256-sample `still`, `scripts/settling-time.swift`), so steps 12b and 14 are judged by a
-    number; the limit in levels chosen from the first numbers. Not video export (step 17 stays
-    where it is, owner 2026-12-06): that renders offline and can't show the live window.
-  Results go on a performance page in `docs/features/`. Making the window smaller and enlarging it
-  with MetalFX stays parked unless the watts make a case for it (a third-size image enlarged
-  took 4.5 ms, against 3.1 ms to trace full size: `ray-tracing.md`).
+  [control-channel.md](features/control-channel.md), "Measuring"); 11b-2, the measurements, with
+  `powermetrics`, `xctrace` and `metalperftrace`, repeatable with `scripts/measure-performance.py`.
+  Results, and why a smaller image enlarged by MetalFX isn't worth building:
+  [performance.md](features/performance.md).
 - **12 — Cleanup:** the renderer items under "Hardening from the v1.0 code review" in
   `docs/ideas.md` (Swift and Metal struct layouts tested on the GPU, shader constants passed in
   rather than copied, `MovementScene` placement checked against `Calibre.transform`, one rule for
@@ -411,6 +400,9 @@ fast the grain settles after a camera move depends on samples a second, not fram
   before it overruns. The default; a View-menu choice keeps one sample a frame (lighter). Every
   existing switch stays. Replaces step 16's fixed presets (owner, 2026-12-06). Sizes its steps
   from 11b's numbers.
+  Measured in 11b-2 on the M4 Max, full screen: at 120 fps one path a pixel already fills the GPU
+  (idle 0.1%, 42 W), so there is room for more paths only at 60 fps (2 paths, 17 W) or 30 (4
+  paths, 23 W); each path costs about 3.2 ms; filling the GPU draws 52–59 W.
 
 Not built (owner, 2026-12-06): switching to a lighter mode on battery. The app isn't used on
 battery; View → Frame Rate (11a) covers it by hand.

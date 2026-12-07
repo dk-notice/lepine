@@ -166,7 +166,9 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    camera, `screenshot <absolute path>` for the window's frame exactly as drawn, `stats` for
    frames per second and GPU time, `frames <seconds>` for missed refreshes and how far poses
    missed the screen, `time` for the time the hands show, `record` and `still` for a settling
-   time ([control-channel.md](features/control-channel.md)). No desktop control needed. After a
+   time ([control-channel.md](features/control-channel.md)); `scripts/measure-performance.py`
+   steps it through every mode for watts and pass times ([performance.md](features/performance.md)).
+   No desktop control needed. After a
    crash, `open` may never start the app (macOS waits on its launch, seen once in step 11b);
    running `build/Lepine.app/Contents/MacOS/Lepine --control` in the background works. A
    sleeping display stops the window drawing mid-measurement: keep it awake with `caffeinate -d`
