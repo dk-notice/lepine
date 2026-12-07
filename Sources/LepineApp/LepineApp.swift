@@ -8,7 +8,7 @@ import SwiftUI
 /// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
 /// and the bluing, View → Ray Tracing, View → Lamp Shadows, View → Denoiser and View → Ambient Occlusion choosing how
 /// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, fast motion or a pause (with View → Faster and Slower), View → Reset View bringing the camera back,
+/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Resolution Scaling tracing a smaller picture for MetalFX to enlarge, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, fast motion or a pause (with View → Faster and Slower), View → Reset View bringing the camera back,
 /// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
 /// by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
@@ -57,6 +57,9 @@ struct LepineApp: App {
     /// How many ray-traced paths a pixel each window frame traces (step 12b): as many as fit by
     /// default, or one. Kept between launches.
     @AppStorage(ViewSettings.rayTracingPaths) private var rayTracingPaths = RayTracingPaths.fillGPU
+    /// Whether a ray-traced frame is traced smaller and enlarged by MetalFX (step 14a): Dynamic by
+    /// default, only when the frame rate falls well short (owner, 2026-12-07). Kept between launches.
+    @AppStorage(ViewSettings.resolutionScaling) private var resolutionScaling = ResolutionScaling.defaultChoice
     /// Real time, slower, faster or paused, one clock for every window so they all show the same time. Not
     /// kept between launches: Lepine always opens showing the real time.
     @State private var clock = WatchClock()
@@ -102,7 +105,7 @@ struct LepineApp: App {
                              finishes: finishes,
                              lighting: rayTracing ? .live(denoiser) : ambientOcclusion ? .studioWithOcclusion : .studio,
                              antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
-                             rayTracingPaths: rayTracingPaths,
+                             rayTracingPaths: rayTracingPaths, resolutionScaling: resolutionScaling,
                              effects: LightingEffects(reflections: reflections, lampShadows: lampShadows),
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
@@ -160,6 +163,14 @@ struct LepineApp: App {
                     Text("One a Frame").tag(RayTracingPaths.one)
                 }
                 .disabled(!rayTracing)
+                // With the accumulation only: MetalFX's denoiser and None stay full size (step 14a).
+                Picker("Resolution Scaling", selection: $resolutionScaling) {
+                    Text("Off").tag(ResolutionScaling.off)
+                    Text("Dynamic").tag(ResolutionScaling.dynamic)
+                    Text("50%").tag(ResolutionScaling.half)
+                    Text("33%").tag(ResolutionScaling.third)
+                }
+                .disabled(!rayTracing || denoiser != .accumulation)
                 Toggle("Ambient Occlusion", isOn: $ambientOcclusion)
                     .disabled(rayTracing)
                 Toggle("Antialiasing", isOn: $antialiasing)

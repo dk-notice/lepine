@@ -196,6 +196,8 @@ enum ControlOption: String, CaseIterable {
     case fullscreen
     /// View → Ray Tracing Paths (step 12b): fill the GPU, or one path a pixel.
     case paths
+    /// View → Resolution Scaling (step 14a): off, dynamic, 50 or 33.
+    case scaling
     /// Paths a pixel each ray-traced window frame traces: `get` gives the count traced now; `set`
     /// fixes it for measuring, in place of `paths`, until `set samples auto` (step 11b; not kept).
     case samples
@@ -210,6 +212,7 @@ enum ControlOption: String, CaseIterable {
         case .speed: WatchClock.Speed.allCases.map(\.name).joined(separator: "|")
         case .frameRate: FrameRate.allCases.map { String($0.rawValue) }.joined(separator: "|")
         case .paths: RayTracingPaths.allCases.map(\.rawValue).joined(separator: "|")
+        case .scaling: ResolutionScaling.allCases.map(\.rawValue).joined(separator: "|")
         case .samples: "auto|" + Self.sampleChoices.map(String.init).joined(separator: "|")
         case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
              .fullscreen: "on|off"
@@ -225,6 +228,7 @@ enum ControlOption: String, CaseIterable {
         case .speed: WatchClock.Speed(name: value) != nil
         case .frameRate: Int(value).flatMap(FrameRate.init(rawValue:)) != nil
         case .paths: RayTracingPaths(rawValue: value) != nil
+        case .scaling: ResolutionScaling(rawValue: value) != nil
         case .samples: value == "auto" || Self.sampleChoices.map(String.init).contains(value)
         case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
              .fullscreen: value == "on" || value == "off"
