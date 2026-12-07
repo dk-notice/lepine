@@ -3,9 +3,9 @@ import Foundation
 /// The pallet fork: the lever that rocks between two banking positions, letting the escape wheel
 /// forward half a tooth each time. Its two arms carry the ruby pallet stones, the **entry** stone
 /// (which the teeth reach first) and the **exit** stone, which take turns locking a tooth; its
-/// lever ends in the **notch** between two **horns**, where the balance's impulse pin will engage
+/// lever ends in the **notch** between two **horns**, where the balance's impulse pin engages
 /// it (`Balance`). Under the notch, the **guard pin** keeps the fork against its banking between
-/// beats (it would meet the balance's safety roller). How it moves: `Escapement`. Terms: `docs/how-it-works.md`.
+/// beats (it meets the balance's safety roller if the fork is jolted). How it moves: `Escapement`. Terms: `docs/how-it-works.md`.
 ///
 /// **Frame.** The fork's parts are given in its own frame: the pallet arbor's axis at the origin,
 /// +X along the lever towards the notch. The fork's angle (`LeverEscapement.forkAngle(at:)`) is the

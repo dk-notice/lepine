@@ -13,7 +13,7 @@ is off unless asked for.
 
 ```
 $ printf 'stats\ntime\n' | nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"
-fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
+fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 paths 1 failed 0 bad-paths 0 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 16:01:14.272
 ```
 
@@ -134,7 +134,7 @@ unoptimized, 60 full-screen frames took 3.5 minutes, optimized 3.5 s.
 `ControlChannel` is a Unix-domain socket: a file other programs on the Mac can connect to. Only
 the owner's account can open it (mode 0600, inside a folder only they can read), and it isn't a
 network port. A thread waits for connections, and each connection gets a thread that reads lines.
-For each line it waits up to 10 s for the reply (10 s plus the recording time for `frames`), then
+For each line it waits up to 10 s for the reply (10 s plus the recording time for `frames`, longer for `record` and `still`: Known limits), then
 answers `error: timed out`, so a client never hangs. A socket file left by an app that crashed is replaced. One that another running
 Lepine still answers is left alone, and the new app runs on without a channel.
 
@@ -157,8 +157,9 @@ acceleration-structure or blit pass is timed start to end; a render pass as its 
 its fragment stage, each start to end (Decisions). The buffer is read back when the frame's last
 command buffer completes, ticks turned into seconds against a CPU timestamp taken with them, and
 handed to the window with the frame's GPU time (`FrameTiming`). Frames are timed only when the
-window measures (the statistics overlay, `--control` or a `frames` check), and an untimed pass
-makes its encoder the plain way.
+window measures (the statistics overlay, `--control` or a `frames` check) or while Fill the GPU
+chooses the paths (View → Ray Tracing Paths, the default when ray-traced: [performance.md](performance.md)),
+and an untimed pass makes its encoder the plain way.
 
 `record` hands each of the window's next frames to the control channel as a screenshot would
 (below), and writes each PNG off the main thread as it arrives. `still` renders the window's
@@ -215,7 +216,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   each refuses the other's values
 - `WatchClockTests.stoppedHoldsTheTimeShown`
 - `FrameCheckTests`: what `frames` reports, from made-up frame times, including pass times
-  averaged and listed in frame order ([app-and-render.md](app-and-render.md))
+  averaged and listed in frame order, failed frames and dropped paths counted
+  ([app-and-render.md](app-and-render.md))
 - `PassTimerTests`: the passes of a ray-traced frame timed, each inside the frame's GPU time,
   and the passes of a studio-lit frame, with and without ambient occlusion; a render pass timed
   by its stages
@@ -275,8 +277,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   stored and has no effect, as in the menu.
 - With `--control`, frame statistics and pass times are gathered every frame and the drawable
   isn't framebuffer-only. Neither cost was measured. Without `--control` the drawable is
-  framebuffer-only, and statistics and pass times are gathered only while View → Show Statistics
-  is on.
+  framebuffer-only, and statistics are gathered only while View → Show Statistics is on; pass
+  times are also sampled every frame while Fill the GPU chooses the paths.
 - A pass's time counts any overlap with other work on the GPU, and depends on the GPU's clock,
   which macOS changes with the load.
 - `frames` reads the thermal state once, at its end.

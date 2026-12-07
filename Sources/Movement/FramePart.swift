@@ -1,4 +1,4 @@
-/// A fixed part of the frame: the main plate, a bridge, the balance cock (brass on the 6497), or a
+/// A fixed part of the frame: the main plate, a bridge, the balance cock (brass on the 6497, drawn rhodium-plated), or a
 /// fitting set in them: a jewel (ruby), a screw or a shock setting (steel). It doesn't move, so it
 /// is placed directly in the plate's frame. Its shape is a stack of **slabs**, each a flat region
 /// (`FlatRegion`) between two heights: a plate's sinks (pockets for the wheels) and a bridge's
@@ -58,7 +58,8 @@ public struct FramePart: Sendable {
     }
 
     public var name: String
-    public var slabs: [Slab]
+    /// Set only in the initializers: a turned part's slabs are its rings (`turning`).
+    public private(set) var slabs: [Slab]
     public var metal: TrainPart.Metal
     /// Set for a turned part (`init(_:turnedAbout:rings:metal:)`), whose slabs are its rings;
     /// set only there, so the rings drawn and the slabs tested stay one shape.

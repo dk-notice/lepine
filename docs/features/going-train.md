@@ -26,8 +26,9 @@ GoingTrain.axis(of: .third)                 // [-2.6623, -6.0741] mm
 for part in GoingTrain.parts { … }          // every wheel, pinion and arbor, with its heights
 ```
 
-`TrainPartShape.mesh(for:)` (Geometry) builds any part's mesh; the app draws each one on its
-arbor's axis, turned by the arbor's angle.
+`TrainPartShape.mesh(for:)` (Geometry) builds any part's mesh; the app draws each one where
+the calibre's frame tree puts it, turned by its arbor's angle plus its mounting angle
+(`Calibre.transform(of:in:)`).
 
 ## How it works
 

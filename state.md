@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 12b, the best the GPU can do)
+Updated: 2026-12-06 (step 12c, v1.1 batch-end checks)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -22,50 +22,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 is done: `main` is tagged `v1.0` (step 8c, 2026-12-06; 8a skipped, owner), and
-  published as a GitHub Release with a notarized app (`docs/howto.md`, "Releasing a version").
-  Part 2's
-  order is agreed (owner, 2026-12-06): batch v1.1 "Camera and performance" (steps 9–12), then
-  v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
-  (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b (measuring tools,
-  then the measurements: [performance.md](docs/features/performance.md)) are done. Step 12 is
-  split (owner, 2026-12-06): 12-1 (hardening), 12-2 (jewel surfaces), 12-3 (not-a-number
-  samples: the green patches fixed) and 12b (View → Ray Tracing Paths, filling the GPU) are
-  done. Batch v1.1's steps are all built: next its batch-end checks (`docs/howto.md`), then tag
-  `v1.1`, then the owner uses it and re-reads batch v1.2 with Claude.
-- What 11b-2 and 12b found that steers 14: Fill the GPU settles on 1, 3 and 8 paths a pixel at
-  120, 60 and 30 fps full screen (41–45 W); settling still takes 36–57 frames whatever the paths
-  (likely the accumulation's 32-frame cap, `TemporalAccumulation.maxFrames`; not tested), and
-  every frame counts alike in the accumulation whatever its paths (`docs/ideas.md`).
-  Re-measure with `scripts/measure-performance.py`.
-- GPU hangs now and then while drawing ray-traced frames (`docs/bugs.md`); step 12-3 showed
-  not-a-number rays weren't the cause. A measurement that sees one (`failed` or `bad-paths`
-  above 0 in `frames`; `scripts/measure-performance.py` marks the row `!`) is taken again. Keep
-  the display awake while measuring (`docs/howto.md`, "Checking it works").
+- Batch v1.1 "Camera and performance" (steps 9–12b) is done: batch-end checks in step 12c, `main`
+  tagged `v1.1` and released on GitHub with a notarized app (`docs/howto.md`, "Releasing a
+  version"). Next: the owner uses it, then re-reads batch v1.2 "Light and shadow" with Claude
+  (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on and why
+  step 14 matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
+- Open faults: GPU hangs now and then while drawing ray-traced frames, and GPU test suites that
+  fail now and then, likely when suites share the GPU (`docs/bugs.md`). A measurement that sees a failed frame or
+  a bad path is taken again ([performance.md](docs/features/performance.md)).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
-- What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
-  and the README. How to build, run and check it (including desktop control of
-  `build/Lepine.app`): `docs/howto.md`. Reference images and approving new ones: `docs/howto.md`,
-  "Writing a test". The running window can be driven and measured by text with `--control`
-  ([control-channel.md](docs/features/control-channel.md)); `docs/howto.md`, "Checking it works".
-- The older 6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
+- What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
+  build, run, check and measure it (desktop control, `--control`): `docs/howto.md`. The older
+  6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
   [calibres.md](docs/features/calibres.md).
-
-### Part 1 is done when (owner, 2026-12-04)
-
-- Lepine runs as a Mac window app on macOS 27, with full-screen mode.
-- It shows an ETA 6497-style movement: going train, escapement and balance, motion works and
-  hands, plates and bridges, jewels and winding wheels. One movement only: the ETA 6498 and a
-  Movement menu were taken out of Part 1 (owner, 2026-12-05).
-- The hands show local time, correct to the second, and stay correct over hours of running.
-- Every part turns at its true rate; the balance beats 21,600 times an hour (the 6497-2, owner,
-  2026-12-04; was 18,000 for the 6497-1).
-- Drag to orbit (dial side and back), scroll to zoom.
-- Brass, steel and ruby look convincing full-screen.
-- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped:
-  `docs/plan.md`, step 8).
-- Tests pass, docs are current, `main` is tagged `v1.0`.
 
 ## Decisions that steer future work
 
@@ -88,7 +58,6 @@ Only what a step in any area must respect, one line each, with who decided and w
   not Metal 4, because it is better documented and Metal 4 adds nothing visible here (owner,
   2026-12-04).
 - M3 or later required; hardware ray tracing and MetalFX may be used freely (owner, 2026-12-04).
-  Step 7 is split so a good-looking non-ray-traced version (7a) always exists to fall back to.
 - Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
   placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
   2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
@@ -103,8 +72,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   circular graining on the wheels), each switched in View → Finishes, all on by default (owner,
   2026-12-05); drawn as grooves worked out per pixel, not textures. Details:
   [finishes.md](docs/features/finishes.md).
-- Ray tracing: stills average 256 samples a pixel (7b-1); the window traces one a pixel at full
-  resolution and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
+- Ray tracing: stills average 256 samples a pixel (7b-1); the window traces every pixel at full
+  resolution (paths a pixel: View → Ray Tracing Paths, below) and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
   none being View-menu choices (MetalFX took 13 to 25 ms a frame and softened the picture);
   `--ray-tracing off` and View → Ray Tracing keep a non-ray-traced fallback (owner,
   2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
@@ -146,8 +115,6 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Dial: ring (open center, default), full or none, so the motion works can stay in view; white
   with Roman numerals and a railway track (owner, 2026-12-04). Details:
   [dial.md](docs/features/dial.md).
-- When a fact is uncertain (a spec, a count), look it up online first and use it if a source is
-  convincing; ask the owner only for decisions or conflicting sources (owner, 2026-12-04).
 
 ### Rules a step in any area can break
 

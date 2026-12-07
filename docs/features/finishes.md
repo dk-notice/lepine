@@ -57,7 +57,7 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
   edges stay plain.
 - **Studio light** (`StudioLight.h`, with and without ambient occlusion): the studio is read
   along the mirror direction of Filament's *bent normal*, the normal tilted across the grooves
-  towards the viewer by the anisotropy (Filament, "Anisotropic specular BRDF", after McAuley).
+  towards the viewer by the anisotropy, scaled down below roughness 0.2 (`saturate(5 · roughness)`) (Filament, "Anisotropic specular BRDF", after McAuley).
   The level of blur is still set by the roughness.
 - **Ray tracing** (`RayTracing.metal`): the surface pass stores the grooves as an angle in the
   surface's tangent plane (the normal image's fourth channel) and the anisotropy (the specular

@@ -60,8 +60,20 @@ struct PathBudget {
     private var periodStart: Double?
     private var gpuTimes: [Double] = []
     private var failed = false
+    /// After a failed frame, one path until this time, whatever starts the budget again (a new
+    /// rate or size, ray tracing switched off and on), or those would climb straight back.
+    private var failureHold: Double?
     /// A count that ran long, kept out of reach until the time given.
     private var ceiling: (paths: Int, until: Double)?
+
+    /// Starts again from one path (a new rate or size, or a frame that didn't ray-trace), keeping
+    /// a failed frame and its hold.
+    mutating func restart() {
+        let (failed, failureHold) = (self.failed, self.failureHold)
+        self = PathBudget()
+        self.failed = failed
+        self.failureHold = failureHold
+    }
 
     /// Notes one frame's GPU timing, arriving at `time` (seconds, any steady clock).
     mutating func record(_ timing: FrameTiming, at time: Double) {
@@ -76,11 +88,8 @@ struct PathBudget {
     mutating func update(at time: Double, interval: Double, width: Int, height: Int) -> Int {
         if let conditions, abs(interval / conditions.interval - 1) > 0.1
             || conditions.width != width || conditions.height != height {
-            // The work a path costs changes with the drawable's size, the room with the rate. A
-            // failed frame still holds it at one path.
-            let failed = failed
-            self = PathBudget()
-            self.failed = failed
+            // The work a path costs changes with the drawable's size, the room with the rate.
+            restart()
         }
         if conditions == nil {
             conditions = (interval, width, height)
@@ -90,16 +99,20 @@ struct PathBudget {
             // A frame failed on the GPU (a hang, `docs/bugs.md`): back to one path for a while, in
             // case long frames are the cause.
             failed = false
-            change(to: 1, ceiling: (2, time + Self.ceilingHold), at: time)
+            failureHold = time + Self.ceilingHold
+            change(to: 1, ceiling: nil, at: time)
             return paths
         }
+        if let failureHold, time >= failureHold { self.failureHold = nil }
         if let ceiling, time >= ceiling.until { self.ceiling = nil }
         guard let periodStart, time - periodStart >= Self.period, !gpuTimes.isEmpty else { return paths }
         let busy = gpuTimes.reduce(0, +) / Double(gpuTimes.count) / interval
         let long = gpuTimes.count { $0 > interval }
-        if busy > Self.full || long >= Self.longFrames, paths > 1 {
+        let tooMany = busy > Self.full || long >= Self.longFrames
+        if tooMany, paths > 1 {
             change(to: paths - 1, ceiling: (paths, time + Self.ceilingHold), at: time)
-        } else if busy < Self.roomy, paths < Self.most, paths + 1 < ceiling?.paths ?? .max {
+        } else if !tooMany, busy < Self.roomy, paths < Self.most, failureHold == nil,
+                  paths + 1 < ceiling?.paths ?? .max {
             change(to: paths + 1, ceiling: ceiling, at: time)
         } else {
             self.periodStart = nil

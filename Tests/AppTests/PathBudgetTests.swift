@@ -131,6 +131,27 @@ import Testing
         #expect(traced.last == 2)
     }
 
+    /// At one path, frames that keep running past the frame's time (every tenth takes 19.2 ms
+    /// of 16.7) don't make it climb, though the mean (43%) has room (v1.1 code review).
+    @Test func staysAtOnePathWhileFramesRunLong() {
+        var budget = PathBudget()
+        let traced = Self.run(&budget, gpu: GPU(base: 0.004, perPath: 0.0032, spike: (10, 0.012)), seconds: 10)
+        #expect(Set(traced) == [1])
+    }
+
+    /// The hold after a failed frame outlasts a restart (here a new window size), or a resize
+    /// would climb straight back to the count that hung (v1.1 code review).
+    @Test func aFailedFrameHoldsThroughARestart() {
+        var budget = PathBudget()
+        Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002, failsAt: 8), seconds: 9)
+        let traced = Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002), seconds: 28.9, start: 9,
+                              width: 1280, height: 800)
+        #expect(Set(traced) == [1])  // the hold runs to 38 s
+        let after = Self.run(&budget, gpu: GPU(base: 0.001, perPath: 0.002), seconds: 5, start: 38.5,
+                             width: 1280, height: 800)
+        #expect(after.last! > 1)
+    }
+
     /// One slow frame alone doesn't cost a path.
     @Test func aStraySlowFrameIsLetPass() {
         var budget = PathBudget()

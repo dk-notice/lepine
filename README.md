@@ -14,7 +14,7 @@ included.
 
 ![The dial side at 10:08:30, with the open chapter ring showing the motion works](docs/images/readme-dial.png)
 
-**Version 1.0.** What it shows:
+**Version 1.1.** What it shows:
 
 - **The going train** (barrel, center, third, fourth and escape wheels with their pinions), each
   turning at its true rate with the clock, stepping 6 times a second.
@@ -113,7 +113,7 @@ swift run Lepine --render frame.png --dial full         # dial: ring (default), 
 swift run Lepine --render frame.png --frame off         # without the plates, bridges, jewels and screws
 swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (View → Ray Tracing off)
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # the plain studio light
-swift run Lepine --render frame.png --ray-tracing window  # as the window draws it
+swift run Lepine --render frame.png --ray-tracing window  # as the window draws it with one path a pixel
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4

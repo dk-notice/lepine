@@ -33,7 +33,7 @@ let time = WatchTime(secondsSinceMidnight: 36_510.163)
 Escapement.balanceAngle(at: time)   // radians; ±280° swing, through center before each beat
 Escapement.forkAngle(at: time)      // the lever's direction, between its two bankings
 Escapement.trainBeats(at: time)     // 219,060 and a fraction: the escape wheel's advance in half-teeth
-Watch.pose(at: time).angle(of: .escape)   // every arbor's angle, from one search
+Calibre.eta6497.pose(at: time).angle(of: .escape)   // every arbor's angle, from one search
 ```
 
 ## How it works
@@ -64,7 +64,7 @@ each stone and the tip of each tooth on the fork's side of the wheel. Walking fr
 keeps track of which gap each stone is in. It starts afresh from the banking for each moment, so
 nothing carries over between frames and the time shown can't drift. The result is in half-teeth
 (`trainBeats`), and every arbor of the train turns from it through the gear ratios. One search
-serves every part of a frame (`Watch.pose(at:)`).
+serves every part of a frame (`Calibre.pose(at:)`; `Watch.pose(at:)` forwards to the 6497's).
 
 **After a beat.** The exit stone locks after even beats (midnight's included), the entry stone
 after odd ones. The escape wheel's teeth are set on its arbor (`Escapement.wheelMounting`) so
@@ -162,5 +162,5 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
   `beatCount(at:)` keeps its meaning (step 5a).
 - **The fork body is raised 0.08 mm** above the model's height to clear the escape wheel, which
   the model's fork cut into by 0.05 mm; the stones keep the model's heights (step 5a).
-- **One escapement search per frame** (`Watch.pose(at:)`): asking every part separately ran the
+- **One escapement search per frame** (`Calibre.pose(at:)`): asking every part separately ran the
   search about 30 times a frame (step 5a).

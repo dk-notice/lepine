@@ -76,8 +76,8 @@ to its right, that can be reached without crossing an edge. A point that an earl
 through the copy whose corner faces the hole. Then corners whose triangle contains no other point
 ("ears") are cut off one at a time. If a whole lap finds no ear, which happens only with points
 in a straight line, the flattest corner is cut. The method is slow (about n² for n points) but
-runs once. The whole `WheelShapeTests` suite, which builds each of the train's 9 wheels and
-pinions several times, ran in 0.71 s in a debug build (one-off, step 3).
+runs once. The whole `WheelShapeTests` suite, which then built each of the train's 9 wheels and
+pinions several times (13 gears now, with the motion works), ran in 0.71 s in a debug build (one-off, step 3).
 
 **The slab.** `Extrusion.mesh(of:thickness:)` puts the triangles at z = +thickness/2 (facing
 +Z) and, reversed, at −thickness/2 (facing −Z), and adds a side wall along every loop. The

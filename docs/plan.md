@@ -5,9 +5,9 @@ result), committed. Finished steps are listed in the table below. How each featu
 it was checked and why it is built that way (its "Decisions") is on its page in
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "^Step 7:"`).
 
-**Status:** Part 1 done, tagged `v1.0` (8a skipped) and released on GitHub with a notarized
-app. Batch v1.1's steps are all done (9 to 12b); next are its batch-end checks and the `v1.1`
-tag.
+**Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
+each version is released on GitHub with a notarized app. Next: the owner uses v1.1, then
+re-reads batch v1.2 with Claude.
 
 ## Finished steps
 
@@ -46,6 +46,7 @@ tag.
 | 12-2 | Jewel surfaces: jewels turned (`FramePart.Turning`, drawn by `TurnedShape`) as one closed surface, so ray-traced rubies have no faces inside them (clearer, deeper red); `Calibre.init` refuses a stacked ruby frame part; `TurnedShapeTests`, `RubyRefractionTests.aClearPartTurnedAsTwoRingsRendersAsOne`; `back-ring` reference re-approved (owner, 2026-12-06) |
 | 12-3 | Not-a-number samples: the accumulation keeps infinite and not-a-number values out of its mean (`AccumulationTests`); the tracer refuses untraceable rays and drops bad paths for the studio light, counted (`FrameTiming.badPaths`); `ggxHalfVector`'s sine clamped, the cause of the green patches (`BadPathTests`: 166 dropped paths in 240 frames before, 0 after); `failed` and `bad-paths` in `stats` and `frames` |
 | 12b | The best the GPU can do: View → Ray Tracing Paths, Fill the GPU (default) or One a Frame; `PathBudget` adds a path a pixel each second or so while frames take under 80% of their time, takes one away over 92% or on long frames; full screen on the M4 Max it settles on 1, 3 and 8 paths at 120, 60 and 30 fps (41–45 W); paths in the overlay, `stats`, `paths` and `samples auto` over the control channel; `PathBudgetTests`; [performance.md](features/performance.md) |
+| 12c | v1.1 batch-end checks: docs read against the code (four agents, then a check of the corrections), `state.md` trimmed, Metal validation, assets; from the fresh-eyes review the tracer's R2 sample points in fixed point (in floats they stood still after about 10 hours of a window's run; `SampleSequenceTests`), Fill the GPU holding at one path on long frames and keeping a failed frame's hold through restarts, ray-tracing images kept for two sizes; version 1.1, tagged `v1.1` and released |
 
 ## Batch-end checks
 
@@ -63,10 +64,36 @@ One line per check: when, what it covered, how many points came back and where e
   from a CAD mesh tracked. A further agent checked the corrections: 4 more fixed (2 state.md
   lines, 2 comments).
 
+- **v1.1 (step 12c, 2026-12-06).** Code-only read of the docs, four agents: general docs 8
+  points, app and ray-tracing pages 14, rendering pages 6, movement pages 8 (plus 5 stale code
+  comments); all fixed in the docs or comments but 4 that needed no change; `scripts/gpu-tests.txt`
+  gained `BadPathTests` and `AccumulationTests`. A further agent checked the corrections: 7 more
+  fixed. Fresh-eyes code review: 8 points; 5 fixed with tests where one fits (R2 sample points
+  in fixed point, `SampleSequenceTests`; two Fill the GPU faults, two `PathBudgetTests`;
+  ray-tracing images kept for two sizes; `FramePart.slabs` read-only), 2 to `bugs.md` (control
+  channel after a timeout, a frame failing part-way), 1 to `ideas.md` (a period after a gap).
+  `state.md` trimmed from 336 to 303 lines: "Now" rewritten as pointers, "Part 1 is done when"
+  moved to this file's Part 1, one untrue decision line corrected, one rule already in
+  `CLAUDE.md` removed. Metal validation (250 tests, six renders, the window in every mode): no
+  messages. Assets: nothing under `reference/` or from a CAD mesh tracked.
+
 # Part 1 — a first working version
 
-An open ETA 6497-style movement that keeps real time, viewed from any angle. Part 1 is done when
-the list under "Part 1 is done when" in `state.md` is met; then tag `v1.0`.
+An open ETA 6497-style movement that keeps real time, viewed from any angle. Part 1 was done
+(tagged `v1.0`) when all of these were met (owner, 2026-12-04):
+
+- Lepine runs as a Mac window app on macOS 27, with full-screen mode.
+- It shows an ETA 6497-style movement: going train, escapement and balance, motion works and
+  hands, plates and bridges, jewels and winding wheels. One movement only: the ETA 6498 and a
+  Movement menu were taken out of Part 1 (owner, 2026-12-05).
+- The hands show local time, correct to the second, and stay correct over hours of running.
+- Every part turns at its true rate; the balance beats 21,600 times an hour (the 6497-2, owner,
+  2026-12-04; was 18,000 for the 6497-1).
+- Drag to orbit (dial side and back), scroll to zoom.
+- Brass, steel and ruby look convincing full-screen.
+- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped,
+  step 8 below).
+- Tests pass, docs are current, `main` is tagged `v1.0`.
 
 Measurements come from the GrabCAD models in `reference/` (see `ASSETS.md`); each step that needs
 a number measures it there and notes the source in the code.
@@ -327,7 +354,7 @@ Split in three (2026-12-06):
 
 - **8a — Smoothness** (skipped, owner 2026-12-06): each frame posed at the moment it reaches the
   screen, and a one-minute frame-time check. Parked in `docs/ideas.md`; "Smooth at 120 Hz" in
-  `state.md`'s done-list stands as measured in step 7d-2 by View → Show Statistics, with no
+  Part 1's done-list (above) stands as measured in step 7d-2 by View → Show Statistics, with no
   frame-time test.
 - **8b — About and v1.0 dressing:** an About panel with credits, version 1.0 and an icon for
   `Lepine.app`, README screenshots; full-screen mode checked.
@@ -420,6 +447,8 @@ left (measured in step 11b-2: [performance.md](features/performance.md)).
   Measured in 11b-2 on the M4 Max, full screen: at 120 fps one path a pixel already fills the GPU
   (idle 0.1%, 42 W), so there is room for more paths only at 60 fps (2 paths, 17 W) or 30 (4
   paths, 23 W); each path costs about 3.2 ms; filling the GPU draws 52–59 W.
+- **12c — Batch-end checks and v1.1 (done):** the checks in `docs/howto.md` (below, "Batch-end
+  checks"), the fresh-eyes review's small fixes, version 1.1, the tag and a notarized release.
 
 Not built (owner, 2026-12-06): switching to a lighter mode on battery. The app isn't used on
 battery; View → Frame Rate (11a) covers it by hand.

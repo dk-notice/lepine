@@ -147,7 +147,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   sharp, a sharp part keeps its outline against a blurred one behind, and a blurred part in front
   veils a sharp one behind as a disc's segment does. `AmbientOcclusionTests`: a lone floor keeps
   the plain studio light with occlusion; beside a wall the floor darkens at least half as much as
-  ray-traced, while the floor far away and the wall's top don't. `LayoutCheckTests`: each
+  ray-traced, while the floor far away and the wall's top don't. `SampleSequenceTests`: the
+  tracer's R2 sample points stay spread far into a window's run (path numbers past 2^24).
+  `LayoutCheckTests`: each
   struct Swift fills in for the shaders has the same size and field offsets on both sides (read
   from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
   (`steelUnderFilm`, the finish codes, `opaqueParts`) are equal; the texture and buffer indices
@@ -163,11 +165,11 @@ Planned, by the step that adds them (`docs/plan.md`):
   `Tests/AppTests/References/`. `MovementSceneTests`: every drawn part sits where
   `Calibre.transform` puts it (within 1e-4, at a whole second and inside a beat), and each item
   keeps its identity when other parts are hidden or the hairspring changes shape.
-  `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, a beat
-  apart, drop no path as not finite (`FrameTiming.badPaths`).
+  `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
+  of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
-  wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
+  wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and
@@ -176,7 +178,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   budget starts at one path, adds paths while frames take under 80% of their time and holds
   below 92%, stays at one when one fills the frame, never passes 16, comes down when frames run
   long (on the mean, or two frames past the frame's time, while a lone slow frame is let pass),
-  doesn't swing between two counts, drops to one after a failed frame, and starts again
+  doesn't swing between two counts, drops to one after a failed frame and holds there
+  through a restart, stays at one while frames at one path run long, and starts again
   for a new frame rate or window size but not for the display link's small wobble.
   `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.

@@ -66,8 +66,9 @@ missing or comes after it; two frames turn with one arbor; the hairspring or dia
 exist; an arbor has no frame, or its frame is off its axis (or not at height 0); an arbor is
 neither geared nor the fork or balance; a part is on an arbor the calibre doesn't list; the
 hairspring's frame isn't with the balance's, or its shapes span another swing than the
-balance's; or the dial's frame and the hands aren't turned by
-the dial's angle.
+balance's; the dial's frame and the hands aren't turned by
+the dial's angle; or a clear ruby frame part is stacked from more than one slab instead of turned
+(`FramePart.Turning`).
 
 **Drawing.** `MovementScene` places each part through its arbor's frame. Movement works in double
 precision. The App takes the parent frames from Movement and does the part's own turn in single
