@@ -111,3 +111,13 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
     depth.write(float4(d.x), pixel);
     light.write(float4(exact + mean, 1), pixel);
 }
+
+#include "LayoutCheck.h"
+
+kernel void layoutOfAccumulation(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(AccumulationUniforms);
+    LAYOUT_FIELD(AccumulationUniforms, reset);
+    LAYOUT_FIELD(AccumulationUniforms, maxFrames);
+    LAYOUT_FIELD(AccumulationUniforms, depthTolerance);
+}

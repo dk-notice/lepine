@@ -564,3 +564,38 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     }
     light.write(float4(before + sum / float(trace.totalSamples), 1), pixel);
 }
+
+#include "LayoutCheck.h"
+
+// Also `opaqueParts`, the instance mask Swift calls `opaqueMask`.
+kernel void layoutOfRayTracing(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(InstanceData);
+    LAYOUT_FIELD(InstanceData, model);
+    LAYOUT_FIELD(InstanceData, baseColor);
+    LAYOUT_FIELD(InstanceData, metallic);
+    LAYOUT_FIELD(InstanceData, roughness);
+    LAYOUT_FIELD(InstanceData, reflectance);
+    LAYOUT_FIELD(InstanceData, mesh);
+    LAYOUT_FIELD(InstanceData, anisotropy);
+    LAYOUT_FIELD(InstanceData, finish);
+    LAYOUT_FIELD(InstanceData, filmThickness);
+    LAYOUT_FIELD(InstanceData, finishCenter);
+    LAYOUT_FIELD(InstanceData, absorption);
+    LAYOUT_FIELD(InstanceData, fluorescence);
+    LAYOUT_SIZE(MeshReference);
+    LAYOUT_FIELD(MeshReference, vertices);
+    LAYOUT_FIELD(MeshReference, indices);
+    LAYOUT_SIZE(TraceUniforms);
+    LAYOUT_FIELD(TraceUniforms, cameraPosition);
+    LAYOUT_FIELD(TraceUniforms, environmentTurn);
+    LAYOUT_FIELD(TraceUniforms, prefilteredLevels);
+    LAYOUT_FIELD(TraceUniforms, firstSample);
+    LAYOUT_FIELD(TraceUniforms, sampleCount);
+    LAYOUT_FIELD(TraceUniforms, totalSamples);
+    LAYOUT_FIELD(TraceUniforms, sequenceOffset);
+    LAYOUT_FIELD(TraceUniforms, fillsBackground);
+    LAYOUT_FIELD(TraceUniforms, writesStudioLight);
+    LAYOUT_FIELD(TraceUniforms, background);
+    out[n++] = opaqueParts;
+}

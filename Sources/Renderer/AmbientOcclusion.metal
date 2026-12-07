@@ -205,3 +205,20 @@ fragment LightWithMotion meshOccludedMotionFragment(SurfaceFragment in [[stage_i
     return withMotion(occludedLight(plainFragment(in), frame, draw, irradianceTerms, prefiltered, dfgTable,
                                     occlusion, targetSize), in, motion);
 }
+
+#include "LayoutCheck.h"
+
+kernel void layoutOfAmbientOcclusion(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(OcclusionUniforms);
+    LAYOUT_FIELD(OcclusionUniforms, cameraPosition);
+    LAYOUT_FIELD(OcclusionUniforms, forward);
+    LAYOUT_FIELD(OcclusionUniforms, right);
+    LAYOUT_FIELD(OcclusionUniforms, up);
+    LAYOUT_FIELD(OcclusionUniforms, tanHalfFieldOfView);
+    LAYOUT_FIELD(OcclusionUniforms, aspectRatio);
+    LAYOUT_FIELD(OcclusionUniforms, radius);
+    LAYOUT_FIELD(OcclusionUniforms, bias);
+    LAYOUT_FIELD(OcclusionUniforms, intensity);
+    LAYOUT_FIELD(OcclusionUniforms, largestPixelRadius);
+}

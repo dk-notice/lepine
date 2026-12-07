@@ -112,3 +112,52 @@ fragment float4 toneMapDepthOfFieldFragment(ScreenFragment in [[stage_in]],
     float3 light = composedLight(scene, depths, halved, blurred, lens, uint2(in.position.xy));
     return float4(pbrNeutral(light * tone.exposure), 1);
 }
+
+#include "LayoutCheck.h"
+
+// Also the constants MeshShading.h copies from Swift: the steel under a film (its bits), then
+// the finish codes.
+kernel void layoutOfShaders(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(MeshVertex);
+    LAYOUT_FIELD(MeshVertex, position);
+    LAYOUT_FIELD(MeshVertex, normal);
+    LAYOUT_SIZE(FrameUniforms);
+    LAYOUT_FIELD(FrameUniforms, viewProjection);
+    LAYOUT_FIELD(FrameUniforms, cameraPosition);
+    LAYOUT_FIELD(FrameUniforms, environmentTurn);
+    LAYOUT_FIELD(FrameUniforms, prefilteredLevels);
+    LAYOUT_SIZE(DrawUniforms);
+    LAYOUT_FIELD(DrawUniforms, model);
+    LAYOUT_FIELD(DrawUniforms, baseColor);
+    LAYOUT_FIELD(DrawUniforms, metallic);
+    LAYOUT_FIELD(DrawUniforms, roughness);
+    LAYOUT_FIELD(DrawUniforms, reflectance);
+    LAYOUT_FIELD(DrawUniforms, anisotropy);
+    LAYOUT_FIELD(DrawUniforms, finish);
+    LAYOUT_FIELD(DrawUniforms, filmThickness);
+    LAYOUT_FIELD(DrawUniforms, finishCenter);
+    LAYOUT_FIELD(DrawUniforms, absorption);
+    LAYOUT_FIELD(DrawUniforms, fluorescence);
+    LAYOUT_SIZE(ToneUniforms);
+    LAYOUT_FIELD(ToneUniforms, exposure);
+    LAYOUT_FIELD(ToneUniforms, background);
+    LAYOUT_FIELD(ToneUniforms, carriesBackground);
+    LAYOUT_SIZE(DepthOfFieldUniforms);
+    LAYOUT_FIELD(DepthOfFieldUniforms, focusDistance);
+    LAYOUT_FIELD(DepthOfFieldUniforms, blurScale);
+    LAYOUT_FIELD(DepthOfFieldUniforms, largestRadius);
+    LAYOUT_FIELD(DepthOfFieldUniforms, sampleDensity);
+    LAYOUT_FIELD(DepthOfFieldUniforms, carriesBackground);
+    LAYOUT_FIELD(DepthOfFieldUniforms, background);
+    LAYOUT_SIZE(MotionUniforms);
+    LAYOUT_FIELD(MotionUniforms, viewProjection);
+    LAYOUT_FIELD(MotionUniforms, previousViewProjection);
+    LAYOUT_FIELD(MotionUniforms, previousModel);
+    LAYOUT_FIELD(MotionUniforms, targetSize);
+    for (uint i = 0; i < 3; i++) out[n++] = as_type<uint>(steelUnderFilm[i]);
+    out[n++] = finishPlain;
+    out[n++] = finishCotesDeGeneve;
+    out[n++] = finishPerlage;
+    out[n++] = finishCircularGraining;
+}

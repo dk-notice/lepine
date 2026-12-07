@@ -146,3 +146,18 @@ kernel void resolveAntialiasing(texture2d<float, access::read> light [[texture(0
     nextHistory.write(float4(rgb, 1), pixel);
     output.write(float4(expand(rgb), 1), pixel);
 }
+
+#include "LayoutCheck.h"
+
+kernel void layoutOfAntialiasing(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(StillSampleUniforms);
+    LAYOUT_FIELD(StillSampleUniforms, first);
+    LAYOUT_FIELD(StillSampleUniforms, weight);
+    LAYOUT_FIELD(StillSampleUniforms, background);
+    LAYOUT_SIZE(AntialiasingUniforms);
+    LAYOUT_FIELD(AntialiasingUniforms, reset);
+    LAYOUT_FIELD(AntialiasingUniforms, currentWeight);
+    LAYOUT_FIELD(AntialiasingUniforms, clipWidth);
+    LAYOUT_FIELD(AntialiasingUniforms, background);
+}

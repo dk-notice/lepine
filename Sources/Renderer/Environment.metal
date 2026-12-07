@@ -113,3 +113,13 @@ kernel void integrateDFG(texture2d<float, access::write> target [[texture(0)]],
     }
     target.write(float4(r / float(sampleCount), 0, 0), gid);
 }
+
+#include "LayoutCheck.h"
+
+kernel void layoutOfEnvironment(device uint *out [[buffer(0)]]) {
+    uint n = 0;
+    LAYOUT_SIZE(PrefilterParameters);
+    LAYOUT_FIELD(PrefilterParameters, roughness);
+    LAYOUT_FIELD(PrefilterParameters, sampleCount);
+    LAYOUT_FIELD(PrefilterParameters, sourceTexelSolidAngle);
+}
