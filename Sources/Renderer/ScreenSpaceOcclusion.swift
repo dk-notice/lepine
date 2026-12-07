@@ -91,6 +91,7 @@ final class ScreenSpaceOcclusion {
         guard let images = images[SIMD2(width, height)], let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("ambient occlusion encoder")
         }
+        encoder.label = "Ambient occlusion"
         let forward = simd_normalize(camera.target - camera.position)
         let right = simd_normalize(simd_cross(forward, camera.up))
         var uniforms = OcclusionUniforms(

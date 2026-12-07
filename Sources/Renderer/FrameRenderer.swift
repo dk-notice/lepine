@@ -345,6 +345,7 @@ public final class FrameRenderer {
         guard let toneEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: screenPass) else {
             throw RendererError.setupFailed("tone-mapping encoder")
         }
+        toneEncoder.label = "Tone mapping"
         let clear = Self.backgroundClearColor
         var tone = ToneUniforms(exposure: Self.exposure,
                                 background: SIMD3(Float(clear.red), Float(clear.green), Float(clear.blue)),
@@ -399,7 +400,8 @@ public final class FrameRenderer {
             let occlusion = occlusion!
             try encodeMeshes(scene, frame: frame,
                              pass: try occlusion.distancePass(width: light.width, height: light.height),
-                             pipeline: occlusion.distancePipeline, commandBuffer: commandBuffer)
+                             pipeline: occlusion.distancePipeline, label: "Ambient occlusion depths",
+                             commandBuffer: commandBuffer)
             occlusionImage = try occlusion.encode(camera: scene.camera, aspectRatio: aspectRatio,
                                                   width: light.width, height: light.height,
                                                   commandBuffer: commandBuffer)
@@ -419,7 +421,8 @@ public final class FrameRenderer {
         lightPass.depthAttachment.storeAction = .dontCare
         lightPass.depthAttachment.clearDepth = 1
         try encodeMeshes(scene, frame: frame, pass: lightPass, pipeline: chosen, occlusion: occlusionImage,
-                         motion: motion.map { ($0.uniforms, $0.previousTransforms) }, commandBuffer: commandBuffer)
+                         motion: motion.map { ($0.uniforms, $0.previousTransforms) }, label: "Studio light",
+                         commandBuffer: commandBuffer)
     }
 
     /// Draws every item of `scene` into `pass` with a pipeline whose fragment function takes the
@@ -429,10 +432,11 @@ public final class FrameRenderer {
     private func encodeMeshes(_ scene: RenderScene, frame: FrameUniforms, pass: MTLRenderPassDescriptor,
                               pipeline: MTLRenderPipelineState, occlusion: MTLTexture? = nil,
                               motion: (uniforms: MotionUniforms, previousTransforms: [simd_float4x4])? = nil,
-                              commandBuffer: MTLCommandBuffer) throws {
+                              label: String, commandBuffer: MTLCommandBuffer) throws {
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             throw RendererError.setupFailed("render encoder")
         }
+        encoder.label = label
         var frame = frame
         var irradiance = environment.irradiance
         encoder.setRenderPipelineState(pipeline)
@@ -474,6 +478,7 @@ public final class FrameRenderer {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else {
             throw RendererError.setupFailed("supersampling encoder")
         }
+        encoder.label = "Still supersampling"
         var uniforms = StillSampleUniforms(first: first ? 1 : 0, weight: weight, background: Self.backgroundLight)
         encoder.setComputePipelineState(stillSamplePipeline)
         encoder.setTexture(light, index: 0)

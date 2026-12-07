@@ -28,7 +28,8 @@ import Testing
     @Test func mistakesAreRefusedWithAMessage() throws {
         for line in ["set dial square", "set frame yes", "set finishes cotes,stripes", "set speed 2",
                      "set nothing on", "get nothing", "set dial", "fly", "", "stats now", "time 12:00:00",
-                     "screenshot shot.png", "screenshot"] {
+                     "screenshot shot.png", "screenshot", "set frame-rate 90", "frames", "frames 0",
+                     "frames 61", "frames 1.5", "frames 10 20"] {
             guard case .failure(let error) = parse(line) else {
                 Issue.record("\"\(line)\" was accepted")
                 continue
@@ -69,5 +70,18 @@ import Testing
     /// The path is the rest of the line, so a folder with a space in its name works.
     @Test func screenshotTakesTheRestOfTheLine() {
         #expect(parse("screenshot /Users/a b/shot.png") == .success(.screenshot(path: "/Users/a b/shot.png")))
+    }
+
+    @Test func framesTakesWholeSecondsUpToAMinute() {
+        #expect(parse("frames 1") == .success(.frames(seconds: 1)))
+        #expect(parse("frames 60") == .success(.frames(seconds: 60)))
+        #expect(parse("set frame-rate 60") == .success(.set(.frameRate, "60")))
+    }
+
+    /// The channel waits for a `frames` reply as long as it records, plus its usual limit.
+    @Test func framesRepliesMayTakeTheirRecordingTime() {
+        #expect(ControlCommand.replyTimeout(for: "frames 30") == ControlChannel.replyTimeout + 30)
+        #expect(ControlCommand.replyTimeout(for: "stats") == ControlChannel.replyTimeout)
+        #expect(ControlCommand.replyTimeout(for: "frames 99") == ControlChannel.replyTimeout)
     }
 }

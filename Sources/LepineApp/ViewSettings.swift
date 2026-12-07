@@ -22,6 +22,7 @@ enum ViewSettings {
     static let antialiasing = "antialiasing"
     static let aperture = "aperture"
     static let showsStatistics = "showsStatistics"
+    static let frameRate = "frameRate"
 
     /// Each key's default, as stored: a Bool, or an enum's raw value.
     static var defaults: [String: Any] { [
@@ -37,6 +38,7 @@ enum ViewSettings {
         antialiasing: true,
         aperture: Aperture.off.rawValue,
         showsStatistics: false,
+        frameRate: FrameRate.defaultRate.rawValue,
     ] }
 
     /// The finishes' keys, in `Finishes.names`' order.

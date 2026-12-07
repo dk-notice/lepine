@@ -1,10 +1,11 @@
 import Foundation
 import MetalKit
+import QuartzCore
 import Movement
 import Renderer
 import SwiftUI
 
-/// The Metal view that fills the window, drawn by a `FrameRenderer` on every display refresh.
+/// The Metal view that fills the window, drawn by a `FrameRenderer` at View → Frame Rate's pace.
 /// Drag to orbit, shift-drag or right-drag to pan, scroll or pinch to zoom.
 struct MovementView: NSViewRepresentable {
     let renderer: FrameRenderer
@@ -15,6 +16,7 @@ struct MovementView: NSViewRepresentable {
     let lighting: Lighting
     let antialiasing: Bool
     let aperture: Aperture
+    let frameRate: FrameRate
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -25,14 +27,22 @@ struct MovementView: NSViewRepresentable {
         view.colorPixelFormat = FrameRenderer.colorPixelFormat
         view.depthStencilPixelFormat = FrameRenderer.depthPixelFormat
         view.depthStencilStorageMode = .memoryless
-        view.preferredFramesPerSecond = 120
+        // Drawn by the coordinator's display link rather than MTKView's own timer, so each frame
+        // knows when it will reach the screen (`WindowRenderer.attach(to:)`).
+        view.isPaused = true
+        view.enableSetNeedsDisplay = false
         // The control channel's screenshots copy the presented picture, which a framebuffer-only
         // drawable doesn't allow; it stays framebuffer-only (a little faster) without `--control`.
         // Read from the arguments: the view can be made before the channel has started.
         view.framebufferOnly = LepineMain.controlSocketPath == nil
         view.delegate = context.coordinator
         view.windowRenderer = context.coordinator
+        context.coordinator.attach(to: view)
         return view
+    }
+
+    static func dismantleNSView(_ view: OrbitingMTKView, coordinator: WindowRenderer) {
+        coordinator.detach()
     }
 
     func updateNSView(_ view: OrbitingMTKView, context: Context) {
@@ -42,6 +52,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.lighting = lighting
         context.coordinator.antialiasing = antialiasing
         context.coordinator.aperture = aperture
+        context.coordinator.frameRate = frameRate
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -121,6 +132,11 @@ final class OrbitingMTKView: MTKView {
 
 /// The clock and this window's camera: reads the time for each frame and hands the scene at that
 /// time, seen from the camera, to the renderer. Holds no drawing or watch logic of its own.
+///
+/// A display link paces the frames (step 11a). It says when the coming refresh will reach the
+/// screen, and each frame is posed for that moment rather than for when it happens to be
+/// prepared, which varies by a few milliseconds and made the balance judder (old step 8a; the
+/// display link's `targetTimestamp` is there for exactly this, per Apple's documentation).
 @MainActor
 final class WindowRenderer: NSObject, MTKViewDelegate {
     let renderer: FrameRenderer
@@ -132,6 +148,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     var lighting = Lighting.studio
     var antialiasing = true
     var aperture = Aperture.off
+    var frameRate = FrameRate.defaultRate {
+        didSet { if frameRate != oldValue { applyFrameRate() } }
+    }
     var clock = WatchClock()
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
     let history = FrameHistory()
@@ -148,6 +167,13 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// The render error last logged, so a failure repeated every frame is logged once (and again
     /// when it changes or comes back after a good frame), not 120 times a second.
     private var loggedError: String?
+    private weak var view: MTKView?
+    private var displayLink: CADisplayLink?
+    /// While the display link is drawing a frame: when that frame will reach the screen, on the
+    /// media clock (`CACurrentMediaTime`).
+    private var targetTimestamp: CFTimeInterval?
+    /// The control channel's `frames` check while it records (`checkFrames(for:)`).
+    private var frameCheck: FrameCheckRecorder?
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -155,6 +181,53 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    /// Starts drawing `view` from a display link: the view's own, which follows it from screen to
+    /// screen. The link holds this object until `detach()`.
+    func attach(to view: MTKView) {
+        self.view = view
+        let link = view.displayLink(target: self, selector: #selector(step(_:)))
+        link.add(to: .main, forMode: .common)  // .common: frames go on while a menu is open
+        displayLink = link
+        applyFrameRate()
+    }
+
+    func detach() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
+    private func applyFrameRate() {
+        let rate = Float(frameRate.rawValue)
+        displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        targetTimestamp = link.targetTimestamp
+        view?.draw()
+        targetTimestamp = nil
+    }
+
+    /// The seconds between frames: the chosen rate's, or the screen's if it refreshes more slowly.
+    private var refreshInterval: Double {
+        let screenRate = view?.window?.screen?.maximumFramesPerSecond ?? frameRate.rawValue
+        return max(frameRate.interval, 1 / Double(max(screenRate, 1)))
+    }
+
+    /// Records `seconds` of frames and reports how well they kept up, with the frame rate they
+    /// were measured at; nil if a check is already running.
+    func checkFrames(for seconds: Double) async -> (report: FrameCheck.Report, rate: Int)? {
+        guard frameCheck == nil else { return nil }
+        let interval = refreshInterval
+        let recorder = FrameCheckRecorder(interval: interval)
+        frameCheck = recorder
+        try? await Task.sleep(for: .seconds(seconds))
+        recorder.stopRecording()
+        frameCheck = nil
+        // The last frames' GPU times and presentations come a frame or two late.
+        try? await Task.sleep(for: .milliseconds(250))
+        return (recorder.report, Int((1 / interval).rounded()))
+    }
 
     private var measures: Bool { overlay != nil || LepineMain.controlSocketPath != nil }
 
@@ -182,11 +255,24 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     func draw(in view: MTKView) {
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable else { return }
-        let now = clock.time(at: Date())
+        let start = CACurrentMediaTime()
+        // Drawn outside the display link (AppKit may ask during a resize): posed for now.
+        let target = targetTimestamp ?? start
+        let now = clock.time(at: Date(timeIntervalSinceNow: target - start))
+        let recorder = frameCheck
         var gpuTimeHandler: (@Sendable (Double) -> Void)?
-        if measures {
-            let mailbox = gpuTimes
-            gpuTimeHandler = { mailbox.post($0) }
+        if measures || recorder != nil {
+            let mailbox = measures ? gpuTimes : nil
+            gpuTimeHandler = { seconds in
+                mailbox?.post(seconds)
+                recorder?.recordGPUTime(seconds)
+            }
+        }
+        if let recorder {
+            // Before the renderer presents it: a handler added after may miss the presentation.
+            drawable.addPresentedHandler { presented in
+                recorder.recordPresentation(target: target, presented: presented.presentedTime)
+            }
         }
         var captureHandler: (@Sendable (OffscreenImage) -> Void)?
         let handlers = pendingCaptures
@@ -203,6 +289,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                      history: history,
                                      gpuTimeHandler: gpuTimeHandler, captureHandler: captureHandler)
             if measures { updateStatistics(drawableSize: view.drawableSize) }
+            recorder?.recordPreparation(CACurrentMediaTime() - start)
             loggedError = nil
         } catch {
             // This frame wasn't drawn: its screenshots wait for the next one.
