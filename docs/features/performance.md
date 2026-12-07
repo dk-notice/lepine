@@ -274,8 +274,9 @@ Statistics (owner, 2026-12-07; not `scripts/measure-performance.py`):
 | 1280 × 800 points | about 4 million | 30 | 16 (the cap) | about 26, slowest about 30 |
 | Full screen, scaled mode | 6144 × 3456, about 21 million | 30 | 1 | about 30 (90% of the frame) |
 
-Full screen there, 60 and 120 fps can't hold even at one path a pixel: the reason for step 14a,
-dynamic resolution ([plan.md](../plan.md)).
+Full screen there, 60 and 120 fps can't hold even at one path a pixel: the reason for View →
+Resolution Scaling (step 14a, [resolution-scaling.md](resolution-scaling.md)), not yet tried on
+that Mac.
 
 ## How Fill the GPU decides
 
@@ -294,7 +295,9 @@ than working out how many fit from one frame's times, because macOS slows the cl
 GPU has time to spare (below): at 60 fps one path's 5.46 ms at 1011 MHz (step 11b-2) would predict room for
 far fewer paths than the 3 that fit at the top clock. A new frame rate or window size (any change of a pixel) starts
 again from one path, and so does a frame that isn't ray-traced: turning ray tracing off and on
-climbs from one again. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
+climbs from one again. While View → Resolution Scaling → Dynamic traces a smaller picture, the
+paths stay at one: paths go before pixels ([resolution-scaling.md](resolution-scaling.md)); with
+50% or 33% the budget judges at the traced size. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
 control channel, sets the count instead.
 
 ## Files
@@ -356,7 +359,9 @@ control channel, sets the count instead.
 ## Decisions
 
 - **Lamp shadows on by default although 120 fps full screen won't hold** (owner, 2026-12-07):
-  View → Lamp Shadows off brings it back; step 14a, dynamic resolution, is planned to.
+  View → Lamp Shadows off brings it back. View → Resolution Scaling → Dynamic doesn't step in
+  at about 104 fps: it scales only under 75% of the rate (owner, 2026-12-07); 50% holds 120
+  ([resolution-scaling.md](resolution-scaling.md)).
 
 - **Fill the GPU at every frame rate** (owner, 2026-12-06, step 12b): image quality first. A
   lower frame rate saves power only with One a Frame, the View-menu toggle; a separate
@@ -370,12 +375,13 @@ control channel, sets the count instead.
 - **Whole paths only** (step 12b): at 120 fps full screen there's no room for a second path;
   tracing a second on part of the pixels is parked in `docs/ideas.md`.
 
-- **A smaller image enlarged by MetalFX is not worth building on the M4 Max** (step 11b-2),
-  but is planned as step 14a for GPUs that can't hold the chosen rate at one path, such as the
-  M4 Pro above (owner, 2026-12-07). On the M4 Max the default already meets 120 fps full screen. Enlarging a third-size image alone took 4.5 ms at
-  3456 × 2234 in step 7b-2 ([ray-tracing.md](ray-tracing.md)), more than the 3.6 ms the whole
-  ray-tracing pass takes at 4112 × 2580, of which a third-size image would save about two thirds. Power falls far more
-  from a lower frame rate: 42 W at 120 fps, 8–12 W at 60.
+- **A smaller image enlarged by MetalFX only when the rate falls well short** (step 11b-2, then
+  step 14a): on the M4 Max it buys little. Step 11b-2 timed MetalFX's denoiser enlarging (4.5 ms
+  from a third at 3456 × 2234); step 14a's temporal scaler took about 3.7 ms at 50% full screen in
+  the running app, against 1.0 with blank inputs. It was built for GPUs that can't hold the chosen
+  rate at one path, such as the M4 Pro above (owner, 2026-12-07):
+  [resolution-scaling.md](resolution-scaling.md). Power falls far more from a lower frame rate:
+  42 W at 120 fps, 8–12 W at 60.
 - **Settling is judged within 2.5 levels of a 256-sample still** (step 11b-2): above
   accumulation's floor (1.4–1.7 levels at frame 119), below MetalFX's plateau (4.0). Reasons
   under "How it works".

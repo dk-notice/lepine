@@ -43,7 +43,8 @@ import simd
 
     @Test func accumulationStructsMatchSwift() throws {
         try Self.check("layoutOfAccumulation",
-                       Self.layout(AccumulationUniforms.self, \.reset, \.maxFrames, \.depthTolerance))
+                       Self.layout(AccumulationUniforms.self, \.reset, \.maxFrames, \.depthTolerance,
+                                   \.fillsBackground, \.background))
     }
 
     @Test func antialiasingStructsMatchSwift() throws {

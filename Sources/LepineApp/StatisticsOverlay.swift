@@ -47,10 +47,12 @@ final class StatisticsOverlay: NSView {
 
     /// The overlay's text, one line each: e.g. "120 fps", "GPU 4.5 ms, slowest 6.1 ms",
     /// "Ray-traced, accumulation, 3 paths, antialiased, f/8", "2560 × 1600 px". The paths a pixel
-    /// each frame traces when ray tracing (step 12b). "Antialiased" when the
+    /// each frame traces when ray tracing (step 12b), and the share of the width and height traced
+    /// when View → Resolution Scaling scales it, "1 path at 70%" (step 14a). "Antialiased" when the
     /// window's temporal antialiasing runs: not with MetalFX, which smooths edges itself, nor with
     /// no denoiser, which shows the raw grain. The aperture when depth of field is on.
-    static func text(for summary: FrameStatistics.Summary, lighting: Lighting, paths: Int = 1, antialiasing: Bool,
+    static func text(for summary: FrameStatistics.Summary, lighting: Lighting, paths: Int = 1, scale: Double = 1,
+                     antialiasing: Bool,
                      aperture: Aperture = .off, drawableSize: CGSize) -> String {
         let fps = String(format: "%.0f fps", summary.framesPerSecond)
         let gpu: String
@@ -62,9 +64,15 @@ final class StatisticsOverlay: NSView {
         let size = "\(Int(drawableSize.width)) × \(Int(drawableSize.height)) px"
         let antialiased = antialiasing && lighting != .live(.metalFX) && lighting != .live(.none)
         let lens = aperture == .off ? "" : ", " + aperture.rawValue
-        let traced = if case .live = lighting { paths == 1 ? ", 1 path" : ", \(paths) paths" } else { "" }
+        var traced = if case .live = lighting { paths == 1 ? ", 1 path" : ", \(paths) paths" } else { "" }
+        if case .live = lighting, scale < 1 { traced += " at \(percent(scale))" }
         return [fps, gpu, name(of: lighting) + traced + (antialiased ? ", antialiased" : "") + lens, size]
             .joined(separator: "\n")
+    }
+
+    /// A scale as a whole percentage: "70%", "33%".
+    static func percent(_ scale: Double) -> String {
+        "\(Int((scale * 100).rounded()))%"
     }
 
     static func name(of lighting: Lighting) -> String {

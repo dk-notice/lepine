@@ -13,7 +13,7 @@ is off unless asked for.
 
 ```
 $ printf 'stats\ntime\n' | nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"
-fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 paths 1 failed 0 bad-paths 0 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
+fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 paths 1 scale 100% failed 0 bad-paths 0 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 16:01:14.272
 ```
 
@@ -41,7 +41,7 @@ file, when it quits.
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in the View menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> scale <percent>% failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second; `scale` is the share of the width and height traced (View → Resolution Scaling) (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
 | `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> failed <n> bad-paths <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
@@ -55,7 +55,8 @@ Options, by the names `--render` uses where it has them: `dial` (ring, full, non
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
 `reflections` (off: View → Ray Tracing → Shadows), `lamp-shadows` (View → Lamp Shadows, with or without ray tracing), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (stopped, 1/1000, 1/100, 1/10, real-time, x10, x60, x3600: [speed.md](speed.md)), `frame-rate`
-(120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths) and
+(120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: View → Ray Tracing Paths), `scaling`
+(off, dynamic, 50, 33: View → Resolution Scaling, [resolution-scaling.md](resolution-scaling.md)) and
 `samples` (auto, 1, 2, 4, 8, 16). The others take `on` or
 `off`. `speed stopped` (View → Speed → Paused) holds the watch at the
 time of the latest frame posed when the change is handled (frames are posed a few tens of ms ahead
@@ -158,8 +159,10 @@ its fragment stage, each start to end (Decisions). The buffer is read back when 
 command buffer completes, ticks turned into seconds against a CPU timestamp taken with them, and
 handed to the window with the frame's GPU time (`FrameTiming`). Frames are timed only when the
 window measures (the statistics overlay, `--control` or a `frames` check) or while Fill the GPU
-chooses the paths (View → Ray Tracing Paths, the default when ray-traced: [performance.md](performance.md)),
-and an untimed pass makes its encoder the plain way.
+chooses the paths (View → Ray Tracing Paths, the default when ray-traced: [performance.md](performance.md))
+or Dynamic the size (View → Resolution Scaling), and an untimed pass makes its encoder the plain
+way. MetalFX's scaler and denoiser make their own encoders, so their time is in the frame's GPU
+time but in no pass.
 
 `record` hands each of the window's next frames to the control channel as a screenshot would
 (below), and writes each PNG off the main thread as it arrives. `still` renders the window's

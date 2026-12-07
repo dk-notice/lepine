@@ -45,7 +45,11 @@ bugs: they are under "Known limits" on the feature's page in
   run (no ray-tracing change) had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`
   find 1 of 999 stills different; the suite alone then passed. Its first full run on `main`
   after the merge hung in `RayTracingTests.finishedFloorsMatchTheStudioFromAnAngle`; the next
-  passed.
+  passed. Step 14a (2026-12-07, no change to stills): two full runs in a row each hung once in
+  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`. The suite alone then failed 3 of
+  4 runs on the step's branch and 4 of 4 on `main`, each with a hang or a different still, far
+  more often than the 0 in 6 measured that morning. Lepine wasn't running. Something on this Mac
+  that day made it much worse; what is not known.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task

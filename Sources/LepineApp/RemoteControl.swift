@@ -75,6 +75,7 @@ enum RemoteControl {
             }
             parts.append("size \(Int(size.width))x\(Int(size.height))")
             parts.append("paths \(try window().renderer.liveSamplesPerPixel)")
+            parts.append("scale \(StatisticsOverlay.percent(try window().renderer.liveScale))")
             parts.append("failed \(summary.failedFrames) bad-paths \(summary.badPaths)")
             parts.append("thermal \(FrameCheck.thermalText(ProcessInfo.processInfo.thermalState))")
             let passes = FrameCheck.passesText(summary.passes)
@@ -199,6 +200,7 @@ enum RemoteControl {
         case .speed: return try window().renderer.clock.speed.name
         case .fullscreen: return try window().window.styleMask.contains(.fullScreen) ? "on" : "off"
         case .paths: return defaults.string(forKey: ViewSettings.rayTracingPaths) ?? ""
+        case .scaling: return defaults.string(forKey: ViewSettings.resolutionScaling) ?? ""
         case .samples: return String(try window().renderer.liveSamplesPerPixel)
         }
     }
@@ -229,6 +231,7 @@ enum RemoteControl {
             let window = try window().window
             if window.styleMask.contains(.fullScreen) != on { window.toggleFullScreen(nil) }
         case .paths: defaults.set(value, forKey: ViewSettings.rayTracingPaths)
+        case .scaling: defaults.set(value, forKey: ViewSettings.resolutionScaling)
         case .samples:
             // Not kept: a measuring setting. "auto" hands the count back to View → Ray Tracing Paths.
             try window().renderer.fixedSamplesPerPixel = Int(value)

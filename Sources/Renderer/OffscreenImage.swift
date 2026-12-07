@@ -50,11 +50,12 @@ public struct OffscreenImage: Sendable {
 
 extension FrameRenderer {
     /// Renders `scene` into a texture of the given size, lit as `lighting` asks, and reads it back.
-    /// `antialiasing`, `history`, `liveSamplesPerPixel`, `effects` and `timingHandler` as for `renderFrame`:
+    /// `antialiasing`, `history`, `liveSamplesPerPixel`, `liveScale`, `effects` and `timingHandler` as for `renderFrame`:
     /// pass the same history to a run of frames to render them as a window would.
     public func renderOffscreen(_ scene: RenderScene, width: Int, height: Int, lighting: Lighting = .studio,
                                 antialiasing: Bool = true, history: FrameHistory? = nil,
-                                liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: LightingEffects = .all,
+                                liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, liveScale: Double = 1,
+                                effects: LightingEffects = .all,
                                 timingHandler: (@Sendable (FrameTiming) -> Void)? = nil) throws -> OffscreenImage {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
@@ -72,7 +73,7 @@ extension FrameRenderer {
         pass.colorAttachments[0].texture = texture
         pass.depthAttachment.texture = depth
         let commandBuffers = try renderFrame(scene, into: pass, lighting: lighting, antialiasing: antialiasing,
-                                             history: history, liveSamplesPerPixel: liveSamplesPerPixel,
+                                             history: history, liveSamplesPerPixel: liveSamplesPerPixel, liveScale: liveScale,
                                              effects: effects,
                                              timingHandler: timingHandler)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first

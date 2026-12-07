@@ -26,6 +26,7 @@ enum ViewSettings {
     static let showsStatistics = "showsStatistics"
     static let frameRate = "frameRate"
     static let rayTracingPaths = "rayTracingPaths"
+    static let resolutionScaling = "resolutionScaling"
 
     /// Each key's default, as stored: a Bool, or an enum's raw value.
     static var defaults: [String: Any] { [
@@ -45,6 +46,7 @@ enum ViewSettings {
         showsStatistics: false,
         frameRate: FrameRate.defaultRate.rawValue,
         rayTracingPaths: RayTracingPaths.fillGPU.rawValue,
+        resolutionScaling: ResolutionScaling.defaultChoice.rawValue,
     ] }
 
     /// The finishes' keys, in `Finishes.names`' order.

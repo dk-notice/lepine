@@ -145,6 +145,12 @@ public final class FrameRenderer {
     /// `liveSamplesPerPixel`: paths a pixel each `Lighting.live` frame traces (step 11b's
     /// measurements, and step 12b's budget). Ignored by other lightings.
     ///
+    /// `liveScale`: the share of the target's width and height a `Lighting.live` frame with the
+    /// accumulation traces (step 14a, dynamic resolution), from 1 (every pixel) down to a third;
+    /// under 1, MetalFX's temporal scaler enlarges the accumulated light to the target's size, in
+    /// place of the temporal antialiasing (`TemporalScaler`). Ignored by other lightings and
+    /// denoisers.
+    ///
     /// `effects`: whether parts are seen in reflections (ray-traced lightings only) and whether the
     /// lamps cast their shadows: aimed shadow rays when ray-traced (step 13a), shadow maps when
     /// studio-lit (step 13b-1) (`LightingEffects`).
@@ -163,7 +169,8 @@ public final class FrameRenderer {
     public func renderFrame(_ scene: RenderScene, into pass: MTLRenderPassDescriptor, lighting: Lighting = .studio,
                             antialiasing: Bool = true, drawable: MTLDrawable? = nil,
                             minimumPresentationInterval: Double? = nil, history: FrameHistory? = nil,
-                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, effects: LightingEffects = .all,
+                            liveSamplesPerPixel: Int = Lighting.liveSamplesPerPixel, liveScale: Double = 1,
+                            effects: LightingEffects = .all,
                             timingHandler: (@Sendable (FrameTiming) -> Void)? = nil,
                             captureHandler: (@Sendable (OffscreenImage?) -> Void)? = nil) throws -> [MTLCommandBuffer] {
         guard let target = pass.colorAttachments[0].texture else {
@@ -326,19 +333,30 @@ public final class FrameRenderer {
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
-            let previous = history.previousFrame(size: size, identities: identities, lighting: lighting,
+            // Traced smaller and enlarged by MetalFX (step 14a), or at the target's size. While a
+            // window's new scaler is being made, at the size its last one takes, or full size.
+            let scaler = denoiser == .accumulation && liveScale < 1
+                ? try history.scaler(input: Self.tracedSize(width: width, height: height, scale: liveScale),
+                                     output: size, device: device) : nil
+            let scaled = scaler != nil
+            let traced = scaler.map { SIMD2($0.inputWidth, $0.inputHeight) } ?? size
+            // Keyed by the traced size, so a new scale starts the history afresh.
+            let previous = history.previousFrame(size: traced, identities: identities, lighting: lighting,
                                                  antialiased: antialiasing, effects: effects)
             // Nil while the window is being resized (`FrameHistory.metalFX`): shown undenoised.
             let metalFX = denoiser == .metalFX
                 ? try history.metalFX(width: width, height: height, device: device) : nil
             // Antialiased after the accumulation. MetalFX smooths edges itself, and None shows the
             // raw grain, a debugging aid the antialiasing would average away.
-            let temporal = antialiasing && denoiser == .accumulation
+            let temporal = antialiasing && denoiser == .accumulation && !scaled
             // Jittered for MetalFX or the antialiasing, which turn the moving samples into smooth
             // edges; shown without either, the jitter would make every edge shimmer. Not on a
             // frame that starts afresh: shown alone, it would sit off the pixels' centers.
-            let jitter = previous != nil && (metalFX != nil || temporal) ? history.jitter : .zero
-            frame.viewProjection = Self.jittered(unjittered, by: jitter, width: width, height: height)
+            // (In traced pixels; a scaled frame is jittered for MetalFX's scaler, which needs it to
+            // rebuild detail, unless antialiasing is off.)
+            let jitter = previous != nil && (metalFX != nil || temporal || (scaled && antialiasing))
+                ? history.jitter : .zero
+            frame.viewProjection = Self.jittered(unjittered, by: jitter, width: traced.x, height: traced.y)
             let samples = max(liveSamplesPerPixel, 1)
             let request = RayTracedLighting.Request(
                 samplesPerPixel: samples,
@@ -350,13 +368,26 @@ public final class FrameRenderer {
             let targets: RayTracedLighting.Targets
             (targets, commandBuffers, badPaths) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
-                width: width, height: height, request: request,
+                width: traced.x, height: traced.y, request: request,
                 queue: commandQueue, depthState: depthState)
+            depths = targets.depths
             if denoiser == .accumulation {
-                let accumulation = try history.accumulation(width: width, height: height, device: device)
-                try accumulation.encode(targets, reset: previous == nil, pipeline: rayTracing!.accumulatePipeline,
+                let accumulation = try history.accumulation(width: traced.x, height: traced.y, device: device)
+                try accumulation.encode(targets, reset: previous == nil, background: scaled ? Self.backgroundLight : nil,
+                                        pipeline: rayTracing!.accumulatePipeline,
                                         into: commandBuffers.last!, timing: timing)
                 light = accumulation.light
+                if let scaler {
+                    scaler.encode(light: light, targets: targets, jitter: jitter, resetHistory: previous == nil,
+                                  into: commandBuffers.last!)
+                    light = scaler.output
+                    carriesBackground = true
+                    if fNumber != nil {
+                        if depthOfField == nil { depthOfField = try DepthOfField(device: device, library: library) }
+                        depths = try depthOfField!.enlarged(targets.depths, width: width, height: height,
+                                                            into: commandBuffers.last!, timing: timing)
+                    }
+                }
             } else if let metalFX {
                 metalFX.encode(targets, jitter: jitter, view: view, projection: projection,
                                resetHistory: previous == nil, into: commandBuffers.last!)
@@ -374,8 +405,7 @@ public final class FrameRenderer {
                 carriesBackground = true
             }
             history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
-                           size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
-            depths = targets.depths
+                           size: traced, lighting: lighting, antialiased: antialiasing, effects: effects)
         }
 
         let commandBuffer = commandBuffers.last!
@@ -606,6 +636,14 @@ public final class FrameRenderer {
         }
         sceneTargets[size] = texture
         return texture
+    }
+
+    /// The size a ray-traced window frame at `scale` of the target's width and height is traced at:
+    /// rounded up, so MetalFX never enlarges by more than it allows (`TemporalScaler.largestScale`).
+    public static func tracedSize(width: Int, height: Int, scale: Double) -> SIMD2<Int> {
+        let scale = max(scale, 1 / Double(TemporalScaler.largestScale))
+        return SIMD2(max(Int((Double(width) * scale).rounded(.up)), 1),
+                     max(Int((Double(height) * scale).rounded(.up)), 1))
     }
 
     /// `projection` (or a whole view-projection) with the image shifted by `jitter` pixels (+x

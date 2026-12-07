@@ -31,7 +31,9 @@ step 13a, and a full-screen frame takes about 2 ms less on an M4 Max. **View →
 (the default), MetalFX or None. **View → Ray Tracing Paths** picks how many paths a pixel each
 frame traces: Fill the GPU (the default) adds paths while the GPU has time to spare, so a lower
 frame rate or a smaller window gives a less grainy picture; One a Frame keeps one, for less
-power. All are kept between launches; Denoiser and Ray Tracing Paths are greyed out while ray
+power. **View → Resolution Scaling** traces a smaller picture for MetalFX to enlarge, by default
+only when the frame rate falls well short ([Resolution scaling](resolution-scaling.md)). All are
+kept between launches; Denoiser, Ray Tracing Paths and Resolution Scaling are greyed out while ray
 tracing is off. Lamp Shadows also works with ray tracing off, by shadow maps of the lamps and
 the softbox ([Cast shadows](cast-shadows.md)). View → Show Statistics shows the paths each frame traces.
 
@@ -403,7 +405,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **The lamps are the pixels over 50 times the mean** (step 13a): the two small lamps; with the
   large softbox too (10 or 20) the window's grain doubled.
 - **View → Lamp Shadows is its own switch, on by default** (owner, 2026-12-07): about 2 ms a
-  frame full screen, so 120 fps full screen won't hold on an M4 Max until step 14a.
+  frame full screen, so 120 fps full screen doesn't hold on an M4 Max (about 104 fps). View →
+  Resolution Scaling → Dynamic doesn't step in there (it scales only under 75% of the rate);
+  50% holds 120 ([resolution-scaling.md](resolution-scaling.md)).
 - **Shadows and Reflections, or Shadows** (owner, 2026-12-05 and 2026-12-07): a look choice,
   not a power one; kept as the old `rayTracing` setting plus `reflections`, so the older on/off
   setting and `set ray-tracing` stay as they were.

@@ -24,6 +24,8 @@ import Testing
         #expect(parse("  set   dial   none ") == .success(.set(.dial, "none")))
         #expect(parse("set paths one") == .success(.set(.paths, "one")))
         #expect(parse("set samples auto") == .success(.set(.samples, "auto")))
+        #expect(parse("set scaling 33") == .success(.set(.scaling, "33")))
+        #expect(parse("set scaling dynamic") == .success(.set(.scaling, "dynamic")))
     }
 
     /// A wrong value, option or command changes nothing and says what was expected.
@@ -32,7 +34,7 @@ import Testing
                      "set nothing on", "get nothing", "set dial", "fly", "", "stats now", "time 12:00:00",
                      "screenshot shot.png", "screenshot", "set frame-rate 90", "frames", "frames 0",
                      "frames 61", "frames 1.5", "frames 10 20", "set samples 3", "set samples 32",
-                     "set paths 2", "set paths auto", "set samples fill",
+                     "set paths 2", "set paths auto", "set samples fill", "set scaling 70", "set scaling 50%",
                      "set speed paused", "record", "record 10", "record 0 /tmp/a", "record 121 /tmp/a",
                      "record 10 frames", "still", "still 256", "still 0 /tmp/a.png", "still 256 a.png"] {
             guard case .failure(let error) = parse(line) else {

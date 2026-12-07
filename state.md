@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 13b-2: GTAO)
+Updated: 2026-12-07 (step 14a: resolution scaling)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -31,13 +31,16 @@ Keeping it short without losing anything:
   (without ray tracing the softbox and two lamps cast soft shadows by shadow maps;
   [cast-shadows.md](docs/features/cast-shadows.md)); 13b-2 done (GTAO in place of SAO, set against ray
   tracing, the back's dark halos gone; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
-  Next: 14a (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  Step 14a done (View → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
+  not yet tried on the owner's M4 Pro with the 5K display, the case it was built for.
+  Next: 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
   fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain: one in about
   6,600 stills, but on 2026-12-07 a full test run hung in some GPU test about half the time,
-  with or without step 13a; a failed run is run again. `docs/bugs.md` says what to try next. Close
+  with or without step 13a, and during step 14a `RepeatedRenderTests` alone failed 4 of 4 runs
+  on `main` too; a failed run is run again. `docs/bugs.md` says what to try next. Close
   Lepine before measuring: it fills the GPU by default. Tests run one at a time
   ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
   path is taken again ([performance.md](docs/features/performance.md)).
@@ -91,6 +94,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
   GPU it has, so it improves on faster GPUs without a code change; every effect stays a
   View-menu switch; View → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
+- View → Resolution Scaling: Off, Dynamic (default), 50%, 33%; Dynamic scales only when frames
+  fall under 75% of the chosen rate, never below half, paths first (owner, 2026-12-07: image
+  quality over a sustained 120 fps; [resolution-scaling.md](docs/features/resolution-scaling.md)).
 - View → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
   way to save power (owner, 2026-12-06, step 12b). How it decides:
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
@@ -106,8 +112,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   [cast-shadows.md](docs/features/cast-shadows.md), "Decisions"). They take away 40% of the
   blocked light, not all, because full depth looked too dark (owner, 2026-12-07).
 - Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
-  2026-12-07), View → Lamp Shadows on by default though 120 fps full screen won't hold on an M4
-  Max until step 14a (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
+  2026-12-07), View → Lamp Shadows on by default though 120 fps full screen doesn't hold on an
+  M4 Max, where Dynamic resolution scaling doesn't step in (owner, 2026-12-07); View → Ray Tracing: Off, Shadows, Shadows and
   Reflections (step 13a; [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
 - The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
   -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
@@ -250,7 +256,8 @@ elsewhere, each with the test that guards it. -->
   `AntialiasingTests.curvedPolishedPartsMatchTheStudio`.
 - A new GPU pass in a window frame makes its encoder through the `MTLCommandBuffer` methods in
   `PassTimer.swift`, with a `GPUPass` of its own, or the control channel's pass times leave it
-  out. Not guarded by a test (`PassTimerTests` checks the passes that exist).
+  out. Not guarded by a test (`PassTimerTests` checks the passes that exist). MetalFX's scaler
+  and denoiser make their own encoders, so they are in no pass (step 14a).
 - A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).

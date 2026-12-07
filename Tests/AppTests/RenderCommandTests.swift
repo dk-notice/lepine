@@ -135,4 +135,21 @@ import Renderer
         #expect(RenderCommand.parse(["--render", "a.png", "--denoiser", "none"]) == nil)
         #expect(RenderCommand.parse(["--render", "a.png", "--denoiser"]) == nil)
     }
+
+    /// `--scaling 50` or `33` traces a window run smaller for MetalFX to enlarge (step 14a); full
+    /// size by default or with `off`. Window frames with the accumulation only, and not Dynamic,
+    /// which needs a running window.
+    @Test func scalingTracesAWindowRunSmaller() throws {
+        func scale(_ arguments: [String]) -> Double? {
+            RenderCommand.parse(["--render", "a.png", "--ray-tracing", "window"] + arguments)?.liveScale
+        }
+        #expect(scale([]) == 1)
+        #expect(scale(["--scaling", "off"]) == 1)
+        #expect(scale(["--scaling", "50"]) == 0.5)
+        #expect(scale(["--scaling", "33"]) == 1.0 / 3)
+        #expect(scale(["--scaling", "dynamic"]) == nil)
+        #expect(scale(["--scaling", "70"]) == nil)
+        #expect(scale(["--scaling", "50", "--denoiser", "metalFX"]) == nil)
+        #expect(RenderCommand.parse(["--render", "a.png", "--scaling", "50"]) == nil)
+    }
 }

@@ -19,6 +19,7 @@ struct MovementView: NSViewRepresentable {
     let aperture: Aperture
     let frameRate: FrameRate
     let rayTracingPaths: RayTracingPaths
+    let resolutionScaling: ResolutionScaling
     let effects: LightingEffects
     let showsStatistics: Bool
     let clock: WatchClock
@@ -57,6 +58,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.aperture = aperture
         context.coordinator.frameRate = frameRate
         context.coordinator.rayTracingPaths = rayTracingPaths
+        context.coordinator.resolutionScaling = resolutionScaling
         context.coordinator.effects = effects
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
@@ -164,6 +166,13 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// View → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
     var effects = LightingEffects.all
+    /// View → Resolution Scaling (step 14a).
+    var resolutionScaling = ResolutionScaling.defaultChoice
+    /// The share of the window's width and height the coming ray-traced frame traces (step 14a):
+    /// 1 unless View → Resolution Scaling scales it.
+    private(set) var liveScale = 1.0
+    /// The size Dynamic traces at, while it is chosen.
+    private var resolutionBudget = ResolutionBudget()
     /// Paths a pixel set by the control channel's `samples` for measuring (step 11b), in place of
     /// View → Ray Tracing Paths; nil (`samples auto`) leaves it to the menu. Not kept.
     var fixedSamplesPerPixel: Int?
@@ -172,12 +181,17 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private(set) var liveSamplesPerPixel = Lighting.liveSamplesPerPixel
     /// How many paths fit in a frame, while View → Ray Tracing Paths fills the GPU.
     private var pathBudget = PathBudget()
-    /// Each frame's GPU timing, for `pathBudget`: from Metal's handlers to the draw loop.
+    /// Each frame's GPU timing, for `pathBudget` and `resolutionBudget`: from Metal's handlers to
+    /// the draw loop.
     private let budgetTimes = GPUTimeMailbox()
     /// The time the last frame drawn was posed for, which a `still` renders again.
     private(set) var lastPosedTime: WatchTime?
     /// This window's previous frames, for motion vectors, denoising and antialiasing.
-    let history = FrameHistory()
+    let history: FrameHistory = {
+        let history = FrameHistory()
+        history.makesScalersInBackground = true  // a new scaler would stall the window (step 14a)
+        return history
+    }()
     /// The statistics overlay while shown (View → Show Statistics), with what it sums up. Frame
     /// times are only gathered while it shows or the control channel is on.
     private var overlay: StatisticsOverlay?
@@ -342,7 +356,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let now = clock.time(at: posedDate)
         let recorder = frameCheck
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
-        let fills = choosePaths(drawableSize: view.drawableSize)
+        let fills = chooseTracing(drawableSize: view.drawableSize)
         if measures || recorder != nil || fills {
             let mailbox = measures ? gpuTimes : nil
             let budgetMailbox = fills ? budgetTimes : nil
@@ -389,7 +403,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                                  finishes: finishes),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
                                      minimumPresentationInterval: presentationPacing, history: history,
-                                     liveSamplesPerPixel: liveSamplesPerPixel, effects: effects,
+                                     liveSamplesPerPixel: liveSamplesPerPixel, liveScale: liveScale, effects: effects,
                                      timingHandler: timingHandler,
                                      captureHandler: captureHandler)
             lastPosedTime = now
@@ -409,21 +423,39 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    /// Sets `liveSamplesPerPixel` for the coming frame, and says whether the path budget is
-    /// choosing it (and so needs the frame's GPU timing). The control channel's fixed count comes
-    /// first, then View → Ray Tracing Paths; a frame that doesn't ray-trace starts the budget
-    /// again, so turning ray tracing back on climbs from one path.
-    private func choosePaths(drawableSize: CGSize) -> Bool {
+    /// Sets `liveScale` and `liveSamplesPerPixel` for the coming frame, and says whether a budget
+    /// is choosing either (and so needs the frame's GPU timing).
+    ///
+    /// The size first: View → Resolution Scaling, for ray tracing with the accumulation only
+    /// (MetalFX's denoiser and None stay full size); Dynamic judges at one path, and holds the
+    /// paths at one while it scales, so paths go before pixels and come back after them. Then the
+    /// paths: the control channel's fixed count, then View → Ray Tracing Paths, judged at the
+    /// traced size, so a new size starts it again. A frame that doesn't ray-trace starts both
+    /// again, so turning ray tracing back on climbs from full size and one path.
+    private func chooseTracing(drawableSize: CGSize) -> Bool {
         let timings = budgetTimes.collect()
-        guard case .live = lighting, fixedSamplesPerPixel == nil, rayTracingPaths == .fillGPU else {
+        let now = ProcessInfo.processInfo.systemUptime
+        let width = Int(drawableSize.width), height = Int(drawableSize.height)
+        let scalable = lighting == .live(.accumulation)
+        let dynamic = scalable && resolutionScaling == .dynamic
+        if dynamic {
+            for timing in timings { resolutionBudget.record(timing, at: now) }
+            liveScale = resolutionBudget.update(at: now, interval: refreshInterval, width: width, height: height,
+                                                paths: liveSamplesPerPixel)
+        } else {
+            resolutionBudget.restart()
+            liveScale = scalable ? resolutionScaling.fixedScale ?? 1 : 1
+        }
+        guard case .live = lighting, fixedSamplesPerPixel == nil, rayTracingPaths == .fillGPU,
+              !(dynamic && liveScale < 1) else {
             pathBudget.restart()
             liveSamplesPerPixel = fixedSamplesPerPixel ?? 1
-            return false
+            return dynamic
         }
-        let now = ProcessInfo.processInfo.systemUptime
         for timing in timings { pathBudget.record(timing, at: now) }
-        liveSamplesPerPixel = pathBudget.update(at: now, interval: refreshInterval,
-                                                width: Int(drawableSize.width), height: Int(drawableSize.height))
+        let traced = liveScale < 1 ? FrameRenderer.tracedSize(width: width, height: height, scale: liveScale)
+            : SIMD2(width, height)
+        liveSamplesPerPixel = pathBudget.update(at: now, interval: refreshInterval, width: traced.x, height: traced.y)
         return true
     }
 
@@ -433,7 +465,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         if let summary = statistics.recordFrame(at: now) {
             latestStatistics = (summary, drawableSize, now)
             overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, paths: liveSamplesPerPixel,
-                                                   antialiasing: antialiasing,
+                                                   scale: liveScale, antialiasing: antialiasing,
                                                    aperture: aperture, drawableSize: drawableSize)
         }
     }
