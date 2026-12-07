@@ -18,6 +18,10 @@ struct FrameStatistics {
         var slowestGPUTime: Double?
         /// Each GPU pass's mean time a frame, in seconds (`PassTimer`); empty if none arrived.
         var passes: [GPUPass: Double] = [:]
+        /// Since the window began measuring, not just this period (they are rare, step 12-3):
+        /// frames that failed on the GPU, and ray-traced paths dropped as not finite.
+        var failedFrames = 0
+        var badPaths = 0
     }
 
     /// How long each summary covers, in seconds.
@@ -27,6 +31,8 @@ struct FrameStatistics {
     private var lastFrame = 0.0
     private var frames = 0
     private var timings: [FrameTiming] = []
+    private var failedFrames = 0
+    private var badPaths = 0
 
     /// Notes a frame drawn at `time` (seconds, any steady clock). Returns a summary when this
     /// frame ends a period, and starts the next one. A gap longer than a period (the window
@@ -46,7 +52,8 @@ struct FrameStatistics {
             framesPerSecond: Double(frames) / elapsed,
             meanGPUTime: timings.isEmpty ? nil : timings.map(\.gpuTime).reduce(0, +) / Double(timings.count),
             slowestGPUTime: timings.map(\.gpuTime).max(),
-            passes: FrameTiming.meanPasses(of: timings))
+            passes: FrameTiming.meanPasses(of: timings),
+            failedFrames: failedFrames, badPaths: badPaths)
         self.start = time
         frames = 0
         timings.removeAll(keepingCapacity: true)
@@ -55,9 +62,12 @@ struct FrameStatistics {
 
     mutating func recordTiming(_ timing: FrameTiming) {
         timings.append(timing)
+        if timing.failed { failedFrames += 1 }
+        badPaths += timing.badPaths
     }
 
-    /// Starts again, as when the overlay is shown after being hidden.
+    /// Starts again, as when the overlay is shown after being hidden. The failed frames and
+    /// dropped paths keep counting.
     mutating func reset() {
         start = nil
         frames = 0

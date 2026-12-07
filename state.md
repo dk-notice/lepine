@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-06 (step 12-2, jewel surfaces)
+Updated: 2026-12-06 (step 12-3, not-a-number samples)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -29,17 +29,17 @@ Keeping it short without losing anything:
   v1.2 "Light and shadow" (13–17), then outlines (`docs/plan.md`, "Part 2 order"). Steps 9
   (panning), 10 (control channel), 11a (frame rate and frame timing) and 11b (measuring tools,
   then the measurements: [performance.md](docs/features/performance.md)) are done. Step 12 is
-  split (owner, 2026-12-06): 12-1 (hardening) and 12-2 (jewel surfaces: jewels turned as one
-  closed surface) are done; next 12-3 (not-a-number samples: the green patches and GPU hangs),
-  then 12b, which fills the GPU on its
-  own (goals in `docs/plan.md`, batch v1.1).
+  split (owner, 2026-12-06): 12-1 (hardening), 12-2 (jewel surfaces) and 12-3 (not-a-number
+  samples: the green patches fixed) are done; next 12b, which fills the GPU on its own (goals in
+  `docs/plan.md`, batch v1.1). After 12b the batch ends: batch-end checks, then tag `v1.1`.
 - What 11b-2 found that steers 12b and 14: full screen at 120 fps the default already fills the
   M4 Max's GPU (42 W), so more paths a pixel fit only at 60 or 30 fps; settling takes about 45
   frames whatever the paths (likely because the accumulation holds 32 frames,
   `TemporalAccumulation.maxFrames`; not tested). Re-measure with `scripts/measure-performance.py`.
-- GPU hangs now and then while drawing ray-traced frames, on `main` too (`docs/bugs.md`): a
-  measurement that sees one (frames "not shown", `record` refusing a failed frame) is taken
-  again. Keep the display awake while measuring (`docs/howto.md`, "Checking it works").
+- GPU hangs now and then while drawing ray-traced frames (`docs/bugs.md`); step 12-3 showed
+  not-a-number rays weren't the cause. A measurement that sees one (`failed` or `bad-paths`
+  above 0 in `frames`; `scripts/measure-performance.py` marks the row `!`) is taken again. Keep
+  the display awake while measuring (`docs/howto.md`, "Checking it works").
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows, feature by feature: [docs/features/README.md](docs/features/README.md)
@@ -258,6 +258,10 @@ elsewhere, each with the test that guards it. -->
 - A new View-menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
+- Shading must not make a value that isn't finite: the accumulation and the tracer drop one and
+  count it, so the picture stays clean while the fault hides. Guarded by
+  `BadPathTests` (no dropped path on the whole movement) and `AccumulationTests`. A shader test
+  for a bad value uses `isFinite` from `Finite.h`: fast math may drop `isnan` and `isinf`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

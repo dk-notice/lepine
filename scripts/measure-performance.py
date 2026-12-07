@@ -169,7 +169,8 @@ def measure(label, settings, seconds, powermetrics):
 
 def print_row(row):
     f, p = row["frames"], row.get("power")
-    bad = "!" if f.get("not-shown", "0") != "0" else " "
+    # A frame not shown or failed on the GPU (a hang), or a path dropped: take the measurement again.
+    bad = "!" if any(f.get(k, "0") != "0" for k in ("not-shown", "failed", "bad-paths")) else " "
     passes = " ".join(f"{k} {v}" for k, v in f["passes"].items())
     line = (f"{bad} {row['label']:<44} fps {int(f['frames']) / float(f['over']):6.1f} "
             f"missed {f['missed']:>4} not-shown {f.get('not-shown', '0'):>4} gpu-ms {f.get('gpu-ms', '-'):>6} slowest {f.get('slowest-ms', '-'):>6}")

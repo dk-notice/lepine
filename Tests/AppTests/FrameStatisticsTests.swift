@@ -40,6 +40,23 @@ import Testing
         #expect(next?.slowestGPUTime == 0.001)
     }
 
+    /// Failed frames and dropped paths are rare, so `stats` gives them since measuring began:
+    /// they carry over from period to period and through a reset (step 12-3).
+    @Test func failedFramesAndDroppedPathsAddUpSinceTheStart() {
+        var statistics = FrameStatistics()
+        _ = statistics.recordFrame(at: 0)
+        statistics.recordTiming(FrameTiming(gpuTime: 0.004, failed: true, badPaths: 2))
+        let first = statistics.recordFrame(at: 0.5)
+        #expect(first?.failedFrames == 1)
+        #expect(first?.badPaths == 2)
+        statistics.reset()
+        _ = statistics.recordFrame(at: 10)
+        statistics.recordTiming(FrameTiming(gpuTime: 0.004, badPaths: 1))
+        let later = statistics.recordFrame(at: 10.5)
+        #expect(later?.failedFrames == 1)
+        #expect(later?.badPaths == 3)
+    }
+
     @Test func resetStartsTheClockAgain() {
         var statistics = FrameStatistics()
         _ = statistics.recordFrame(at: 0)

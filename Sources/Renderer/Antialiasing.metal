@@ -15,6 +15,7 @@
 // history read in Jimenez's five-tap form ("Filmic SMAA", SIGGRAPH 2016), which keeps the picture
 // from softening while the camera turns.
 #include <metal_stdlib>
+#include "Finite.h"
 using namespace metal;
 
 // A pixel's light, with the background's light where nothing covers it (alpha 0): averaging an
@@ -23,9 +24,10 @@ static float3 lightAt(texture2d<float, access::read> light, int2 p, float3 backg
     p = clamp(p, int2(0), int2(light.get_width(), light.get_height()) - 1);
     float4 c = light.read(uint2(p));
     // The ray-traced estimate subtracts blocked light and can dip just below zero in one pixel.
-    // A value that isn't finite would stay in the history for good: taken as dark.
+    // A value that isn't finite would stay in the history for good: the whole pixel taken as
+    // dark (zeroing only the bad channels once turned a patch green, step 12-3).
     if (c.a == 0) return background;
-    return select(max(c.rgb, 0.0), float3(0), isnan(c.rgb) || isinf(c.rgb));
+    return isFinite(c.rgb) ? max(c.rgb, 0.0) : float3(0);
 }
 
 // Twin of StillSampleUniforms in Supersampling.swift.

@@ -97,16 +97,24 @@ final class RayTracedLighting {
 
     /// Encodes the whole lighting of one frame, in as many command buffers as its samples need,
     /// committing each as soon as the next is made; returns the images it used (the light is in
-    /// `light` for a still, `liveLight` for a window frame) and the command buffers, all but the
-    /// last already committed, the last still open for the tone-mapping pass. Committing as it
+    /// `light` for a still, `liveLight` for a window frame), the command buffers, all but the
+    /// last already committed, the last still open for the tone-mapping pass, and a buffer that
+    /// holds, once they finish, how many paths were dropped as not finite (one `UInt32`,
+    /// `traceStudioLight`; step 12-3). Committing as it
     /// goes matters: a command queue holds at most 64 uncommitted or unfinished buffers, so
     /// holding every batch back would make a still over 1024 samples wait forever for a 65th. A failure part-way leaves earlier batches running into images nobody reads.
     /// `scene` must have items: the acceleration structure needs one.
     func encode(_ scene: RenderScene, meshes: [GPUMesh], environment: StudioEnvironment,
                 frame: FrameUniforms, depth: MTLTexture?, width: Int, height: Int,
                 request: Request, queue: MTLCommandQueue,
-                depthState: MTLDepthStencilState) throws -> (targets: Targets, commandBuffers: [MTLCommandBuffer]) {
+                depthState: MTLDepthStencilState) throws -> (targets: Targets, commandBuffers: [MTLCommandBuffer],
+                                                              badPaths: MTLBuffer) {
         try structures.buildMissing(for: meshes, queue: queue)
+        // A new one each call: frames in flight each count their own.
+        var zero: UInt32 = 0
+        guard let badPaths = device.makeBuffer(bytes: &zero, length: 4, options: .storageModeShared) else {
+            throw RendererError.setupFailed("bad-path counter")
+        }
         let targets = try targets(width: width, height: height)
         let light = request.live ? targets.liveLight : targets.light
         guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
@@ -175,6 +183,7 @@ final class RayTracedLighting {
             encoder.setAccelerationStructure(frameStructure.structure, bufferIndex: 2)
             encoder.setBuffer(frameStructure.instances, offset: 0, index: 3)
             encoder.setBuffer(structures.meshReferences, offset: 0, index: 4)
+            encoder.setBuffer(badPaths, offset: 0, index: 5)
             // Reached only through the structures and the mesh references, so made resident by hand.
             encoder.useResources(structures.builtStructures, usage: .read)
             encoder.useResources(meshes.flatMap { [$0.vertices, $0.indices] }, usage: .read)
@@ -183,7 +192,7 @@ final class RayTracedLighting {
             encoder.endEncoding()
             start += batch.samples
         }
-        return (targets, commandBuffers)
+        return (targets, commandBuffers, badPaths)
     }
 
     /// The raster pass writing each pixel's surface.

@@ -4,6 +4,7 @@ import QuartzCore
 import Movement
 import Renderer
 import SwiftUI
+import Synchronization
 
 /// The Metal view that fills the window, drawn by a `FrameRenderer` at View → Frame Rate's pace.
 /// Drag to orbit, shift-drag or right-drag to pan, scroll or pinch to zoom.
@@ -164,6 +165,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private var overlay: StatisticsOverlay?
     private var statistics = FrameStatistics()
     private let gpuTimes = GPUTimeMailbox()
+    /// Whether the last failed GPU frame has been logged: once a run of failures, not every frame
+    /// (when macOS stops running the app's GPU work, every frame fails).
+    private let failureLog = FailureLog()
     /// The last half second's statistics, the drawable's size then and when it ended (system
     /// uptime, seconds), for the control channel's `stats`; nil until a period has been measured.
     private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize, time: Double)?
@@ -319,7 +323,14 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
         if measures || recorder != nil {
             let mailbox = measures ? gpuTimes : nil
+            let failureLog = failureLog
             timingHandler = { timing in
+                // Otherwise only in Metal's own log, which doesn't name the app's frame.
+                if !timing.failed {
+                    failureLog.logged.store(false, ordering: .relaxed)
+                } else if !failureLog.logged.exchange(true, ordering: .relaxed) {
+                    NSLog("Lepine: a frame failed on the GPU (not shown; logged once while it repeats)")
+                }
                 mailbox?.post(timing)
                 recorder?.recordTiming(timing)
             }
@@ -382,4 +393,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                                                    aperture: aperture, drawableSize: drawableSize)
         }
     }
+}
+
+/// Whether the last failed GPU frame has been logged, shared with Metal's handlers (any thread).
+final class FailureLog: Sendable {
+    let logged = Atomic<Bool>(false)
 }

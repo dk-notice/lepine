@@ -9,37 +9,19 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **Green patches in the ray-traced window** (seen twice: in step 7d-2 while switching depth of
-  field, and 2026-12-06 after step 11a with depth of field off, frame off, ray tracing with
-  accumulation and antialiasing on, window 4080 × 2422; not reproduced on demand). The top-left
-  part of the dial ring, the two wheels at the top left and a pinion turned green while keeping
-  their shading; on the ring the green stops along a straight vertical and a straight
-  horizontal line (screen space, not a part's outline), and the rest of the picture is right.
-  The owner saw it bleed in over time, like grain settling in reverse (2026-12-06).
-  Capture: `build/green.png` (local, not committed). First guess, from reading the code, not
-  yet tested: one ray-traced sample came out not-a-number or infinite in some color channels and
-  entered the accumulation's running mean (`Accumulation.metal`), which never washes a NaN out;
-  each frame reads the four history pixels around a point, and a tap with weight 0 still adds
-  0 × NaN = NaN, so it spreads to the pixels left of and above a bad one, within the same
-  surface (the depth test), and rides along on turning wheels. The antialiasing pass then zeroes
-  each bad channel (`lightAt`), so a pixel with bad red and blue shows its green. Fix to try: in
-  the accumulation, treat a non-finite sample or history tap as no history and skip zero-weight
-  taps; then find which surface makes the bad sample (ruby, blued film, a normal of zero
-  length). Test: a planted NaN in the history is gone a frame later.
-
 - **GPU hangs while drawing ray-traced frames** (found 2026-12-06, step 11b-1). Now and then a
   frame's command buffer fails with "Caused GPU Hang Error" (`kIOGPUCommandBufferCallbackErrorHang`)
   and the frames in flight with it are discarded. Seen in the window (3 in about 8 minutes, full
   window, ray tracing with accumulation, real time and stopped) and offscreen: 90 s of live
-  ray-traced frames at 2560 × 1600 (a gilt floor under a matte roof, about 19,000 frames) gave 0
-  to 14 failed buffers a run, on `main` as well as with step 11b's pass timing (`main`: 4, then
-  0). Once, after many, macOS stopped running the app's GPU work: every frame failed (`frames`
-  showed every frame "not shown", GPU time 0) and the window stayed white until relaunched. The
-  window never sees these errors (`app-and-render.md`, "Errors while drawing a window frame go
-  only to the system log"). First guess, not tested: a ray with a not-a-number direction or
-  origin keeps the tracing kernel looping until the watchdog stops it; may share a cause with
-  the green patches above. To try: check each command buffer's error in the window, then make
-  the tracer refuse non-finite rays.
+  ray-traced frames at 2560 × 1600 (a gilt floor under a matte roof) gave 0 to 14 failed buffers
+  a run before step 12-3. Once, after many, macOS stopped running the app's GPU work: every
+  frame failed and the window stayed white until relaunched. Step 12-3 tested the first guess,
+  not-a-number rays: the tracer now refuses any ray that isn't finite, and the one source of
+  not-a-number paths found (GGX sampling) is fixed, yet the same 90 s run, waiting for each
+  frame, still gave 0 failed in 8,220 frames and 1 in 7,894. So the cause is something else.
+  The window now counts and logs failed frames (`failed` in the control channel's `stats` and
+  `frames`). Next guesses, untested: the watchdog stopping a long command buffer while another
+  app uses the GPU, or the acceleration-structure rebuild each frame.
 
 - **`LiveRayTracingTests.shadowsComeCloseToTheManySampleStill` fails now and then with MetalFX**
   (seen 2026-12-06, step 8b's merge; not reproduced). Once in a full `scripts/test.sh` run the

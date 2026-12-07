@@ -153,18 +153,25 @@ Planned, by the step that adds them (`docs/plan.md`):
   (`steelUnderFilm`, the finish codes, `opaqueParts`) are equal; the texture and buffer indices
   and the G-buffer's order are still matched by hand. `FrameHistoryTests`: a window's history
   is kept for the same items and starts again when the list is reordered or an item swapped.
+  `AccumulationTests`: the accumulation kernel, run on hand-made images, keeps a planted
+  not-a-number or infinity out of its mean: a bad sample on a pixel's first frame doesn't spread
+  to its neighbors, a bad sample with history leaves the mean as it was, and a bad history pixel
+  is gone a frame later (motion 0 and half a pixel).
 - **App:** `ReferenceImageTests`: the scene at 10:08:30, ray-traced, from the dial side with each
   dial style and from the back with and without the frame, and the back without ray tracing,
   with ambient occlusion and with the plain studio light, rendered as `--render` does, against
   `Tests/AppTests/References/`. `MovementSceneTests`: every drawn part sits where
   `Calibre.transform` puts it (within 1e-4, at a whole second and inside a beat), and each item
   keeps its identity when other parts are hidden or the hairspring changes shape.
+  `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, a beat
+  apart, drop no path as not finite (`FrameTiming.badPaths`).
   `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing` and `--depth-of-field` parsing. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow motion runs at its fraction from when it was
   chosen, and real time again shows the real time, and stopped holds the time shown. `FrameStatisticsTests`: the statistics
   overlay's frames per second and mean and slowest GPU time each half second, and starting
-  again after a pause, and the GPU times passed over from Metal, each once. `AboutPanelTests`:
+  again after a pause, the GPU times passed over from Metal, each once, and failed frames and
+  dropped paths added up since the start. `AboutPanelTests`:
   every link in the About panel's credits arrives as a link, and the paragraphs stay apart.
   `OrbitCameraTests`: a pan keeps the grabbed point (at the target's depth) under the pointer
   at several views and zooms, stops 30 mm from the center, orbiting and zooming then turn round
@@ -173,7 +180,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   message, `time` never showing 60 seconds, `frames` taking 1 to 60 s, `record` and `still`
   read with paths holding spaces and given long enough to answer, `samples` and `speed stopped`.
   `FrameCheckTests`: the `frames` check's missed refreshes, frames never shown, pose errors,
-  pass times averaged and listed in frame order, and reply from made-up frame times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
+  pass times averaged and listed in frame order, failed frames and dropped paths counted, and
+  reply from made-up frame times. `PresentationDelayTests`: the learned delay between a frame's target and its time on
   screen. `ControlChannelTests`: over a real socket, one reply
   line per line in order, a last line without a newline answered, the socket owner-only, a
   stale socket replaced and a live one kept, an ordinary file left alone. What the commands do

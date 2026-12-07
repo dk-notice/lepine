@@ -89,11 +89,24 @@ import Testing
         #expect(report.slowestPreparation == 0.004)
     }
 
+    /// Frames that failed on the GPU are counted, and the paths each frame dropped added up
+    /// (step 12-3).
+    @Test func failedFramesAndDroppedPathsAreCounted() {
+        var check = check(shownAt: [0, 1])
+        check.recordTiming(FrameTiming(gpuTime: 0.004, badPaths: 3))
+        check.recordTiming(FrameTiming(gpuTime: 0.004, failed: true))
+        check.recordTiming(FrameTiming(gpuTime: 0.004, badPaths: 2))
+        let report = check.report(interval: interval)
+        #expect(report.failedFrames == 1)
+        #expect(report.badPaths == 5)
+        #expect(FrameCheck.text(for: report, seconds: 1, rate: 120).contains("not-shown 0 failed 1 bad-paths 5 "))
+    }
+
     @Test func replyIsOneLineWithEveryNumber() {
         var check = check(shownAt: [0, 1, 3])
         check.recordTiming(FrameTiming(gpuTime: 0.0035))
         let text = FrameCheck.text(for: check.report(interval: interval), seconds: 60, rate: 120)
-        #expect(text == "frames 3 missed 1 not-shown 0 gpu-ms 3.50 slowest-ms 3.50 prepare-slowest-ms 1.00 "
+        #expect(text == "frames 3 missed 1 not-shown 0 failed 0 bad-paths 0 gpu-ms 3.50 slowest-ms 3.50 prepare-slowest-ms 1.00 "
             + "pose-error-ms 0.00 worst-ms 0.00 over 60.00 s at 120 fps thermal nominal")
     }
 

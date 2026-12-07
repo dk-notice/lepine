@@ -14,7 +14,14 @@
 // with little history takes the mean of its neighbors on the same surface this frame instead of
 // its own single sample, shrinking as frames build up (the disocclusion blur of SVGF, Schied et
 // al. 2017): behind the swinging balance, a band of plate is uncovered every frame.
+//
+// A value that isn't finite (infinite or not-a-number) never enters the mean (step 12-3): a
+// running mean keeps one for good, and the history taps and the neighbors' blur would spread it
+// to the pixels around, which once showed as green patches in the window. A bad sample counts as
+// no sample, a bad history pixel as no history, and a tap of weight 0 isn't read at all
+// (0 × not-a-number is not-a-number).
 #include <metal_stdlib>
+#include "Finite.h"
 using namespace metal;
 
 // Twin of AccumulationUniforms in TemporalAccumulation.swift.
@@ -25,7 +32,7 @@ struct AccumulationUniforms {
 };
 
 // This frame's difference from the studio light, averaged over the pixels within `radius` that
-// show the same surface (depth within 1% and normals within about 25°).
+// show the same surface (depth within 1% and normals within about 25°) and are finite.
 static float3 neighborhoodDifference(uint2 pixel, int radius, float depth, float3 normal,
                                      texture2d<float, access::read> estimate,
                                      texture2d<float, access::read> studio,
@@ -41,11 +48,13 @@ static float3 neighborhoodDifference(uint2 pixel, int radius, float depth, float
             float d = depths.read(uint2(p)).x;
             if (d == 0 || abs(d - depth) > 0.01 * depth) continue;
             if (dot(normalize(normals.read(uint2(p)).xyz), normal) < 0.9) continue;
-            sum += estimate.read(uint2(p)).rgb - studio.read(uint2(p)).rgb;
+            float3 difference = estimate.read(uint2(p)).rgb - studio.read(uint2(p)).rgb;
+            if (!isFinite(difference)) continue;
+            sum += difference;
             count += 1;
         }
     }
-    return sum / max(count, 1.0);  // the pixel itself always counts
+    return sum / max(count, 1.0);  // 0 when no pixel counts, not even the pixel itself
 }
 
 kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)]],
@@ -87,7 +96,9 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
             float pd = previousDepth.read(uint2(p)).r;
             if (pd == 0 || abs(pd - d.y) > u.depthTolerance * d.y) continue;
             float w = (offset.x ? f.x : 1 - f.x) * (offset.y ? f.y : 1 - f.y);
+            if (w <= 0) continue;
             float4 h = previousDifference.read(uint2(p));
+            if (!isFinite(h.rgb) || !isFinite(h.a)) continue;
             mean += w * h.rgb;
             frames += w * h.a;
             weightSum += w;
@@ -100,11 +111,16 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
             frames = 0;
         }
     }
+    float held = frames;
     frames = min(frames + 1, u.maxFrames);
     // Radius 3 (a 7 × 7 block) for a pixel's first two frames, 1 for its next two, then none.
     if (frames <= 4) {
         now = neighborhoodDifference(pixel, frames <= 2 ? 3 : 1, d.x, normalize(normals.read(pixel).xyz),
                                      estimate, studio, depths, normals);
+    } else if (!isFinite(now)) {
+        // No sample this frame: the mean and its count stay as they were (held > 4 here).
+        now = mean;
+        frames = held;
     }
     mean += (now - mean) / frames;
     difference.write(float4(mean, frames), pixel);

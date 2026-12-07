@@ -29,6 +29,10 @@ struct FrameCheck {
         var worstPoseError: Double?
         /// Each GPU pass's mean time a frame, in seconds (`PassTimer`); empty if none arrived.
         var passes: [GPUPass: Double] = [:]
+        /// Frames that failed on the GPU (`FrameTiming.failed`) and ray-traced paths dropped as
+        /// not finite (`FrameTiming.badPaths`) (step 12-3).
+        var failedFrames = 0
+        var badPaths = 0
     }
 
     private var preparations: [Double] = []
@@ -71,7 +75,9 @@ struct FrameCheck {
             slowestPreparation: preparations.max() ?? 0,
             meanPoseError: errors.isEmpty ? nil : errors.reduce(0, +) / Double(errors.count),
             worstPoseError: errors.map(abs).max(),
-            passes: FrameTiming.meanPasses(of: timings))
+            passes: FrameTiming.meanPasses(of: timings),
+            failedFrames: timings.filter(\.failed).count,
+            badPaths: timings.map(\.badPaths).reduce(0, +))
     }
 
     /// Each pass's mean milliseconds in the order a frame runs them, as `stats` and `frames`
@@ -98,7 +104,8 @@ struct FrameCheck {
     static func text(for report: Report, seconds: Double, rate: Int,
                      thermal: ProcessInfo.ThermalState = .nominal) -> String {
         func ms(_ seconds: Double) -> String { String(format: "%.2f", seconds * 1000) }
-        var parts = ["frames \(report.frames)", "missed \(report.missedRefreshes)", "not-shown \(report.notShown)"]
+        var parts = ["frames \(report.frames)", "missed \(report.missedRefreshes)", "not-shown \(report.notShown)",
+                     "failed \(report.failedFrames)", "bad-paths \(report.badPaths)"]
         if let mean = report.meanGPUTime, let slowest = report.slowestGPUTime {
             parts.append("gpu-ms \(ms(mean)) slowest-ms \(ms(slowest))")
         }

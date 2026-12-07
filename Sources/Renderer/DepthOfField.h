@@ -4,6 +4,7 @@
 // DepthOfField.metal.
 #pragma once
 #include <metal_stdlib>
+#include "Finite.h"
 
 // Twin of DepthOfFieldUniforms in DepthOfField.swift.
 struct DepthOfFieldUniforms {
@@ -32,10 +33,11 @@ static inline metal::float3 lightAt(metal::texture2d<float, metal::access::read>
                                     constant DepthOfFieldUniforms &u) {
     float4 c = light.read(p);
     if (c.a == 0 && !u.carriesBackground) return u.background.rgb;
-    // The ray-traced estimate can dip just below zero, or (rarely) not be a number: dark. A rare
+    // The ray-traced estimate can dip just below zero, or (rarely) not be a number: dark (the
+    // whole pixel, as in Antialiasing.metal's `lightAt`). A rare
     // bright sample is capped below a half float's largest (65504), so the half-size images can't
     // hold infinity, which the blend would turn into a NaN; tone-mapped, the cap is white anyway.
-    float3 clean = metal::select(metal::max(c.rgb, 0.0), metal::float3(0), metal::isnan(c.rgb) || metal::isinf(c.rgb));
+    float3 clean = isFinite(c.rgb) ? metal::max(c.rgb, 0.0) : metal::float3(0);
     return metal::min(clean, 60000.0);
 }
 
