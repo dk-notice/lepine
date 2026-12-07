@@ -25,6 +25,7 @@
 #include <metal_stdlib>
 #include <metal_raytracing>
 #include "EnvironmentMapping.h"
+#include "Finite.h"
 #include "MeshShading.h"
 #include "Motion.h"
 using namespace metal;
@@ -238,7 +239,9 @@ static float3 cosineDirection(float2 u, float3 n) {
 static float3 ggxHalfVector(float2 u, float a, float3 n) {
     float phi = 2 * M_PI_F * u.x;
     float cosTheta = sqrt((1 - u.y) / (1 + (a * a - 1) * u.y));
-    float sinTheta = sqrt(1 - cosTheta * cosTheta);
+    // cos θ can round to just over 1, and the root of a negative number is not-a-number: the one
+    // cause of the dropped paths found on the whole movement (step 12-3, `BadPathTests`).
+    float sinTheta = sqrt(max(0.0, 1 - cosTheta * cosTheta));
     return frameAround(n) * float3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta);
 }
 
@@ -252,6 +255,13 @@ static float3 anisotropicHalfVector(float2 u, float a, Brushing b, float3 n) {
     float tanTheta = sqrt(u.y / max(1 - u.y, 1e-7));
     float3 t = cross(b.grooves, n);
     return normalize(t * (tanTheta * cos(phi) * across) + b.grooves * (tanTheta * sin(phi) * along) + n);
+}
+
+// Whether a ray can be traced: a finite origin and a finite direction of some length (step 12-3).
+// What Metal's intersector does with any other is undefined; a path that would trace one is
+// dropped instead (`traceStudioLight`), the first guess at the GPU hangs (`docs/bugs.md`).
+static bool isTraceable(float3 origin, float3 direction) {
+    return isFinite(origin) && isFinite(direction) && dot(direction, direction) > 1e-12;
 }
 
 // --- Shading --------------------------------------------------------------------------------
@@ -351,6 +361,7 @@ static float3 fluorescentGlow(Surface s, float3 transmittance, Studio studio) {
 // Where a path inside a clear part comes out: the ray leaving it and how much light got through.
 struct Passage {
     bool leaves;         // false: lost inside, taken as dark
+    bool untraceable;    // a ray it would have traced isn't (`isTraceable`): the path is dropped
     float3 origin;
     float3 direction;
     float3 transmittance;
@@ -370,8 +381,12 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
     inside.assume_geometry_type(geometry_type::triangle);
     inside.force_opacity(forced_opacity::opaque);
     inside.set_triangle_cull_mode(triangle_cull_mode::none);
-    Passage p = { false, origin, direction, float3(1) };
+    Passage p = { false, false, origin, direction, float3(1) };
     for (int i = 0; i < insideReflections; i++) {
+        if (!isTraceable(p.origin, p.direction)) {
+            p.untraceable = true;
+            return p;
+        }
         ray r(p.origin, p.direction, 0, INFINITY);
         intersection_result<triangle_data, instancing> hit = inside.intersect(r, scene);
         if (hit.type == intersection_type::none) {
@@ -406,10 +421,12 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
     return p;
 }
 
-// One random path's light leaving the visible surface `first` towards the camera.
+// One random path's light leaving the visible surface `first` towards the camera. Sets
+// `untraceable` and stops if a ray it would trace isn't traceable (`isTraceable`).
 static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio studio,
                         instance_acceleration_structure scene,
-                        const device InstanceData *instances, const device MeshReference *meshes) {
+                        const device InstanceData *instances, const device MeshReference *meshes,
+                        thread bool &untraceable) {
     constexpr sampler table(filter::linear, address::clamp_to_edge);
     intersector<triangle_data, instancing> closest;
     closest.assume_geometry_type(geometry_type::triangle);
@@ -443,6 +460,10 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         if (any(s.diffuse > 0)) {
             float3 diffuseLight = irradiance(inStudio(n, studio.turn), studio.irradianceTerms);
             float3 l = cosineDirection(samplePoint(sampleIndex, pixel, 2 * bounce), n);
+            if (!isTraceable(origin, l)) {
+                untraceable = true;
+                break;
+            }
             ray r(origin, l, 0, INFINITY);
             if (blocked.intersect(r, scene, opaqueParts).type != intersection_type::none) {
                 diffuseLight -= blurredStudio(studio, l, blockedLightLevel);
@@ -456,6 +477,10 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         float3 h = s.grooves.anisotropy > 0 ? anisotropicHalfVector(u, a, s.grooves, n) : ggxHalfVector(u, a, n);
 
         float3 l = reflect(-v, h);
+        if (!isTraceable(origin, l)) {
+            untraceable = true;
+            break;
+        }
         ray r(origin, l, 0, INFINITY);
         // Drawn below the surface: no ray, the studio as in step 7a.
         bool below = dot(l, n) <= 0;
@@ -486,6 +511,10 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             float3 t = refract(-v, m, 1 / eta);
             Passage p = throughClearPart(s.position - n * rayOffset, t, s.absorption, eta, sampleIndex,
                                          pixel, dimension + 1, scene, instances, meshes);
+            if (p.untraceable || (p.leaves && !isTraceable(p.origin, p.direction))) {
+                untraceable = true;
+                break;
+            }
             light += throughput * inWeight * fluorescentGlow(s, p.transmittance, studio);
             if (!p.leaves) break;
             throughput *= inWeight * p.transmittance;
@@ -531,6 +560,7 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
                              instance_acceleration_structure scene [[buffer(2)]],
                              const device InstanceData *instances [[buffer(3)]],
                              const device MeshReference *meshes [[buffer(4)]],
+                             device atomic_uint *badPaths [[buffer(5)]],
                              uint2 pixel [[thread_position_in_grid]]) {
     if (pixel.x >= light.get_width() || pixel.y >= light.get_height()) return;
     float4 position = gPosition.read(pixel);
@@ -560,11 +590,23 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     s.grooves.anisotropy = specular.w;
     s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);
     Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels };
-    if (trace.writesStudioLight) studioLight.write(float4(studioOnlyLight(s, studio), 1), pixel);
+    float3 exact = studioOnlyLight(s, studio);
+    if (trace.writesStudioLight) studioLight.write(float4(exact, 1), pixel);
 
+    // A path that comes out infinite or not-a-number, or would have traced a ray that isn't
+    // traceable, is dropped and counted in `badPaths` (step 12-3): its place is taken by the
+    // noise-free studio light, which a path with nothing in its way gives anyway (dark if that
+    // isn't finite either). One such path once spread as green patches through the accumulation.
+    float3 replacement = isFinite(exact) ? exact : float3(0);
     float3 sum = 0;
     for (uint i = trace.firstSample; i < trace.firstSample + trace.sampleCount; i++) {
-        sum += tracePath(s, i + trace.sequenceOffset, pixel, studio, scene, instances, meshes);
+        bool untraceable = false;
+        float3 path = tracePath(s, i + trace.sequenceOffset, pixel, studio, scene, instances, meshes, untraceable);
+        if (untraceable || !isFinite(path)) {
+            atomic_fetch_add_explicit(badPaths, 1, memory_order_relaxed);
+            path = replacement;
+        }
+        sum += path;
     }
     light.write(float4(before + sum / float(trace.totalSamples), 1), pixel);
 }

@@ -320,6 +320,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         if measures || recorder != nil {
             let mailbox = measures ? gpuTimes : nil
             timingHandler = { timing in
+                // Otherwise only in Metal's own log, which doesn't name the app's frame.
+                if timing.failed { NSLog("Lepine: a frame failed on the GPU (not shown)") }
                 mailbox?.post(timing)
                 recorder?.recordTiming(timing)
             }

@@ -1,6 +1,7 @@
 import Foundation
 
-/// How long the GPU spent on one window frame: in all (`gpuTime`) and on each named pass.
+/// How long the GPU spent on one window frame: in all (`gpuTime`) and on each named pass; and
+/// whether it went wrong (step 12-3).
 public struct FrameTiming: Sendable, Equatable {
     /// Each command buffer's start to end, added up (`FrameRenderer.gpuTime(of:)`), in seconds.
     public var gpuTime: Double
@@ -8,10 +9,18 @@ public struct FrameTiming: Sendable, Equatable {
     /// once in the frame is added up. Empty when the counters weren't sampled. MetalFX's denoiser
     /// encodes its own work and isn't timed: it shows only in `gpuTime`.
     public var passes: [GPUPass: Double]
+    /// Whether any of the frame's command buffers failed on the GPU (a hang stopped by the
+    /// system's watchdog, say): the frame wasn't shown, and its times may be cut short.
+    public var failed: Bool
+    /// Ray-traced paths dropped because they came out infinite or not-a-number, or would have
+    /// traced a ray that isn't traceable (`traceStudioLight`); 0 for a frame that traces none.
+    public var badPaths: Int
 
-    public init(gpuTime: Double, passes: [GPUPass: Double] = [:]) {
+    public init(gpuTime: Double, passes: [GPUPass: Double] = [:], failed: Bool = false, badPaths: Int = 0) {
         self.gpuTime = gpuTime
         self.passes = passes
+        self.failed = failed
+        self.badPaths = badPaths
     }
 
     /// Each pass's mean time a frame over the frames that ran it.

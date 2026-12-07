@@ -196,6 +196,8 @@ public final class FrameRenderer {
 
         var light: MTLTexture
         var commandBuffers: [MTLCommandBuffer]
+        // Ray-traced frames only: how many paths the tracer dropped (`FrameTiming.badPaths`).
+        var badPaths: MTLBuffer?
         // Whether `light` carries the background itself (MetalFX's output and the antialiased
         // ones) rather than marking uncovered pixels for the tone-mapping pass.
         var carriesBackground = false
@@ -294,7 +296,7 @@ public final class FrameRenderer {
                 supersampled: antialiasing, viewProjection: unjittered, previousViewProjection: unjittered,
                 previousTransforms: transforms)
             let targets: RayTracedLighting.Targets
-            (targets, commandBuffers) = try rayTracing!.encode(
+            (targets, commandBuffers, badPaths) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
                 width: width, height: height, request: request,
                 queue: commandQueue, depthState: depthState)
@@ -326,7 +328,7 @@ public final class FrameRenderer {
                 previousViewProjection: previous?.viewProjection ?? unjittered,
                 previousTransforms: previous?.transforms ?? transforms, timing: timing)
             let targets: RayTracedLighting.Targets
-            (targets, commandBuffers) = try rayTracing!.encode(
+            (targets, commandBuffers, badPaths) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
                 width: width, height: height, request: request,
                 queue: commandQueue, depthState: depthState)
@@ -406,10 +408,14 @@ public final class FrameRenderer {
             // last buffer comes as the handler's argument: capturing it would make it hold itself.
             nonisolated(unsafe) let earlier = Array(commandBuffers.dropLast())
             nonisolated(unsafe) let timing = timing
+            nonisolated(unsafe) let badPaths = badPaths
             let timer = passTimer
             commandBuffer.addCompletedHandler { last in
+                let all = earlier + [last]
                 let passes = timing.flatMap { timer?.finish($0) } ?? [:]
-                timingHandler(FrameTiming(gpuTime: Self.gpuTime(of: earlier + [last]), passes: passes))
+                let dropped = badPaths.map { Int($0.contents().load(as: UInt32.self)) } ?? 0
+                timingHandler(FrameTiming(gpuTime: Self.gpuTime(of: all), passes: passes,
+                                          failed: all.contains { $0.status == .error }, badPaths: dropped))
             }
         }
         commandBuffer.commit()

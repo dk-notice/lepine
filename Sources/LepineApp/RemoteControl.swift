@@ -74,6 +74,7 @@ enum RemoteControl {
                 parts.append(String(format: "gpu-ms %.2f slowest-ms %.2f", mean * 1000, slowest * 1000))
             }
             parts.append("size \(Int(size.width))x\(Int(size.height))")
+            parts.append("failed \(summary.failedFrames) bad-paths \(summary.badPaths)")
             parts.append("thermal \(FrameCheck.thermalText(ProcessInfo.processInfo.thermalState))")
             let passes = FrameCheck.passesText(summary.passes)
             if !passes.isEmpty { parts.append(passes) }
