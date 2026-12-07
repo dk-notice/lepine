@@ -48,7 +48,7 @@ final class StatisticsOverlay: NSView {
     /// The overlay's text, one line each: e.g. "120 fps", "GPU 4.5 ms, slowest 6.1 ms",
     /// "Ray-traced, accumulation, 3 paths, antialiased, f/8", "2560 × 1600 px". The paths a pixel
     /// each frame traces when ray tracing (step 12b), and the share of the width and height traced
-    /// when View → Resolution Scaling scales it, "1 path at 70%" (step 14a). "Antialiased" when the
+    /// when Performance → Resolution Scaling scales it, "1 path at 70%" (step 14a). "Antialiased" when the
     /// window's temporal antialiasing runs: not with MetalFX, which smooths edges itself, nor with
     /// no denoiser, which shows the raw grain. The aperture when depth of field is on.
     static func text(for summary: FrameStatistics.Summary, lighting: Lighting, paths: Int = 1, scale: Double = 1,

@@ -29,7 +29,7 @@ import simd
         #expect(!previous(history(recording: [0, 1, 2]), [0, 1, 3]))
     }
 
-    /// Switching View → Ray Tracing between Shadows and Shadows and Reflections, or Lamp Shadows,
+    /// Switching Lighting → Ray Tracing between Shadows and Shadows and Reflections, or Lamp Shadows,
     /// changes the light every pixel holds, so the history starts again (step 13a).
     @Test func aChangeOfLightingEffectsStartsAfresh() {
         let history = history(recording: [0, 1, 2])

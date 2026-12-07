@@ -8,7 +8,7 @@ import Renderer
 /// The lines, one reply line each (`help` lists them):
 ///
 ///     get [option]                 the option's value, or every option as name=value
-///     set <option> <value>         as choosing it in the View menu (and kept, as the menu keeps it)
+///     set <option> <value>         as choosing it in its menu (and kept, as the menu keeps it)
 ///     stats                        frames per second, GPU time a frame, the drawable's size
 ///     frames <seconds>             records 1 to 60 s of frames and reports how well they kept up
 ///     camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]   read, or set some
@@ -174,16 +174,16 @@ enum ControlCommand: Equatable {
     }
 }
 
-/// The options `get` and `set` take: every View-menu choice, by the names `--render` uses where
+/// The options `get` and `set` take: every menu choice, by the names `--render` uses where
 /// it has them.
 enum ControlOption: String, CaseIterable {
     case dial
     case frame
     case finishes
     case rayTracing = "ray-tracing"
-    /// View → Ray Tracing: Shadows and Reflections (on) or Shadows (off) (step 13a).
+    /// Lighting → Ray Tracing: Shadows and Reflections (on) or Shadows (off) (step 13a).
     case reflections
-    /// View → Lamp Shadows: aimed shadow rays with ray tracing (step 13a), shadow maps without
+    /// Lighting → Lamp Shadows: aimed shadow rays with ray tracing (step 13a), shadow maps without
     /// (step 13b-1).
     case lampShadows = "lamp-shadows"
     case denoiser
@@ -194,9 +194,9 @@ enum ControlOption: String, CaseIterable {
     case frameRate = "frame-rate"
     case statistics
     case fullscreen
-    /// View → Ray Tracing Paths (step 12b): fill the GPU, or one path a pixel.
+    /// Performance → Ray Tracing Paths (step 12b): fill the GPU, or one path a pixel.
     case paths
-    /// View → Resolution Scaling (step 14a): off, dynamic, 50 or 33.
+    /// Performance → Resolution Scaling (step 14a): off, dynamic, 50 or 33.
     case scaling
     /// Paths a pixel each ray-traced window frame traces: `get` gives the count traced now; `set`
     /// fixes it for measuring, in place of `paths`, until `set samples auto` (step 11b; not kept).
@@ -241,7 +241,7 @@ extension ControlOption {
     static let sampleChoices = [1, 2, 4, 8, 16]
 }
 
-/// View → Speed's choices by the names the control channel uses.
+/// The Time menu's choices by the names the control channel uses.
 extension WatchClock.Speed {
     var name: String {
         switch self {

@@ -11,13 +11,13 @@ drops, and locks on the other stone.
 ![The escapement mid-beat, seen straight from the back: the exit stone (lower right) on a tooth's
 impulse face](../images/escapement.png)
 
-The balance drives the fork through its impulse pin ([balance.md](balance.md)). View → Speed
+The balance drives the fork through its impulse pin ([balance.md](balance.md)). The Time menu
 slows the app down to watch a beat.
 
 ## How to use it
 
 Run the app and look at the back: the fork flicks at each beat, though at real speed each beat
-is over within about one frame; View → Speed → 1/100 Speed stretches it to most of a second. To
+is over within about one frame; Time → 1/100 Speed stretches it to most of a second. To
 see a beat in stills, render them a millisecond or so apart, straight from the back:
 
 ```

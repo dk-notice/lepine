@@ -20,7 +20,7 @@ instead ([Blued steel](blued-steel.md), switched in the same menu).
 
 ## How to use it
 
-**View → Finishes** has a switch for each: Côtes de Genève, Perlage, Circular Graining (and
+**Movement → Finishes** has a switch for each: Côtes de Genève, Perlage, Circular Graining (and
 Blued Steel, [its own page](blued-steel.md)). All are on by default; a part whose finish is off goes back to its plain look. The switches
 are kept between launches.
 
@@ -78,7 +78,7 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
 - `Sources/Renderer/MeshShading.h` (patterns, `brushing`, `specularDirection`), `StudioLight.h`,
   `Shaders.metal`, `RayTracing.metal`, `Material.swift` (`Material.Finish`), `FrameRenderer.swift`,
   `SceneAccelerationStructures.swift`, `RayTracedLighting.swift`
-- `Sources/LepineApp/Finishes.swift`, `MovementScene.swift`, `LepineApp.swift` (View → Finishes),
+- `Sources/LepineApp/Finishes.swift`, `MovementScene.swift`, `LepineApp.swift` (Movement → Finishes),
   `MovementView.swift`, `RenderCommand.swift` (`--finishes`)
 - `Sources/Movement/FramePart.swift` (`wheelCenter`), `WindingWorks.swift`
 - `Tests/RendererTests/FinishTests.swift`, `RayTracingTests.swift`;
@@ -118,7 +118,7 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
 
 - GPU time the finishes add: timings with the owner's copy of the app running beside it varied
   more than the difference (1.9 to 5.9 ms for the same run), so it wasn't measured.
-- View → Finishes in the running window: desktop-control tools can't drive the bare executable,
+- Movement → Finishes in the running window: desktop-control tools can't drive the bare executable,
   so the menu is tried by hand.
 - How close the look is to real Côtes de Genève and perlage: judged by eye against memory of
   photographs, not measured.
@@ -145,7 +145,7 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
   carries the grooves' effect; their direction carries the pattern.
 - **Finishes as a decorated 6497:** Côtes de Genève on bridges and cock, perlage on the plate,
   circular graining on the gilt and winding wheels (owner, 2026-12-05; step 7c-1).
-- **One switch per finish in View → Finishes, all on by default** (owner asked, 2026-12-05). A
+- **One switch per finish in Movement → Finishes, all on by default** (owner asked, 2026-12-05). A
   per-part choice of finish is part of the customization idea in `docs/ideas.md`.
 - **The grooved finishes don't change roughness or color**, only add grooves, so a switched-off
   finish is exactly the step 7a material (step 7c-1). Bluing, in the same menu, does change

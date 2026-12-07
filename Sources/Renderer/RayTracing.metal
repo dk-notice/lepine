@@ -154,7 +154,7 @@ struct TraceUniforms {
                             // MetalFX, and for a supersampled still, whose batches cover a pixel
                             // differently at its edges)
     uint writesStudioLight; // nonzero: also write the visible surface's studio-only light (texture 7)
-    uint tracesReflections; // zero: a reflection ray that meets a part only darkens (View → Ray
+    uint tracesReflections; // zero: a reflection ray that meets a part only darkens (Lighting → Ray
                             // Tracing → Shadows, step 13a); the part met isn't lit
     uint lampCount;         // the studio's lamp pixels (`StudioLamps`); 0: no lamp shadow rays
     float lampPower;        // their luminance times solid angle, summed
@@ -812,7 +812,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             continue;
         }
         if (leaves) break;
-        // View → Ray Tracing → Shadows: the part met darkens but isn't lit.
+        // Lighting → Ray Tracing → Shadows: the part met darkens but isn't lit.
         if (!tracesReflections) break;
         // Still inside the movement after the last ray: taken as dark.
         throughput *= weight;

@@ -2,7 +2,7 @@ import Renderer
 import Testing
 @testable import LepineApp
 
-/// How View → Resolution Scaling → Dynamic finds the size a ray-traced window frame is traced at
+/// How Performance → Resolution Scaling → Dynamic finds the size a ray-traced window frame is traced at
 /// (step 14a): fed made-up GPU times, with frames drawn only as fast as that GPU finishes them.
 @Suite struct ResolutionBudgetTests {
     /// A pretend GPU: each frame takes `fixed` (the passes at the window's size: enlarging, tone
@@ -73,7 +73,7 @@ import Testing
         #expect(scales.min() == ResolutionBudget.smallest)
     }
 
-    /// Paths go first: while View → Ray Tracing Paths traces more than one, it doesn't scale.
+    /// Paths go first: while Performance → Ray Tracing Paths traces more than one, it doesn't scale.
     @Test func doesNotScaleWhilePathsCanStillGo() {
         var budget = ResolutionBudget()
         let scales = Self.run(&budget, gpu: GPU(fixed: 0.003, traced: 0.027), seconds: 10, paths: 2)

@@ -11,15 +11,15 @@ swift run Lepine --render frame.png --size 640x400
 swift run Lepine --render frame.png --view dial          # from the dial side
 swift run Lepine --render frame.png --dial none          # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off          # without the plates, bridges, jewels and screws
-swift run Lepine --render frame.png --ray-tracing off    # no ray tracing, ambient occlusion (View → Ray Tracing off); prints GPU time
+swift run Lepine --render frame.png --ray-tracing off    # no ray tracing, ambient occlusion (Lighting → Ray Tracing off); prints GPU time
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # no ambient occlusion (add --lamp-shadows off for the plain studio light)
 swift run Lepine --render frame.png --ray-tracing window # as the window draws it at one path a pixel; prints GPU time per frame
 swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # or accumulation, none
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
-swift run Lepine --render frame.png --reflections off    # ray-traced shadows alone (View → Ray Tracing → Shadows)
-swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadows (View → Lamp Shadows), with or without ray tracing
-swift run Lepine --render frame.png --antialiasing off   # jagged edges (View → Antialiasing off)
-swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (View → Depth of Field)
+swift run Lepine --render frame.png --reflections off    # ray-traced shadows alone (Lighting → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadows (Lighting → Lamp Shadows), with or without ray tracing
+swift run Lepine --render frame.png --antialiasing off   # jagged edges (Image → Antialiasing off)
+swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (Image → Depth of Field)
 swift run Lepine --control                               # take text commands over a socket (control-channel.md)
 MTL_DEBUG_LAYER=1 swift run Lepine                       # with Metal API validation
 swift build -c release                                   # an optimized build, run as below
@@ -33,7 +33,7 @@ which makes them wait for a build (owner, 2026-12-04).
 `swift run` starts a plain executable. `scripts/make-app.sh` builds optimized and wraps the
 program as an ordinary Mac app, `build/Lepine.app` (open it with `open build/Lepine.app`), with
 the bundle identifier `io.github.dk-notice.lepine`, the version from `AboutPanel.version` and
-an icon it renders itself (`scripts/make-icon.swift`; the app page's "App bundle and icon"). Its View-menu settings are kept under that
+an icon it renders itself (`scripts/make-icon.swift`; the app page's "App bundle and icon"). Its menu settings are kept under that
 identifier, apart from those of `swift run Lepine` (domain `Lepine`). `--render` doesn't create
 folders.
 
@@ -154,7 +154,7 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    and the dial side, then look at them. This is the main check for anything visible: positions, hands
    showing the right time, materials. Use times that make mistakes obvious, such as 10:08:30
    (hands apart) and 12:00:00 (hands together). Stills average 256 samples a pixel; `--ray-tracing
-   window` shows the window's real-time look with View → Ray Tracing Paths → One a Frame (one sample a
+   window` shows the window's real-time look with Performance → Ray Tracing Paths → One a Frame (one sample a
    pixel, cleaned up over 60 frames; Fill the GPU's count only in the window)
    and prints its GPU time per frame.
 2. **The running app:** launch it and take screenshots a second or so apart (by hand, or with an
@@ -163,7 +163,7 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    find its number with `CGWindowListCopyWindowInfo` (owner name "Lepine"), then
    `screencapture -x -o -l <number> build/window.png`. Sending keys with `osascript` is refused
    unless the terminal has accessibility permission. Desktop-control tools need the `.app`
-   (`scripts/make-app.sh`, above): with it they read and press the View menu, drag, scroll and
+   (`scripts/make-app.sh`, above): with it they read and press the menus, drag, scroll and
    capture the window, in the background. Open it from outside Claude Code's command sandbox,
    which stops the window drawing (it shows "Measuring…" and nothing else).
 3. **The control channel:** open the app with `open build/Lepine.app --args --control` (from

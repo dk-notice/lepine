@@ -2,7 +2,7 @@
 
 ## What it does
 
-Lepine opens a window and draws the movement with Metal, 120 times a second by default (View →
+Lepine opens a window and draws the movement with Metal, 120 times a second by default (Performance →
 Frame Rate: 120, 60 or 30; a display that refreshes more slowly limits it), at the current local
 time, each frame posed for the moment it reaches the screen. Drag to turn the watch round, shift-drag or right-drag
 to move it sideways, scroll or pinch to zoom. The `--render` command draws one frame without a
@@ -36,6 +36,21 @@ swift run Lepine --render frame.png --antialiasing off       # jagged edges, for
 swift run Lepine --render frame.png --depth-of-field f/8     # a lens's blur: off (default), f/16, f/8 or f/4
 ```
 
+The settings are in menus by what they change; each is kept between launches except the speed:
+
+| Menu | Items |
+|---|---|
+| View | Reset View (⌘0), Show Statistics, Enter Full Screen |
+| Movement | Dial, Frame, Finishes |
+| Lighting | Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser |
+| Image | Antialiasing, Depth of Field |
+| Time | The speeds from 1/1000 to ×3600, Paused, Faster (⌘]), Slower (⌘[) |
+| Performance | Frame Rate, Ray Tracing Paths, Resolution Scaling |
+
+An item that does nothing in the current lighting is greyed out: Ambient Occlusion with ray
+tracing on, Denoiser and Ray Tracing Paths with it off, Resolution Scaling unless ray tracing
+uses the accumulation.
+
 The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
 straight above or below). Shift-drag, or drag with the right mouse button, to move it across
@@ -44,17 +59,17 @@ follows the pointer, at any zoom, and dragging then turns the watch round the po
 in the middle. Panning stops when that point is 30 mm from the movement's center, which keeps
 part of the movement in view at the starting zoom. Scroll, or pinch on a trackpad, to zoom
 between 25 and 250 mm from that point. View → Reset View (⌘0) brings the front window back to
-the starting view: the back, tilted, centered. Each window keeps its own view. View → Dial
-picks the dial for every window ([Dial](dial.md)); View → Frame shows or hides the plates and bridges ([Frame](frame.md));
-View → Finishes switches each machined finish ([Finishes](finishes.md));
-View → Ray Tracing (Off, Shadows, Shadows and Reflections), View → Lamp Shadows, View → Denoiser
-and View → Ambient Occlusion choose how every window is lit
-([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), and View → Ray
-Tracing Paths how many paths a pixel the window traces ([Performance](performance.md)); View → Antialiasing
-smooths edges, on by default ([Antialiasing](antialiasing.md)); View → Depth of Field blurs
-what is out of focus, off by default ([Depth of field](depth-of-field.md)); View → Frame Rate
+the starting view: the back, tilted, centered. Each window keeps its own view. Movement → Dial
+picks the dial for every window ([Dial](dial.md)); Movement → Frame shows or hides the plates and bridges ([Frame](frame.md));
+Movement → Finishes switches each machined finish ([Finishes](finishes.md));
+Lighting → Ray Tracing (Off, Shadows, Shadows and Reflections), Lighting → Lamp Shadows, Lighting → Denoiser
+and Lighting → Ambient Occlusion choose how every window is lit
+([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), and Performance → Ray
+Tracing Paths how many paths a pixel the window traces ([Performance](performance.md)); Image → Antialiasing
+smooths edges, on by default ([Antialiasing](antialiasing.md)); Image → Depth of Field blurs
+what is out of focus, off by default ([Depth of field](depth-of-field.md)); Performance → Frame Rate
 draws 120, 60 or 30 frames a second, kept between launches (fewer frames use less power but
-don't make each frame look better); View → Speed runs every window slower, faster or paused, and back to real time
+don't make each frame look better); the Time menu runs every window slower, faster or paused, and back to real time
 ([Speed](speed.md)), and always starts at Real Time. View → Show Statistics
 (off by default) puts a small box in the bottom left corner of every window, updated every half
 second (below). Lepine → About Lepine shows the icon, the version, what Lepine is, the credits
@@ -74,7 +89,7 @@ Ray-traced, accumulation, 1 path, antialiased
 ```
 
 - **fps:** frames the window actually drew in the last half second, per second. The display
-  link asks for View → Frame Rate's choice (120 by default); fewer means frames took too long (or macOS slowed the window down).
+  link asks for Performance → Frame Rate's choice (120 by default); fewer means frames took too long (or macOS slowed the window down).
 - **GPU:** how long the GPU worked on each frame, the mean and the slowest over the last half
   second, in milliseconds: each of the frame's command buffers from start to end, added up, as
   `--ray-tracing window` prints offscreen. Gaps where the GPU waited don't count. A 120 Hz frame
@@ -87,7 +102,7 @@ Ray-traced, accumulation, 1 path, antialiased
 - **Size:** the drawable's size in pixels (the window's size in points times the display's
   scale).
 
-Like View → Dial, Frame, Finishes, the lighting items, Ray Tracing Paths, Resolution Scaling, Antialiasing, Depth of Field and Frame Rate (not Speed), it is kept between launches (`showsStatistics` in the app's user
+Like the other menu settings (not the speed), it is kept between launches (`showsStatistics` in the app's user
 defaults, so `defaults write Lepine showsStatistics -bool true` turns it on from a terminal;
 for `build/Lepine.app` the domain is `io.github.dk-notice.lepine`).
 
@@ -170,12 +185,12 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   blended in as the last pass reads it), which a last pass tone-maps into the target ([Materials and lighting](materials-and-lighting.md)).
 - The window is an `MTKView`, wrapped for SwiftUI by `MovementView`, paused so its own timer
   never draws. `WindowRenderer` draws it from a display link (`NSView.displayLink`, which
-  follows the window from screen to screen) whose frame-rate range is View → Frame Rate's
+  follows the window from screen to screen) whose frame-rate range is Performance → Frame Rate's
   choice. The link gives each frame's target, the refresh it is meant for. The frame is posed
   for target + the presentation delay (`PresentationDelay`): how long after its target a frame
   has really been reaching the screen, learned from Metal's presented handlers (smoothed over
   about 10 frames, learned again on a frame-rate change). For that moment `WindowRenderer`
-  reads the clock (`WatchClock`: the local time, or another speed's time while View → Speed isn't Real Time;
+  reads the clock (`WatchClock`: the local time, or another speed's time while the Time menu isn't Real Time;
   all windows share one), asks the scene for that time seen from the window's camera and passes
   it to the renderer. All windows share one renderer and one scene.
 - Below the screen's refresh rate (60 or 30 on a 120 Hz screen) the renderer presents each
@@ -275,6 +290,11 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
     window 0 to 2 per 10 s, full screen 0 to 29 per 10–15 s; 30 fps none in five runs.
   - The frames drawn matched each rate (about 1220, 635 and 310 in 10 s), and the hands in a
     screenshot from the dial side matched the `time` reply.
+- The menus (one-off, step 14a-2): with desktop control on `build/Lepine.app`, each menu
+  listed the items in the table above; Time → Paused, Lighting → Ray Tracing → Off, Movement →
+  Dial → Full, View → Show Statistics and Time → Faster changed what `get speed`,
+  `get ray-tracing`, `get dial` and `get statistics` answered over the control channel, and
+  the title read "Lepine — Paused"; Lighting → Denoiser was greyed out with ray tracing off.
 - The statistics overlay: window captures at 4080 × 2422 showed it in the bottom left corner,
   readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
   3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
@@ -374,8 +394,13 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   as a constant (it was 0 at 30 fps).
 - **`present(_:afterMinimumDuration:)` only below the screen's rate:** it evened out 60 fps on
   a 120 Hz screen; at the screen's own rate a minimum gap would only make frames miss (step 11a).
-- **View → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
-  lower rate saves power only with View → Ray Tracing Paths → One a Frame: with Fill the GPU
+- **Menus by what they change** (owner agreed, 2026-12-07; step 14a-2): View, Movement,
+  Lighting, Image, Time and Performance, in place of one long View menu. The speeds sit in the
+  Time menu itself, not a submenu. The settings' saved keys (`ViewSettings`, named for the old
+  menu) and the control channel's option names stayed as they were, so saved choices and
+  scripts carry over. Movement is where the calibre choice will go.
+- **Performance → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
+  lower rate saves power only with Performance → Ray Tracing Paths → One a Frame: with Fill the GPU
   (the default) it leaves room for more paths a pixel instead (owner, 2026-12-06: fill at every
   rate, the toggle being the way to save power).
 - **The Metal 3 API, not Metal 4** (owner, 2026-12-04; `CLAUDE.md`). Step 1 was written for

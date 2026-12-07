@@ -20,37 +20,37 @@ included.
   turning at its true rate with the clock, stepping 6 times a second.
 - **The escapement and balance:** the balance swinging with a breathing hairspring, its impulse
   pin flicking the pallet fork, which lets the escape wheel forward half a tooth at each beat.
-  View → Speed slows it down (1/10, 1/100, 1/1000) to watch, speeds it up (×10, ×60, ×3600)
+  The Time menu slows it down (1/10, 1/100, 1/1000) to watch, speeds it up (×10, ×60, ×3600)
   to see the hands and slow wheels turn, or pauses it; ⌘] and ⌘[ step faster and slower.
 - **The dial side:** the motion works, three blued hands showing local time, and a white dial
-  with Roman numerals: an open chapter ring, a full dial or none (View → Dial).
+  with Roman numerals: an open chapter ring, a full dial or none (Movement → Dial).
 - **The frame:** the main plate and bridges with their ruby jewels, the balance's shock
   settings and the screws, the winding wheels and click, and the hairspring's stud and
-  regulator. View → Frame hides them to show the bare train.
+  regulator. Movement → Frame hides them to show the bare train.
 - **Materials:** gilt wheels, rhodium-plated bridges, steel, ruby and white enamel, with the
   machined finishes of a decorated movement (Côtes de Genève stripes on the bridges, perlage on
   the plate, circular graining on the wheels) and blued steel whose blue shifts with the viewing
-  angle (View → Finishes).
+  angle (Movement → Finishes).
 - **Light:** a photographed studio, ray-traced in the window and in still frames, so parts
-  reflect and shadow each other and the ruby jewels are clear and glow red (View → Ray Tracing:
-  Shadows, or Shadows and Reflections; View → Denoiser). The studio's two bright lamps cast
-  shadows that fall away from them (View → Lamp Shadows; off saves about 2 ms a frame full
+  reflect and shadow each other and the ruby jewels are clear and glow red (Lighting → Ray Tracing:
+  Shadows, or Shadows and Reflections; Lighting → Denoiser). The studio's two bright lamps cast
+  shadows that fall away from them (Lighting → Lamp Shadows; off saves about 2 ms a frame full
   screen). With ray tracing off, which takes about half the GPU time, the softbox and the lamps
-  still cast soft shadows (View → Lamp Shadows) and ambient occlusion darkens the gaps (View →
-  Ambient Occlusion). Edges are antialiased (View →
-  Antialiasing), and View → Depth of Field blurs what is nearer or farther than the movement's
+  still cast soft shadows (Lighting → Lamp Shadows) and ambient occlusion darkens the gaps (Lighting →
+  Ambient Occlusion). Edges are antialiased (Image →
+  Antialiasing), and Image → Depth of Field blurs what is nearer or farther than the movement's
   center (or the point panned to), as a macro lens does.
 - **Navigation:** drag to turn it, shift-drag or right-drag to move it across the window, scroll
-  or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. View →
-  Frame Rate draws 120, 60 or 30 frames a second. View → Ray Tracing Paths → Fill the GPU (the
+  or pinch to zoom, View → Reset View (⌘0) to start again; View → Enter Full Screen. Performance →
+  Frame Rate draws 120, 60 or 30 frames a second. Performance → Ray Tracing Paths → Fill the GPU (the
   default) traces as many paths a pixel in each frame as the GPU has time for, so a lower frame
-  rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. View
+  rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. Performance
   → Resolution Scaling → Dynamic (the default) traces a smaller picture for MetalFX to enlarge
   only when the frame rate falls well short (under 75% of it); Off, 50% and 33% are fixed. View
   → Show Statistics shows frames per second, the GPU's time a frame and the paths traced. Lepine → About Lepine
   shows the version and credits.
 
-![The going train with the frame hidden (View → Frame off)](docs/images/readme-train.png)
+![The going train with the frame hidden (Movement → Frame off)](docs/images/readme-train.png)
 
 Known limits are listed on each feature's page ([Features](docs/features/README.md)); later
 plans are in the [build plan](docs/plan.md).
@@ -117,11 +117,11 @@ swift run Lepine --render frame.png --time 10:08:30     # at a chosen time of da
 swift run Lepine --render frame.png --view dial         # from the dial side
 swift run Lepine --render frame.png --dial full         # dial: ring (default), full or none
 swift run Lepine --render frame.png --frame off         # without the plates, bridges, jewels and screws
-swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (View → Ray Tracing off)
+swift run Lepine --render frame.png --ray-tracing off   # without ray tracing (Lighting → Ray Tracing off)
 swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  # no ambient occlusion (add --lamp-shadows off for the plain studio light)
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it with one path a pixel
-swift run Lepine --render frame.png --reflections off   # ray-traced shadows alone (View → Ray Tracing → Shadows)
-swift run Lepine --render frame.png --lamp-shadows off  # without the lamps' shadows (View → Lamp Shadows off)
+swift run Lepine --render frame.png --reflections off   # ray-traced shadows alone (Lighting → Ray Tracing → Shadows)
+swift run Lepine --render frame.png --lamp-shadows off  # without the lamps' shadows (Lighting → Lamp Shadows off)
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4

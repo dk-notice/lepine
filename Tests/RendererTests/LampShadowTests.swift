@@ -5,7 +5,7 @@ import simd
 @testable import Renderer
 
 /// The lamps' shadows (step 13a): the studio's two bright lamps split off (`StudioLamps`) and
-/// shadow rays aimed at them, so a part's shadow falls away from them; and View → Ray Tracing →
+/// shadow rays aimed at them, so a part's shadow falls away from them; and Lighting → Ray Tracing →
 /// Shadows, where a part a reflection meets only darkens.
 ///
 /// The scenes are seen straight down from 2 mm, as in `RayTracingTests`: 4 mm of floor fill the
@@ -94,7 +94,7 @@ import simd
         if material.metallic == 1 { #expect(lamps >= without - 2) }
     }
 
-    /// View → Ray Tracing → Shadows: a red block beside a mirror floor darkens the floor where it
+    /// Lighting → Ray Tracing → Shadows: a red block beside a mirror floor darkens the floor where it
     /// is reflected, but isn't seen in it (its red is, with reflections; `RayTracingTests`).
     @Test func shadowsAloneShowNoReflectedPart() throws {
         let renderer = try FrameRenderer()

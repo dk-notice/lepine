@@ -4,13 +4,15 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, Lepine → About Lepine with the version and
-/// credits, a View → Dial menu choosing the dial, View →
-/// Frame showing or hiding the plates and bridges, View → Finishes switching each machined finish
-/// and the bluing, View → Ray Tracing, View → Lamp Shadows, View → Denoiser and View → Ambient Occlusion choosing how
-/// it is lit, View → Antialiasing smoothing edges, View → Depth of Field choosing the lens's
-/// aperture, View → Ray Tracing Paths filling the GPU or tracing one path a pixel, View → Resolution Scaling tracing a smaller picture for MetalFX to enlarge, View → Frame Rate capping the frames drawn a second, a View → Speed menu for slow motion, fast motion or a pause (with View → Faster and Slower), View → Reset View bringing the camera back,
-/// and View → Show Statistics for frame rate and GPU time. With `--control`, the same can be done
-/// by text over a local socket (`RemoteControl`, step 10).
+/// credits, and the settings in menus by what they change (step 14a-2):
+/// - View: Reset View bringing the camera back, Show Statistics for frame rate and GPU time.
+/// - Movement: Dial, Frame (the plates and bridges) and Finishes (each machined finish and the bluing).
+/// - Lighting: Ray Tracing, Lamp Shadows, Ambient Occlusion and Denoiser, choosing how it is lit.
+/// - Image: Antialiasing smoothing edges, Depth of Field choosing the lens's aperture.
+/// - Time: the speeds, slow motion to fast motion and Paused, with Faster and Slower.
+/// - Performance: Frame Rate capping the frames drawn a second, Ray Tracing Paths filling the GPU
+///   or tracing one path a pixel, Resolution Scaling tracing a smaller picture for MetalFX to enlarge.
+/// With `--control`, the same can be done by text over a local socket (`RemoteControl`, step 10).
 struct LepineApp: App {
     /// The window's size on first launch, in points; also `--render`'s default size in pixels.
     nonisolated static let defaultSize = (width: 1280, height: 800)
@@ -70,7 +72,7 @@ struct LepineApp: App {
         return (renderer, try MovementScene(renderer: renderer))
     }
 
-    /// View → Ray Tracing's three choices, kept as two settings so the older on/off one stays
+    /// Lighting → Ray Tracing's three choices, kept as two settings so the older on/off one stays
     /// as it was (and `set ray-tracing` with it).
     private enum RayTracingChoice: Hashable { case off, shadows, shadowsAndReflections }
 
@@ -111,7 +113,7 @@ struct LepineApp: App {
                     .ignoresSafeArea()
                     // Away from real time the hands don't show the real time: the title says why.
                     .navigationTitle(clock.speed == .realTime ? "Lepine" : "Lepine — \(clock.speed.title)")
-                    // The control channel's `set speed`, by the same route as View → Speed.
+                    // The control channel's `set speed`, by the same route as the Time menu.
                     .onReceive(NotificationCenter.default.publisher(for: .setSpeed)) { notification in
                         guard let raw = notification.userInfo?["speed"] as? Double,
                               let speed = WatchClock.Speed(rawValue: raw) else { return }
@@ -128,11 +130,16 @@ struct LepineApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About Lepine") { AboutPanel.show() }
             }
-            // In the View menu, above the full-screen item: submenus with a check by the choice shown.
+            // The View menu keeps the camera and the overlay, above the full-screen item; the
+            // settings sit in menus of their own after it, grouped by what they change (step 14a-2).
             CommandGroup(before: .toolbar) {
                 Button("Reset View") { NotificationCenter.default.post(name: .resetView, object: nil) }
                     .keyboardShortcut("0")
+                Toggle("Show Statistics", isOn: $showsStatistics)
                 Divider()
+            }
+            // What is drawn of the movement; the calibre choice joins it once there is a second one.
+            CommandMenu("Movement") {
                 Picker("Dial", selection: $dial) {
                     Text("Ring (Open Center)").tag(Dial.Style.ring)
                     Text("Full").tag(Dial.Style.full)
@@ -145,6 +152,8 @@ struct LepineApp: App {
                     Toggle("Circular Graining", isOn: $circularGraining)
                     Toggle("Blued Steel", isOn: $bluing)
                 }
+            }
+            CommandMenu("Lighting") {
                 Picker("Ray Tracing", selection: rayTracingChoice) {
                     Text("Off").tag(RayTracingChoice.off)
                     Text("Shadows").tag(RayTracingChoice.shadows)
@@ -152,12 +161,50 @@ struct LepineApp: App {
                 }
                 // With ray tracing, aimed shadow rays (step 13a); without, shadow maps (step 13b-1).
                 Toggle("Lamp Shadows", isOn: $lampShadows)
+                Toggle("Ambient Occlusion", isOn: $ambientOcclusion)
+                    .disabled(rayTracing)
                 Picker("Denoiser", selection: $denoiser) {
                     Text("Accumulation").tag(LiveDenoiser.accumulation)
                     Text("MetalFX").tag(LiveDenoiser.metalFX)
                     Text("None").tag(LiveDenoiser.none)
                 }
                 .disabled(!rayTracing)
+            }
+            CommandMenu("Image") {
+                Toggle("Antialiasing", isOn: $antialiasing)
+                Picker("Depth of Field", selection: $aperture) {
+                    Text("Off").tag(Aperture.off)
+                    Text("f/16").tag(Aperture.f16)
+                    Text("f/8").tag(Aperture.f8)
+                    Text("f/4").tag(Aperture.f4)
+                }
+            }
+            CommandMenu("Time") {
+                // Slowest to fastest, then Paused (step 13c), listed in the menu itself rather than a
+                // submenu; Faster and Slower step along the same order.
+                Picker("Speed", selection: Binding(get: { clock.speed }, set: { changeSpeed(to: $0) })) {
+                    ForEach(WatchClock.Speed.allCases.filter { $0 != .stopped }, id: \.self) { speed in
+                        Text(speed.title).tag(speed)
+                    }
+                    Divider()
+                    Text(WatchClock.Speed.stopped.title).tag(WatchClock.Speed.stopped)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                Divider()
+                Button("Faster") { if let faster = clock.speed.faster { changeSpeed(to: faster) } }
+                    .keyboardShortcut("]")
+                    .disabled(clock.speed.faster == nil)
+                Button("Slower") { if let slower = clock.speed.slower { changeSpeed(to: slower) } }
+                    .keyboardShortcut("[")
+                    .disabled(clock.speed.slower == nil)
+            }
+            CommandMenu("Performance") {
+                Picker("Frame Rate", selection: $frameRate) {
+                    Text("120 fps").tag(FrameRate.fps120)
+                    Text("60 fps").tag(FrameRate.fps60)
+                    Text("30 fps").tag(FrameRate.fps30)
+                }
                 Picker("Ray Tracing Paths", selection: $rayTracingPaths) {
                     Text("Fill the GPU").tag(RayTracingPaths.fillGPU)
                     Text("One a Frame").tag(RayTracingPaths.one)
@@ -171,35 +218,6 @@ struct LepineApp: App {
                     Text("33%").tag(ResolutionScaling.third)
                 }
                 .disabled(!rayTracing || denoiser != .accumulation)
-                Toggle("Ambient Occlusion", isOn: $ambientOcclusion)
-                    .disabled(rayTracing)
-                Toggle("Antialiasing", isOn: $antialiasing)
-                Picker("Depth of Field", selection: $aperture) {
-                    Text("Off").tag(Aperture.off)
-                    Text("f/16").tag(Aperture.f16)
-                    Text("f/8").tag(Aperture.f8)
-                    Text("f/4").tag(Aperture.f4)
-                }
-                // Slowest to fastest, then Paused (step 13c); Faster and Slower step along the same order.
-                Picker("Speed", selection: Binding(get: { clock.speed }, set: { changeSpeed(to: $0) })) {
-                    ForEach(WatchClock.Speed.allCases.filter { $0 != .stopped }, id: \.self) { speed in
-                        Text(speed.title).tag(speed)
-                    }
-                    Text(WatchClock.Speed.stopped.title).tag(WatchClock.Speed.stopped)
-                }
-                Button("Faster") { if let faster = clock.speed.faster { changeSpeed(to: faster) } }
-                    .keyboardShortcut("]")
-                    .disabled(clock.speed.faster == nil)
-                Button("Slower") { if let slower = clock.speed.slower { changeSpeed(to: slower) } }
-                    .keyboardShortcut("[")
-                    .disabled(clock.speed.slower == nil)
-                Picker("Frame Rate", selection: $frameRate) {
-                    Text("120 fps").tag(FrameRate.fps120)
-                    Text("60 fps").tag(FrameRate.fps60)
-                    Text("30 fps").tag(FrameRate.fps30)
-                }
-                Divider()
-                Toggle("Show Statistics", isOn: $showsStatistics)
             }
         }
     }

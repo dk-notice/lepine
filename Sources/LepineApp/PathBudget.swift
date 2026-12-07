@@ -1,7 +1,7 @@
 import Foundation
 import Renderer
 
-/// View → Ray Tracing Paths (step 12b): how many paths a pixel each ray-traced window frame
+/// Performance → Ray Tracing Paths (step 12b): how many paths a pixel each ray-traced window frame
 /// traces. Filling the GPU is the default (owner, 2026-12-06: image quality first, and a faster
 /// GPU should look better without a code change); one a frame is the lighter choice, and the way
 /// to save power at 60 or 30 fps.

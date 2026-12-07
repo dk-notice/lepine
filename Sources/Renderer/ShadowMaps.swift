@@ -5,7 +5,7 @@ import simd
 /// (`ShadowLights`) each draw the scene's depth into a shadow map every frame (the wheels move),
 /// and the studio-lit pass, drawn with this object's pipelines, takes away each light's share
 /// where its map shows something in the way, with soft edges as wide as the light. How:
-/// CastShadows.h. View → Lamp Shadows with View → Ray Tracing off.
+/// CastShadows.h. Lighting → Lamp Shadows with Lighting → Ray Tracing off.
 final class ShadowMaps {
     /// Texels across each map. The map spans the scene's bounding sphere, so for the movement
     /// (about 40 mm across) a texel is about 0.02 mm. Three maps of 2048² 32-bit depths take 48 MB.

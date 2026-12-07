@@ -12,8 +12,8 @@ import Movement
 /// The time zone is read on every call as `autoupdatingCurrent`, the form Apple gives for
 /// tracking the Mac's zone (not checked by changing the zone while Lepine runs).
 struct WatchClock {
-    /// View → Speed's choices, slowest first, so View → Faster and Slower step along this order.
-    /// `stopped` is View → Speed → Paused (step 13c; the control channel's since step 11b, to
+    /// The Time menu's choices, slowest first, so Time → Faster and Slower step along this order.
+    /// `stopped` is Time → Paused (step 13c; the control channel's since step 11b, to
     /// measure the window's grain settling against a still of the same moment).
     enum Speed: Double, CaseIterable {
         case stopped = 0, thousandth = 0.001, hundredth = 0.01, tenth = 0.1, realTime = 1
@@ -51,7 +51,7 @@ struct WatchClock {
 }
 
 extension WatchClock.Speed {
-    /// The name View → Speed shows, also added to the window's title while not real time.
+    /// The name the Time menu shows, also added to the window's title while not real time.
     var title: String {
         switch self {
         case .stopped: "Paused"

@@ -7,7 +7,7 @@ an M4 Max (40-core GPU, macOS 27.0, on AC power), full screen at 4112 × 2580 pi
 Reset View's camera, with the watch running. It gives GPU power in watts, the GPU's clock and
 idle time, each pass's GPU time, and how fast the ray-traced grain settles after the camera
 moves. `scripts/measure-performance.py` repeats every measurement, so a later step (14b) can
-compare before and after. It also says how View → Ray Tracing Paths → Fill the GPU (step 12b)
+compare before and after. It also says how Performance → Ray Tracing Paths → Fill the GPU (step 12b)
 finds the paths a pixel that fit, and what it costs.
 
 In short:
@@ -29,7 +29,7 @@ In short:
   refreshes in 15 s at 120 fps and none at 60 or 30. With the frame and dial hidden (less to trace) it reached 11 paths at 60 fps.
 - **Lamp shadows (step 13a, on by default) cost about 2 ms a frame full screen,** so at 120 fps
   full screen the window misses about 1 refresh in 8; at 60 and 30 it holds. The tables below
-  were measured before step 13a, without them (as View → Lamp Shadows off gives).
+  were measured before step 13a, without them (as Lighting → Lamp Shadows off gives).
 - **Cast shadows without ray tracing (step 13b-1, on by default) cost about 1.2 ms a frame full
   screen** at 120 fps with ambient occlusion: `shadow-maps` 0.34 ms and `studio-light` 1.31
   against 0.48 ms; no refresh missed in 10 s ([Cast shadows](cast-shadows.md)). The ambient
@@ -274,7 +274,7 @@ Statistics (owner, 2026-12-07; not `scripts/measure-performance.py`):
 | 1280 × 800 points | about 4 million | 30 | 16 (the cap) | about 26, slowest about 30 |
 | Full screen, scaled mode | 6144 × 3456, about 21 million | 30 | 1 | about 30 (90% of the frame) |
 
-Full screen there, 60 and 120 fps can't hold even at one path a pixel: the reason for View →
+Full screen there, 60 and 120 fps can't hold even at one path a pixel: the reason for Performance →
 Resolution Scaling (step 14a, [resolution-scaling.md](resolution-scaling.md)), not yet tried on
 that Mac.
 
@@ -295,9 +295,9 @@ than working out how many fit from one frame's times, because macOS slows the cl
 GPU has time to spare (below): at 60 fps one path's 5.46 ms at 1011 MHz (step 11b-2) would predict room for
 far fewer paths than the 3 that fit at the top clock. A new frame rate or window size (any change of a pixel) starts
 again from one path, and so does a frame that isn't ray-traced: turning ray tracing off and on
-climbs from one again. While View → Resolution Scaling → Dynamic traces a smaller picture, the
+climbs from one again. While Performance → Resolution Scaling → Dynamic traces a smaller picture, the
 paths stay at one: paths go before pixels ([resolution-scaling.md](resolution-scaling.md)); with
-50% or 33% the budget judges at the traced size. View → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
+50% or 33% the budget judges at the traced size. Performance → Ray Tracing Paths → One a Frame, or `set samples <n>` over the
 control channel, sets the count instead.
 
 ## Files
@@ -330,7 +330,7 @@ control channel, sets the count instead.
   pass, doesn't swing, drops to one after a failed frame and holds there through a restart,
   stays at one while frames at one path run long, starts again for a new rate or size but not
   for an interval that only wobbles).
-- **Fill the GPU in the window:** the tables above (step 12b). Its View-menu item was read and
+- **Fill the GPU in the window:** the tables above (step 12b). Its menu item was read and
   chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
   One a Frame at 30 fps. With another app using the GPU at the same time, it backed off from 3
   paths to 1–2 at 60 fps and missed no refresh (one-off, step 12b).
@@ -342,7 +342,7 @@ control channel, sets the count instead.
 - Fan speed and the Mac's temperatures: `powermetrics` on this macOS gives the thermal pressure
   level only.
 - A window smaller than full screen, other Macs, and battery power. Fill the GPU over a long
-  session (a soak at its counts) and with View → Depth of Field on.
+  session (a soak at its counts) and with Image → Depth of Field on.
 - The whole Mac's power at the wall: `powermetrics`' watts are the GPU's and the CPU's alone.
 
 ## Known limits
@@ -359,12 +359,12 @@ control channel, sets the count instead.
 ## Decisions
 
 - **Lamp shadows on by default although 120 fps full screen won't hold** (owner, 2026-12-07):
-  View → Lamp Shadows off brings it back. View → Resolution Scaling → Dynamic doesn't step in
+  Lighting → Lamp Shadows off brings it back. Performance → Resolution Scaling → Dynamic doesn't step in
   at about 104 fps: it scales only under 75% of the rate (owner, 2026-12-07); 50% holds 120
   ([resolution-scaling.md](resolution-scaling.md)).
 
 - **Fill the GPU at every frame rate** (owner, 2026-12-06, step 12b): image quality first. A
-  lower frame rate saves power only with One a Frame, the View-menu toggle; a separate
+  lower frame rate saves power only with One a Frame, the menu toggle; a separate
   low-power 30 fps was offered and not chosen.
 - **The budget climbs one path at a time and backs off on the mean or on long frames** (step
   12b): 80% and 92% of the frame, two long frames a half second and a 30 s hold are first

@@ -15,7 +15,7 @@ fork's notch, the safety roller with its crescent, the hairspring behind](../ima
 ## How to use it
 
 Run the app and look at the back. At real speed the balance's swing is visible, but each beat's
-lift is over within about a frame. View → Speed → 1/10 Speed, 1/100 Speed or 1/1000 Speed
+lift is over within about a frame. Time → 1/10 Speed, 1/100 Speed or 1/1000 Speed
 slows everything down, the hands too ([speed.md](speed.md)). Stills work too, from the dial side with no dial, where the rollers aren't hidden
 by the balance:
 

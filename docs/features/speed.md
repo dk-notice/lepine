@@ -12,8 +12,8 @@ The choices, slowest first: Paused, 1/1000, 1/100, 1/10, Real Time, ×10, ×60, 
 
 ## How to use it
 
-- **View → Speed** picks a choice. The menu lists them slowest to fastest, with Paused last.
-- **View → Faster (⌘])** and **View → Slower (⌘[)** move one choice up or down that list.
+- **The Time menu** picks a choice. The menu lists them slowest to fastest, with Paused last.
+- **Time → Faster (⌘])** and **Time → Slower (⌘[)** move one choice up or down that list.
   Slower from 1/1000 pauses; Faster from Paused starts at 1/1000. Each is greyed out at its end
   of the list.
 - Away from real time the window's title shows the speed ("Lepine — ×60 Speed"), because the
@@ -40,7 +40,7 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
 ## Files
 
 - `Sources/LepineApp/WatchClock.swift`: the clock, the speeds, their order and titles.
-- `Sources/LepineApp/LepineApp.swift`: View → Speed, Faster and Slower, the window title, and
+- `Sources/LepineApp/LepineApp.swift`: the Time menu, Faster and Slower, the window title, and
   `set speed` from the control channel.
 - `Sources/LepineApp/MovementView.swift`: reads the clock for each frame and keeps
   `WindowRenderer.latestPosedDate`.
@@ -59,7 +59,7 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
   is accepted.
 - In the built app over the control channel, each speed moved `time` by its multiple over 2 s
   (×10: 20.2 s, ×60: 2 min 1 s, ×3600: 2 h 1 min, 1/1000: 2 ms) and Paused held it; ×3600
-  screenshots a second apart showed the hands an hour and a half apart; View → Speed listed the
+  screenshots a second apart showed the hands an hour and a half apart; the Time menu listed the
   choices in order, Faster went ×60 → ×3600 with the title "Lepine — ×3600 Speed", Slower went
   1/1000 → Paused and no further; pausing from ×3600 showed no step back (one-off, step 13c).
 

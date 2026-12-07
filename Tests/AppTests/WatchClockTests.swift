@@ -3,7 +3,7 @@ import Testing
 @testable import LepineApp
 @testable import Movement
 
-/// View → Speed: the time shown runs slower, faster or not at all from the moment a speed is
+/// The Time menu: the time shown runs slower, faster or not at all from the moment a speed is
 /// chosen, and going back to real time shows the real time again.
 @Suite struct WatchClockTests {
     private let zone = TimeZone(identifier: "Europe/Zurich")!
@@ -55,7 +55,7 @@ import Testing
         #expect(clock.time(at: start + 24, in: zone) == WatchTime(date: start + 24, timeZone: zone))
     }
 
-    /// View → Faster and Slower step through every choice in order, Paused at the slow end and
+    /// Time → Faster and Slower step through every choice in order, Paused at the slow end and
     /// ×3600 at the fast end, and go no further.
     @Test func fasterAndSlowerStepThroughEveryChoice() {
         let order: [WatchClock.Speed] = [.stopped, .thousandth, .hundredth, .tenth, .realTime, .times10, .times60, .times3600]

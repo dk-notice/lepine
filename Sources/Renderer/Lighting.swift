@@ -26,8 +26,8 @@ public enum Lighting: Sendable, Equatable {
     public static let liveSamplesPerPixel = 1
 }
 
-/// What the lighting adds to the plain studio light: View → Ray Tracing (Shadows, or Shadows and
-/// Reflections) and View → Lamp Shadows.
+/// What the lighting adds to the plain studio light: Lighting → Ray Tracing (Shadows, or Shadows and
+/// Reflections) and Lighting → Lamp Shadows.
 public struct LightingEffects: Sendable, Equatable {
     /// Ray-traced only: parts a reflection meets are lit and seen in it; off, they only darken
     /// (Shadows) (step 13a).
