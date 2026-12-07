@@ -43,7 +43,9 @@ bugs: they are under "Known limits" on the feature's page in
   after one that hung in the same test: its gold floor measured 61.2 with lamp shadows against
   80.8 without, too dark this time; the suite alone then passed 5 runs in 5. Step 13b-2's full
   run (no ray-tracing change) had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`
-  find 1 of 999 stills different; the suite alone then passed.
+  find 1 of 999 stills different; the suite alone then passed. Its first full run on `main`
+  after the merge hung in `RayTracingTests.finishedFloorsMatchTheStudioFromAnAngle`; the next
+  passed.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
