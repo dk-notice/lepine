@@ -128,7 +128,8 @@ import simd
             last = try renderer.renderOffscreen(scene, width: Self.size.width, height: Self.size.height,
                                                 lighting: .live(.accumulation), history: history)
         }
-        #expect(meanDifference(try #require(last), still) < 6)
+        let difference = meanDifference(try #require(last), still)
+        #expect(difference < 6, "\(difference) levels from the still")
     }
 
     /// A jewel is a frame part with steps (oil sink, chamfer). Stacked as slabs, it would have
@@ -148,7 +149,8 @@ import simd
         }
         let one = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.8)])
         let two = try image([.init(inner: 0, outer: 20, from: 0.3, to: 0.55), .init(inner: 0, outer: 20, from: 0.55, to: 0.8)])
-        #expect(meanDifference(one, two) < 1)
+        let difference = meanDifference(one, two)
+        #expect(difference < 1, "\(difference) levels apart")
     }
 
     // MARK: - Scenes and measurements

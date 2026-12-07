@@ -28,6 +28,7 @@
 # - Mixed XCTest and Swift Testing summaries ("Executed 0 tests" next to a real result): XCTest is
 #   switched off; the project uses Swift Testing only.
 # - Build products scattered outside build/: SwiftPM's scratch folder is build/spm (ignored by git).
+# - GPU suites timing each other: tests run one at a time (`--no-parallel`, below).
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
@@ -74,8 +75,11 @@ if [ -n "$no_gpu" ]; then
     done
     set +f
 fi
-# NO_COLOR keeps terminal color codes out of the log, so grep can read it.
-NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest "$@" >"$log" 2>&1
+# NO_COLOR keeps terminal color codes out of the log, so grep can read it. --no-parallel runs one
+# test at a time: suites sharing the GPU slow each other's passes, and PassTimerTests then saw tone
+# mapping take 35–650 µs instead of about 9 (5 of 30 full runs failed in parallel, 0 of 30 serial;
+# a full run takes about 19 s against 13).
+NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest --no-parallel "$@" >"$log" 2>&1
 status=$?
 
 # Swift Testing ends each run with a line such as

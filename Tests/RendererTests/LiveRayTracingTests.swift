@@ -56,8 +56,10 @@ import simd
                                                  lighting: .rayTraced(samplesPerPixel: 1024))
         let cleaned = try renderLive(renderer, denoiser) { _ in items }
         let raw = try renderLive(renderer, .none) { _ in items }
-        #expect(meanDifference(cleaned, still) < 6)
-        #expect(meanDifference(raw, still) > 60)
+        let cleanedDifference = meanDifference(cleaned, still)
+        let rawDifference = meanDifference(raw, still)
+        #expect(cleanedDifference < 6, "\(denoiser): \(cleanedDifference) levels from the still")
+        #expect(rawDifference > 60, "raw: \(rawDifference) levels from the still")
     }
 
     /// The floor and the roof over half of it slide together at 1.2 pixels a frame, so the
