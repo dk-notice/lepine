@@ -174,6 +174,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     private var targetTimestamp: CFTimeInterval?
     /// The control channel's `frames` check while it records (`checkFrames(for:)`).
     private var frameCheck: FrameCheckRecorder?
+    /// How long after its target a frame reaches the screen, learned as frames are shown.
+    private let presentationDelay = PresentationDelayMailbox()
 
     init(renderer: FrameRenderer, scene: MovementScene) {
         self.renderer = renderer
@@ -214,19 +216,29 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         return max(frameRate.interval, 1 / Double(max(screenRate, 1)))
     }
 
-    /// Records `seconds` of frames and reports how well they kept up, with the frame rate they
-    /// were measured at; nil if a check is already running.
-    func checkFrames(for seconds: Double) async -> (report: FrameCheck.Report, rate: Int)? {
+    /// The gap to keep between frames on screen when the chosen rate is below the screen's; nil
+    /// at the screen's own rate, where any gap kept would only make frames miss refreshes.
+    private var presentationPacing: Double? {
+        let screenRate = view?.window?.screen?.maximumFramesPerSecond ?? frameRate.rawValue
+        return frameRate.rawValue < screenRate ? frameRate.interval : nil
+    }
+
+    /// Records `seconds` of frames and reports how well they kept up, with how long they
+    /// were recorded for (the sleep may run a little long) and the frame rate they were measured
+    /// at; nil if a check is already running.
+    func checkFrames(for seconds: Double) async -> (report: FrameCheck.Report, elapsed: Double, rate: Int)? {
         guard frameCheck == nil else { return nil }
         let interval = refreshInterval
         let recorder = FrameCheckRecorder(interval: interval)
         frameCheck = recorder
+        let begun = ProcessInfo.processInfo.systemUptime
         try? await Task.sleep(for: .seconds(seconds))
         recorder.stopRecording()
         frameCheck = nil
+        let elapsed = ProcessInfo.processInfo.systemUptime - begun
         // The last frames' GPU times and presentations come a frame or two late.
         try? await Task.sleep(for: .milliseconds(250))
-        return (recorder.report, Int((1 / interval).rounded()))
+        return (recorder.report, elapsed, Int((1 / interval).rounded()))
     }
 
     private var measures: Bool { overlay != nil || LepineMain.controlSocketPath != nil }
@@ -256,9 +268,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable else { return }
         let start = CACurrentMediaTime()
-        // Drawn outside the display link (AppKit may ask during a resize): posed for now.
+        // Drawn outside the display link (AppKit may ask during a resize): meant for now.
         let target = targetTimestamp ?? start
-        let now = clock.time(at: Date(timeIntervalSinceNow: target - start))
+        // Posed for when it will be seen: the target plus the delay frames have been shown with.
+        let posedFor = target + presentationDelay.seconds
+        let now = clock.time(at: Date(timeIntervalSinceNow: posedFor - start))
         let recorder = frameCheck
         var gpuTimeHandler: (@Sendable (Double) -> Void)?
         if measures || recorder != nil {
@@ -268,11 +282,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                 recorder?.recordGPUTime(seconds)
             }
         }
-        if let recorder {
-            // Before the renderer presents it: a handler added after may miss the presentation.
-            drawable.addPresentedHandler { presented in
-                recorder.recordPresentation(target: target, presented: presented.presentedTime)
-            }
+        // Added before the renderer presents it: a handler added after may miss the presentation.
+        let delay = presentationDelay
+        drawable.addPresentedHandler { presented in
+            delay.record(target: target, presented: presented.presentedTime)
+            recorder?.recordPresentation(posedFor: posedFor, presented: presented.presentedTime)
         }
         var captureHandler: (@Sendable (OffscreenImage) -> Void)?
         let handlers = pendingCaptures
@@ -286,7 +300,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
                                                  finishes: finishes),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
-                                     history: history,
+                                     minimumPresentationInterval: presentationPacing, history: history,
                                      gpuTimeHandler: gpuTimeHandler, captureHandler: captureHandler)
             if measures { updateStatistics(drawableSize: view.drawableSize) }
             recorder?.recordPreparation(CACurrentMediaTime() - start)

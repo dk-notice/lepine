@@ -7,7 +7,7 @@ import Synchronization
 ///
 /// Plain values in, a report out, so it can be tested without a window. For each frame the window
 /// reports how long it took to prepare (CPU), and later, from Metal's handlers, its GPU time and
-/// when it reached the screen next to when it was meant to (the display link's target).
+/// when it reached the screen next to the moment the watch was posed for.
 struct FrameCheck {
     struct Report: Equatable {
         /// Frames prepared during the check.
@@ -22,17 +22,17 @@ struct FrameCheck {
         var slowestGPUTime: Double?
         /// The longest a frame took the CPU to prepare, in seconds.
         var slowestPreparation: Double
-        /// How much later than its target a frame reached the screen, mean and largest, in
-        /// seconds. The watch is posed for the target, so this is how far a frame's pose was off.
-        var meanLateness: Double?
-        var worstLateness: Double?
+        /// How far the moment a frame was posed for missed the moment it reached the screen, in
+        /// seconds: the mean (positive: shown late) and the largest either way.
+        var meanPoseError: Double?
+        var worstPoseError: Double?
     }
 
     /// The seconds between refreshes at the chosen rate (or the display's, if it is slower).
     let interval: Double
     private var preparations: [Double] = []
     private var gpuTimes: [Double] = []
-    private var presentations: [(target: Double, presented: Double)] = []
+    private var presentations: [(posedFor: Double, presented: Double)] = []
 
     init(interval: Double) {
         self.interval = interval
@@ -48,8 +48,8 @@ struct FrameCheck {
 
     /// `presented` is 0 for a frame that never reached the screen; times on the host's media
     /// clock (`CACurrentMediaTime`).
-    mutating func recordPresentation(target: Double, presented: Double) {
-        presentations.append((target, presented))
+    mutating func recordPresentation(posedFor: Double, presented: Double) {
+        presentations.append((posedFor, presented))
     }
 
     var report: Report {
@@ -62,7 +62,7 @@ struct FrameCheck {
             // as the whole number of refreshes it spans.
             missed += max(0, Int(((later - earlier) / interval).rounded()) - 1)
         }
-        let lateness = shown.map { max(0, $0.presented - $0.target) }
+        let errors = shown.map { $0.presented - $0.posedFor }
         return Report(
             frames: preparations.count,
             missedRefreshes: missed,
@@ -70,8 +70,8 @@ struct FrameCheck {
             meanGPUTime: gpuTimes.isEmpty ? nil : gpuTimes.reduce(0, +) / Double(gpuTimes.count),
             slowestGPUTime: gpuTimes.max(),
             slowestPreparation: preparations.max() ?? 0,
-            meanLateness: lateness.isEmpty ? nil : lateness.reduce(0, +) / Double(lateness.count),
-            worstLateness: lateness.max())
+            meanPoseError: errors.isEmpty ? nil : errors.reduce(0, +) / Double(errors.count),
+            worstPoseError: errors.map(abs).max())
     }
 
     /// The reply to `frames`, one line.
@@ -82,10 +82,10 @@ struct FrameCheck {
             parts.append("gpu-ms \(ms(mean)) slowest-ms \(ms(slowest))")
         }
         parts.append("prepare-slowest-ms \(ms(report.slowestPreparation))")
-        if let mean = report.meanLateness, let worst = report.worstLateness {
-            parts.append("late-ms \(ms(mean)) worst-ms \(ms(worst))")
+        if let mean = report.meanPoseError, let worst = report.worstPoseError {
+            parts.append("pose-error-ms \(ms(mean)) worst-ms \(ms(worst))")
         }
-        parts.append(String(format: "over %.0f s at %d fps", seconds, rate))
+        parts.append(String(format: "over %.2f s at %d fps", seconds, rate))
         return parts.joined(separator: " ")
     }
 }
@@ -109,8 +109,8 @@ final class FrameCheckRecorder: Sendable {
 
     func recordPreparation(_ seconds: Double) { check.withLock { $0.recordPreparation(seconds) } }
     func recordGPUTime(_ seconds: Double) { check.withLock { $0.recordGPUTime(seconds) } }
-    func recordPresentation(target: Double, presented: Double) {
-        check.withLock { $0.recordPresentation(target: target, presented: presented) }
+    func recordPresentation(posedFor: Double, presented: Double) {
+        check.withLock { $0.recordPresentation(posedFor: posedFor, presented: presented) }
     }
 
     var report: FrameCheck.Report { check.withLock { $0.report } }

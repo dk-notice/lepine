@@ -78,11 +78,11 @@ enum RemoteControl {
         case .frames(let seconds):
             let (window, renderer) = try window()
             guard !window.isMiniaturized else { throw ControlError("the window is minimized") }
-            guard let (report, rate) = await renderer.checkFrames(for: Double(seconds)) else {
+            guard let (report, elapsed, rate) = await renderer.checkFrames(for: Double(seconds)) else {
                 throw ControlError("a frame check is already running")
             }
             guard report.frames > 0 else { throw ControlError("no frames drawn (is the window hidden?)") }
-            return FrameCheck.text(for: report, seconds: Double(seconds), rate: rate)
+            return FrameCheck.text(for: report, seconds: elapsed, rate: rate)
         case .camera(nil):
             let camera = try window().renderer.camera
             return String(format: "yaw %.4f pitch %.4f distance %.3f target %.3f %.3f %.3f",
