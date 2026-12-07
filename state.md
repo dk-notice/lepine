@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 13b-1: cast shadows without ray tracing)
+Updated: 2026-12-07 (light session: cast shadows at 40% strength)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
