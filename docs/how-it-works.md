@@ -142,7 +142,9 @@ Code terms:
 - **Motion vector:** how far, in pixels, back to where a point was last frame, so earlier frames
   can be reused where the point was. **Temporal accumulation** (`TemporalAccumulation`): a running
   mean of each pixel over recent frames, followed through the motion vectors, which turns a grainy
-  one-sample frame into a clean one. **Denoiser** (`TemporalDenoiser`): MetalFX's
+  one-sample frame into a clean one; longer where nothing can change. **Swept cylinder**
+  (`SweptCylinder`): the space a turning part can be in, the cylinder round its axis that holds
+  it; window rays that cross one may see it move. **Denoiser** (`TemporalDenoiser`): MetalFX's
   `MTLFXTemporalDenoisedScaler`, Apple's filter doing the same with its own rules. **Scaler**
   (`TemporalScaler`): MetalFX's `MTLFXTemporalScaler`, which enlarges a frame traced smaller
   than the window, rebuilding detail from earlier frames through the jitter and motion vectors.

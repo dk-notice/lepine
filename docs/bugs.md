@@ -49,7 +49,14 @@ bugs: they are under "Known limits" on the feature's page in
   `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`. The suite alone then failed 3 of
   4 runs on the step's branch and 4 of 4 on `main`, each with a hang or a different still, far
   more often than the 0 in 6 measured that morning. Lepine wasn't running. Something on this Mac
-  that day made it much worse; what is not known.
+  that day made it much worse; what is not known. Step 14b-2 (2026-12-07, evening): the step's
+  branch failed 3 of its first 7 full runs (hangs in `AmbientOcclusionTests`, `RayTracingTests`
+  and `ShadowMapTests`, a too-dark still in `LampShadowTests`; with its new long tests switched
+  off too), then passed 8 in a row while `main` passed 7 of 7 between them, then failed 1 of
+  3 more (a hang in `RubyRefractionTests`): 4 of 18 on the branch, every one in a still, whose
+  tracing the step changed only by code that does nothing there. 20,000 window frames with and
+  without moving parts gave 0 failed. Not clearly the step's doing; watch whether full runs fail
+  more often from now on, and if they do, compare with the commit before step 14b-2.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task

@@ -142,7 +142,10 @@ Planned, by the step that adds them (`docs/plan.md`):
   1024-sample still under a roof, raw doesn't; a shadow sliding with its floor leaves no trail;
   the background keeps its color; the history starts again after a change; MetalFX waits for a
   resize to settle; the jitter stays in the pixel; a raw frame at 4 paths a pixel comes closer
-  to the still than at 1. `ScaledRayTracingTests` (step 14a): window frames traced at a half and a
+  to the still than at 1; still parts keep sharpening past 32 frames, and a turning part's
+  shadow, a moving camera or a changed material keep the history as short as with long
+  averaging off (step 14b-2). `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every
+  moving part of the 6497 only turns about its own Z axis, as the swept cylinders need. `ScaledRayTracingTests` (step 14a): window frames traced at a half and a
   third and enlarged by MetalFX come about as close to a 1024-sample still as full-size ones,
   with and without depth of field; the background keeps its color; a new scale starts the history
   again; the traced size never asks MetalFX for more than 3×; a window makes its scalers in the

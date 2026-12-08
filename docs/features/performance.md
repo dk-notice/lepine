@@ -224,7 +224,9 @@ frame stays within 2.5 levels of a 256-sample still, and that in seconds at the 
   history after a move rather than starting again, so the picture is never raw grain.
 - **More paths a frame lower the floor but hardly shorten the settling.** The likely reason, not
   tested: the running mean holds at most 32 frames (`TemporalAccumulation.maxFrames`), so old
-  history fades at a fixed rate per frame, whatever each frame adds.
+  history fades at a fixed rate per frame, whatever each frame adds. (Measured before step
+  14b-2; since, still pixels go on to average up to 1,024 frames, so the floor would be lower:
+  not re-measured.)
 - **MetalFX's frames plateau at 4.0 levels:** its picture is softer than the still. Its seconds
   would also be wrong, since it runs at 28 fps whatever the chosen rate.
 - **The modes without ray tracing have no grain:** their still is studio-lit too, so frame 0 is

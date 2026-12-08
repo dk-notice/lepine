@@ -203,7 +203,7 @@ import simd
     /// The roof over half the floor (above the camera, out of view) stands still while the
     /// floor settles into long averaging, then turns half a turn about the view's axis in 32
     /// frames, its shadow sweeping to the floor's other half. A 32-frame mean lags such a sweep
-    /// (about 35 levels from the still of the last pose), but the last frame must lag no more
+    /// (about 40 levels from the still of the last pose), but the last frame must lag no more
     /// than with long averaging off: the floor's paths cross the roof's cylinder
     /// (`SweptCylinder`), so they drop back to 32 frames at once and the old shadow fades as fast
     /// as before step 14b-2.

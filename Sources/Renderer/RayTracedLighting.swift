@@ -164,7 +164,7 @@ final class RayTracedLighting {
                                      movingCount: UInt32(request.moving.count),
                                      background: request.backgroundLight ?? .zero)
         // Never empty: the kernel takes a buffer even when it reads none of it. Set as bytes
-        // (Metal takes up to 4 KB that way): one cylinder an arbor, 48 bytes each.
+        // (Metal takes up to 4 KB that way): one cylinder an arbor, 64 bytes each.
         var moving = request.moving.isEmpty ? [SweptCylinder(base: .zero, radius: 0, axis: [0, 0, 1], start: 0, end: 0)]
                                             : request.moving
         let movingLength = MemoryLayout<SweptCylinder>.stride * moving.count

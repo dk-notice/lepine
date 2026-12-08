@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 14b-1 investigated and parked)
+Updated: 2026-12-07 (step 14b-2 done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -41,9 +41,11 @@ Keeping it short without losing anything:
   by the owner. Step 14b split (owner, 2026-12-07): 14b-1 (grain round the escapement)
   investigated and parked, nothing built: the blotches under the balance are its moving shadows
   and reflections smeared, and neither extra paths nor history clipping looked better (findings
-  and what's left to try: `docs/ideas.md`).
-  Next (owner, 2026-12-07): 14b-2, still parts keep sharpening (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
-  and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
+  and what's left to try: `docs/ideas.md`). Step 14b-2 done: still pixels average up to 1,024
+  frames once their light can't have changed for 128 frames, about 0.6 ms a frame full screen
+  ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); not yet tried by the owner.
+  Next in the plan: 15, moving light (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
+  [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
   fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain: one in about
@@ -110,6 +112,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   can't be read) for GPU watts and clock; no CPU watts (they read 0 on macOS 27 without an
   Apple entitlement) and no temperatures (SMC keys differ by chip) (owner, 2026-12-07; step
   14a-3). `powermetrics` stays the measuring reference.
+- Window accumulation: still pixels average up to 1,024 frames; a moving part's whole turning
+  cylinder (not just what rays met), a camera move or a material change keeps a pixel at 32;
+  every traced ray tested exactly, about 0.35 ms full screen, over a cheaper approximate test
+  (owner, 2026-12-07; step 14b-2, [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
 - Performance → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
   way to save power (owner, 2026-12-06, step 12b). How it decides:
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
@@ -212,6 +218,7 @@ elsewhere, each with the test that guards it. -->
   `AntialiasingUniforms` and `StillSampleUniforms` must match `Antialiasing.metal`, `AccumulationUniforms` must match
   `Accumulation.metal`, `OcclusionUniforms` must match `AmbientOcclusion.metal` (each Swift
   struct is in the file of its pass: `grep -rn "struct .*Uniforms" Sources`),
+  `SweptCylinder` (Swift) must match `RayTracing.metal`'s,
   `ShadowLight` and `ShadowUniforms` (Swift, in `ShadowMaps.swift`) must match `CastShadows.h`,
   and `ShadowLights.count` its `SHADOW_LIGHT_COUNT`,
   `DepthOfFieldUniforms` (Swift, in `DepthOfField.swift`) must match `DepthOfField.h` (which
@@ -296,6 +303,13 @@ elsewhere, each with the test that guards it. -->
   (`irradianceTerms(of:)`). Every studio-lit fragment function takes the function constant
   `castShadows` and is specialized through `ShadowMaps.studioFunction` (Metal refuses one left
   unset). Guarded by `ShadowMapTests.anOpenFloorKeepsItsLight` and `ShadowLightTests`.
+- Long accumulation (step 14b-2) assumes a pixel's light changes only when the camera moves, a
+  material changes, or a part whose transform or mesh changed turns within its own cylinder
+  round its Z axis (`SweptCylinder`). A part that slides or tilts must get another swept shape,
+  guarded by `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`; anything else that
+  changes the light (a moving lamp, step 15; turning the studio) must set the accumulation's
+  `sceneChanged`, or still parts keep seconds of the old light. That part isn't guarded by a
+  test.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.
