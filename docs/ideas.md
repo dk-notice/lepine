@@ -133,13 +133,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   - **Left to try:** A-SVGF (Schied et al. 2018: re-trace a few pixels with last frame's random
     numbers to find where the light changed, and shorten the history only there). Likely to
     trade smear for grain under the balance rather than make it clean; a step of its own.
-- **Planned: step 14b-2.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
-  past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
-  recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
-  as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
-  reflecting the swinging balance would otherwise trail a ghost. The history then needs 32-bit
-  floats (half floats lose a 1/N step past a few hundred frames), about 120 MB more full screen
-  on an M4 Max.
 - Part paths with Performance → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
@@ -178,5 +171,10 @@ each with the reason, so they aren't raised again without a new one.
 
 - Weighting the accumulation's frames by their paths (step 14b, owner agreed 2026-12-07): Fill
   the GPU keeps the count steady, and with a steady count it gives exactly the same mean.
+- A cheaper test for long averaging (step 14b-2, owner 2026-12-07: keep the exact one): testing
+  a few likely directions (the lamps, the mirror direction, one random) against the moving
+  parts' cylinders in the accumulation pass, under about 0.1 ms, in place of every traced ray
+  (0.35 ms full screen on an M4 Max). It would miss second-order cases, such as a plate
+  reflecting a bridge that the balance shadows.
 
 ## Not wanted

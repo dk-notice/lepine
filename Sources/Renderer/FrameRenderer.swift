@@ -206,6 +206,7 @@ public final class FrameRenderer {
             prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
         let transforms = scene.items.map(\.transform)
         let identities = scene.items.map(\.identity)
+        let meshIndices = scene.items.map(\.mesh.index)
 
         var light: MTLTexture
         var commandBuffers: [MTLCommandBuffer]
@@ -282,7 +283,8 @@ public final class FrameRenderer {
                                           commandBuffer: commandBuffer, timing: timing)
                     depths = images?.depths
                 }
-                history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
+                history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
+                               materials: scene.items.map(\.material), identities: identities,
                                size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
             } else if antialiasing {
                 // A still, supersampled: each pass into the scene target, added into the sum.
@@ -364,7 +366,11 @@ public final class FrameRenderer {
                 backgroundLight: metalFX != nil ? Self.backgroundLight : nil,
                 writesStudioLight: denoiser == .accumulation, effects: effects, viewProjection: unjittered,
                 previousViewProjection: previous?.viewProjection ?? unjittered,
-                previousTransforms: previous?.transforms ?? transforms, timing: timing)
+                previousTransforms: previous?.transforms ?? transforms,
+                moving: denoiser == .accumulation
+                    ? SweptCylinder.moving(scene.items, meshes: meshes, previousTransforms: previous?.transforms,
+                                           previousMeshes: previous?.meshes) : [],
+                timing: timing)
             let targets: RayTracedLighting.Targets
             (targets, commandBuffers, badPaths) = try rayTracing!.encode(
                 scene, meshes: meshes, environment: environment, frame: frame, depth: pass.depthAttachment.texture,
@@ -373,7 +379,14 @@ public final class FrameRenderer {
             depths = targets.depths
             if denoiser == .accumulation {
                 let accumulation = try history.accumulation(width: traced.x, height: traced.y, device: device)
-                try accumulation.encode(targets, reset: previous == nil, background: scaled ? Self.backgroundLight : nil,
+                // The view turning or moving shifts every reflection, and a new material (Movement →
+                // Finishes) changes what parts reflect and how, so either keeps the history short.
+                let sceneChanged = previous.map {
+                    $0.viewProjection != unjittered || $0.materials != scene.items.map(\.material)
+                } ?? true
+                try accumulation.encode(targets, reset: previous == nil, sceneChanged: sceneChanged,
+                                        averagesLong: history.averagesLong,
+                                        background: scaled ? Self.backgroundLight : nil,
                                         pipeline: rayTracing!.accumulatePipeline,
                                         into: commandBuffers.last!, timing: timing)
                 light = accumulation.light
@@ -404,7 +417,8 @@ public final class FrameRenderer {
                 light = antialiased.output
                 carriesBackground = true
             }
-            history.record(viewProjection: unjittered, transforms: transforms, identities: identities,
+            history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
+                               materials: scene.items.map(\.material), identities: identities,
                            size: traced, lighting: lighting, antialiased: antialiasing, effects: effects)
         }
 

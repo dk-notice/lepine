@@ -15,6 +15,10 @@ Both the window and `--render` ray-trace. A still averages 256 random paths a pi
 traces as many paths a pixel each frame as the GPU has time for at the chosen frame rate, up to
 16 (step 12b; or one, by Performance → Ray Tracing Paths), at full resolution, and cleans up the grain
 from earlier frames: by **temporal accumulation** (the default), by **MetalFX's denoiser**, or not at all.
+With accumulation, parts that stand still under a still camera keep sharpening (step 14b-2):
+about a second after the last drag, the plates, bridges and the shadows between still parts
+average up to 1,024 frames and settle close to a still's look; with Time → Paused the whole
+movement does.
 
 ![The back at 10:08:30, ray-traced](../images/ray-tracing-back.png)
 ![The train with the frame off, ray-traced](../images/ray-tracing-train.png)
@@ -151,7 +155,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     light, which every path gives where nothing is in the way; on a clear part, its reflection
     alone) when the accumulation will use it.
 - **Temporal accumulation** (`Accumulation.metal`, `TemporalAccumulation`, one per window): each
-  pixel keeps a running mean, over up to 32 frames, of its *difference* from the studio-only
+  pixel keeps a running mean, over up to 32 frames (1,024 where nothing can change: below), of its *difference* from the studio-only
   light, and adds it back to this frame's exact studio-only light. On open faces the difference
   is zero, so they stay as sharp and quick as the step 7a picture, lamp highlights included; only
   shadows and reflections of other parts are averaged. Each frame the mean is read from where the
@@ -166,6 +170,20 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   history pixel as no history, a neighbor with a bad value is left out of the blur, and a history
   tap of weight 0 isn't read at all (0 × not-a-number is not-a-number). The antialiasing and
   depth of field take a whole pixel that isn't finite as dark.
+- **Long averaging** (step 14b-2): a pixel's mean may run up to 1,024 frames
+  (`TemporalAccumulation.longFrames`) once its light can't have changed for 128 frames
+  (`settleFrames`; by then the 32-frame mean keeps (31/32)^128, 2%, of what was there before).
+  Its light can change when the camera moves, a material changes (Movement → Finishes), or one
+  of its paths crosses a moving part's space. That space is a **swept cylinder**
+  (`SweptCylinder`): for each item whose transform or mesh changed since last frame, the
+  cylinder round its own Z axis that holds its mesh (`GPUMesh.axialRadius`, `axialHeights`),
+  merged for items on one axis. The tracer tests every ray it traces against them: shadow rays
+  to infinity (a part may move into their way), others up to what they hit, and the visible
+  point itself; a pixel whose paths cross one gets alpha 0 in the studio-only light it writes.
+  The accumulation keeps each pixel's age (frames since its light could last have changed, up to
+  255, in an 8-bit image beside the depth), read from the history like the mean (the least of
+  the taps used), and sets it to 0 on such a frame. The means are 32-bit floats: past a few
+  hundred frames a half float's mean no longer moves by a frame's 1/n share.
 - **MetalFX** (`TemporalDenoiser`, one per window): Apple's `MTLFXTemporalDenoisedScaler` at
   full resolution (input and output the same size), fed the frame, its depth, motion vectors,
   normals, roughness and diffuse and specular albedo. The camera is jittered by a sub-pixel
@@ -199,7 +217,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 
 - `Sources/Renderer/Lighting.swift` (with `LightingEffects`), `StudioLamps.swift`, `StudioEnvironment.swift`
   (the lamp images and list), `RayTracedLighting.swift`, `SceneAccelerationStructures.swift`,
-  `FrameHistory.swift`, `TemporalAccumulation.swift`, `TemporalDenoiser.swift`,
+  `FrameHistory.swift`, `TemporalAccumulation.swift`, `SweptCylinder.swift`, `TemporalDenoiser.swift`,
   `RayTracing.metal`, `Accumulation.metal`, `Finite.h`, `MeshShading.h`, `Motion.h`; changes in `FrameRenderer.swift`,
   `OffscreenImage.swift`, `Shaders.metal`, `GPUMesh.swift`
 - `Sources/LepineApp/RenderCommand.swift` (`--ray-tracing`, `--samples`, `--denoiser`,
@@ -210,7 +228,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - `Sources/Renderer/LayoutCheck.h` and the `layoutOf…` kernels at the end of seven `.metal` files
 - `Tests/RendererTests/RayTracingTests.swift`, `LampShadowTests.swift`, `LiveRayTracingTests.swift`, `RepeatedRenderTests.swift`, `LayoutCheckTests.swift`,
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
-  `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`
+  `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`,
+  `MovementSceneTests.swift`
 
 ## How it was checked
 
@@ -279,6 +298,36 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     accumulation.
   - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
     `jitterStaysInsideThePixelAndAveragesToItsCenter`, `moreSamplesAFrameMakeLessGrain`.
+  - Long averaging (step 14b-2), each over 256 frames (`longRun`; the turning test 288), against a 1024-sample still:
+    `stillShadowsKeepSharpeningPastThirtyTwoFrames` (the shadowed floor under 0.75 times its
+    32-frame difference; measured 0.9 against 3.3 levels);
+    `aTurningPartsShadowFadesAsFastAfterLongAveraging` (a half roof out of view stands still
+    while the floor settles, then turns half a turn in 32 frames: within 1 level of the same run
+    with long averaging off; both about 40, the lag of a 32-frame mean); and
+    `aMovingCameraKeepsTheHistoryShort` and `aChangedMaterialKeepsTheHistoryShort` (the camera
+    sliding a quarter pixel a frame, or the roof's material changing every frame: within 0.5 of
+    the run with long averaging off, `FrameHistory.averagesLong`).
+- `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every item of the 6497 whose
+  transform changes over 1/120 s or 0.3 s keeps its Z axis and origin, as `SweptCylinder` needs.
+- Faults planted one at a time (one-off, step 14b-2): no cylinders sent to the tracer, the
+  turning-roof test measured 56.0 against 39.7 and failed; camera moves ignored, the camera test
+  2.77 against 1.61, failed; material changes ignored, the material test failed. A first
+  camera test, a block's reflection on a polished floor with the camera circling it, came out
+  the same with camera moves ignored, so it was replaced by the sliding one.
+- GPU time per window frame, back view at 3456 × 2234, `--ray-tracing window`, M4 Max, three
+  runs each: 7.19 ms on `main` before step 14b-2, 7.81 ms after; 7.46 with the cylinder tests
+  compiled out, so about 0.27 ms for the larger history and 0.35 ms for the tests. The tests
+  cost by making the tracing kernel heavier, not by running: taking turns by 8 × 8 tile (one
+  frame in four) saved 0.06 ms, and a not-inlined test function on top of it made a frame
+  7.94 ms; both were taken out (one-off, step 14b-2).
+- The running app over the control channel (4080 × 2422, 120 fps, one path a frame), Time →
+  Paused, against a 1024-path still of the same view: behind the bridges 15.4% of pixels more
+  than 10 levels off 0.3 s after a camera nudge and 6.2% 9 s later (mean 3.96 → 2.21 levels);
+  round the balance 9.3% → 4.6%; the bridges' faces 0.43% → 0.29%. Running at real time, the
+  balance area 9 s after a nudge showed the same smear under the balance as 0.3 s after it, and
+  no new trail (one-off, step 14b-2).
+- 5,000 window frames at 2560 × 1600 (`RepeatedRenderTests.windowFramesDontFail`), twice with
+  the scene still and twice with the roof turning every frame: 0 failed in each (one-off, step 14b-2).
 - `SampleSequenceTests`: 64 consecutive points of the R2 dimensions, from path 0, 2^20, 2^24,
   2^31 and the last 64, are at least 0.05 apart round the wrapped square (always at least 0.079
   in exact R2); before the fix it failed from 2^24 on (`samplePointsForTest`, a kernel in
@@ -380,11 +429,24 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   them on; and they leave a little more grain in shadows (3.3–6.3 levels after 32 frames
   against 3.0–4.8).
 - Accumulation: after 32 frames a still shadow keeps some grain (3.3 levels mean against a
-  1024-sample still, antialiased; 3.0 without lamp shadows); shadows and reflections of a fast part (the balance) lag and leave a faint
+  1024-sample still, antialiased; 3.0 without lamp shadows), less once long averaging takes
+  over (0.9 after 256 frames); near moving parts it stays at 32 frames. Shadows and reflections of a fast part (the balance) lag and leave a faint
   haze behind its rim. On the plate under the balance they smear into dark blotches: it swings
   about 44° a frame, so few pixels there keep more than a few frames of history. Step 14b-1 found
   no fix that looked better (`docs/ideas.md`). The 32 frames and the 0.2% depth tolerance are
   first guesses, not tuned.
+- Long averaging counts frames, not seconds: at 30 fps it starts about 4 s after the last
+  change and reaches 1,024 frames about 37 s after it. It costs about 0.6 ms a frame full screen
+  on an M4 Max (above), which Performance → Ray Tracing Paths → Fill the GPU takes out of the
+  paths.
+- The swept cylinders hold only for parts that turn about their own Z axis; a part that slid or
+  tilted could leave its cylinder, and pixels it then reached would keep a long mean of the old
+  light. Every moving part of the 6497 turns (`MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`).
+- Paths that cross a moving part's cylinder only now and then (the hemisphere's edge) reach long
+  averaging between crossings and drop back to 32 frames at the next, so they fade in a change
+  as before but are noticed only as often as a path crosses.
+- Rays inside a clear part (a ruby's inside reflections) aren't tested against the cylinders;
+  the ray leaving it is.
 - MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
   into a ring (it clamps very bright small spots as noise). Range compression before it removed
   the ring but darkened shadows by 20 levels, so it isn't used.
@@ -392,7 +454,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   ([Antialiasing](antialiasing.md)).
 - The ray-tracing images take about 98 bytes a pixel, near 1 GB for a 4080 × 2422 window; the
   two sizes drawn most recently are kept (so two windows of different sizes don't remake them
-  each frame, step 12c), up to about 2 GB. Each window adds 32 bytes a pixel for its accumulation, and
+  each frame, step 12c), up to about 2 GB. Each window adds 50 bytes a pixel for its accumulation (32 before step 14b-2: its means went to 32-bit floats and each pixel got an age), and
   MetalFX's output and its own memory; during a resize the old-size MetalFX denoiser stays until
   the new size settles.
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
@@ -426,6 +488,14 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Every frame counts alike in the accumulation, whatever its paths** (step 12b): Performance → Ray
   Tracing Paths changes the count only every second or so, and with a steady count weighting by
   paths gives the same mean (not taken, owner agreed 2026-12-07, step 14b).
+- **Still pixels average up to 1,024 frames; moving parts are found by the space they sweep**
+  (step 14b-2, owner agreed 2026-12-07): marking only pixels whose rays met a moving part would
+  miss a shadow moving onto a still plate, so each moving part's whole turning cylinder counts.
+  A moving camera or a changed material keeps every pixel at 32 frames, since reflections shift
+  with the view. Testing every traced ray costs about 0.35 ms a frame full screen; a cheaper
+  test of a few likely directions in the accumulation pass was offered and turned down, as it
+  would miss second-order cases such as a plate reflecting a bridge that the balance shadows
+  (owner, 2026-12-07: keep the exact test).
 - **The smear under the balance is left as it is** (owner, 2026-12-07, step 14b-1): extra paths
   and history clipping cost GPU time and didn't look better; what was measured and what is left
   to try (A-SVGF) are in `docs/ideas.md`.

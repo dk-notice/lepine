@@ -158,7 +158,59 @@ struct TraceUniforms {
                             // Tracing → Shadows, step 13a); the part met isn't lit
     uint lampCount;         // the studio's lamp pixels (`StudioLamps`); 0: no lamp shadow rays
     float lampPower;        // their luminance times solid angle, summed
+    uint movingCount;       // the moving parts' cylinders in buffer 8 (step 14b-2); 0 for a still
     float4 background;      // the light that tone-maps to the background color
+};
+
+// Twin of `SweptCylinder` in Swift: the space a turning part can be in, round its axis.
+struct SweptCylinder {
+    float3 base;
+    float radius;
+    float3 axis;
+    float start;  // along `axis` from `base`
+    float end;
+};
+
+// The window frame's moving parts, for marking the pixels whose paths may see them move: a
+// path whose rays cross a moving part's cylinder sets `touches`, and the accumulation then keeps
+// the pixel's history short (Accumulation.metal). Shadow rays are tested to infinity (a part may
+// move into their way), a ray that hits something up to the hit.
+struct MovingParts {
+    const device SweptCylinder *cylinders;
+    uint count;
+    bool touches;
+
+    // Whether the ray from `origin` along `direction` (unit) meets a cylinder within `far`.
+    // Once one ray has, the rest needn't be tested.
+    void test(float3 origin, float3 direction, float far) {
+        for (uint i = 0; i < count && !touches; i++) {
+            SweptCylinder c = cylinders[i];
+            float3 o = origin - c.base;
+            float oa = dot(o, c.axis), da = dot(direction, c.axis);
+            float near = 0, last = far;
+            // Between the end faces.
+            if (abs(da) < 1e-8) {
+                if (oa < c.start || oa > c.end) continue;
+            } else {
+                float t0 = (c.start - oa) / da, t1 = (c.end - oa) / da;
+                near = max(near, min(t0, t1));
+                last = min(last, max(t0, t1));
+            }
+            // Within the radius: |op + t dp|² ≤ r², op and dp across the axis.
+            float3 op = o - oa * c.axis, dp = direction - da * c.axis;
+            float a = dot(dp, dp), b = dot(op, dp), k = dot(op, op) - c.radius * c.radius;
+            if (a < 1e-12) {
+                if (k > 0) continue;
+            } else {
+                float discriminant = b * b - a * k;
+                if (discriminant < 0) continue;
+                float root = sqrt(discriminant);
+                near = max(near, (-b - root) / a);
+                last = min(last, (-b + root) / a);
+            }
+            touches = near <= last;
+        }
+    }
 };
 
 // A surface being lit, in world space.
@@ -614,7 +666,7 @@ static Passage throughClearPart(float3 origin, float3 direction, float3 absorpti
 static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio studio, bool tracesReflections,
                         instance_acceleration_structure scene,
                         const device InstanceData *instances, const device MeshReference *meshes,
-                        thread bool &untraceable) {
+                        thread bool &untraceable, thread MovingParts &moving) {
     constexpr sampler table(filter::linear, address::clamp_to_edge);
     intersector<triangle_data, instancing> closest;
     closest.assume_geometry_type(geometry_type::triangle);
@@ -683,6 +735,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
                 }
                 lampBlocked = blocked.intersect(ray(origin, lampRay, 0, INFINITY), scene, opaqueParts).type
                     != intersection_type::none;
+                moving.test(origin, lampRay, INFINITY);
             }
         }
 
@@ -694,6 +747,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
                 break;
             }
             ray r(origin, l, 0, INFINITY);
+            moving.test(origin, l, INFINITY);
             if (blocked.intersect(r, scene, opaqueParts).type != intersection_type::none) {
                 if (lamps) {
                     // The rest, as before, and the lamps' share by this ray (weighted against the
@@ -726,6 +780,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
                     untraceable = true;
                     break;
                 }
+                moving.test(origin, l1, INFINITY);
                 if (blocked.intersect(ray(origin, l1, 0, INFINITY), scene, opaqueParts).type
                     != intersection_type::none) {
                     float p1 = blurDensity(l1, mirror, levels);
@@ -745,6 +800,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
                     untraceable = true;
                     break;
                 }
+                moving.test(origin, mirror, INFINITY);
                 if (blocked.intersect(ray(origin, mirror, 0, INFINITY), scene, opaqueParts).type
                     != intersection_type::none) {
                     blockedLamps += share * mirrored;
@@ -766,6 +822,7 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
         intersection_result<triangle_data, instancing> hit;
         if (!below) hit = closest.intersect(r, scene);
         bool leaves = below || hit.type == intersection_type::none;
+        if (!below) moving.test(origin, l, leaves ? INFINITY : hit.distance);
         // With the lamps split off, the open studio is counted whole and a blocked reflection
         // takes away only the rest; the lamps' share was taken away above.
         if (leaves || lamps) light += throughput * weight * blurredStudio(studio, mirror, lod);
@@ -802,6 +859,8 @@ static float3 tracePath(Surface first, uint sampleIndex, uint2 pixel, Studio stu
             rays = min(rays + 1, reflectionRays + extraRaysThroughClearParts);
             ray out(p.origin, p.direction, 0, INFINITY);
             intersection_result<triangle_data, instancing> beyond = closest.intersect(out, scene);
+            moving.test(p.origin, p.direction,
+                        beyond.type == intersection_type::none ? INFINITY : beyond.distance);
             if (beyond.type == intersection_type::none) {
                 light += throughput * blurredStudio(studio, p.direction, lod);
                 break;
@@ -848,6 +907,7 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
                              texture2d<float> lampPrefiltered [[texture(10)]],
                              const device uint *lampTexels [[buffer(6)]],
                              const device float *lampCumulative [[buffer(7)]],
+                             const device SweptCylinder *movingCylinders [[buffer(8)]],
                              uint2 pixel [[thread_position_in_grid]]) {
     if (pixel.x >= light.get_width() || pixel.y >= light.get_height()) return;
     float4 position = gPosition.read(pixel);
@@ -879,7 +939,9 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels,
                       lampSource, lampPrefiltered, lampTexels, lampCumulative, trace.lampCount, trace.lampPower };
     float3 exact = studioOnlyLight(s, studio);
-    if (trace.writesStudioLight) studioLight.write(float4(exact, 1), pixel);
+    // Only the accumulation reads which pixels see moving parts; a still tests none.
+    MovingParts moving = { movingCylinders, trace.writesStudioLight ? trace.movingCount : 0, false };
+    moving.test(s.position, s.normal, 0);  // the visible surface itself in a moving part's space
 
     // A path that comes out infinite or not-a-number, or would have traced a ray that isn't
     // traceable, is dropped and counted in `badPaths` (step 12-3): its place is taken by the
@@ -889,13 +951,16 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     float3 sum = 0;
     for (uint i = trace.firstSample; i < trace.firstSample + trace.sampleCount; i++) {
         bool untraceable = false;
-        float3 path = tracePath(s, i + trace.sequenceOffset, pixel, studio, trace.tracesReflections != 0, scene, instances, meshes, untraceable);
+        float3 path = tracePath(s, i + trace.sequenceOffset, pixel, studio, trace.tracesReflections != 0, scene,
+                                instances, meshes, untraceable, moving);
         if (untraceable || !isFinite(path)) {
             atomic_fetch_add_explicit(badPaths, 1, memory_order_relaxed);
             path = replacement;
         }
         sum += path;
     }
+    // Alpha 0: a path crossed a moving part.
+    if (trace.writesStudioLight) studioLight.write(float4(exact, moving.touches ? 0 : 1), pixel);
     light.write(float4(before + sum / float(trace.totalSamples), 1), pixel);
 }
 
@@ -933,7 +998,14 @@ kernel void layoutOfRayTracing(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(TraceUniforms, tracesReflections);
     LAYOUT_FIELD(TraceUniforms, lampCount);
     LAYOUT_FIELD(TraceUniforms, lampPower);
+    LAYOUT_FIELD(TraceUniforms, movingCount);
     LAYOUT_FIELD(TraceUniforms, background);
+    LAYOUT_SIZE(SweptCylinder);
+    LAYOUT_FIELD(SweptCylinder, base);
+    LAYOUT_FIELD(SweptCylinder, radius);
+    LAYOUT_FIELD(SweptCylinder, axis);
+    LAYOUT_FIELD(SweptCylinder, start);
+    LAYOUT_FIELD(SweptCylinder, end);
     out[n++] = opaqueParts;
 }
 

@@ -11,6 +11,10 @@ struct GPUMesh {
     /// (`ShadowMaps`, step 13b-1).
     let boundingCenter: SIMD3<Float>
     let boundingRadius: Float
+    /// The cylinder round the frame's own Z axis that holds the mesh: its radius and the heights
+    /// it spans. Turned about that axis, the mesh stays inside it (`SweptCylinder`, step 14b-2).
+    let axialRadius: Float
+    let axialHeights: ClosedRange<Float>
     /// Bytes from one vertex to the next: position and normal, three floats each.
     static let vertexStride = 24
 
@@ -43,5 +47,7 @@ struct GPUMesh {
         let low = positions.reduce(positions[0], simd_min), high = positions.reduce(positions[0], simd_max)
         boundingCenter = (low + high) / 2
         boundingRadius = positions.reduce(Float(0)) { max($0, distance($1, (low + high) / 2)) }
+        axialRadius = positions.reduce(Float(0)) { max($0, length(SIMD2($1.x, $1.y))) }
+        axialHeights = low.z...high.z
     }
 }

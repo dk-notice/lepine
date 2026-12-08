@@ -15,6 +15,15 @@
 // its own single sample, shrinking as frames build up (the disocclusion blur of SVGF, Schied et
 // al. 2017): behind the swinging balance, a band of plate is uncovered every frame.
 //
+// How long the mean may run (step 14b-2): up to `maxFrames` (32) where the light may be changing,
+// up to `longFrames` (1024) where it can't, so still plates and bridges keep settling towards a
+// clean still. A pixel can't change while the camera and the materials stay as they were and none of its paths have crossed
+// a moving part's space (the tracer marks those in the studio light's alpha) for `settleFrames`
+// frames: by then the short mean has forgotten all but (31/32)^128, 2%, of what was there
+// before, and the long mean starts from that. Each pixel keeps that count (its age) beside its
+// depth, followed by the motion vectors as the mean is. A pixel the paths touch only now and then
+// (a moving part's sweep seen at a grazing angle) drops back to 32 frames the moment one does.
+//
 // A value that isn't finite (infinite or not-a-number) never enters the mean (step 12-3): a
 // running mean keeps one for good, and the history taps and the neighbors' blur would spread it
 // to the pixels around, which once showed as green patches in the window. A bad sample counts as
@@ -30,6 +39,9 @@ struct AccumulationUniforms {
     float maxFrames;       // frames in the running mean at most: more is smoother but lags more
     float depthTolerance;  // largest relative depth difference still taken as the same surface
     uint fillsBackground;  // nonzero: uncovered pixels get `background`, for MetalFX's scaler (step 14a)
+    uint sceneChanged;     // nonzero: the view or a material changed since last frame, so any light may have
+    float longFrames;      // frames in the mean at most where nothing can have changed
+    float settleFrames;    // frames without a moving part or camera move before the mean runs long
     float4 background;
 };
 
@@ -69,6 +81,8 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
                             texture2d<float, access::write> depth [[texture(7)]],
                             texture2d<float, access::write> light [[texture(8)]],
                             texture2d<float, access::read> normals [[texture(9)]],
+                            texture2d<float, access::read> previousAge [[texture(10)]],
+                            texture2d<float, access::write> age [[texture(11)]],
                             constant AccumulationUniforms &u [[buffer(0)]],
                             uint2 pixel [[thread_position_in_grid]]) {
     uint width = light.get_width(), height = light.get_height();
@@ -77,6 +91,7 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
     if (d.x == 0) {
         difference.write(float4(0), pixel);
         depth.write(float4(0), pixel);
+        age.write(float4(0), pixel);
         // Alpha 0: the tone-mapping pass draws the background. MetalFX's scaler keeps no such
         // marker, so a frame it enlarges gets the background's light written in.
         light.write(u.fillsBackground ? u.background : float4(0), pixel);
@@ -87,6 +102,7 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
 
     float3 mean = 0;
     float frames = 0;
+    float settled = 255;  // the fewest frames any history tap has gone unchanged (stored as n / 255)
     if (!u.reset) {
         // The point's position last frame, in pixels; history pixel centers sit at i + 0.5.
         float2 previous = float2(pixel) + 0.5 + motion.read(pixel).xy - 0.5;
@@ -106,6 +122,7 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
             mean += w * h.rgb;
             frames += w * h.a;
             weightSum += w;
+            settled = min(settled, round(previousAge.read(uint2(p)).r * 255));
         }
         if (weightSum > 1e-3) {
             mean /= weightSum;
@@ -115,20 +132,26 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
             frames = 0;
         }
     }
+    // Frames since this pixel's light last could change: 0 with no history.
+    bool unchanged = frames > 0 && !u.sceneChanged && studio.read(pixel).a > 0;
+    settled = unchanged ? min(settled + 1, 255.0) : 0;
+    float cap = settled >= u.settleFrames ? u.longFrames : u.maxFrames;
     float held = frames;
-    frames = min(frames + 1, u.maxFrames);
+    frames = min(frames + 1, cap);
     // Radius 3 (a 7 × 7 block) for a pixel's first two frames, 1 for its next two, then none.
     if (frames <= 4) {
         now = neighborhoodDifference(pixel, frames <= 2 ? 3 : 1, d.x, normalize(normals.read(pixel).xyz),
                                      estimate, studio, depths, normals);
     } else if (!isFinite(now)) {
-        // No sample this frame: the mean and its count stay as they were (held > 4 here).
+        // No sample this frame: the mean and its count stay as they were (held > 4 here), the
+        // count within this frame's cap.
         now = mean;
-        frames = held;
+        frames = min(held, cap);
     }
     mean += (now - mean) / frames;
     difference.write(float4(mean, frames), pixel);
     depth.write(float4(d.x), pixel);
+    age.write(float4(settled / 255), pixel);
     light.write(float4(exact + mean, 1), pixel);
 }
 
@@ -141,5 +164,8 @@ kernel void layoutOfAccumulation(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(AccumulationUniforms, maxFrames);
     LAYOUT_FIELD(AccumulationUniforms, depthTolerance);
     LAYOUT_FIELD(AccumulationUniforms, fillsBackground);
+    LAYOUT_FIELD(AccumulationUniforms, sceneChanged);
+    LAYOUT_FIELD(AccumulationUniforms, longFrames);
+    LAYOUT_FIELD(AccumulationUniforms, settleFrames);
     LAYOUT_FIELD(AccumulationUniforms, background);
 }
