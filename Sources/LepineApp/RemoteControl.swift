@@ -61,7 +61,7 @@ enum RemoteControl {
             try set(option, to: value)
             return "ok"
         case .stats:
-            guard let (summary, size, time) = try window().renderer.latestStatistics else {
+            guard let (summary, size, time, readings) = try window().renderer.latestStatistics else {
                 throw ControlError("no frames measured yet")
             }
             // A window that stopped drawing (hidden, on another Space) would otherwise report its
@@ -77,6 +77,7 @@ enum RemoteControl {
             parts.append("paths \(try window().renderer.liveSamplesPerPixel)")
             parts.append("scale \(StatisticsOverlay.percent(try window().renderer.liveScale))")
             parts.append("failed \(summary.failedFrames) bad-paths \(summary.badPaths)")
+            parts += StatisticsOverlay.readingsFields(readings)
             parts.append("thermal \(FrameCheck.thermalText(ProcessInfo.processInfo.thermalState))")
             let passes = FrameCheck.passesText(summary.passes)
             if !passes.isEmpty { parts.append(passes) }
