@@ -9,7 +9,7 @@ import Synchronization
 /// One for the whole app, since every window shares the GPU. Taking a reading costs about 4 ms
 /// (IOReport's sample), so it is taken on a queue of its own, not in a frame: the window asks for
 /// one each time its statistics period ends (`refresh()`) and shows the latest that has arrived,
-/// half a second old at most.
+/// which covers the period before (0.5 to 1 s ago), not the one just ended.
 final class MacReadings: Sendable {
     struct Reading: Equatable {
         /// The GPU's share of time busy, 0 to 1 (IOKit's `IOAccelerator`, "Device Utilization %":
@@ -43,12 +43,12 @@ final class MacReadings: Sendable {
     /// The latest reading, without the GPU memory (the window adds its own).
     var latest: Reading { state.withLock { $0.latest } }
 
-    /// Asks for a new reading. Two windows ending their periods together make one, not two
-    /// readings a few milliseconds apart.
+    /// Asks for a new reading. Several windows make one reading a period between them, not one
+    /// each over a shorter, noisier span.
     func refresh() {
         let now = ProcessInfo.processInfo.systemUptime
         let asked = state.withLock { state in
-            if let last = state.lastRequest, now - last < 0.25 { return false }
+            if let last = state.lastRequest, now - last < 0.45 { return false }
             state.lastRequest = now
             return true
         }
@@ -58,6 +58,10 @@ final class MacReadings: Sendable {
             state.withLock { $0.latest = reading }
         }
     }
+
+    /// The longest interval a reading averages over. After a longer gap (statistics hidden, the
+    /// window not drawing) the first reading would be the gap's mean, so it is left out.
+    static let longestInterval = 2.0
 
     /// Runs on `queue`.
     private func takeReading() -> Reading {
@@ -73,7 +77,7 @@ final class MacReadings: Sendable {
 
     /// CPU seconds as a share of one core over `seconds` of wall time.
     static func share(cpuSeconds: Double, over seconds: Double) -> Double? {
-        seconds > 0 && cpuSeconds >= 0 ? cpuSeconds / seconds : nil
+        seconds > 0 && seconds <= longestInterval && cpuSeconds >= 0 ? cpuSeconds / seconds : nil
     }
 
     /// The GPU's busy share from its driver's statistics (Apple silicon has one GPU).

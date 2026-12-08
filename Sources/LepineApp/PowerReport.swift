@@ -54,7 +54,8 @@ final class PowerReport {
     func sample(at time: Double) -> Sample? {
         guard let now = library.createSamples(subscription, channels, nil)?.takeRetainedValue() else { return nil }
         defer { last = (now, time) }
-        guard let last, time > last.time,
+        // After a long gap the first sample would be the gap's mean, not the last period's.
+        guard let last, time > last.time, time - last.time <= MacReadings.longestInterval,
               let delta = library.createSamplesDelta(last.sample, now, nil)?.takeRetainedValue(),
               let list = (delta as NSDictionary)["IOReportChannels"] as? [CFDictionary]
         else { return nil }
@@ -65,8 +66,11 @@ final class PowerReport {
                 result.gpuWatts = Self.watts(energy: library.integerValue(channel, 0),
                                              unit: library.string(library.unitLabel, channel), seconds: time - last.time)
             } else if name == "GPUPH" {
-                let residencies = (0..<library.stateCount(channel)).map { library.stateResidency(channel, $0) }
-                result.gpuMHz = Self.meanClock(residencies: residencies, frequencies: frequencies)
+                let states = (0..<library.stateCount(channel)).map {
+                    (name: library.stateName(channel, $0)?.takeUnretainedValue() as String? ?? "",
+                     residency: library.stateResidency(channel, $0))
+                }
+                result.gpuMHz = Self.meanClock(states: states, frequencies: frequencies)
             }
         }
         return result
@@ -87,13 +91,16 @@ final class PowerReport {
     }
 
     /// The mean clock while the GPU worked: each active state's frequency weighted by the time
-    /// spent in it. State 0 is OFF, so it counts as neither active nor a frequency.
-    static func meanClock(residencies: [Int64], frequencies: [Double]) -> Double? {
-        guard residencies.count == frequencies.count, residencies.count > 1 else { return nil }
-        let active = residencies.dropFirst()
-        let total = active.reduce(0, +)
+    /// spent in it. As macmon does, the states that aren't running (OFF, IDLE, DOWN: OFF alone on
+    /// the M4 Max) are left out, and the active ones are matched in order to the table's non-zero
+    /// frequencies; nil if they don't match one to one.
+    static func meanClock(states: [(name: String, residency: Int64)], frequencies: [Double]) -> Double? {
+        let active = states.filter { !["OFF", "IDLE", "DOWN"].contains($0.name.uppercased()) }
+        let clocks = frequencies.filter { $0 > 0 }
+        guard !active.isEmpty, active.count == clocks.count else { return nil }
+        let total = active.reduce(Int64(0)) { $0 + $1.residency }
         guard total > 0 else { return nil }
-        let weighted = zip(active, frequencies.dropFirst()).reduce(0.0) { $0 + Double($1.0) * $1.1 }
+        let weighted = zip(active, clocks).reduce(0.0) { $0 + Double($1.0.residency) * $1.1 }
         return weighted / Double(total)
     }
 
@@ -141,6 +148,7 @@ private struct IOReportLibrary {
     typealias IntegerValue = @convention(c) (CFDictionary, Int32) -> Int64
     typealias StateCount = @convention(c) (CFDictionary) -> Int32
     typealias StateResidency = @convention(c) (CFDictionary, Int32) -> Int64
+    typealias StateName = @convention(c) (CFDictionary, Int32) -> Unmanaged<CFString>?
 
     let copyChannelsInGroup: CopyChannelsInGroup
     let mergeChannels: MergeChannels
@@ -153,6 +161,7 @@ private struct IOReportLibrary {
     let integerValue: IntegerValue
     let stateCount: StateCount
     let stateResidency: StateResidency
+    let stateName: StateName
 
     init?() {
         // In the system's shared cache rather than on disk, which dlopen finds by this path.
@@ -170,7 +179,8 @@ private struct IOReportLibrary {
               let unitLabel = function("IOReportChannelGetUnitLabel", ChannelString.self),
               let integerValue = function("IOReportSimpleGetIntegerValue", IntegerValue.self),
               let stateCount = function("IOReportStateGetCount", StateCount.self),
-              let stateResidency = function("IOReportStateGetResidency", StateResidency.self)
+              let stateResidency = function("IOReportStateGetResidency", StateResidency.self),
+              let stateName = function("IOReportStateGetNameForIndex", StateName.self)
         else { return nil }
         self.copyChannelsInGroup = copyChannelsInGroup
         self.mergeChannels = mergeChannels
@@ -183,6 +193,7 @@ private struct IOReportLibrary {
         self.integerValue = integerValue
         self.stateCount = stateCount
         self.stateResidency = stateResidency
+        self.stateName = stateName
     }
 
     /// A channel's group, name or unit (the "Get" functions don't hand over ownership).

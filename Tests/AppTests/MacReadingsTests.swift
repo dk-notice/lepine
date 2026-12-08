@@ -16,14 +16,18 @@ import Testing
         #expect(PowerReport.watts(energy: 2, unit: "nJ", seconds: 0) == nil)
     }
 
-    /// The clock is the mean over the time the GPU worked: time switched off doesn't pull it
-    /// down.
+    /// The clock is the mean over the time the GPU worked: time switched off or idle doesn't
+    /// pull it down, whether or not the chip lists those states.
     @Test func clockIsWeightedByTimeInEachActiveState() throws {
-        let frequencies = [0.0, 338, 1578]
-        let mean = try #require(PowerReport.meanClock(residencies: [1_000_000, 1, 3], frequencies: frequencies))
+        let frequencies = [0.0, 338, 1578]  // as the M4 Max lists them: OFF's 0 first
+        let mean = try #require(PowerReport.meanClock(states: [("OFF", 1_000_000), ("P1", 1), ("P2", 3)],
+                                                      frequencies: frequencies))
         #expect(abs(mean - (338 + 3 * 1578) / 4) < 1e-9)
-        #expect(PowerReport.meanClock(residencies: [5, 0, 0], frequencies: frequencies) == nil)  // never active
-        #expect(PowerReport.meanClock(residencies: [1, 1], frequencies: frequencies) == nil)     // table doesn't match
+        let idle = PowerReport.meanClock(states: [("IDLE", 7), ("OFF", 9), ("P1", 1), ("P2", 3)],
+                                         frequencies: [338, 1578])
+        #expect(idle.map { abs($0 - mean) < 1e-9 } == true)
+        #expect(PowerReport.meanClock(states: [("OFF", 5), ("P1", 0), ("P2", 0)], frequencies: frequencies) == nil)
+        #expect(PowerReport.meanClock(states: [("OFF", 1), ("P1", 1)], frequencies: frequencies) == nil)  // no match
     }
 
     /// `voltage-states9` holds (hertz, voltage) pairs; the frequencies are every other number.
@@ -38,6 +42,7 @@ import Testing
     @Test func cpuShareIsCPUTimeOverWallTime() {
         #expect(MacReadings.share(cpuSeconds: 0.75, over: 0.5) == 1.5)  // one and a half cores
         #expect(MacReadings.share(cpuSeconds: 0.1, over: 0) == nil)
+        #expect(MacReadings.share(cpuSeconds: 30, over: 600) == nil)  // after a gap, not its mean
     }
 
     /// Each reading shows on its own; one macOS won't give shows "–" and the rest stay.
