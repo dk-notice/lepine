@@ -37,20 +37,25 @@ struct ExportEstimate: Equatable {
         return perFrame * Double(Self.framesDrawn(for: movie))
     }
 
-    /// Bytes a pixel of one frame, measured on 1920 × 1080 ray-traced movies of the movement,
-    /// a still camera and one turn round averaged (step 17b, see video-export.md): H.264 and HEVC
-    /// change with the picture, ProRes hardly.
-    static func bytesPerPixel(_ codec: Movie.Codec) -> Double {
-        switch codec {
-        case .h264: 0.034
-        case .hevc: 0.017
-        case .prores: 0.30
+    /// Bytes a pixel of one frame, measured on 2-second 1920 × 1080 ray-traced movies of the
+    /// movement at 10:08:30 (step 17b, video-export.md): with a still camera only the train and
+    /// balance change between frames; turning, every pixel does, so H.264 and HEVC grow five to
+    /// seven times. ProRes changes little either way.
+    static func bytesPerPixel(_ codec: Movie.Codec, turning: Bool) -> Double {
+        switch (codec, turning) {
+        case (.h264, false): 0.0090
+        case (.h264, true): 0.048
+        case (.hevc, false): 0.0044
+        case (.hevc, true): 0.029
+        case (.prores, false): 0.23
+        case (.prores, true): 0.19
         }
     }
 
     /// Bytes `movie`'s file should hold, roughly.
     static func bytes(for movie: Movie) -> Double {
-        bytesPerPixel(movie.codec) * Double(movie.picture.width * movie.picture.height * movie.frameCount)
+        bytesPerPixel(movie.codec, turning: movie.orbit != 0)
+            * Double(movie.picture.width * movie.picture.height * movie.frameCount)
     }
 
     /// Times trial frames of `movie`'s picture at a quarter and half its width and height (after

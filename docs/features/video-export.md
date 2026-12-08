@@ -13,9 +13,40 @@ For example, `--video clip.mp4 --duration 10 --speed 1/10 --orbit 1 --time 10:08
 seconds of one watch second, the camera going once round from the back to the dial and back:
 300 frames at 1920 × 1080, ray-traced, a 21 MB file, made in 92 s on an M4 Max.
 
-(File → Export Video…, a dialog in the app, is planned: step 17b in `docs/plan.md`.)
+In the app, **File → Export Video… (⌘E)** makes the same movies from the window's view, with an
+estimate of the time and file size, and shows progress on the sheet and on the Dock icon.
 
 ## How to use it
+
+### In the app
+
+File → Export Video… opens a sheet on the front window:
+
+| Choice | Takes | Default |
+|---|---|---|
+| Length (seconds) | any number above 0 | 10 |
+| Frame rate | 24, 30 or 60 a second | 30 |
+| Size | 1280 × 720, 1920 × 1080, 3840 × 2160 | 1920 × 1080 |
+| Speed | the Time menu's speeds, Paused included | the window's |
+| Turns round | the camera's turns about the vertical, up to 100 either way | 0 |
+| Quality | Ray-traced (best), or As in the window (faster) | Ray-traced |
+| Format | H.264, HEVC, ProRes 422 | H.264 |
+
+Under them a line reads, for example, `300 frames · about 1 min 32 s · about 21 MB`. Export… checks
+the choices, then asks where to save (a `.mp4`, or a `.mov` for ProRes). The movie starts from the
+window as it is at that moment: the time on its hands, its camera, the Movement, Lighting and Image
+menus' settings and the studio's turn. Changing them afterwards doesn't reach the movie.
+
+While it writes, the sheet shows the file's name, a progress bar, `37 of 300 frames · about 1 min
+left` and Cancel (or Esc), and the Dock icon carries a progress bar. The window holds still on its
+last frame until the movie is done; the menus still answer. At the end the sheet says `Saved
+<name>` with Show in Finder, `Cancelled: nothing was kept.`, or `Failed: <reason>`, and Close
+puts it away. Quitting Lepine while a movie is written cancels it first.
+
+Over the control channel, `video`, `video status` and `video cancel` do the same
+([control-channel.md](control-channel.md)).
+
+### From the command line
 
 ```
 swift run Lepine --video clip.mp4                                # 10 s, 30 frames a second, 1920x1080, H.264, from now
@@ -78,12 +109,39 @@ doesn't create folders.
   Foldscape's values, measured there to leave an error of about 1.7 levels in 255.
 - The command runs the drawing and encoding on the main actor, which `dispatchMain` serves until
   the work calls `exit`.
+- **In the app** (step 17b): `VideoExportChoices` holds the sheet's choices and makes the `Movie`
+  from what the window shows (`WindowRenderer.videoStart`): its last frame's moment, camera, menu
+  settings, lighting and studio turn, and the clock's speed. "Ray-traced" sets the lighting to
+  `--video`'s still (256 paths a pixel); "As in the window" keeps the window's own (ray-traced
+  live with its denoiser, or the studio light), tracing every pixel (no Resolution Scaling) and one
+  path a pixel, as `--ray-tracing window` does. `VideoExport` runs `Movie.write`, the same one
+  `--video` runs, as a task on the main actor, one movie at a time for the whole app, since
+  every window shares one renderer.
+- While a movie is written every window's display link skips its frames (`VideoExport.isWriting`),
+  so the movie has the GPU to itself. The frames are drawn on the main thread, which handles the
+  menus and the sheet's Cancel between frames.
+- **The time estimate:** `ExportEstimate` renders trial frames with the movie's own settings at a
+  quarter and half its width and height (after one tiny untimed frame), timing each by the clock
+  (a window lighting: 4 frames after 4 untimed), and fits a fixed time plus a time per pixel
+  through the two. Times the frames the movie will draw (for the window lighting, the warm-up and
+  the window frames between movie frames as well), it gives the estimate. It is measured again
+  0.3 s after the quality or size changes, and holds up the window for the trial frames. During
+  the export, the time left is the time so far per frame times the frames left.
+- **The size estimate:** bytes a pixel of each frame for each codec, measured on Lepine's own
+  movies (below), with one rate for a still camera and one for a turning camera.
+- `DockProgress` draws the app icon with a bar across its bottom, redrawn every half percent.
 
 ## Files
 
 - `Sources/LepineApp/VideoCommand.swift`, `Movie.swift`, `MovieWriter.swift`, `RenderCommand.swift`
   (`frame`), `LepineMain.swift`.
-- `Tests/AppTests/VideoCommandTests.swift`, `Tests/AppTests/MovieTests.swift`.
+- In the app: `VideoExportSheet.swift`, `VideoExportChoices.swift`, `ExportEstimate.swift`,
+  `VideoExport.swift`, `DockProgress.swift`, `FrontWindow.swift`; `MovementView.swift`
+  (`videoStart`, holding still), `LepineApp.swift` (the menu item, quitting), `ControlCommand.swift`
+  and `RemoteControl.swift` (`video`).
+- `Tests/AppTests/VideoCommandTests.swift`, `Tests/AppTests/MovieTests.swift`,
+  `Tests/AppTests/VideoExportChoicesTests.swift`, `Tests/AppTests/VideoExportTests.swift`,
+  `Tests/AppTests/ControlCommandTests.swift` (`videoTakesTheSheetsChoicesThenAPath`).
 
 ## How it was checked
 
@@ -120,6 +178,18 @@ doesn't create folders.
 - Stopping the command (Ctrl-C) leaves the hidden partial file beside the target; the next movie
   to the same name removes it.
 - 8-bit frames only; no PNG sequence, no sound.
+- In the app the window holds still while a movie is written, and the menus, Cancel and the
+  sheet answer only between frames: about 0.3 s apart for a 1920 × 1080 ray-traced movie on an
+  M4 Max, four times that at 3840 × 2160. Resizing the window meanwhile leaves its picture
+  stretched until the movie is done.
+- The sheet offers three sizes; another size, or `--samples`, `--time` and `--view` other than the
+  window's, need `--video` or the control channel's `video`.
+- The time estimate's trial frames hold up the window for a moment each time the quality or size
+  changes (about a tenth of a second for 1920 × 1080 ray-traced). The estimate assumes the time a
+  frame grows in a straight line with its pixels, and doesn't count encoding.
+- The size estimate is a rough guide: it changes with what moves. Slow motion with a still camera
+  makes much smaller files than the rate suggests, a fast orbit larger ones.
+- Only one movie at a time, for the whole app.
 
 ## Decisions
 
@@ -133,3 +203,15 @@ doesn't create folders.
 - Frame 0 shows `--time`; `--speed` takes the Time menu's speeds only, so a video and the window
   run at the same choices (step 17a).
 - Ray-traced stills by default: each frame is clean on its own, with no history to smear (step 17a).
+- File → Export Video… as well as the command line, as Foldscape and Antikythera have (owner,
+  2026-12-08; step 17b); a sheet on the window after Antikythera's, built on the same `Movie.write`,
+  so the sheet and `--video` make the same movie from the same choices
+  (`theSheetMakesWhatTheCommandLineMakes`).
+- While a movie is written the window holds still rather than drawing between movie frames (owner,
+  2026-12-08): each frame blocks the main thread for its whole time, so a drawing window would
+  run at about 3 frames a second and slow the movie down. Drawing the movie on a second renderer
+  off the main thread was set aside: much more work, and two ray tracers at once is where the GPU
+  hangs in `docs/bugs.md` live (step 17b).
+- The time estimate from trial frames on this Mac at two sizes, not fixed per-Mac numbers, so it
+  fits any Mac; the size estimate from measured rates, since a trial movie would take as long as
+  the real one (step 17b).

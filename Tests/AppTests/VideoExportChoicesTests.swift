@@ -110,8 +110,10 @@ import Renderer
         #expect(ExportEstimate.durationText(40) == "about 40 s")
         #expect(ExportEstimate.durationText(92) == "about 1 min 32 s")
         #expect(ExportEstimate.durationText(7500) == "about 2 h 5 min")
-        let movie = VideoExportChoices().movie(from: Self.window, output: "/a.mp4")
-        let megabytes = ExportEstimate.bytes(for: movie) / 1_000_000
-        #expect(megabytes > 10 && megabytes < 40)
+        // Ten seconds of full HD H.264: about 6 MB still, 30 MB turning (the measured rates).
+        let still = VideoExportChoices().movie(from: Self.window, output: "/a.mp4")
+        let turning = VideoExportChoices(orbit: 1).movie(from: Self.window, output: "/a.mp4")
+        #expect(abs(ExportEstimate.bytes(for: still) / 1_000_000 - 5.6) < 0.1)
+        #expect(abs(ExportEstimate.bytes(for: turning) / 1_000_000 - 29.9) < 0.1)
     }
 }
