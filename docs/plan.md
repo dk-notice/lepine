@@ -521,11 +521,22 @@ battery; Performance → Frame Rate (11a) covers it by hand.
   How and why: [moving-light.md](features/moving-light.md).
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
   own, and the frame rate and the switches stay in the menus.
-- **17 — Video export:** `--render --video out.mp4 --duration --fps`, each frame posed at
-  n ÷ frame rate seconds (time is already an input), optionally with a slow camera orbit. The
-  encoder comes from the owner's Foldscape project (`Foldscape/UI/MovieWriter.swift`, MIT, same
-  owner): AVFoundation's hardware encoders, H.264, HEVC 10-bit or ProRes, tagged so QuickTime
-  shows the frames' colors; no ffmpeg.
+- **17 — Video export** (split, owner, 2026-12-08: the owner asked for a menu item as well as
+  the command line, as Foldscape has):
+  - **17a — The command line:** `Lepine --video out.mp4` with `--duration`, `--fps`,
+    `--codec h264|hevc|prores`, `--orbit <turns>` and `--speed` (the Time menu's speeds), sharing
+    `--render`'s other options; frame n posed at the start time plus n ÷ frame rate seconds times
+    the speed; ray-traced stills by default. The encoder is Antikythera's `MovieWriter` (MIT, same
+    owner; itself adapted from Foldscape's): AVFoundation's hardware encoders, each frame straight
+    to the encoder, tagged so QuickTime shows the frames' colors, a file replaced only once the
+    new one reads back whole; 8-bit HEVC, since the frames are 8-bit (owner agreed, 2026-12-08);
+    no ffmpeg.
+  - **17b — File → Export Video…:** a dialog starting from the window's view, time and settings:
+    length, frame rate, size, speed, orbit, quality (ray-traced or the window's look) and format,
+    with an estimate of frames, time and file size; a save panel; progress and Cancel while the
+    window stays usable, and progress on the Dock icon. Built on 17a's engine. No resume: frames
+    take under a second, so a stopped export is started again.
+  - **17c — Batch-end checks** (`docs/howto.md`), then tag and release `v1.2`.
 
 ### Later batches (outlines)
 
