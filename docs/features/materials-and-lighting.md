@@ -59,7 +59,8 @@ Occlusion and Lighting → Lamp Shadows off, with ray tracing off, show it alone
   - **diffuse light:** nine spherical-harmonic terms (Ramamoorthi and Hanrahan, 2001), summed on
     the CPU from the studio's 256 × 128 mip level.
   The image's top row is straight up (+Y, towards 12 o'clock), and the studio is turned
-  `FrameRenderer.environmentTurn` (1.0 rad) about +Y. `EnvironmentMapping.h` holds the
+  `FrameRenderer.environmentTurn` (1.0 rad) about +Y, then, with Lighting → Moving Light, further
+  about +Z ([Moving light](moving-light.md); `inStudio` in `MeshShading.h`). `EnvironmentMapping.h` holds the
   direction-to-image mapping the shaders use (`Environment.metal`, `Shaders.metal`,
   `RayTracing.metal`, and `StudioLight.h`, which `AmbientOcclusion.metal` includes); `StudioEnvironment.irradianceTerms` repeats it
   in Swift.

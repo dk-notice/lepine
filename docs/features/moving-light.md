@@ -101,7 +101,9 @@ to 3600 either way; 0 by default.
 ## Not checked
 
 - How smooth the motion looks, and how much grain the shorter averaging shows while it turns:
-  judged by eye in the running app only.
+  judged by eye in the running app only. Without ray tracing, the window's temporal
+  antialiasing (and with ray tracing, MetalFX's denoiser) carries last frame's colors under a
+  light turned about 0.05° less: not looked at for a trail.
 - The 1.6° lag of the ray-traced shadows and reflections behind the exact studio light while it
   turns: worked out, not measured.
 

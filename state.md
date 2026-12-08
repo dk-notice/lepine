@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 14b-2 done)
+Updated: 2026-12-07 (step 15 done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -44,8 +44,10 @@ Keeping it short without losing anything:
   and what's left to try: `docs/ideas.md`). Step 14b-2 done: still pixels average up to 1,024
   frames once their light can't have changed for 128 frames, about 0.6 ms a frame full screen
   ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); the owner tried it and
-  found it good (2026-12-07).
-  Next in the plan: 15, moving light (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
+  found it good (2026-12-07). Step 15 done: Lighting → Moving Light turns the studio about the
+  movement's axis once a minute, off by default ([moving-light.md](docs/features/moving-light.md));
+  not yet tried by the owner.
+  Next in the plan: 17, video export (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -113,6 +115,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   can't be read) for GPU watts and clock; no CPU watts (they read 0 on macOS 27 without an
   Apple entitlement) and no temperatures (SMC keys differ by chip) (owner, 2026-12-07; step
   14a-3). `powermetrics` stays the measuring reference.
+- Moving light: the whole studio turns about the movement's axis (turntable), not a new lamp;
+  off by default; once a minute on the wall clock (owner, 2026-12-07; step 15,
+  [moving-light.md](docs/features/moving-light.md)).
 - Window accumulation: still pixels average up to 1,024 frames; a moving part's whole turning
   cylinder (not just what rays met), a camera move or a material change keeps a pixel at 32;
   every traced ray tested exactly, about 0.35 ms full screen, over a cheaper approximate test
@@ -308,9 +313,13 @@ elsewhere, each with the test that guards it. -->
   material changes, or a part whose transform or mesh changed turns within its own cylinder
   round its Z axis (`SweptCylinder`). A part that slides or tilts must get another swept shape,
   guarded by `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`; anything else that
-  changes the light (a moving lamp, step 15; turning the studio) must set the accumulation's
-  `sceneChanged`, or still parts keep seconds of the old light. That part isn't guarded by a
-  test.
+  changes the light must set the accumulation's `sceneChanged`, or still parts keep seconds of
+  the old light. The studio's turn does (`LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`);
+  a new light source would need its own.
+- Every lighting reads the studio through `inStudio`/`fromStudio` (`MeshShading.h`) and the
+  shadow maps through `StudioTurn` (Swift); a new studio look-up that skips them, or turns by
+  `environmentTurn` alone, falls behind Lighting → Moving Light. Guarded by
+  `StudioTurnTests.turningEverythingTogetherChangesNothing`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

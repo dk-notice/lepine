@@ -168,9 +168,10 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// Performance → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
     var effects = LightingEffects.all
-    /// Lighting → Moving Light (step 15): whether the studio turns, and how far it has.
+    /// Lighting → Moving Light (step 15): whether the studio turns, and how far it has. One for
+    /// every window, so they all show the studio at the same turn, as they show the same time.
     var movingLight = false
-    private var light = MovingLight()
+    private static var light = MovingLight()
     /// The studio's turn in the last frame drawn, which a `still` renders again.
     private var lastLightTurn: Float = 0
     /// Performance → Resolution Scaling (step 14a).
@@ -363,8 +364,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let posedDate = Date(timeIntervalSinceNow: posedFor - start)
         Self.latestPosedDate = max(Self.latestPosedDate, posedDate)
         let now = clock.time(at: posedDate)
-        light.set(movingLight, at: posedDate)
-        let lightTurn = light.turn(at: posedDate)
+        Self.light.set(movingLight, at: posedDate)
+        let lightTurn = Self.light.turn(at: posedDate)
         let recorder = frameCheck
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
         let fills = chooseTracing(drawableSize: view.drawableSize)
