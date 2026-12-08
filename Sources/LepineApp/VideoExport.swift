@@ -46,6 +46,9 @@ final class VideoExport {
         export.task = Task {
             var outcome = Outcome.finished
             do {
+                // The windows stop at their next frame; let any frame already on the GPU finish
+                // before the movie's first still traces (`FrameRenderer.waitUntilIdle`).
+                renderer.waitUntilIdle()
                 try await movie.write(renderer: renderer, scene: scene) { done in
                     if DockProgress.step(Double(done) / Double(movie.frameCount))
                         != DockProgress.step(Double(export.framesDone) / Double(movie.frameCount)) {

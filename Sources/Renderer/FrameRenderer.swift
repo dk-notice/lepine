@@ -102,6 +102,17 @@ public final class FrameRenderer {
         self.environment = try StudioEnvironment(device: device, queue: queue, library: library)
     }
 
+    /// Waits until every command buffer committed so far has finished: the one queue completes
+    /// them in order, so an empty one committed now completes after them. For offscreen stills
+    /// drawn between a window's frames (a movie from the app, step 17b): a still's tracing
+    /// overlapping a window frame still on the GPU is the overlap behind the GPU hangs in
+    /// `docs/bugs.md`.
+    public func waitUntilIdle() {
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+    }
+
     /// Copies a mesh to the GPU once; draw it by its handle in any later frame.
     public func upload(_ mesh: Mesh) throws -> MeshHandle {
         meshes.append(try GPUMesh(mesh, device: device))

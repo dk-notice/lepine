@@ -80,7 +80,8 @@ struct VideoExportSheet: View {
                 }
             })) {
                 ForEach(VideoExportChoices.sizes, id: \.width) { size in
-                    Text("\(size.width) × \(size.height)").tag("\(size.width)x\(size.height)")
+                    // Verbatim: a number in a Text would be shown with a thousands separator.
+                    Text(verbatim: "\(size.width) × \(size.height)").tag("\(size.width)x\(size.height)")
                 }
             }
             Picker("Speed", selection: Binding(get: { choices.speed ?? .realTime }, set: { choices.speed = $0 })) {

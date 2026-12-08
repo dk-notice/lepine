@@ -63,6 +63,8 @@ struct ExportEstimate: Equatable {
     /// those frames: about a tenth of a second for a full HD ray-traced movie on an M4 Max.
     @MainActor
     static func measure(_ movie: Movie, renderer: FrameRenderer, scene: MovementScene) throws -> ExportEstimate {
+        // Drawn between the window's frames: let those already on the GPU finish first.
+        renderer.waitUntilIdle()
         var picture = movie.picture
         let time = movie.start
         func timed(width: Int, height: Int, frames: Int, untimed: Int) throws -> Double {
