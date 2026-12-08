@@ -20,8 +20,10 @@ bugs: they are under "Known limits" on the feature's page in
   Scaling, step 14a). First guess: the failed GPU frame (the hang below) left the scaler's
   inputs or shared events bad, and its Neural Engine step asserts rather than reporting an
   error. Moving Light keeps the long averaging from settling, which may make Dynamic switch the
-  scaler on more often at 120 fps; but at the default window size Dynamic stays at full size
-  (about 100 fps, over its 90 fps line), so the scaler runs only in a large or full-screen window.
+  scaler on more often at 120 fps; but Dynamic stays at full size at the default window size
+  (about 100 fps here) and full screen (about 104 fps, [performance.md](features/performance.md)),
+  both over its 90 fps line, so the scaler runs only at 50% or 33%, or when frames fall under
+  90 fps (another app on the GPU, say).
   Tried (light session, 2026-12-07): the window at 50% scaling, Moving Light on, 120 fps, fill
   paths, for about 4 minutes in all: no failed frame, no crash; at Dynamic, full size, 1 minute:
   2 failed frames, no crash (the scaler wasn't in use). Not reproduced. Guard added: after a
