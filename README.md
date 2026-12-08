@@ -135,7 +135,9 @@ swift run Lepine --control                              # take text commands ove
 ```
 
 `--video` takes `--render`'s options for every frame, plus `--duration`, `--fps`, `--codec
-h264|hevc|prores`, `--speed` and `--orbit` ([Video export](docs/features/video-export.md)).
+h264|hevc|prores`, `--speed` and `--orbit`. In the app, File → Export Video… (⌘E) makes the same
+movies from the window's view, with an estimate of the time and file size
+([Video export](docs/features/video-export.md)).
 
 `--control` lets scripts drive the running window: set View options, move the camera, read the
 frame rate and each GPU pass's time, save screenshots, record frames and measure how fast the

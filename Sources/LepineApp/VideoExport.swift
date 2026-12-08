@@ -9,6 +9,7 @@ import Renderer
 /// windows hold still (`WindowRenderer`), so the movie has the GPU to itself; the app's main
 /// thread draws the frames between handling events, so menus and Cancel answer within a frame's
 /// time (owner, 2026-12-08: a still window rather than one drawing a few frames a second).
+/// After Antikythera's `VideoExport` (MIT, same owner).
 @MainActor @Observable
 final class VideoExport {
     enum Outcome: Equatable {
