@@ -44,7 +44,7 @@ import simd
     @Test func accumulationStructsMatchSwift() throws {
         try Self.check("layoutOfAccumulation",
                        Self.layout(AccumulationUniforms.self, \.reset, \.maxFrames, \.depthTolerance,
-                                   \.fillsBackground, \.cameraMoved, \.longFrames, \.settleFrames,
+                                   \.fillsBackground, \.sceneChanged, \.longFrames, \.settleFrames,
                                    \.background))
     }
 

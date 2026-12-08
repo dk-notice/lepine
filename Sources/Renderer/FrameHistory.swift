@@ -21,7 +21,8 @@ public final class FrameHistory {
     /// numbered on from the last frame's, so a frame never repeats an earlier one's random rays
     /// when the count changes from frame to frame (step 12b).
     private var pathsTraced: UInt32 = 0
-    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], identities: [Int],
+    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], materials: [Material],
+                           identities: [Int],
                            size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: LightingEffects)?
     private var metalFX: TemporalDenoiser?
     /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
@@ -47,19 +48,21 @@ public final class FrameHistory {
     /// any of them, whose histories hold something else, or after a still).
     func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting, antialiased: Bool,
                        effects: LightingEffects = .all) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4],
-                                                            meshes: [Int])? {
+                                                            meshes: [Int], materials: [Material])? {
         guard let previous, previous.size == size, previous.identities == identities,
               previous.lighting == lighting, previous.antialiased == antialiased,
               previous.effects == effects else { return nil }
-        return (previous.viewProjection, previous.transforms, previous.meshes)
+        return (previous.viewProjection, previous.transforms, previous.meshes, previous.materials)
     }
 
     /// Remembers the frame just encoded.
     /// `meshes` are the items' mesh indices (`MeshHandle.index`), so a part that swaps shapes in
-    /// place (the hairspring) counts as moving (`SweptCylinder`).
-    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], identities: [Int],
-                size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: LightingEffects = .all) {
-        previous = (viewProjection, transforms, meshes, identities, size, lighting, antialiased, effects)
+    /// place (the hairspring) counts as moving (`SweptCylinder`); `materials`, so a change of finish
+    /// keeps the accumulation's history short (step 14b-2).
+    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], materials: [Material],
+                identities: [Int], size: SIMD2<Int>, lighting: Lighting, antialiased: Bool,
+                effects: LightingEffects = .all) {
+        previous = (viewProjection, transforms, meshes, materials, identities, size, lighting, antialiased, effects)
         frameIndex &+= 1
     }
 

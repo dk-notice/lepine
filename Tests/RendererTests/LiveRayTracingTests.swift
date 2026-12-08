@@ -257,6 +257,29 @@ import simd
         #expect(abs(longDifference - shortDifference) < 0.5, "\(longDifference) with long averaging, \(shortDifference) without")
     }
 
+    /// The roof over the shadowed floor of `stillShadowsKeepSharpeningPastThirtyTwoFrames` changes
+    /// its material every frame (roughness 1 and 0.99, too close to see), as Movement → Finishes
+    /// changes a part's. A new material keeps every pixel to 32 frames, since what a part reflects
+    /// and how may have changed: after `longRun` frames the shadow's grain is what it is with long
+    /// averaging off.
+    @Test func aChangedMaterialKeepsTheHistoryShort() throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roofMesh = try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5))
+        let floorItem = try floor(Self.matteWhite, renderer)
+        func items(_ k: Int) -> [DrawItem] {
+            [floorItem, DrawItem(mesh: roofMesh, transform: translation(0, 0, 3.25),
+                                 material: .dielectric([0.8, 0.8, 0.8], roughness: k % 2 == 0 ? 1 : 0.99))]
+        }
+        let long = try renderLive(renderer, .accumulation, frames: Self.longRun, items)
+        let short = try renderLive(renderer, .accumulation, frames: Self.longRun, averagesLong: false, items)
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(Self.longRun - 1)),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let longDifference = meanDifference(long, still), shortDifference = meanDifference(short, still)
+        #expect(abs(longDifference - shortDifference) < 0.5, "\(longDifference) with long averaging, \(shortDifference) without")
+    }
+
     // MARK: - Scenes and measurements
 
     /// Runs `frames` live frames through one history, frame k showing `items(k)` from

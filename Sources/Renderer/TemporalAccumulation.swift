@@ -28,7 +28,7 @@ final class TemporalAccumulation {
     /// still camera (step 14b-2). About 8.5 s at 120 fps; grain falls as one over the square
     /// root of the frames, so to under a fifth of the 32-frame mean's.
     static let longFrames: Float = 1024
-    /// Frames without a moving part in a pixel's paths, or a camera move, before its mean runs
+    /// Frames without a moving part in a pixel's paths, a camera move or a material change, before its mean runs
     /// long: by then the 32-frame mean holds 2% of what was there before ((31/32)^128).
     static let settleFrames: Float = 128
     /// Depths within 0.2% count as the same surface: 0.16 mm at the window's starting distance
@@ -58,9 +58,9 @@ final class TemporalAccumulation {
 
     /// Encodes this frame's accumulation from the traced `targets` into `light`. With
     /// `background`, uncovered pixels get that light (for MetalFX's scaler) instead of alpha 0.
-    /// `cameraMoved`: the view changed since last frame, so no pixel may average long; without
+    /// `sceneChanged`: the view or a material changed since last frame, so no pixel may average long; without
     /// `averagesLong`, none ever does (`FrameHistory.averagesLong`).
-    func encode(_ targets: RayTracedLighting.Targets, reset: Bool, cameraMoved: Bool, averagesLong: Bool = true,
+    func encode(_ targets: RayTracedLighting.Targets, reset: Bool, sceneChanged: Bool, averagesLong: Bool = true,
                 background: SIMD4<Float>? = nil,
                 pipeline: MTLComputePipelineState,
                 into commandBuffer: MTLCommandBuffer, timing: PassTimestamps? = nil) throws {
@@ -71,7 +71,7 @@ final class TemporalAccumulation {
         var uniforms = AccumulationUniforms(reset: reset ? 1 : 0, maxFrames: Self.maxFrames,
                                             depthTolerance: Self.depthTolerance,
                                             fillsBackground: background == nil ? 0 : 1,
-                                            cameraMoved: cameraMoved ? 1 : 0, longFrames: averagesLong ? Self.longFrames : Self.maxFrames,
+                                            sceneChanged: sceneChanged ? 1 : 0, longFrames: averagesLong ? Self.longFrames : Self.maxFrames,
                                             settleFrames: Self.settleFrames, background: background ?? .zero)
         encoder.setComputePipelineState(pipeline)
         for (i, texture) in [targets.liveLight, targets.studioLight, targets.motion, targets.depths,
@@ -93,7 +93,7 @@ struct AccumulationUniforms {
     var maxFrames: Float
     var depthTolerance: Float
     var fillsBackground: UInt32 = 0
-    var cameraMoved: UInt32 = 0
+    var sceneChanged: UInt32 = 0
     var longFrames: Float = 32
     var settleFrames: Float = 128
     var background: SIMD4<Float> = .zero

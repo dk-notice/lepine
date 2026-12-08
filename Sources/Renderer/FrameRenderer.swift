@@ -283,7 +283,8 @@ public final class FrameRenderer {
                                           commandBuffer: commandBuffer, timing: timing)
                     depths = images?.depths
                 }
-                history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices, identities: identities,
+                history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
+                               materials: scene.items.map(\.material), identities: identities,
                                size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
             } else if antialiasing {
                 // A still, supersampled: each pass into the scene target, added into the sum.
@@ -378,9 +379,12 @@ public final class FrameRenderer {
             depths = targets.depths
             if denoiser == .accumulation {
                 let accumulation = try history.accumulation(width: traced.x, height: traced.y, device: device)
-                // The view turning or moving shifts every reflection, so it too keeps the history short.
-                let cameraMoved = previous.map { $0.viewProjection != unjittered } ?? true
-                try accumulation.encode(targets, reset: previous == nil, cameraMoved: cameraMoved,
+                // The view turning or moving shifts every reflection, and a new material (Movement →
+                // Finishes) changes what parts reflect and how, so either keeps the history short.
+                let sceneChanged = previous.map {
+                    $0.viewProjection != unjittered || $0.materials != scene.items.map(\.material)
+                } ?? true
+                try accumulation.encode(targets, reset: previous == nil, sceneChanged: sceneChanged,
                                         averagesLong: history.averagesLong,
                                         background: scaled ? Self.backgroundLight : nil,
                                         pipeline: rayTracing!.accumulatePipeline,
@@ -413,7 +417,8 @@ public final class FrameRenderer {
                 light = antialiased.output
                 carriesBackground = true
             }
-            history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices, identities: identities,
+            history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
+                               materials: scene.items.map(\.material), identities: identities,
                            size: traced, lighting: lighting, antialiased: antialiasing, effects: effects)
         }
 

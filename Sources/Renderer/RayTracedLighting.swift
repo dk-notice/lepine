@@ -163,13 +163,12 @@ final class RayTracedLighting {
                                      lampCount: request.effects.lampShadows ? UInt32(environment.lampCount) : 0, lampPower: environment.lampPower,
                                      movingCount: UInt32(request.moving.count),
                                      background: request.backgroundLight ?? .zero)
-        // Never empty: the kernel takes a buffer even when it reads none of it.
+        // Never empty: the kernel takes a buffer even when it reads none of it. Set as bytes
+        // (Metal takes up to 4 KB that way): one cylinder an arbor, 48 bytes each.
         var moving = request.moving.isEmpty ? [SweptCylinder(base: .zero, radius: 0, axis: [0, 0, 1], start: 0, end: 0)]
                                             : request.moving
-        guard let movingBuffer = device.makeBuffer(bytes: &moving, length: MemoryLayout<SweptCylinder>.stride * moving.count,
-                                                   options: .storageModeShared) else {
-            throw RendererError.setupFailed("moving parts buffer")
-        }
+        let movingLength = MemoryLayout<SweptCylinder>.stride * moving.count
+        guard movingLength <= 4096 else { throw RendererError.setupFailed("more moving arbors than fit in 4 KB") }
         var irradiance = environment.irradiance
         var commandBuffers = [first]
         var start = 0
@@ -217,7 +216,7 @@ final class RayTracedLighting {
             encoder.setTexture(environment.lampPrefiltered, index: 10)
             encoder.setBuffer(environment.lampTexels, offset: 0, index: 6)
             encoder.setBuffer(environment.lampCumulative, offset: 0, index: 7)
-            encoder.setBuffer(movingBuffer, offset: 0, index: 8)
+            encoder.setBytes(&moving, length: movingLength, index: 8)
             // Reached only through the structures and the mesh references, so made resident by hand.
             encoder.useResources(structures.builtStructures, usage: .read)
             encoder.useResources(meshes.flatMap { [$0.vertices, $0.indices] }, usage: .read)

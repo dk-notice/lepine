@@ -17,7 +17,7 @@
 //
 // How long the mean may run (step 14b-2): up to `maxFrames` (32) where the light may be changing,
 // up to `longFrames` (1024) where it can't, so still plates and bridges keep settling towards a
-// clean still. A pixel can't change while the camera is still and none of its paths have crossed
+// clean still. A pixel can't change while the camera and the materials stay as they were and none of its paths have crossed
 // a moving part's space (the tracer marks those in the studio light's alpha) for `settleFrames`
 // frames: by then the short mean has forgotten all but (31/32)^128, 2%, of what was there
 // before, and the long mean starts from that. Each pixel keeps that count (its age) beside its
@@ -39,7 +39,7 @@ struct AccumulationUniforms {
     float maxFrames;       // frames in the running mean at most: more is smoother but lags more
     float depthTolerance;  // largest relative depth difference still taken as the same surface
     uint fillsBackground;  // nonzero: uncovered pixels get `background`, for MetalFX's scaler (step 14a)
-    uint cameraMoved;      // nonzero: the view changed since last frame, so every reflection may have moved
+    uint sceneChanged;     // nonzero: the view or a material changed since last frame, so any light may have
     float longFrames;      // frames in the mean at most where nothing can have changed
     float settleFrames;    // frames without a moving part or camera move before the mean runs long
     float4 background;
@@ -133,7 +133,7 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
         }
     }
     // Frames since this pixel's light last could change: 0 with no history.
-    bool unchanged = frames > 0 && !u.cameraMoved && studio.read(pixel).a > 0;
+    bool unchanged = frames > 0 && !u.sceneChanged && studio.read(pixel).a > 0;
     settled = unchanged ? min(settled + 1, 255.0) : 0;
     float cap = settled >= u.settleFrames ? u.longFrames : u.maxFrames;
     float held = frames;
@@ -143,9 +143,10 @@ kernel void accumulateLight(texture2d<float, access::read> estimate [[texture(0)
         now = neighborhoodDifference(pixel, frames <= 2 ? 3 : 1, d.x, normalize(normals.read(pixel).xyz),
                                      estimate, studio, depths, normals);
     } else if (!isFinite(now)) {
-        // No sample this frame: the mean and its count stay as they were (held > 4 here).
+        // No sample this frame: the mean and its count stay as they were (held > 4 here), the
+        // count within this frame's cap.
         now = mean;
-        frames = held;
+        frames = min(held, cap);
     }
     mean += (now - mean) / frames;
     difference.write(float4(mean, frames), pixel);
@@ -163,7 +164,7 @@ kernel void layoutOfAccumulation(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(AccumulationUniforms, maxFrames);
     LAYOUT_FIELD(AccumulationUniforms, depthTolerance);
     LAYOUT_FIELD(AccumulationUniforms, fillsBackground);
-    LAYOUT_FIELD(AccumulationUniforms, cameraMoved);
+    LAYOUT_FIELD(AccumulationUniforms, sceneChanged);
     LAYOUT_FIELD(AccumulationUniforms, longFrames);
     LAYOUT_FIELD(AccumulationUniforms, settleFrames);
     LAYOUT_FIELD(AccumulationUniforms, background);
