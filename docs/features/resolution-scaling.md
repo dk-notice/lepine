@@ -150,7 +150,10 @@ Fill the GPU as usual, judged at the traced size.
 - **A crash in MetalFX after a failed GPU frame is guarded, not proven fixed.** Once (2026-12-07)
   the window aborted inside the scaler's Neural Engine step right after a frame failed on the
   GPU; see `docs/bugs.md`. Frames already queued when the failure is reported still use the old
-  scaler.
+  scaler. Making the new one takes about 145 ms, and the window traces at full size meanwhile;
+  with MetalFX's denoiser, its remaking stalls one frame for 120 to 340 ms. The test sets the
+  failure by hand (a command buffer can't be made to fail on purpose): that `renderFrame`
+  records it and starts afresh was checked by reading the code.
 
 ## Decisions
 
