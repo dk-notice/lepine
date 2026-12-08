@@ -21,6 +21,7 @@ struct MovementView: NSViewRepresentable {
     let rayTracingPaths: RayTracingPaths
     let resolutionScaling: ResolutionScaling
     let effects: LightingEffects
+    let movingLight: Bool
     let showsStatistics: Bool
     let clock: WatchClock
 
@@ -60,6 +61,7 @@ struct MovementView: NSViewRepresentable {
         context.coordinator.rayTracingPaths = rayTracingPaths
         context.coordinator.resolutionScaling = resolutionScaling
         context.coordinator.effects = effects
+        context.coordinator.movingLight = movingLight
         context.coordinator.clock = clock
         context.coordinator.showStatistics(showsStatistics, in: view)
     }
@@ -166,6 +168,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// Performance → Ray Tracing Paths (step 12b).
     var rayTracingPaths = RayTracingPaths.fillGPU
     var effects = LightingEffects.all
+    /// Lighting → Moving Light (step 15): whether the studio turns, and how far it has.
+    var movingLight = false
+    private var light = MovingLight()
+    /// The studio's turn in the last frame drawn, which a `still` renders again.
+    private var lastLightTurn: Float = 0
     /// Performance → Resolution Scaling (step 14a).
     var resolutionScaling = ResolutionScaling.defaultChoice
     /// The share of the window's width and height the coming ray-traced frame traces (step 14a):
@@ -323,7 +330,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let size = view.drawableSize
         return try renderer.renderOffscreen(
             scene.scene(at: time, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
-                        finishes: finishes),
+                        finishes: finishes, lightTurn: lastLightTurn),
             width: Int(size.width), height: Int(size.height), lighting: still, antialiasing: antialiasing,
             effects: effects)
     }
@@ -356,6 +363,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         let posedDate = Date(timeIntervalSinceNow: posedFor - start)
         Self.latestPosedDate = max(Self.latestPosedDate, posedDate)
         let now = clock.time(at: posedDate)
+        light.set(movingLight, at: posedDate)
+        let lightTurn = light.turn(at: posedDate)
         let recorder = frameCheck
         var timingHandler: (@Sendable (FrameTiming) -> Void)?
         let fills = chooseTracing(drawableSize: view.drawableSize)
@@ -402,13 +411,14 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         }
         do {
             try renderer.renderFrame(scene.scene(at: now, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
-                                                 finishes: finishes),
+                                                 finishes: finishes, lightTurn: lightTurn),
                                      into: pass, lighting: lighting, antialiasing: antialiasing, drawable: drawable,
                                      minimumPresentationInterval: presentationPacing, history: history,
                                      liveSamplesPerPixel: liveSamplesPerPixel, liveScale: liveScale, effects: effects,
                                      timingHandler: timingHandler,
                                      captureHandler: captureHandler)
             lastPosedTime = now
+            lastLightTurn = lightTurn
             if measures { updateStatistics(drawableSize: view.drawableSize) }
             recorder?.recordPreparation(CACurrentMediaTime() - start)
             pending?.markRendered()

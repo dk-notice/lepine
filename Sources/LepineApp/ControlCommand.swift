@@ -186,6 +186,8 @@ enum ControlOption: String, CaseIterable {
     /// Lighting → Lamp Shadows: aimed shadow rays with ray tracing (step 13a), shadow maps without
     /// (step 13b-1).
     case lampShadows = "lamp-shadows"
+    /// Lighting → Moving Light: the studio turning about the movement's axis (step 15).
+    case movingLight = "moving-light"
     case denoiser
     case ambientOcclusion = "ambient-occlusion"
     case antialiasing
@@ -214,7 +216,7 @@ enum ControlOption: String, CaseIterable {
         case .paths: RayTracingPaths.allCases.map(\.rawValue).joined(separator: "|")
         case .scaling: ResolutionScaling.allCases.map(\.rawValue).joined(separator: "|")
         case .samples: "auto|" + Self.sampleChoices.map(String.init).joined(separator: "|")
-        case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
+        case .frame, .rayTracing, .reflections, .lampShadows, .movingLight, .ambientOcclusion, .antialiasing, .statistics,
              .fullscreen: "on|off"
         }
     }
@@ -230,7 +232,7 @@ enum ControlOption: String, CaseIterable {
         case .paths: RayTracingPaths(rawValue: value) != nil
         case .scaling: ResolutionScaling(rawValue: value) != nil
         case .samples: value == "auto" || Self.sampleChoices.map(String.init).contains(value)
-        case .frame, .rayTracing, .reflections, .lampShadows, .ambientOcclusion, .antialiasing, .statistics,
+        case .frame, .rayTracing, .reflections, .lampShadows, .movingLight, .ambientOcclusion, .antialiasing, .statistics,
              .fullscreen: value == "on" || value == "off"
         }
     }

@@ -12,7 +12,7 @@ import simd
 ///
 /// The scene: a post 0.6 mm tall off the center of a floor, seen straight down from the back
 /// (2 mm away, as in `ShadowMapTests`), the floor polished so the studio's reflections show.
-@Suite struct MovingLightTests {
+@Suite struct StudioTurnTests {
     static let size = (width: 128, height: 96)
     static let floorMaterial = Material.metal(Material.steel, roughness: 0.3)
     static let postMaterial = Material.dielectric([0.8, 0.8, 0.8], roughness: 1)

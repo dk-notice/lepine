@@ -7,7 +7,8 @@ import SwiftUI
 /// credits, and the settings in menus by what they change (step 14a-2):
 /// - View: Reset View bringing the camera back, Show Statistics for frame rate and GPU time.
 /// - Movement: Dial, Frame (the plates and bridges) and Finishes (each machined finish and the bluing).
-/// - Lighting: Ray Tracing, Lamp Shadows, Ambient Occlusion and Denoiser, choosing how it is lit.
+/// - Lighting: Ray Tracing, Lamp Shadows, Moving Light, Ambient Occlusion and Denoiser, choosing how
+///   it is lit.
 /// - Image: Antialiasing smoothing edges, Depth of Field choosing the lens's aperture.
 /// - Time: the speeds, slow motion to fast motion and Paused, with Faster and Slower.
 /// - Performance: Frame Rate capping the frames drawn a second, Ray Tracing Paths filling the GPU
@@ -39,6 +40,10 @@ struct LepineApp: App {
     /// 13a); without, shadow maps of its lamps and softbox (step 13b-1). On by default (owner,
     /// 2026-12-07). Kept between launches.
     @AppStorage(ViewSettings.lampShadows) private var lampShadows = true
+    /// Whether the studio turns slowly about the movement's axis (step 15, `MovingLight`): off by
+    /// default (owner, 2026-12-07), since a moving light keeps the ray tracing's long averaging
+    /// from settling. Kept between launches.
+    @AppStorage(ViewSettings.movingLight) private var movingLight = false
     /// How a ray-traced frame's grain is cleaned up; accumulation by default (owner,
     /// 2026-12-05). Kept between launches.
     @AppStorage(ViewSettings.denoiser) private var denoiser = LiveDenoiser.accumulation
@@ -109,6 +114,7 @@ struct LepineApp: App {
                              antialiasing: antialiasing, aperture: aperture, frameRate: frameRate,
                              rayTracingPaths: rayTracingPaths, resolutionScaling: resolutionScaling,
                              effects: LightingEffects(reflections: reflections, lampShadows: lampShadows),
+                             movingLight: movingLight,
                              showsStatistics: showsStatistics, clock: clock)
                     .ignoresSafeArea()
                     // Away from real time the hands don't show the real time: the title says why.
@@ -161,6 +167,7 @@ struct LepineApp: App {
                 }
                 // With ray tracing, aimed shadow rays (step 13a); without, shadow maps (step 13b-1).
                 Toggle("Lamp Shadows", isOn: $lampShadows)
+                Toggle("Moving Light", isOn: $movingLight)
                 Toggle("Ambient Occlusion", isOn: $ambientOcclusion)
                     .disabled(rayTracing)
                 Picker("Denoiser", selection: $denoiser) {

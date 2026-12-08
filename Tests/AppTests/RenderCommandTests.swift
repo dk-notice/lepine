@@ -112,6 +112,20 @@ import Renderer
         #expect(RenderCommand.parse(["--render", "a.png", "--ray-tracing", "off", "--reflections", "off"]) == nil)
     }
 
+    /// `--light-turn` turns the studio by that many degrees (step 15), 0 by default; it takes a
+    /// plain number, negative or with a fraction, up to ten turns either way.
+    @Test func lightTurnIsInDegrees() throws {
+        #expect(try #require(RenderCommand.parse(["--render", "a.png"])).lightTurn == 0)
+        let turned = try #require(RenderCommand.parse(["--render", "a.png", "--light-turn", "90"]))
+        #expect(abs(turned.lightTurn - .pi / 2) < 1e-6)
+        let back = try #require(RenderCommand.parse(["--render", "a.png", "--light-turn", "-12.5"]))
+        #expect(abs(back.lightTurn + 12.5 * .pi / 180) < 1e-6)
+        for bad in ["", "ninety", "1e2", "+90", "nan", "3601"] {
+            #expect(RenderCommand.parse(["--render", "a.png", "--light-turn", bad]) == nil, "\(bad)")
+        }
+        #expect(RenderCommand.parse(["--render", "a.png", "--light-turn"]) == nil)
+    }
+
     @Test func samplesSetHowManyPathsEachPixelAverages() throws {
         let options = try #require(RenderCommand.parse(["--render", "a.png", "--samples", "32"]))
         #expect(options.lighting == .rayTraced(samplesPerPixel: 32))
