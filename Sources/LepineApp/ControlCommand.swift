@@ -187,9 +187,12 @@ enum ControlCommand: Equatable {
             guard let number = Double(try value()), number.isFinite else { throw usage }
             return number
         }
+        var named: Set<String> = []
         while let word = words.first, !word.hasPrefix("/") {
             words.removeFirst()
             consumed += 1
+            // Each choice once, as `camera` takes each value once.
+            guard named.insert(word).inserted else { throw usage }
             switch word {
             case "seconds": choices.seconds = try number()
             case "fps":

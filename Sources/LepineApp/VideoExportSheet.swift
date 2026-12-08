@@ -18,8 +18,8 @@ struct VideoExportSheet: View {
     @State private var export: VideoExport?
     /// Why the last Export… was refused.
     @State private var problem: String?
-    /// Trial timings for the chosen quality and size; nil while measuring or if they failed.
-    @State private var estimate: ExportEstimate?
+    /// Trial timings for the chosen quality and size; nil while measuring.
+    @State private var estimate: Result<ExportEstimate, Error>?
 
     init(window: WindowRenderer, close: @escaping () -> Void) {
         self.window = window
@@ -64,7 +64,7 @@ struct VideoExportSheet: View {
             estimate = nil
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled, !VideoExport.isWriting, let movie = sampleMovie() else { return }
-            estimate = try? ExportEstimate.measure(movie, renderer: window.renderer, scene: window.scene)
+            estimate = Result { try ExportEstimate.measure(movie, renderer: window.renderer, scene: window.scene) }
         }
     }
 
@@ -102,7 +102,11 @@ struct VideoExportSheet: View {
     private var estimateText: String {
         guard let movie = sampleMovie() else { return "Starts from the window's time, camera and settings." }
         var parts = ["\(movie.frameCount) frames"]
-        parts.append(estimate.map { ExportEstimate.durationText($0.seconds(for: movie)) } ?? "timing…")
+        switch estimate {
+        case .success(let timing)?: parts.append(ExportEstimate.durationText(timing.seconds(for: movie)))
+        case .failure?: parts.append("time unknown")
+        case nil: parts.append("timing…")
+        }
         parts.append(ExportEstimate.sizeText(ExportEstimate.bytes(for: movie)))
         return parts.joined(separator: " · ")
     }

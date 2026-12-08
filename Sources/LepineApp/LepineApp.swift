@@ -247,12 +247,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting while a movie is written cancels it and waits for its partial file to be
     /// removed, so nothing half-made is left beside the target (step 17b).
+    /// (A movie started from the sheet keeps the sheet up, and AppKit doesn't quit with a sheet
+    /// open: its Cancel comes first.)
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let export = VideoExport.latest, export.isWriting else { return .terminateNow }
         export.cancel()
-        export.whenEnded { NSApp.reply(toApplicationShouldTerminate: true) }
+        // Once, however many times Quit is chosen while it stops.
+        if !quitWaitsForMovie {
+            quitWaitsForMovie = true
+            export.whenEnded { NSApp.reply(toApplicationShouldTerminate: true) }
+        }
         return .terminateLater
     }
+
+    private var quitWaitsForMovie = false
 
     func applicationWillTerminate(_ notification: Notification) {
         RemoteControl.stop()

@@ -72,7 +72,11 @@ bugs: they are under "Known limits" on the feature's page in
   3 more (a hang in `RubyRefractionTests`): 4 of 18 on the branch, every one in a still, whose
   tracing the step changed only by code that does nothing there. 20,000 window frames with and
   without moving parts gave 0 failed. Not clearly the step's doing; watch whether full runs fail
-  more often from now on, and if they do, compare with the commit before step 14b-2.
+  more often from now on, and if they do, compare with the commit before step 14b-2. Step 17b (2026-12-08): the first movie exported from File → Export Video… failed at its first
+  ray-traced still ("Impacting Interactivity") at the moment a window frame failed too: a window
+  frame still on the GPU when the still began tracing, the overlap above. Movies (and the sheet's
+  trial frames) now wait for the queue to empty first (`FrameRenderer.waitUntilIdle`); the
+  control channel's `still` doesn't yet, and might want the same wait.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task

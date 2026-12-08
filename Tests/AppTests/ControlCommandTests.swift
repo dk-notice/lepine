@@ -127,7 +127,8 @@ import Testing
         #expect(parse("video cancel") == .success(.videoCancel))
         for wrong in ["video", "video a.mp4", "video seconds /tmp/a.mp4", "video seconds nan /tmp/a.mp4",
                       "video size 640 /tmp/a.mp4", "video size 1x360 /tmp/a.mp4", "video speed 2 /tmp/a.mp4",
-                      "video codec av1 /tmp/a.mp4", "video quality best /tmp/a.mp4", "video length 2 /tmp/a.mp4"] {
+                      "video codec av1 /tmp/a.mp4", "video quality best /tmp/a.mp4", "video length 2 /tmp/a.mp4",
+                      "video seconds 2 seconds 20 /tmp/a.mp4"] {
             #expect(parse(wrong) == .failure(ControlError(ControlCommand.videoUsage)), "\(wrong)")
         }
     }

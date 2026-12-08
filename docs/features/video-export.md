@@ -41,7 +41,8 @@ While it writes, the sheet shows the file's name, a progress bar, `37 of 300 fra
 left` and Cancel (or Esc), and the Dock icon carries a progress bar. The window holds still on its
 last frame until the movie is done; the menus still answer. At the end the sheet says `Saved
 <name>` with Show in Finder, `Cancelled: nothing was kept.`, or `Failed: <reason>`, and Close
-puts it away. Quitting Lepine while a movie is written cancels it first.
+puts it away. Lepine doesn't quit while the sheet is up, so Cancel comes first; a movie started
+over the control channel (no sheet) is cancelled by quitting, its partial file removed.
 
 Over the control channel, `video`, `video status` and `video cancel` do the same
 ([control-channel.md](control-channel.md)).
@@ -128,7 +129,16 @@ doesn't create folders.
   0.3 s after the quality or size changes, and holds up the window for the trial frames. During
   the export, the time left is the time so far per frame times the frames left.
 - **The size estimate:** bytes a pixel of each frame for each codec, measured on Lepine's own
-  movies (below), with one rate for a still camera and one for a turning camera.
+  movies, with one rate for a still camera and one for a turning camera (`ExportEstimate.bytesPerPixel`):
+
+  | Codec | Still camera | One turn round |
+  |---|---|---|
+  | H.264 | 0.0090 (1.1 MB) | 0.048 (6.0 MB) |
+  | HEVC | 0.0044 (0.55 MB) | 0.029 (3.6 MB) |
+  | ProRes 422 | 0.23 (28 MB) | 0.19 (23 MB) |
+
+  Each from a 2-second `--video` at 1920 × 1080, 30 a second, ray-traced, from 10:08:30 (the file's
+  size in brackets).
 - `DockProgress` draws the app icon with a bar across its bottom, redrawn every half percent.
 
 ## Files
@@ -162,11 +172,35 @@ doesn't create folders.
   (one-off, step 17a). A 0.5 s ProRes movie with `--ray-tracing window` and an orbit was also
   written (one-off, step 17a).
 
+- `VideoExportChoicesTests`: the sheet's choices made into a movie from the window's picture,
+  the same movie `--video` makes from the same options, typed numbers out of range refused, every
+  offered size, rate and format accepted, the estimate's arithmetic and wording.
+  `VideoExportTests`: an export runs to the end and refuses a second meanwhile, a cancelled one
+  keeps nothing, trial frames time a ray-traced still above a studio-lit frame.
+  `ControlCommandTests.videoTakesTheSheetsChoicesThenAPath`: the control channel's `video`.
+- In `build/Lepine.app --control` (one-off, step 17b): `video` wrote a 1280 × 720 ray-traced
+  movie with a quarter turn (its first frame the window's back view, its last edge-on) and a
+  ProRes movie in the window's look; `stats` was refused while writing and the window drew again
+  after; `video cancel` kept no file; quitting during a 900-frame movie removed its partial file
+  and closed the app; eight 0.5 s movies started one after another all finished.
+- With desktop control (one-off, step 17b): File → Export Video… opened the sheet with the
+  defaults and `300 frames · about 2 min 8 s · about 5.6 MB`; the estimate followed a typed length;
+  a 2 s full-HD ray-traced export through the save panel showed `28 of 60 frames · about 13 s left`
+  with Cancel, then `Saved Lepine.mp4` with Show in Finder, in about the 27 s estimated. The first
+  try of that export failed at its first frame ("The GPU couldn't finish the frame: Impacting
+  Interactivity") together with a window frame; since, the movie waits for the window's frames
+  on the GPU first (`FrameRenderer.waitUntilIdle`), and the eight movies above ran after that change.
+
 ## Not checked
 
 - How a video plays and whether the motion looks smooth: judged by eye.
 - 4K and larger sizes, and the encoders' size limits.
 - The progress line and the exit codes, by hand only.
+- The Dock icon's progress bar (desktop control can't see the Dock in the background), the sheet's
+  pop-up menus (size, rate, speed, quality, format: the background tools can't open them), and
+  Cancel clicked in the sheet (the control channel's `video cancel` runs the same `cancel`).
+- That waiting for the window's frames removes the failure at an export's start: it was seen once,
+  and 8 starts since aren't enough to tell.
 
 ## Known limits
 
@@ -180,13 +214,16 @@ doesn't create folders.
 - 8-bit frames only; no PNG sequence, no sound.
 - In the app the window holds still while a movie is written, and the menus, Cancel and the
   sheet answer only between frames: about 0.3 s apart for a 1920 × 1080 ray-traced movie on an
-  M4 Max, four times that at 3840 × 2160. Resizing the window meanwhile leaves its picture
-  stretched until the movie is done.
+  M4 Max, four times that at 3840 × 2160 (expected from the pixel count, not measured). Resizing
+  the window meanwhile should leave its picture stretched until the movie is done (expected, not
+  tried).
 - The sheet offers three sizes; another size, or `--samples`, `--time` and `--view` other than the
   window's, need `--video` or the control channel's `video`.
 - The time estimate's trial frames hold up the window for a moment each time the quality or size
-  changes (about a tenth of a second for 1920 × 1080 ray-traced). The estimate assumes the time a
-  frame grows in a straight line with its pixels, and doesn't count encoding.
+  changes (about a tenth of a second for 1920 × 1080 ray-traced, worked out from the 0.3 s frame,
+  not measured). It is not timed again when the window's menus change while the sheet is open.
+  The estimate assumes the time a frame grows in a straight line with its pixels, and doesn't
+  count encoding.
 - The size estimate is a rough guide: it changes with what moves. Slow motion with a still camera
   makes much smaller files than the rate suggests, a fast orbit larger ones.
 - Only one movie at a time, for the whole app.

@@ -60,7 +60,8 @@ struct ExportEstimate: Equatable {
 
     /// Times trial frames of `movie`'s picture at a quarter and half its width and height (after
     /// a tiny untimed one, which builds what the first frame builds). Blocks the main thread for
-    /// those frames: about a tenth of a second for a full HD ray-traced movie on an M4 Max.
+    /// those frames: about a tenth of a second for a full HD ray-traced movie on an M4 Max (worked
+    /// out from its 0.3 s frame, not measured).
     @MainActor
     static func measure(_ movie: Movie, renderer: FrameRenderer, scene: MovementScene) throws -> ExportEstimate {
         // Drawn between the window's frames: let those already on the GPU finish first.
