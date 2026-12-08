@@ -13,7 +13,7 @@ is off unless asked for.
 
 ```
 $ printf 'stats\ntime\n' | nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"
-fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 paths 1 scale 100% failed 0 bad-paths 0 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
+fps 119.9 gpu-ms 7.04 slowest-ms 7.47 size 4080x2422 paths 1 scale 100% failed 0 bad-paths 0 gpu-busy 99 gpu-mhz 1578 gpu-w 48.0 gpu-memory-mb 1883 app-cpu 24 thermal nominal passes instances 0.89 surfaces 1.44 ray-tracing 3.45 accumulation 0.90 antialiasing 0.98 tone-mapping 0.26
 16:01:14.272
 ```
 
@@ -41,7 +41,7 @@ file, when it quits.
 | `get` | every option as `name=value`, separated by spaces |
 | `get <option>` | its value |
 | `set <option> <value>` | `ok`; the same as choosing it in its menu |
-| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> scale <percent>% failed <n> bad-paths <n> thermal <state> passes <pass> <ms> …`, over the last half second; `scale` is the share of the width and height traced (Performance → Resolution Scaling) (`failed` and `bad-paths` since the window began measuring: below); `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
+| `stats` | `fps <n> gpu-ms <mean> slowest-ms <max> size <w>x<h> paths <n> scale <percent>% failed <n> bad-paths <n> gpu-busy <percent> gpu-mhz <MHz> gpu-w <watts> gpu-memory-mb <MB> app-cpu <percent> thermal <state> passes <pass> <ms> …`, over the last half second; `scale` is the share of the width and height traced (Performance → Resolution Scaling) (`failed` and `bad-paths` since the window began measuring: below); `gpu-busy` to `app-cpu` are the overlay's readings from the Mac (percentages without a sign; MB of 2^20 bytes; the watts, clock and CPU over the half second before: step 14a-3, [app-and-render.md](app-and-render.md), "Statistics overlay"), each left out when the overlay would show "–"; `gpu-ms` and `slowest-ms` are left out when no GPU time has come back yet, `passes` when no pass was timed |
 | `frames <seconds>` | after recording 1 to 60 s of frames: `frames <n> missed <refreshes> not-shown <n> failed <n> bad-paths <n> gpu-ms <mean> slowest-ms <max> prepare-slowest-ms <max> pose-error-ms <mean> worst-ms <max> over <s> s at <rate> fps thermal <state> passes <pass> <ms> …` (below); `gpu-ms` and `slowest-ms` left out when no GPU time came back, `pose-error-ms` and `worst-ms` when no frame was shown |
 | `camera` | `yaw <rad> pitch <rad> distance <mm> target <x> <y> <z>` |
 | `camera [yaw <rad>] [pitch <rad>] [distance <mm>] [target <x> <y> <z>]` | `ok`; sets only what it names, then keeps to the mouse's limits |
@@ -281,7 +281,10 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - With `--control`, frame statistics and pass times are gathered every frame and the drawable
   isn't framebuffer-only. Neither cost was measured. Without `--control` the drawable is
   framebuffer-only, and statistics are gathered only while View → Show Statistics is on; pass
-  times are also sampled every frame while Fill the GPU chooses the paths.
+  times are also sampled every frame while Fill the GPU chooses the paths. With `--control` the
+  Mac's readings (step 14a-3) are also taken every half second, hidden or not: an IOReport sample
+  of about 4 ms on a background queue, not measured against the frames, and running during
+  `scripts/measure-performance.py`'s `powermetrics` runs.
 - A pass's time counts any overlap with other work on the GPU, and depends on the GPU's clock,
   which macOS changes with the load.
 - `frames` reads the thermal state once, at its end.

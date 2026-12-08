@@ -206,7 +206,12 @@ Planned, by the step that adds them (`docs/plan.md`):
   overlay's frames per second and mean and slowest GPU time each half second, and starting
   again after a pause, the GPU times passed over from Metal, each once, and failed frames and
   dropped paths added up since the start, and the overlay naming the paths a pixel only when
-  ray tracing. `PathBudgetTests` (step 12b): fed made-up GPU times, Performance → Ray Tracing Paths'
+  ray tracing. `MacReadingsTests` (step 14a-3): the statistics' readings from the Mac: energy
+  units to watts, the GPU clock weighted by the time in each working state (OFF and IDLE left
+  out), the frequency table, the app's CPU share (none after a gap), "–" for a missing reading;
+  and, live on the Mac running the tests, that IOReport opens and gives the GPU's watts and
+  frequency table and IOKit the busy share (a macOS update that moves them fails it; the clock
+  is checked only when the GPU worked, the CPU share and memory not live). `PathBudgetTests` (step 12b): fed made-up GPU times, Performance → Ray Tracing Paths'
   budget starts at one path, adds paths while frames take under 80% of their time and holds
   below 92%, stays at one when one fills the frame, never passes 16, comes down when frames run
   long (on the mean, or two frames past the frame's time, while a lone slow frame is let pass),

@@ -143,8 +143,6 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   first period after it mixes frames from before the gap with a GPU whose clock has slowed,
   which could cost one needless step down and a 30 s hold (low confidence: not seen; restart
   the period when its frames are more than a period apart, as `FrameStatistics` does).
-- **Planned: step 14a-3.** More statistics without `sudo` (owner asked and agreed, 2026-12-07):
-  public readings plus IOReport's watts and GPU clock, no temperatures. Scope: `plan.md`, step 14a-3.
 
 ## Not taken
 

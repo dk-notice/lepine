@@ -7,8 +7,8 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c, 14a and 14a-2 done; next 14a-3,
-then 14b (owner, 2026-12-07).
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c, 14a, 14a-2 and 14a-3 done; next
+14b (owner, 2026-12-07).
 
 ## Finished steps
 
@@ -54,6 +54,7 @@ then 14b (owner, 2026-12-07).
 | 13c | Speed choices (moved forward from "Seeing how it works" at the owner's request, 2026-12-07): View → Speed from 1/1000 to ×3600 and Paused, View → Faster (⌘]) and Slower (⌘[), the speed in the window title, `set speed` taking every choice; a speed change carries on from the frame on screen; `WatchClockTests`, `ControlCommandTests.everySpeedHasItsOwnName` |
 | 14a | Resolution scaling: View → Resolution Scaling (Off, Dynamic by default, 50%, 33%); a ray-traced window frame traced smaller and enlarged by MetalFX's temporal scaler (`TemporalScaler`) in place of the temporal antialiasing, the accumulation filling in the background, depth of field from enlarged depths; Dynamic (`ResolutionBudget`) only when frames fall under 75% of the chosen rate with the GPU busy and one path, 100% to 50% in tenths; the window makes scalers in the background; `set scaling`, `scale` in `stats`, the size in the overlay, `--render --scaling`; `ScaledRayTracingTests`, `ResolutionBudgetTests` |
 | 14a-2 | Menus split: the one View menu became View (Reset View, Show Statistics, full screen), Movement (Dial, Frame, Finishes), Lighting (Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser), Image (Antialiasing, Depth of Field), Time (the speeds inline, Faster, Slower) and Performance (Frame Rate, Ray Tracing Paths, Resolution Scaling); saved settings and control-channel names unchanged; the docs name items by their new menus |
+| 14a-3 | More statistics: View → Show Statistics and `stats` add the GPU's busy share (IOKit), clock and watts (IOReport, opened at run time, "–" if unreadable), the GPU memory Lepine holds (Metal) and Lepine's CPU share, none needing `sudo`; no CPU watts or temperatures; `MacReadings`, `PowerReport`, `MacReadingsTests` |
 
 ## Batch-end checks
 
@@ -497,15 +498,11 @@ battery; Performance → Frame Rate (11a) covers it by hand.
 - **14a-2 — Menus split (done):** View, Movement, Lighting, Image, Time and Performance in place
   of one View menu (owner agreed, 2026-12-07); saved settings and control-channel names
   unchanged. The table: [app-and-render.md](features/app-and-render.md), "How to use it".
-- **14a-3 — More statistics** (owner agreed, 2026-12-07; after 14a-2, so its settings can go in
-  the Performance menu): Show Statistics adds readings that need no `sudo`. Public APIs: GPU
-  busy % (IOKit's `IOAccelerator` `PerformanceStatistics`), the GPU memory the app holds
-  (Metal's `currentAllocatedSize`), the app's CPU %. Through IOReport (Apple's, but private: a
-  macOS update could break it, so each reading shows "–" if it can't be read): GPU and CPU watts
-  and the GPU's clock. No temperatures (owner, 2026-12-07): the SMC's sensor keys differ from
-  chip to chip and can't be checked on chips we don't have. `powermetrics` stays the reference
-  in `scripts/measure-performance.py`; the new watts are checked against it once. Also over
-  the control channel. References: macmon (Rust, MIT), Stats (Swift, MIT), mactop, btop.
+- **14a-3 — More statistics (done):** View → Show Statistics and the control channel's `stats`
+  add the GPU's busy share, clock and watts, the GPU memory Lepine holds and its CPU share, none
+  needing `sudo`, "–" where macOS gives none; no new menu setting. No CPU watts (owner,
+  2026-12-07: they read 0 on macOS 27 without an Apple entitlement) and no temperatures (owner,
+  2026-12-07). How and why: [app-and-render.md](features/app-and-render.md), "Statistics overlay".
 - **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
   past the 32-frame cap. After 14a, so the final pipeline is tuned once.
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a

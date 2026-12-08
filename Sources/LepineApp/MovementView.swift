@@ -200,9 +200,11 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     /// Whether the last failed GPU frame has been logged: once a run of failures, not every frame
     /// (when macOS stops running the app's GPU work, every frame fails).
     private let failureLog = FailureLog()
-    /// The last half second's statistics, the drawable's size then and when it ended (system
-    /// uptime, seconds), for the control channel's `stats`; nil until a period has been measured.
-    private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize, time: Double)?
+    /// The last half second's statistics, the drawable's size then, when it ended (system
+    /// uptime, seconds) and the Mac's readings then, for the control channel's `stats`; nil until
+    /// a period has been measured.
+    private(set) var latestStatistics: (summary: FrameStatistics.Summary, drawableSize: CGSize, time: Double,
+                                        readings: MacReadings.Reading)?
     /// Screenshots asked for over the control channel, each answered with the next frame drawn.
     private var pendingCaptures: [@MainActor (OffscreenImage?) -> Void] = []
     /// A `record` in progress: the next frame's number, how many it takes, and where they go.
@@ -463,10 +465,14 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         for timing in gpuTimes.collect() { statistics.recordTiming(timing) }
         let now = ProcessInfo.processInfo.systemUptime
         if let summary = statistics.recordFrame(at: now) {
-            latestStatistics = (summary, drawableSize, now)
+            MacReadings.shared.refresh()  // arrives in the background, for the next period
+            var readings = MacReadings.shared.latest
+            readings.gpuMemory = renderer.device.currentAllocatedSize
+            latestStatistics = (summary, drawableSize, now, readings)
             overlay?.text = StatisticsOverlay.text(for: summary, lighting: lighting, paths: liveSamplesPerPixel,
                                                    scale: liveScale, antialiasing: antialiasing,
-                                                   aperture: aperture, drawableSize: drawableSize)
+                                                   aperture: aperture, drawableSize: drawableSize,
+                                                   readings: readings)
         }
     }
 }

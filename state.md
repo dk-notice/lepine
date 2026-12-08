@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 14a-2 done)
+Updated: 2026-12-07 (step 14a-3 done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -35,8 +35,11 @@ Keeping it short without losing anything:
   the owner tried it and found it good (2026-12-07), not yet on the M4 Pro with the 5K display
   it was built for. Step 14a-2 done: the View menu split into View, Movement, Lighting, Image,
   Time and Performance ([app-and-render.md](docs/features/app-and-render.md), "How to use it");
-  the owner tried it and found it good (2026-12-07).
-  Next (owner, 2026-12-07): 14a-3 (more statistics), then 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  the owner tried it and found it good (2026-12-07). Step 14a-3 done: Show Statistics and `stats`
+  add GPU busy, clock, watts, GPU memory and app CPU without `sudo`
+  ([app-and-render.md](docs/features/app-and-render.md), "Statistics overlay"); not yet tried
+  by the owner.
+  Next (owner, 2026-12-07): 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -100,6 +103,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Performance → Resolution Scaling: Off, Dynamic (default), 50%, 33%; Dynamic scales only when frames
   fall under 75% of the chosen rate, never below half, paths first (owner, 2026-12-07: image
   quality over a sustained 120 fps; [resolution-scaling.md](docs/features/resolution-scaling.md)).
+- Statistics read the Mac without `sudo`: IOReport (private, opened at run time, "–" if it
+  can't be read) for GPU watts and clock; no CPU watts (they read 0 on macOS 27 without an
+  Apple entitlement) and no temperatures (SMC keys differ by chip) (owner, 2026-12-07; step
+  14a-3). `powermetrics` stays the measuring reference.
 - Performance → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
   way to save power (owner, 2026-12-06, step 12b). How it decides:
   [performance.md](docs/features/performance.md), "How Fill the GPU decides".
