@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-08 (step 17b done)
+Updated: 2026-12-08 (step 17b done; GPU hang bug plan agreed, not started)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -59,7 +59,10 @@ Keeping it short without losing anything:
   fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain: one in about
   6,600 stills, but on 2026-12-07 a full test run hung in some GPU test about half the time,
   with or without step 13a, and during step 14a `RepeatedRenderTests` alone failed 4 of 4 runs
-  on `main` too; a failed run is run again. `docs/bugs.md` says what to try next. Close
+  on `main` too; a failed run is run again. **Next session (owner, 2026-12-08): the GPU hang bug,
+  before step 17c**, by the plan in `docs/bugs.md` ("GPU hangs while drawing ray-traced frames",
+  "Plan"): sub-step A (diagnostics) first, then stop for the owner. New lead: another Metal
+  project's tests and app ran on this Mac during many failing runs. Close
   Lepine before measuring: it fills the GPU by default. Tests run one at a time
   ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
   path is taken again ([performance.md](docs/features/performance.md)).

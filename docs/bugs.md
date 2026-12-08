@@ -82,6 +82,35 @@ bugs: they are under "Known limits" on the feature's page in
   Hang Error") on the commit before step 17b, which changed nothing the suite draws; the third full
   run on `main` passed.
 
+  **New lead (2026-12-08):** this Mac also ran another Metal project's tests and app (and ordinary
+  desktop use) during many of these runs, unrecorded. Other GPU work overlapping the tracing fits the
+  "bad days" with unchanged code. It can make the fault show more often but shouldn't cause it on its
+  own: a correct renderer doesn't hang or draw wrong because the GPU is shared.
+
+  **Plan (owner agreed in outline, 2026-12-08; a bug session of its own, two sub-steps):**
+  - *A, diagnostics.* (1) Ask Metal for each failed command buffer's encoder status
+    (`MTLCommandBufferDescriptor.errorOptions = .encoderExecutionStatus`) and log which pass was
+    running (instance build, surface pass, tracing, accumulation, tone mapping). (2) An option on
+    `scripts/test.sh` for Metal API and shader validation (`MTL_DEBUG_LAYER`, `MTL_SHADER_VALIDATION`),
+    and one validated run of `RepeatedRenderTests`, to rule out an out-of-bounds read of our own.
+    (3) `scripts/gpu-soak.sh`: runs `RepeatedRenderTests` N times, counts failures, and saves the
+    system's GPU log lines (`log show`) around each. (4) A lock in `scripts/test.sh` (`lockf` on a
+    shared file) so two projects' GPU test runs on one Mac wait for each other; the other project
+    gets the same line from its own session. Time the first soak run and report it.
+  - *B, fix.* Measure quiet (nothing else on the GPU, Lepine closed) and busy (the other project's
+    tests or Lepine's window running) separately; tell the owner before each measured run. (1) Stills:
+    the CPU waits after every batch, not only at a new point; if busy soak runs then fail 0 in about
+    10, keep it. (2) The window: the wait before each frame's surface pass; measure its frame-rate
+    cost and show the owner before keeping it. (3) Safety net whatever the cause: a failed still or
+    video frame is drawn again (up to twice); after a failed window frame, a new MetalFX scaler (merge
+    branch `light-2026-12-07`); the control channel's `still` waits for the queue to empty
+    (`FrameRenderer.waitUntilIdle`). (4) If (1) doesn't fix it, suspect the driver: keep the safety
+    net and write a small reproduction for the owner to report to Apple.
+  - *After the fix:* long tests stay out of the normal run. The soak script runs only on request;
+    shortening `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` to about 100 stills, with
+    999 behind an environment switch (as `windowFramesDontFail` is), will be put to the owner then
+    (removing or weakening a test needs their OK).
+
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
   isn't cancelled (`ControlChannel.swift`), so the next line on the connection runs beside it;
