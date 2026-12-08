@@ -58,6 +58,10 @@ Keeping it short without losing anything:
   Lepine before measuring: it fills the GPU by default. Tests run one at a time
   ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
   path is taken again ([performance.md](docs/features/performance.md)).
+- The MetalFX crash after a failed GPU frame (`docs/bugs.md`): a guard (a new scaler after a
+  failed frame) waits on branch `light-2026-12-07`, reviewed, not merged: every full test run on
+  2026-12-07 failed on GPU hangs, `main` too. The owner chose to wait (2026-12-07); merge it after
+  a passing full run if the crash comes back, or in any later session.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
