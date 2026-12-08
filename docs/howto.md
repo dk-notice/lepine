@@ -18,6 +18,7 @@ swift run Lepine --render frame.png --ray-tracing window --denoiser metalFX  # o
 swift run Lepine --render frame.png --samples 64         # fewer ray-traced samples a pixel (default 256)
 swift run Lepine --render frame.png --reflections off    # ray-traced shadows alone (Lighting → Ray Tracing → Shadows)
 swift run Lepine --render frame.png --lamp-shadows off   # without the lamps' shadows (Lighting → Lamp Shadows), with or without ray tracing
+swift run Lepine --video clip.mp4 --duration 2 --speed 1/10  # a movie; any --render option (docs/features/video-export.md)
 swift run Lepine --render frame.png --light-turn 90      # the studio turned 90° about the movement's axis (Lighting → Moving Light)
 swift run Lepine --render frame.png --antialiasing off   # jagged edges (Image → Antialiasing off)
 swift run Lepine --render frame.png --depth-of-field f/8 # a lens's blur (Image → Depth of Field)
@@ -182,6 +183,9 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    while measuring. The settings
    it changes are the owner's own (the menus' and the next launch's): note them first
    (`defaults read io.github.dk-notice.lepine`) and set them back afterwards.
+
+A movie (`--video`, [video-export.md](features/video-export.md)) shows motion without the window:
+look at a few of its frames (`AVAssetImageGenerator`), then watch it.
 
 Screenshots can't show smoothness or how the motion feels: that is judged by eye on the running
 app. `frames` counts missed refreshes; keep the display awake while it runs (a sleeping display

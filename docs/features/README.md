@@ -21,6 +21,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | Page | Covers |
 |---|---|
 | [App window and offscreen render](app-and-render.md) | The window, `--render` and `--time`, the Metal frame loop and shaders, the scene, the time a watch shows |
+| [Video export](video-export.md) | `--video`: a movie of the movement, each frame a `--render` still at its own moment; slow motion, a camera orbit, H.264, HEVC or ProRes |
 | [Performance](performance.md) | What each mode costs full screen on an M4 Max: GPU watts, clock, pass times, settling after a camera move; `scripts/measure-performance.py` |
 | [Control channel](control-channel.md) | `--control`: the running app takes text commands over a local socket to set View options, read frame rate and GPU time, move the camera, save screenshots and read the time |
 | [Wheel geometry](wheel-geometry.md) | Toothed wheels and pinions: tooth profiles, outlines, triangulation, extrusion |

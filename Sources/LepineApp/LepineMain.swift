@@ -1,6 +1,7 @@
 import Foundation
 
-/// Entry point: `--render` writes one frame to a PNG without opening a window; anything else
+/// Entry point: `--render` writes one frame to a PNG without opening a window, `--video` a movie
+/// (step 17a); anything else
 /// starts the window app, listening for control commands if `--control [socket path]` is given
 /// (`RemoteControl`, step 10).
 @main
@@ -10,6 +11,9 @@ enum LepineMain {
 
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.contains("--video") {
+            VideoCommand.run(arguments: arguments)
+        }
         if arguments.contains("--render") {
             exit(RenderCommand.run(arguments: arguments))
         }

@@ -1,0 +1,135 @@
+# Video export
+
+## What it does
+
+`Lepine --video clip.mp4` writes a movie of the movement without opening a window: every frame
+drawn as `--render` draws a still, posed for its own moment, so the wheels turn and the hands
+keep time exactly over any length. Slow motion, fast motion and a camera turning round the
+movement are options. The movie is H.264, HEVC or ProRes and
+plays in QuickTime with the same colors as the PNG stills. AVFoundation picks the encoder: the
+Mac's media engine where it has one for the codec.
+
+For example, `--video clip.mp4 --duration 10 --speed 1/10 --orbit 1 --time 10:08:30` gives ten
+seconds of one watch second, the camera going once round from the back to the dial and back:
+300 frames at 1920 × 1080, ray-traced, a 21 MB file, made in 92 s on an M4 Max.
+
+(File → Export Video…, a dialog in the app, is planned: step 17b in `docs/plan.md`.)
+
+## How to use it
+
+```
+swift run Lepine --video clip.mp4                                # 10 s, 30 frames a second, 1920x1080, H.264, from now
+swift run Lepine --video clip.mp4 --duration 4 --fps 60          # length in seconds of movie; 1 to 120 frames a second
+swift run Lepine --video clip.mp4 --speed 1/10                   # slow motion: 0 (paused), 1/1000, 1/100, 1/10, 1, 10, 60, 3600
+swift run Lepine --video clip.mp4 --orbit 1                      # the camera goes once round the movement
+swift run Lepine --video clip.mp4 --codec hevc                   # h264 (default), hevc, or prores into a .mov
+swift run Lepine --video clip.mov --codec prores --size 3840x2160
+swift run Lepine --video clip.mp4 --ray-tracing window           # the window's quicker look
+```
+
+Every `--render` option but `--render` itself works the same way for each frame: `--time` (the
+first frame's time; now without it), `--size` (1920x1080 without it, not `--render`'s 1280x800),
+`--view`, `--dial`, `--frame`, `--ray-tracing`, `--samples`, `--finishes`, `--light-turn` and the
+rest ([App window and offscreen render](app-and-render.md)).
+
+- `--duration`: seconds of movie, a plain positive number (`10`, `2.5`); 10 by default. The frames
+  are duration × rate, rounded; at most 108,000.
+- `--fps`: a whole number from 1 to 120; 30 by default.
+- `--speed`: watch seconds per second of movie, one of the Time menu's speeds written as a number
+  ([Speed](speed.md)); 1 by default. At ×3600 the hands run past midnight as the window's do.
+- `--orbit`: turns of the camera about the vertical over the movie, a plain number up to 100
+  either way (`-1` turns the other way); 0 by default. A whole number loops without a repeated
+  frame.
+- `--codec`: `h264` (plays anywhere), `hevc` (about half the size), `prores` (ProRes 422, for
+  editing). H.264 and HEVC go in a `.mp4` or `.mov` and need an even width and height; ProRes
+  only in a `.mov`.
+
+While it runs in a terminal it shows `Frame 37 of 300`. On success it prints
+`Wrote 300 frames (10 s at 30 a second), 1920x1080 H.264 to <absolute path> in 92.2 s` and exits
+with 0. A bad command line prints the usage (after the reason, for a wrong extension, an odd size,
+fewer than one frame or too many) and exits with 2. A size the encoder can't take, a target that
+is a folder, or a failure while drawing or encoding prints the reason alone and exits with 1. It
+doesn't create folders.
+
+## How it works
+
+- `VideoCommand` takes the video's own options out of the command line and hands the rest, with
+  `--render <movie path>`, to `RenderCommand.parse`, so a frame takes exactly the options a still
+  does. The result is a `Movie`: the still's options, the start time, duration, frame rate, codec,
+  orbit and speed.
+- Frame `n` shows the start plus `n ÷ fps × speed` watch seconds, and the camera turned
+  `orbit × n ÷ frames` times round, both worked out from the frame number (`Movie.time(atFrame:)`,
+  `Movie.camera(atFrame:)`), never added up, so nothing drifts. Each frame is drawn by
+  `RenderCommand.frame`, the one function `--render` also draws with.
+- With a still lighting (the default, ray-traced at 256 samples a pixel), each frame is a whole
+  still on its own. With a window lighting (`--ray-tracing window` or `off`) one `FrameHistory`
+  runs through the movie: first 60 window frames ending at frame 0, paced as the movie runs (and
+  turning with the orbit), as `--render` warms up a still's; then between movie frames the window
+  frames the window would draw at 120 a second (4 for 30 fps, rounded), keeping the last, so the
+  accumulation and antialiasing settle as on screen.
+- `MovieWriter` sends each frame straight to AVFoundation's encoder as it is drawn. The movie is
+  written to a hidden `.<name>.partial.<ext>` beside the target, read back to check it holds every
+  frame and lasts frames ÷ rate seconds, and only then moved over the target, so a failed or
+  cancelled movie never replaces a good one.
+- **Color:** the frames are 8-bit sRGB. The movie and each pixel buffer are tagged Rec.709 primaries
+  and matrix with the sRGB transfer curve; tagged with Rec.709's own curve, players show
+  mid-tones lighter than the stills (Foldscape measured this; `MovieTests` sees it too, below).
+- H.264 and HEVC use constant quality (0.85 and 0.75), so the file's size follows the picture:
+  Foldscape's values, measured there to leave an error of about 1.7 levels in 255.
+- The command runs the drawing and encoding on the main actor, which `dispatchMain` serves until
+  the work calls `exit`.
+
+## Files
+
+- `Sources/LepineApp/VideoCommand.swift`, `Movie.swift`, `MovieWriter.swift`, `RenderCommand.swift`
+  (`frame`), `LepineMain.swift`.
+- `Tests/AppTests/VideoCommandTests.swift`, `Tests/AppTests/MovieTests.swift`.
+
+## How it was checked
+
+- `VideoCommandTests`: the defaults (10 s at 30 a second, 1920 × 1080, H.264, from now, real time),
+  `--render`'s options reaching the movie's picture options, bad command lines refused (rates, durations, codecs,
+  speeds, an odd size for H.264, a still's `--render`, a wrong extension), each frame's moment at
+  1/10 speed, past midnight at ×3600 and paused, and the orbit's camera at the middle and one
+  frame after the end.
+- `MovieTests`: a movie in each codec holds every frame and lasts frames ÷ rate seconds; a decoded,
+  color-managed H.264 and HEVC frame matches the still of the same moment (mean difference under 3
+  levels, no shift lighter or darker over 1); a movie cancelled partway leaves an earlier file at
+  the same path untouched and no partial file.
+- With the Rec.709 transfer curve planted in place of sRGB's, `aFrameLooksLikeTheStill` failed for
+  both codecs: frames 4.2 levels off on average, 4.0 lighter. Clean, it measured 0.83 (H.264) and
+  1.14 (HEVC) (one-off, step 17a).
+- The 10-second 1/10-speed orbit above was made and four of its frames looked at: the back at the
+  start, edge-on a quarter and three quarters round, the dial at the half with the hands at 10:08
+  (one-off, step 17a). A 0.5 s ProRes movie with `--ray-tracing window` and an orbit was also
+  written (one-off, step 17a).
+
+## Not checked
+
+- How a video plays and whether the motion looks smooth: judged by eye.
+- 4K and larger sizes, and the encoders' size limits.
+- The progress line and the exit codes, by hand only.
+
+## Known limits
+
+- No motion blur: at real speed the balance's quick swings jump between frames. Slow motion
+  (`--speed 1/10`) shows them.
+- With `--ray-tracing window` and the accumulation, an orbit keeps the camera moving, so the
+  accumulation never gets past 32 frames and the picture keeps the window's grain while the camera moves.
+- Moving light isn't animated: `--light-turn` holds the studio at one angle for the whole movie.
+- Stopping the command (Ctrl-C) leaves the hidden partial file beside the target; the next movie
+  to the same name removes it.
+- 8-bit frames only; no PNG sequence, no sound.
+
+## Decisions
+
+- The encoder is Antikythera's `MovieWriter` (MIT, same owner), itself adapted from Foldscape's:
+  frames go straight to the encoder instead of PNG files first, since each takes well under a
+  second here, and so there is no resume (step 17a).
+- HEVC is 8-bit, not the 10-bit the plan named, because the frames are 8-bit (owner agreed,
+  2026-12-08).
+- `--video` is its own option sharing `--render`'s, not `--render --video` (owner agreed the plan,
+  2026-12-08); its default size is 1920 × 1080, a video size.
+- Frame 0 shows `--time`; `--speed` takes the Time menu's speeds only, so a video and the window
+  run at the same choices (step 17a).
+- Ray-traced stills by default: each frame is clean on its own, with no history to smear (step 17a).
