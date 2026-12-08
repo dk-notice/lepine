@@ -96,12 +96,7 @@ enum RenderCommand {
     static func render(_ options: Options, at time: WatchTime, renderer: FrameRenderer,
                        scene: MovementScene) throws -> (image: OffscreenImage, frameTimes: [Double]) {
         func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
-            try renderer.renderOffscreen(
-                scene.scene(at: time, camera: options.view.camera(aperture: options.aperture), dial: options.dial,
-                            showsFrame: options.showsFrame, finishes: options.finishes, lightTurn: options.lightTurn),
-                width: options.width, height: options.height, lighting: options.lighting,
-                antialiasing: options.antialiasing, history: history, liveScale: options.liveScale,
-                effects: options.effects)
+            try frame(options, at: time, view: options.view, history: history, renderer: renderer, scene: scene)
         }
         guard options.lighting.isWindowLighting else { return (try render(at: time), []) }
         let history = FrameHistory()
@@ -112,6 +107,18 @@ enum RenderCommand {
                                      history: history))
         }
         return (frames.last!, frames.dropFirst(untimedFrames).map { $0.gpuTime * 1000 })
+    }
+
+    /// One frame of `options` at `time` seen from `view`, through `history` for a window lighting:
+    /// the one place a still and a video frame (`Movie`) are drawn, so they match.
+    static func frame(_ options: Options, at time: WatchTime, view: OrbitCamera, history: FrameHistory?,
+                      renderer: FrameRenderer, scene: MovementScene) throws -> OffscreenImage {
+        try renderer.renderOffscreen(
+            scene.scene(at: time, camera: view.camera(aperture: options.aperture), dial: options.dial,
+                        showsFrame: options.showsFrame, finishes: options.finishes, lightTurn: options.lightTurn),
+            width: options.width, height: options.height, lighting: options.lighting,
+            antialiasing: options.antialiasing, history: history, liveScale: options.liveScale,
+            effects: options.effects)
     }
 
     static func parse(_ arguments: [String]) -> Options? {
