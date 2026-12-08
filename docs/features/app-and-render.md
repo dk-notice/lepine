@@ -7,7 +7,7 @@ Frame Rate: 120, 60 or 30; a display that refreshes more slowly limits it), at t
 time, each frame posed for the moment it reaches the screen. Drag to turn the watch round, shift-drag or right-drag
 to move it sideways, scroll or pinch to zoom. The `--render` command draws one frame without a
 window, at the current time or a chosen one, from the back or the dial side, and saves it as a
-PNG.
+PNG. `--video` makes a movie of such frames ([Video export](video-export.md)).
 
 For now the movement is the going train ([Going train](going-train.md)), the escapement
 ([Escapement](escapement.md)) and balance ([Balance and hairspring](balance.md)), with the motion

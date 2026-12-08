@@ -109,7 +109,8 @@ It can be copied to `/Applications`. It is signed for this Mac only ("ad hoc"), 
 meant to be passed to other Macs: the downloadable releases are made with
 `scripts/make-release.sh` ([howto](docs/howto.md#releasing-a-version)).
 
-Or run it straight from the source, which also gives the `--render` command for still frames:
+Or run it straight from the source, which also gives the `--render` command for still frames and
+`--video` for movies:
 
 ```
 swift run Lepine                                  # open the window
@@ -128,8 +129,13 @@ swift run Lepine --render frame.png --light-turn 90     # the studio turned 90°
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4
+swift run Lepine --video clip.mp4                       # a 10 s 1920x1080 movie from now
+swift run Lepine --video clip.mp4 --speed 1/10 --orbit 1  # slow motion, the camera going once round
 swift run Lepine --control                              # take text commands over a local socket
 ```
+
+`--video` takes `--render`'s options for every frame, plus `--duration`, `--fps`, `--codec
+h264|hevc|prores`, `--speed` and `--orbit` ([Video export](docs/features/video-export.md)).
 
 `--control` lets scripts drive the running window: set View options, move the camera, read the
 frame rate and each GPU pass's time, save screenshots, record frames and measure how fast the

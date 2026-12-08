@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 15 done)
+Updated: 2026-12-08 (step 17a done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -47,7 +47,11 @@ Keeping it short without losing anything:
   found it good (2026-12-07). Step 15 done: Lighting → Moving Light turns the studio about the
   movement's axis once a minute, off by default ([moving-light.md](docs/features/moving-light.md));
   the owner tried it and found it good (2026-12-07).
-  Next in the plan: 17, video export (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
+  Step 17 split (owner, 2026-12-08: a menu item as well as the command line, as Foldscape
+  has): 17a done, `--video` writes a movie, each frame a `--render` still at its own moment, with
+  `--speed` and `--orbit` ([video-export.md](docs/features/video-export.md)); not yet tried by the
+  owner. Next: 17b, File → Export Video… on 17a's `Movie`; then 17c, the batch-end checks and
+  `v1.2` (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -119,6 +123,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   can't be read) for GPU watts and clock; no CPU watts (they read 0 on macOS 27 without an
   Apple entitlement) and no temperatures (SMC keys differ by chip) (owner, 2026-12-07; step
   14a-3). `powermetrics` stays the measuring reference.
+- Video export: Antikythera's encoder, each frame straight to it, 8-bit (HEVC too, since the
+  frames are 8-bit), tagged with the sRGB curve so players match the stills; ray-traced stills by
+  default; `--video` its own option sharing `--render`'s; `--speed` only the Time menu's speeds
+  (owner, 2026-12-08; step 17a, [video-export.md](docs/features/video-export.md)).
 - Moving light: the whole studio turns about the movement's axis (turntable), not a new lamp;
   off by default; once a minute on the wall clock (owner, 2026-12-07; step 15,
   [moving-light.md](docs/features/moving-light.md)).
@@ -324,6 +332,10 @@ elsewhere, each with the test that guards it. -->
   shadow maps through `StudioTurn` (Swift); a new studio look-up that skips them, or turns by
   `environmentTurn` alone, falls behind Lighting → Moving Light. Guarded by
   `StudioTurnTests.turningEverythingTogetherChangesNothing`.
+- A video frame and a still are drawn by the one `RenderCommand.frame`, and each frame's moment
+  and camera come from its number (`Movie.time(atFrame:)`, `camera(atFrame:)`), never added up.
+  A new `--render` option reaches `--video` only through `RenderCommand.Options` and `frame`.
+  Guarded by `MovieTests.aFrameLooksLikeTheStill` and `VideoCommandTests`.
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

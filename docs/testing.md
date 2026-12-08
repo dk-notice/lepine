@@ -204,7 +204,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   keeps its identity when other parts are hidden or the hairspring changes shape.
   `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
   of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections`, `--lamp-shadows` and `--light-turn` parsing. `MovingLightTests`: Lighting → Moving Light's turn,
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections`, `--lamp-shadows` and `--light-turn` parsing. `VideoCommandTests`: `--video`'s defaults and refusals, `--render`'s options reaching the movie's picture options, each frame's moment (slow, past midnight, paused) and the orbit's camera. `MovieTests` (GPU): a movie in each codec holds every frame for its length, a decoded frame matches the still of its moment with no shift lighter or darker (the color tags), and a cancelled movie leaves an earlier file alone. `MovingLightTests`: Lighting → Moving Light's turn,
   0 while off, once a minute from when it was switched on, starting again after off. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow and fast motion run at their speed from

@@ -35,7 +35,7 @@ import Movement
     }
 
     /// Bad values, a still's own output, a missing file and a wrong extension are refused, the
-    /// last two with a reason.
+    /// wrong extension with its reason.
     @Test func badCommandLinesAreRefused() {
         let refused: [[String]] = [
             ["--video"], ["--video", "--fps", "30"], ["--video", "a.mp4", "--render", "b.png"],
