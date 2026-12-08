@@ -8,8 +8,9 @@ import Synchronization
 ///
 /// One for the whole app, since every window shares the GPU. Taking a reading costs about 4 ms
 /// (IOReport's sample), so it is taken on a queue of its own, not in a frame: the window asks for
-/// one each time its statistics period ends (`refresh()`) and shows the latest that has arrived,
-/// which covers the period before (0.5 to 1 s ago), not the one just ended.
+/// one each time its statistics period ends (`refresh()`) and shows the latest that has arrived:
+/// the watts, clock and CPU are means over the period before (0.5 to 1 s ago), the busy share
+/// is the driver's value when that reading was taken.
 final class MacReadings: Sendable {
     struct Reading: Equatable {
         /// The GPU's share of time busy, 0 to 1 (IOKit's `IOAccelerator`, "Device Utilization %":
@@ -49,6 +50,8 @@ final class MacReadings: Sendable {
         let now = ProcessInfo.processInfo.systemUptime
         let asked = state.withLock { state in
             if let last = state.lastRequest, now - last < 0.45 { return false }
+            // After a gap (statistics hidden a while) the last reading is stale: show none.
+            if let last = state.lastRequest, now - last > Self.longestInterval { state.latest = Reading() }
             state.lastRequest = now
             return true
         }

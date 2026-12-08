@@ -58,6 +58,10 @@ scripts/measure-performance.py --settling build/settle                        # 
 scripts/measure-performance.py --only "MetalFX @60" ...                       # one run again
 ```
 
+For a quick look without `sudo`, View → Show Statistics (or `stats`) gives the GPU's busy share,
+clock and watts since step 14a-3 ([app-and-render.md](app-and-render.md), "Statistics overlay");
+`powermetrics` stays the reference here, and is the only source of CPU watts.
+
 Wait for `Password:` before typing into the `powermetrics` terminal. The script changes the
 app's View settings, which are kept for the next launch: `defaults export
 io.github.dk-notice.lepine <file>` first, `defaults import` afterwards. While `--settling` runs

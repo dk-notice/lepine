@@ -47,7 +47,8 @@ included.
   rate or a smaller window gives a cleaner picture; One a Frame traces one, for less power. Performance
   → Resolution Scaling → Dynamic (the default) traces a smaller picture for MetalFX to enlarge
   only when the frame rate falls well short (under 75% of it); Off, 50% and 33% are fixed. View
-  → Show Statistics shows frames per second, the GPU's time a frame and the paths traced. Lepine → About Lepine
+  → Show Statistics shows frames per second, the GPU's time a frame, how busy the GPU is with its
+  clock and watts, the GPU memory and CPU Lepine uses, and the paths traced. Lepine → About Lepine
   shows the version and credits.
 
 ![The going train with the frame hidden (Movement → Frame off)](docs/images/readme-train.png)
@@ -155,6 +156,8 @@ Tests: `scripts/test.sh` (see [Testing](docs/testing.md)).
 - Studio lighting: "Studio Small 09" by Sergej Majboroda,
   [Poly Haven](https://polyhaven.com/a/studio_small_09), CC0. Materials follow Google's
   [Filament](https://google.github.io/filament/Filament.md.html) documentation.
+- The statistics' GPU watts and clock are read the way
+  [macmon](https://github.com/vladkens/macmon) (MIT) reads them; no code copied.
 - Inspired by glclock by Masaki Kawase ("Where it started" above; its screenshots are used as
   its license allows, [ASSETS.md](ASSETS.md)) and by Bartosz Ciechanowski's
   [Mechanical Watch](https://ciechanow.ski/mechanical-watch/) article.

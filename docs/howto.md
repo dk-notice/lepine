@@ -170,7 +170,7 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
    outside the sandbox, as above), then send lines with
    `nc -U "$(getconf DARWIN_USER_TEMP_DIR)lepine-control.sock"`: set any View option, move the
    camera, `screenshot <absolute path>` for the window's frame exactly as drawn, `stats` for
-   frames per second and GPU time, `frames <seconds>` for missed refreshes and how far poses
+   frames per second, GPU time and the GPU's busy share, clock and watts, `frames <seconds>` for missed refreshes and how far poses
    missed the screen, `time` for the time the hands show, `record` and `still` for a settling
    time ([control-channel.md](features/control-channel.md)); `scripts/measure-performance.py`
    steps it through every mode for watts and pass times ([performance.md](features/performance.md)).
@@ -184,8 +184,8 @@ Desktop-control drags carry no Shift and can't use the right button, so a pan is
 
 Screenshots can't show smoothness or how the motion feels: that is judged by eye on the running
 app. `frames` counts missed refreshes; keep the display awake while it runs (a sleeping display
-shows every frame as not shown). View → Show Statistics shows frames per second and GPU time a
-frame; `--render --ray-tracing window` (or `off`) prints GPU time per frame.
+shows every frame as not shown). View → Show Statistics shows frames per second, GPU time a
+frame and the GPU's busy share, clock and watts; `--render --ray-tracing window` (or `off`) prints GPU time per frame.
 
 ## Reading by kind of step
 

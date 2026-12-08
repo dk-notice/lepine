@@ -84,6 +84,8 @@ M4 Max (back view, frame hidden):
 ```
 120 fps
 GPU 6.9 ms, slowest 7.6 ms
+GPU 99% busy, 1578 MHz, 48.2 W
+GPU memory 1.84 GB, app CPU 21%
 Ray-traced, accumulation, 1 path, antialiased
 4080 × 2422 px
 ```
@@ -94,6 +96,17 @@ Ray-traced, accumulation, 1 path, antialiased
   second, in milliseconds: each of the frame's command buffers from start to end, added up, as
   `--ray-tracing window` prints offscreen. Gaps where the GPU waited don't count. A 120 Hz frame
   has 8.3 ms. "GPU –" means no time has come back yet.
+- **GPU busy, clock, watts** (step 14a-3): the share of time the whole GPU was busy (any app's
+  work, not only Lepine's), its mean clock while working, and its power, as macOS reports them,
+  without `sudo`. The clock and watts are means over the half second before the one the fps
+  line covers; the busy share is the GPU driver's own figure, read at the end of that half second.
+- **GPU memory, app CPU** (step 14a-3): the GPU memory Lepine holds now (Metal's
+  `currentAllocatedSize`: textures, buffers, acceleration structures; MB and GB of 2^20 and 2^30
+  bytes, as Activity Monitor counts), and Lepine's CPU time over the half second before as a
+  share of one core, as Activity Monitor shows it (over 100% when several threads run).
+- A reading shows "–" when macOS won't give it (say, after a macOS update moves it), for about a
+  second after the statistics start (a mean needs two samples), and the clock while the GPU did
+  no work; the others stay. There are no CPU watts and no temperatures (Decisions, below).
 - **Lighting:** "Ray-traced, accumulation", "Ray-traced, MetalFX", "Ray-traced, no denoiser",
   "Ambient occlusion" or "Studio light" (the window's five lightings), followed by
   the paths a pixel each frame traces while ray-traced (", 3 paths"), then
@@ -217,6 +230,21 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   A gap in drawing longer than half a second (window minimized) starts the count again. Hidden,
   nothing is measured, unless `--control` is on: then frames are measured all the time, for the
   control channel's `stats`.
+- At the end of each half second the window also asks `MacReadings` (one for the app) for the
+  Mac's readings. A sample takes about 4 ms, so it is taken on a queue of its own and the window
+  shows the last one that arrived: the half second before (a second window whose period ends
+  later may show the fresh one). Several windows share one reading a period. The GPU's busy share
+  is the `IOAccelerator` service's "Device Utilization %" (public IOKit calls, but an
+  undocumented property that a macOS update could move). The app's CPU is `CLOCK_PROCESS_CPUTIME_ID` over the wall time between
+  readings. `PowerReport` reads IOReport, the counters `powermetrics` uses: Apple's, but private
+  (no header), so `/usr/lib/libIOReport.dylib` is opened at run time and a missing function or
+  channel gives "–". "Energy Model" / "GPU Energy" counts nanojoules (watts = energy over the
+  interval); "GPU Stats" / "GPU Performance States" / "GPUPH" gives the time in each clock state,
+  matched to the frequencies in the `pmgr` device's `voltage-states9` (on the M4 Max OFF then
+  15 states, 338 to 1578 MHz). The clock is each working state's frequency weighted by its time;
+  states named OFF, IDLE or DOWN are left out. Channel names and the table follow macmon
+  (Rust, MIT, its file sources.rs). After a gap longer than 2 s (statistics hidden a while) the
+  old reading is dropped and the next gives no watts, clock or CPU, rather than the gap's mean.
 - `OrbitCamera` (App) is the viewer's position: yaw about the vertical, pitch, and distance from
   its `target`, which is (0, 0, −1), the middle of the movement's height, until panned. Its
   offset from the target is +Z turned by pitch about X, then yaw about Y; "up" is +Y turned the
@@ -242,7 +270,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `MovementScene.swift`, `OrbitCamera.swift`, `RenderCommand.swift`, `WatchClock.swift`,
   `FrameStatistics.swift`, `StatisticsOverlay.swift`, `Aperture.swift`, `Finishes.swift`,
   `AboutPanel.swift`, `FrameRate.swift`, `PresentationDelay.swift`, `FrameCheck.swift`,
-  `ViewSettings.swift`, `PathBudget.swift` ([Performance](performance.md)); the control channel's
+  `ViewSettings.swift`, `MacReadings.swift`, `PowerReport.swift`, `PathBudget.swift`
+  ([Performance](performance.md)); the control channel's
   files: [control-channel.md](control-channel.md)
 - `scripts/make-app.sh`, `scripts/make-icon.swift`
 - `Sources/Renderer/FrameRenderer.swift`, `Shaders.metal`, `Camera.swift`, `RenderScene.swift`,
@@ -254,7 +283,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `Tests/AppTests/FrameStatisticsTests.swift`, `Tests/AppTests/AboutPanelTests.swift`,
   `Tests/AppTests/FrameCheckTests.swift`, `Tests/AppTests/PresentationDelayTests.swift`,
   `Tests/AppTests/OrbitCameraTests.swift`, `Tests/AppTests/MovementSceneTests.swift`,
-  `Tests/AppTests/WatchClockTests.swift`
+  `Tests/AppTests/WatchClockTests.swift`, `Tests/AppTests/MacReadingsTests.swift`
 
 ## How it was checked
 
@@ -272,6 +301,12 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing
   over once; failed frames and dropped paths add up from the start; the overlay names the paths
   when ray-traced.
+- `MacReadingsTests` (step 14a-3): energy in J, mJ, uJ and nJ becomes watts, an unknown unit
+  none; the clock weights each working state's frequency by its time, leaving out OFF and IDLE,
+  and gives none when the GPU never worked or the states don't match the table; the table reads
+  every other number as hertz; the app's CPU share, and none after a gap; the overlay shows "–"
+  for a missing reading and `stats` leaves it out; and on the Mac running the tests, IOReport
+  opens, finds the GPU's energy channel and frequency table, and IOKit gives the busy share.
 - `FrameCheckTests`: frames on every refresh miss none; a gap counts the refreshes it spans
   (two intervals, one missed), a wobble of under a millisecond doesn't; presentations arriving
   out of order are sorted first; frames never shown are counted apart, and a failed render's
@@ -295,6 +330,13 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   Dial → Full, View → Show Statistics and Time → Faster changed what `get speed`,
   `get ray-tracing`, `get dial` and `get statistics` answered over the control channel, and
   the title read "Lepine — Paused"; Lighting → Denoiser was greyed out with ray tracing off.
+- The Mac's readings (one-off, step 14a-3), `build/Lepine.app --control` at 4080 × 2422 on the
+  M4 Max: at 30 fps with one path, `stats` gave 36–49% busy, 1.1–1.5 GHz, 3.5–8 W; at 120 fps
+  with Fill the GPU, 98–99% busy, 1578 MHz, 48–52 W, 1883 MB of GPU memory, app CPU 22–24%. A
+  window capture showed both new lines in the overlay. The watts and clock were compared with
+  the `powermetrics` figures [performance.md](performance.md) records for the same mode (43–51 W,
+  1578 MHz, 0.1% idle), not with a `powermetrics` run at the same moment (owner, 2026-12-07:
+  both read the same counters).
 - The statistics overlay: window captures at 4080 × 2422 showed it in the bottom left corner,
   readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
   3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
@@ -340,6 +382,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - Whether the balance now looks smoother: judged by eye, not by Claude.
 - A screen set to a fixed lower refresh rate, an external display, and moving the window
   between screens while it draws.
+- The Mac's readings on any chip but the M4 Max: the M4 Pro (`docs/plan.md`, step 14a's
+  target) and M3 have different clock tables and may name their states differently. The clock
+  shows "–" when the number of working states and of table frequencies differ; if they differ
+  in another way with the same count, it would show a wrong number.
 - `--render`'s file name, `--size` and `--time` parsing have no test (`RenderCommandTests`
   covers the other options).
 - Drag, shift-drag, right-drag, scroll and pinch in the window have no test: they are tried by
@@ -361,6 +407,10 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `failed` in `stats` and `frames`, [control-channel.md](control-channel.md)), and logged then
   or while Fill the GPU chooses the paths (the default when ray-traced); otherwise only Metal's
   own log has it.
+- The Mac's watts, clock and CPU are half a second behind the frame rate and GPU times beside
+  them, and
+  the GPU busy share, clock and watts are the whole GPU's, so another app's GPU work shows in
+  them. The GPU memory is what Lepine allocated through Metal, not the system's whole use.
 - The statistics' GPU times arrive a frame or two after their frames, so each half second's
   numbers are the times that arrived in it, not exactly its frames'.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement
@@ -399,6 +449,13 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   Time menu itself, not a submenu. The settings' saved keys (`ViewSettings`, named for the old
   menu) and the control channel's option names stayed as they were, so saved choices and
   scripts carry over. Movement is where the calibre choice will go.
+- **The Mac's readings without `sudo`** (owner agreed, 2026-12-07; step 14a-3): IOKit and
+  Metal for the busy share and memory, IOReport (private, opened at run time, "–" if it can't be
+  read) for the GPU's watts and clock. No CPU watts (owner, 2026-12-07): IOReport's CPU energy
+  channels read 0 on macOS 27 without an Apple entitlement, and the ways round it (macmon's
+  per-chip CLPC keys, PMP's power histograms) are per-chip guesses or rough estimates. No
+  temperatures (owner, 2026-12-07): the SMC's sensor keys differ from chip to chip. `powermetrics`
+  stays the reference in `scripts/measure-performance.py`.
 - **Performance → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
   lower rate saves power only with Performance → Ray Tracing Paths → One a Frame: with Fill the GPU
   (the default) it leaves room for more paths a pixel instead (owner, 2026-12-06: fill at every
