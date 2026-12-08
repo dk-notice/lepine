@@ -9,6 +9,22 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
+- **Crash in MetalFX's temporal scaler after a failed GPU frame** (owner, 2026-12-07, the evening
+  of step 15; seen once, not reproduced). The window (`.build/release/Lepine`, settings domain
+  `Lepine`: ray tracing with accumulation, 120 fps, Moving Light on, Resolution Scaling never set,
+  so Dynamic) logged "a frame failed on the GPU", then aborted: `failed assertion 'ANE inference
+  operation failed'` (MPSGraph, Code=-19, inferenceCount 129). The crash report
+  (`~/Library/Logs/DiagnosticReports/Lepine-2026-12-07-220844.ips`) shows it on MetalFX's own
+  queue, in `-[_MFXTemporalScalingEffectV4 encodeToCommandBuffer:]` running an MPSGraph on the
+  Neural Engine: Apple's code, reached only through `TemporalScaler` (Performance → Resolution
+  Scaling, step 14a). First guess: the failed GPU frame (the hang below) left the scaler's
+  inputs or shared events bad, and its Neural Engine step asserts rather than reporting an
+  error. Moving Light keeps the long averaging from settling, which may make Dynamic switch the
+  scaler on more often at 120 fps. Next: run the window with Dynamic and Moving Light on for a
+  while and count crashes, against Resolution Scaling Off; if only Dynamic crashes, look at
+  dropping or remaking the scaler after a failed frame. Advice given: Performance → Resolution
+  Scaling → Off avoids the scaler.
+
 - **GPU hangs while drawing ray-traced frames, now rarer** (found 2026-12-06, step 11b-1;
   narrowed 2026-12-07). Now and then a command buffer fails with "Caused GPU Hang Error"
   (`kIOGPUCommandBufferCallbackErrorHang`) and the frames in flight with it are discarded. Seen
