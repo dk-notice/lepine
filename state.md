@@ -43,7 +43,8 @@ Keeping it short without losing anything:
   and reflections smeared, and neither extra paths nor history clipping looked better (findings
   and what's left to try: `docs/ideas.md`). Step 14b-2 done: still pixels average up to 1,024
   frames once their light can't have changed for 128 frames, about 0.6 ms a frame full screen
-  ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); not yet tried by the owner.
+  ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); the owner tried it and
+  found it good (2026-12-07).
   Next in the plan: 15, moving light (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
