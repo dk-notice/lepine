@@ -53,7 +53,7 @@ file, when it quits.
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
-`reflections` (off: Lighting → Ray Tracing → Shadows), `lamp-shadows` (Lighting → Lamp Shadows, with or without ray tracing), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
+`reflections` (off: Lighting → Ray Tracing → Shadows), `lamp-shadows` (Lighting → Lamp Shadows, with or without ray tracing), `moving-light` (Lighting → Moving Light: [moving-light.md](moving-light.md)), `denoiser` (accumulation, metalFX, none), `ambient-occlusion`, `antialiasing`,
 `depth-of-field` (off, f/16, f/8, f/4), `speed` (stopped, 1/1000, 1/100, 1/10, real-time, x10, x60, x3600: [speed.md](speed.md)), `frame-rate`
 (120, 60, 30), `statistics`, `fullscreen`, `paths` (fill, one: Performance → Ray Tracing Paths), `scaling`
 (off, dynamic, 50, 33: Performance → Resolution Scaling, [resolution-scaling.md](resolution-scaling.md)) and

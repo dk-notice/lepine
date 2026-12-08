@@ -37,7 +37,8 @@ included.
   shadows that fall away from them (Lighting → Lamp Shadows; off saves about 2 ms a frame full
   screen). With ray tracing off, which takes about half the GPU time, the softbox and the lamps
   still cast soft shadows (Lighting → Lamp Shadows) and ambient occlusion darkens the gaps (Lighting →
-  Ambient Occlusion). Edges are antialiased (Image →
+  Ambient Occlusion). Lighting → Moving Light turns the studio slowly round the movement, so the
+  highlights travel across the polished parts. Edges are antialiased (Image →
   Antialiasing), and Image → Depth of Field blurs what is nearer or farther than the movement's
   center (or the point panned to), as a macro lens does.
 - **Navigation:** drag to turn it, shift-drag or right-drag to move it across the window, scroll
@@ -123,6 +124,7 @@ swift run Lepine --render frame.png --ray-tracing off --ambient-occlusion off  #
 swift run Lepine --render frame.png --ray-tracing window  # as the window draws it with one path a pixel
 swift run Lepine --render frame.png --reflections off   # ray-traced shadows alone (Lighting → Ray Tracing → Shadows)
 swift run Lepine --render frame.png --lamp-shadows off  # without the lamps' shadows (Lighting → Lamp Shadows off)
+swift run Lepine --render frame.png --light-turn 90     # the studio turned 90° (Lighting → Moving Light)
 swift run Lepine --render frame.png --finishes none      # plain plates, bridges and wheels, unblued steel
 swift run Lepine --render frame.png --antialiasing off   # jagged edges, for comparison
 swift run Lepine --render frame.png --depth-of-field f/8 # blur what is out of focus: off, f/16, f/8 or f/4
