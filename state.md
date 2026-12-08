@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-07 (step 14a-3 done)
+Updated: 2026-12-07 (step 14b-1 investigated and parked)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -38,8 +38,11 @@ Keeping it short without losing anything:
   the owner tried it and found it good (2026-12-07). Step 14a-3 done: Show Statistics and `stats`
   add GPU busy, clock, watts, GPU memory and app CPU without `sudo`
   ([app-and-render.md](docs/features/app-and-render.md), "Statistics overlay"); not yet tried
-  by the owner.
-  Next (owner, 2026-12-07): 14b (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
+  by the owner. Step 14b split (owner, 2026-12-07): 14b-1 (grain round the escapement)
+  investigated and parked, nothing built: the blotches under the balance are its moving shadows
+  and reflections smeared, and neither extra paths nor history clipping looked better (findings
+  and what's left to try: `docs/ideas.md`).
+  Next (owner, 2026-12-07): 14b-2, still parts keep sharpening (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on
   and why step 14b matters: [performance.md](docs/features/performance.md) and `docs/ideas.md`.
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:

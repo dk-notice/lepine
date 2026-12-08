@@ -7,8 +7,8 @@ it was checked and why it is built that way (its "Decisions") is on its page in
 
 **Status:** Part 1 done, tagged `v1.0` (8a skipped). Batch v1.1 done (9 to 12c), tagged `v1.1`;
 each version is released on GitHub with a notarized app. Batch v1.2 re-read with the owner
-(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c, 14a, 14a-2 and 14a-3 done; next
-14b (owner, 2026-12-07).
+(2026-12-07: step 14a added); steps 13a, 13b-1, 13b-2, 13c, 14a, 14a-2 and 14a-3 done, 14b-1
+investigated and parked; next 14b-2 (owner, 2026-12-07).
 
 ## Finished steps
 
@@ -55,6 +55,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 14a | Resolution scaling: View → Resolution Scaling (Off, Dynamic by default, 50%, 33%); a ray-traced window frame traced smaller and enlarged by MetalFX's temporal scaler (`TemporalScaler`) in place of the temporal antialiasing, the accumulation filling in the background, depth of field from enlarged depths; Dynamic (`ResolutionBudget`) only when frames fall under 75% of the chosen rate with the GPU busy and one path, 100% to 50% in tenths; the window makes scalers in the background; `set scaling`, `scale` in `stats`, the size in the overlay, `--render --scaling`; `ScaledRayTracingTests`, `ResolutionBudgetTests` |
 | 14a-2 | Menus split: the one View menu became View (Reset View, Show Statistics, full screen), Movement (Dial, Frame, Finishes), Lighting (Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser), Image (Antialiasing, Depth of Field), Time (the speeds inline, Faster, Slower) and Performance (Frame Rate, Ray Tracing Paths, Resolution Scaling); saved settings and control-channel names unchanged; the docs name items by their new menus |
 | 14a-3 | More statistics: View → Show Statistics and `stats` add the GPU's busy share (IOKit), clock and watts (IOReport, opened at run time, "–" if unreadable), the GPU memory Lepine holds (Metal) and Lepine's CPU share, none needing `sudo`; no CPU watts or temperatures; `MacReadings`, `PowerReport`, `MacReadingsTests` |
+| 14b-1 | Investigated, nothing built: grain round the escapement measured against stills with edges left out; extra paths where history is short and history clipping each tried and taken out (no better look); found to be the balance's moving shadows and reflections smeared. Findings in `docs/ideas.md` |
 
 ## Batch-end checks
 
@@ -503,10 +504,17 @@ battery; Performance → Frame Rate (11a) covers it by hand.
   needing `sudo`, "–" where macOS gives none; no new menu setting. No CPU watts (owner,
   2026-12-07: they read 0 on macOS 27 without an Apple entitlement) and no temperatures (owner,
   2026-12-07). How and why: [app-and-render.md](features/app-and-render.md), "Statistics overlay".
-- **14b — Accumulation tuning:** less grain round the escapement, and still parts keep sharpening
-  past the 32-frame cap. After 14a, so the final pipeline is tuned once.
+- **14b — Accumulation tuning** (split, owner, 2026-12-07; after 14a, so the final pipeline is
+  tuned once):
+  - **14b-1 — Less grain round the escapement (investigated, parked):** extra paths where the
+    history is short, then history clipping, each measured and taken out: neither looked better.
+    The blotches under the balance are mostly its moving shadows and reflections smeared, not
+    grain. What was measured and what is left (A-SVGF): `docs/ideas.md`.
+  - **14b-2 — Still parts keep sharpening** past the 32-frame cap, where the surface and what its
+    rays met haven't moved (`docs/ideas.md`). Weighting frames by their paths was dropped (owner
+    agreed, 2026-12-07: no change with a steady path count).
 - **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
-  moving light needs a lamp with a direction; it lights every frame differently, so step 14b's
+  moving light needs a lamp with a direction; it lights every frame differently, so step 14b-2's
   longer averaging has to stand down while it moves.
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
   own, and the frame rate and the switches stay in the menus.
