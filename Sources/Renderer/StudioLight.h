@@ -47,8 +47,9 @@ static inline StudioLight studioLight(Fragment in, constant FrameUniforms &frame
     float2 dfg = dfgTable.sample(table, float2(NoV, roughness)).xy;
     SpecularWeight weight = specularWeight(f0, draw.filmThickness, dfg, NoV);
     float lod = roughness * (frame.prefilteredLevels - 1);
-    float2 reflected = equirectFromDirection(inStudio(r, frame.environmentTurn));
-    float3 facing = inStudio(n, frame.environmentTurn);
+    float2 turn = float2(frame.environmentTurn, frame.lightTurn);
+    float2 reflected = equirectFromDirection(inStudio(r, turn));
+    float3 facing = inStudio(n, turn);
     StudioLight light;
     light.specular = weight.reflected * weight.energyCompensation
         * prefiltered.sample(environment, reflected, level(lod)).rgb;

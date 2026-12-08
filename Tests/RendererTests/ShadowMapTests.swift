@@ -145,7 +145,7 @@ import simd
 
     /// The shadow light that lights the floor most steeply from this side, in the world.
     private func light(lightingTheFloorFrom side: Side) throws -> ShadowLight {
-        let lights = try StudioEnvironment.shadowLights.get().lights.map { ShadowLight($0, center: .zero, radius: 20) }
+        let lights = try StudioEnvironment.shadowLights.get().lights.map { ShadowLight($0, center: .zero, radius: 20, lightTurn: 0) }
         return try #require(lights.max { $0.direction.z * side.sign < $1.direction.z * side.sign })
     }
 

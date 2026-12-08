@@ -20,6 +20,7 @@ enum ViewSettings {
     static let rayTracing = "rayTracing"
     static let reflections = "reflections"
     static let lampShadows = "lampShadows"
+    static let movingLight = "movingLight"
     static let denoiser = "denoiser"
     static let ambientOcclusion = "ambientOcclusion"
     static let antialiasing = "antialiasing"
@@ -40,6 +41,7 @@ enum ViewSettings {
         rayTracing: true,
         reflections: true,
         lampShadows: true,
+        movingLight: false,
         denoiser: LiveDenoiser.accumulation.rawValue,
         ambientOcclusion: true,
         antialiasing: true,

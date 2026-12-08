@@ -54,9 +54,10 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
   A timeline to drag overlaps with stepping. All of it is the App's clock; Movement still only
   takes a time.
 - A labeled mode naming each part when hovered, as in Ciechanowski's article.
-- **Planned: step 15.** A moving light (owner, 2026-12-05): a slow sweep, or a sunbeam through a window, dragging
-  highlights across the polished parts. Shows off step 7's materials best; do it right after
-  step 7.
+- A sunbeam through a window (owner, 2026-12-05): a narrow light with a hard shadow of its own,
+  sweeping across the parts. Step 15 built the slow sweep by turning the whole studio
+  ([moving-light.md](features/moving-light.md)); a sunbeam needs a new light in both lightings
+  (aimed shadow rays and a shadow map) and its own place in the studio-only light.
 - An escapement close-up mode (owner, 2026-12-05): a camera preset on the fork, paused and
   stepped (see the slow-motion idea), with each phase of a beat named on screen (unlocking,
   impulse, drop, lock).

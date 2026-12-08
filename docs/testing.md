@@ -143,8 +143,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   the background keeps its color; the history starts again after a change; MetalFX waits for a
   resize to settle; the jitter stays in the pixel; a raw frame at 4 paths a pixel comes closer
   to the still than at 1; still parts keep sharpening past 32 frames, and a turning part's
-  shadow, a moving camera or a changed material keep the history as short as with long
-  averaging off (step 14b-2). `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every
+  shadow, a moving camera, a changed material or a turning studio keep the history as short as
+  with long averaging off (steps 14b-2 and 15). `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every
   moving part of the 6497 only turns about its own Z axis, as the swept cylinders need. `ScaledRayTracingTests` (step 14a): window frames traced at a half and a
   third and enlarged by MetalFX come about as close to a 1024-sample still as full-size ones,
   with and without depth of field; the background keeps its color; a new scale starts the history
@@ -189,6 +189,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   default strength (0.4) about that share; the softbox's shadow on a matte floor is deep, and
   still plain at the default; a polished floor is shadowed only in its highlight, as ray-traced
   (at full depth); a clear post casts none ([Cast shadows](features/cast-shadows.md)).
+  `StudioTurnTests` (step 15): a scene, its camera and the studio turned together about the
+  movement's axis give the same picture, with and without ray tracing, and the studio turned
+  alone moves the light ([Moving light](features/moving-light.md)).
   `AccumulationTests`: the accumulation kernel, run on hand-made images, keeps a planted
   not-a-number or infinity out of its mean: a bad sample on a pixel's first frame doesn't spread
   to its neighbors, a bad sample with history leaves the mean as it was, and a bad history pixel
@@ -201,7 +204,8 @@ Planned, by the step that adds them (`docs/plan.md`):
   keeps its identity when other parts are hidden or the hairspring changes shape.
   `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
   of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections` and `--lamp-shadows` parsing. `FinishAssignmentTests`: which part
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections`, `--lamp-shadows` and `--light-turn` parsing. `MovingLightTests`: Lighting → Moving Light's turn,
+  0 while off, once a minute from when it was switched on, starting again after off. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow and fast motion run at their speed from
   when it was chosen (×3600 past midnight), real time again shows the real time, stopped holds

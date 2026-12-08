@@ -36,6 +36,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Resolution scaling](resolution-scaling.md) | Ray-traced window frames traced smaller and enlarged by MetalFX's temporal scaler when the frame rate falls well short; Performance → Resolution Scaling (Off, Dynamic, 50%, 33%), `--scaling` |
 | [Antialiasing](antialiasing.md) | Smooth edges: stills supersampled at 16 points a pixel, window frames antialiased over time, highlights widened on curved polished parts; Image → Antialiasing, `--antialiasing` |
 | [Depth of field](depth-of-field.md) | What is nearer or farther than the point the camera turns round blurred as through a macro lens, from each pixel's depth, after the antialiasing; Image → Depth of Field, `--depth-of-field` |
+| [Moving light](moving-light.md) | The studio turning slowly round the movement, its highlights and shadows going round with it; Lighting → Moving Light, `--light-turn` |
 | [Cast shadows](cast-shadows.md) | Without ray tracing: the studio's softbox and two lamps cast soft shadows by shadow maps; Lighting → Lamp Shadows, `--lamp-shadows` |
 | [Ambient occlusion](ambient-occlusion.md) | Without ray tracing: the studio light darkened in gaps and under parts, estimated from the image at half size; Lighting → Ambient Occlusion, `--ambient-occlusion` |
 | [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; Movement → Finishes and `--finishes` |

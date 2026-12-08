@@ -173,7 +173,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
 - **Long averaging** (step 14b-2): a pixel's mean may run up to 1,024 frames
   (`TemporalAccumulation.longFrames`) once its light can't have changed for 128 frames
   (`settleFrames`; by then the 32-frame mean keeps (31/32)^128, 2%, of what was there before).
-  Its light can change when the camera moves, a material changes (Movement → Finishes), or one
+  Its light can change when the camera moves, a material changes (Movement → Finishes), the
+  studio turns (Lighting → Moving Light, [Moving light](moving-light.md)), or one
   of its paths crosses a moving part's space. That space is a **swept cylinder**
   (`SweptCylinder`): for each item whose transform or mesh changed since last frame, the
   cylinder round its own Z axis that holds its mesh (`GPUMesh.axialRadius`, `axialHeights`),
@@ -304,9 +305,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     `aTurningPartsShadowFadesAsFastAfterLongAveraging` (a half roof out of view stands still
     while the floor settles, then turns half a turn in 32 frames: within 1 level of the same run
     with long averaging off; both about 40, the lag of a 32-frame mean); and
-    `aMovingCameraKeepsTheHistoryShort` and `aChangedMaterialKeepsTheHistoryShort` (the camera
-    sliding a quarter pixel a frame, or the roof's material changing every frame: within 0.5 of
-    the run with long averaging off, `FrameHistory.averagesLong`).
+    `aMovingCameraKeepsTheHistoryShort`, `aChangedMaterialKeepsTheHistoryShort` and
+    `aTurningLightKeepsTheHistoryShort` (the camera sliding a quarter pixel a frame, the roof's
+    material changing every frame, or the studio's turn switching between 0 and 0.0001 rad each frame, step 15:
+    within 0.5 of the run with long averaging off, `FrameHistory.averagesLong`).
 - `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every item of the 6497 whose
   transform changes over 1/120 s or 0.3 s keeps its Z axis and origin, as `SweptCylinder` needs.
 - Faults planted one at a time (one-off, step 14b-2): no cylinders sent to the tracer, the

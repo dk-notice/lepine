@@ -100,8 +100,9 @@ final class MovementScene {
         }
     }
 
+    /// `lightTurn`: the studio's turn about the movement's axis (`RenderScene.lightTurn`, step 15).
     func scene(at time: WatchTime, camera: Camera, dial: Dial.Style, showsFrame: Bool,
-               finishes: Finishes) -> RenderScene {
+               finishes: Finishes, lightTurn: Float = 0) -> RenderScene {
         let pose = calibre.pose(at: time)
         // Identities (`DrawItem.identity`): the moving parts by their place in the calibre's list,
         // then the hairspring, the dial and its printing, and the frame parts, each keeping its
@@ -133,7 +134,7 @@ final class MovementScene {
                          identity: hairspringIdentity + 3 + index)
             }
         }
-        return RenderScene(camera: camera, items: items)
+        return RenderScene(camera: camera, items: items, lightTurn: lightTurn)
     }
 
     /// The hairspring's identity: the one after the moving parts'.

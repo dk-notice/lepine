@@ -15,7 +15,8 @@ struct MeshVertex {
 struct FrameUniforms {
     metal::float4x4 viewProjection;
     metal::float3 cameraPosition;
-    float environmentTurn;   // radians the studio is turned about +Y
+    float environmentTurn;   // radians the studio is turned about +Y (its set place, step 7a)
+    float lightTurn;         // radians it is then turned about +Z, the movement's axis (step 15)
     float prefilteredLevels; // mip levels in the blurred environment
 };
 
@@ -41,10 +42,23 @@ struct Fragment {
     metal::float3 objectNormal;
 };
 
-// A world direction in the studio's own frame (the studio turned by `turn` about +Y).
-static inline metal::float3 inStudio(metal::float3 d, float turn) {
-    float c = metal::cos(turn), s = metal::sin(turn);
+// A world direction in the studio's own frame. The studio is turned `turn.x` about +Y (its set
+// place, `FrameRenderer.environmentTurn`), then `turn.y` about +Z, the movement's axis (the
+// moving light, step 15), so the second turn is undone first. At turn.y = 0 the first step leaves
+// d exactly as it was. Swift's copy: `StudioTurn`.
+static inline metal::float3 inStudio(metal::float3 d, metal::float2 turn) {
+    float cz = metal::cos(turn.y), sz = metal::sin(turn.y);
+    d = metal::float3(cz * d.x + sz * d.y, -sz * d.x + cz * d.y, d.z);
+    float c = metal::cos(turn.x), s = metal::sin(turn.x);
     return metal::float3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
+// A direction in the studio's own frame back in the world: `inStudio` undone.
+static inline metal::float3 fromStudio(metal::float3 d, metal::float2 turn) {
+    float c = metal::cos(turn.x), s = metal::sin(turn.x);
+    d = metal::float3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z);
+    float cz = metal::cos(turn.y), sz = metal::sin(turn.y);
+    return metal::float3(cz * d.x - sz * d.y, sz * d.x + cz * d.y, d.z);
 }
 
 // The diffuse light from the studio for a surface facing n, over π (StudioEnvironment.irradianceTerms).

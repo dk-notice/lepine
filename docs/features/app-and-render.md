@@ -42,7 +42,7 @@ The settings are in menus by what they change; each is kept between launches exc
 |---|---|
 | View | Reset View (⌘0), Show Statistics, Enter Full Screen |
 | Movement | Dial, Frame, Finishes |
-| Lighting | Ray Tracing, Lamp Shadows, Ambient Occlusion, Denoiser |
+| Lighting | Ray Tracing, Lamp Shadows, Moving Light, Ambient Occlusion, Denoiser |
 | Image | Antialiasing, Depth of Field |
 | Time | The speeds from 1/1000 to ×3600, Paused, Faster (⌘]), Slower (⌘[) |
 | Performance | Frame Rate, Ray Tracing Paths, Resolution Scaling |
@@ -64,7 +64,8 @@ picks the dial for every window ([Dial](dial.md)); Movement → Frame shows or h
 Movement → Finishes switches each machined finish ([Finishes](finishes.md));
 Lighting → Ray Tracing (Off, Shadows, Shadows and Reflections), Lighting → Lamp Shadows, Lighting → Denoiser
 and Lighting → Ambient Occlusion choose how every window is lit
-([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), and Performance → Ray
+([Ray tracing](ray-tracing.md), [Ambient occlusion](ambient-occlusion.md)), Lighting → Moving Light
+turns the studio slowly round the movement ([Moving light](moving-light.md)), and Performance → Ray
 Tracing Paths how many paths a pixel the window traces ([Performance](performance.md)); Image → Antialiasing
 smooths edges, on by default ([Antialiasing](antialiasing.md)); Image → Depth of Field blurs
 what is out of focus, off by default ([Depth of field](depth-of-field.md)); Performance → Frame Rate
@@ -132,7 +133,8 @@ joined by commas ([Finishes](finishes.md)), `--samples` a whole number from 1 to
 (the default) or `off`, `--reflections` (not with `--ray-tracing off`) and `--lamp-shadows` `on`
 (the default) or `off`, `--depth-of-field` `off` (the default), `f/16`, `f/8` or `f/4`, and
 `--scaling` (with `--ray-tracing window` and the accumulation only) `off` (the default), `50` or
-`33` ([Ray tracing](ray-tracing.md), [Resolution scaling](resolution-scaling.md), [Ambient occlusion](ambient-occlusion.md),
+`33`, and `--light-turn` a plain number of degrees up to 3600 either way (default 0;
+[Moving light](moving-light.md)) ([Ray tracing](ray-tracing.md), [Resolution scaling](resolution-scaling.md), [Ambient occlusion](ambient-occlusion.md),
 [Antialiasing](antialiasing.md), [Depth of field](depth-of-field.md)). `--time` takes hours, minutes
 and seconds separated by colons, digits only, with optional decimals on the seconds: hours 0–23,
 minutes 0–59, seconds below 60 (`10:08:30`, `9:5:0.25`). It is the dial reading, so no date or
@@ -143,7 +145,7 @@ a bad `--time` (such as `25:00:00`, `10:08` or `10:08:1e1`), a `--view` other th
 than `on` or `off`, a `--ray-tracing` other than `on`, `off` or `window`, a bad `--denoiser` or
 one without `--ray-tracing window`, a bad `--ambient-occlusion` or one without `--ray-tracing off`,
 a bad `--reflections` or `--lamp-shadows`, `--reflections` with `--ray-tracing off`,
-a bad `--finishes`, a bad `--samples`, a bad `--antialiasing`, a bad `--depth-of-field`, or a
+a bad `--finishes`, a bad `--light-turn`, a bad `--samples`, a bad `--antialiasing`, a bad `--depth-of-field`, or a
 `--scaling` other than `off`, `50` or `33` or without `--ray-tracing window` and the accumulation prints the usage and exits with 2. If
 rendering or writing the file fails, it prints the reason and exits with 1. It doesn't create
 folders, so `--render build/frame.png` needs `build/` to exist. The file is always a PNG
@@ -294,8 +296,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `RenderCommand.render` exactly as `--render` does, matches stored images
   ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
   `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`,
-  `--finishes`, `--samples`, `--antialiasing`, `--depth-of-field`, `--reflections` and
-  `--lamp-shadows` parsing.
+  `--finishes`, `--samples`, `--antialiasing`, `--depth-of-field`, `--reflections`,
+  `--lamp-shadows` and `--light-turn` parsing.
 - `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
   period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
   `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing

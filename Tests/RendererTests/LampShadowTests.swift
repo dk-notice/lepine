@@ -126,8 +126,7 @@ import simd
             let theta = (Float(row) + 0.5) / Float(lamps.height) * .pi
             let phi = ((Float(column) + 0.5) / Float(lamps.width) - 0.5) * 2 * .pi
             let d = SIMD3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))  // directionFromEquirect
-            let turn = FrameRenderer.environmentTurn, c = cos(turn), s = sin(turn)
-            let world = SIMD3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z)  // inStudio, turned back
+            let world = StudioTurn(light: 0).toWorld(d)  // fromStudio
             guard world.z > 0.5 else { continue }
             if best == nil || power > best!.power { best = (power, world) }
         }

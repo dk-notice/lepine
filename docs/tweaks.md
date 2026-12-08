@@ -25,6 +25,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   window a fixed frame name (a `WindowGroup` id, or `setFrameAutosaveName` on the `NSWindow`)
   and check the size survives a rebuild with a changed view.
 
-- **`LampShadowTests` isn't in `scripts/gpu-tests.txt`** (seen 2026-12-07, step 13b-1): it
-  ray-traces through Metal, so `scripts/test.sh --no-gpu` would run it on a machine without a
-  GPU and fail. Add it with a comment, as the other GPU suites.
+- **`LampShadowTests` and `ScaledRayTracingTests` aren't in `scripts/gpu-tests.txt`** (seen
+  2026-12-07, steps 13b-1 and 15): they ray-trace through Metal, so `scripts/test.sh --no-gpu` would run them on a machine without a
+  GPU and fail. Add them with a comment, as the other GPU suites.

@@ -57,6 +57,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 14a-3 | More statistics: View → Show Statistics and `stats` add the GPU's busy share (IOKit), clock and watts (IOReport, opened at run time, "–" if unreadable), the GPU memory Lepine holds (Metal) and Lepine's CPU share, none needing `sudo`; no CPU watts or temperatures; `MacReadings`, `PowerReport`, `MacReadingsTests` |
 | 14b-1 | Investigated, nothing built: grain round the escapement measured against stills with edges left out; extra paths where history is short and history clipping each tried and taken out (no better look); found to be the balance's moving shadows and reflections smeared. Findings in `docs/ideas.md` |
 | 14b-2 | Still parts keep sharpening: a still pixel's accumulated mean runs up to 1,024 frames once its light can't have changed for 128; window rays tested against each moving part's swept cylinder (`SweptCylinder`), a camera move or material change keeping 32; history means in 32-bit floats; about 0.6 ms a frame full screen |
+| 15 | Moving light: Lighting → Moving Light (off by default) turns the studio about the movement's axis once a minute on the wall clock (`MovingLight`), every lighting through one turn (`inStudio`/`fromStudio`, `StudioTurn` for the shadow maps), a change of turn keeping the accumulation at 32 frames; `--light-turn`, `set moving-light`; no measurable GPU cost; `StudioTurnTests`, `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`, `AppTests.MovingLightTests` |
 
 ## Batch-end checks
 
@@ -489,8 +490,6 @@ battery; Performance → Frame Rate (11a) covers it by hand.
   - **13c — Speed choices (done):** not light and shadow, but asked for by the owner
     (2026-12-07) and small: the Time menu from 1/1000 to ×3600 and Paused, Faster and Slower:
     [speed.md](features/speed.md). Beat stepping stays in "Seeing how it works".
-  - Moving light (step 15) can turn the whole studio (`environmentTurn` already exists) instead
-    of needing a lamp; to raise in step 15's proposal.
 - **14a — Resolution scaling (done):** Performance → Resolution Scaling: Off, Dynamic (default), 50%,
   33% (owner, 2026-12-07). A ray-traced frame traced smaller and enlarged by MetalFX's temporal
   scaler in place of the temporal antialiasing; Dynamic only when frames fall under 75% of the
@@ -516,10 +515,10 @@ battery; Performance → Frame Rate (11a) covers it by hand.
     haven't changed (owner agreed, 2026-12-07; the exact per-ray test kept at about 0.35 ms, owner
     2026-12-07). Weighting frames by their paths was dropped (owner agreed, 2026-12-07: no change
     with a steady path count). How and why: [ray-tracing.md](features/ray-tracing.md).
-- **15 — Moving light:** a slow sweep or sunbeam across the polished parts. After 13 because a
-  moving light needs a lamp with a direction; it lights every frame differently, so step 14b-2's
-  longer averaging has to stand down while it moves (as for a camera move: `sceneChanged` in
-  the accumulation).
+- **15 — Moving light (done):** Lighting → Moving Light turns the whole studio about the
+  movement's axis once a minute, like a turntable, off by default (owner, 2026-12-07); the long
+  averaging stands down while it turns. A sunbeam with a hard shadow stays in `docs/ideas.md`.
+  How and why: [moving-light.md](features/moving-light.md).
 - **16 — dropped (owner, 2026-12-06):** fixed quality presets. Step 12b fills the GPU on its
   own, and the frame rate and the switches stay in the menus.
 - **17 — Video export:** `--render --video out.mp4 --duration --fps`, each frame posed at

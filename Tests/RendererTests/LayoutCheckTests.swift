@@ -84,7 +84,7 @@ import simd
         try Self.check("layoutOfShaders",
                        vertex
                        + Self.layout(FrameUniforms.self, \.viewProjection, \.cameraPosition, \.environmentTurn,
-                                     \.prefilteredLevels)
+                                     \.lightTurn, \.prefilteredLevels)
                        + Self.layout(DrawUniforms.self, \.model, \.baseColor, \.metallic, \.roughness, \.reflectance,
                                      \.anisotropy, \.finish, \.filmThickness, \.finishCenter, \.absorption,
                                      \.fluorescence)
@@ -102,7 +102,7 @@ import simd
                                    \.mesh, \.anisotropy, \.finish, \.filmThickness, \.finishCenter, \.absorption,
                                    \.fluorescence)
                        + Self.layout(MeshReference.self, \.vertices, \.indices)
-                       + Self.layout(TraceUniforms.self, \.cameraPosition, \.environmentTurn, \.prefilteredLevels,
+                       + Self.layout(TraceUniforms.self, \.cameraPosition, \.environmentTurn, \.lightTurn, \.prefilteredLevels,
                                      \.firstSample, \.sampleCount, \.totalSamples, \.sequenceOffset,
                                      \.fillsBackground, \.writesStudioLight, \.tracesReflections, \.lampCount, \.lampPower,
                                      \.movingCount, \.background)

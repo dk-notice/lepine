@@ -6,10 +6,14 @@ import simd
 public struct RenderScene {
     public var camera: Camera
     public var items: [DrawItem]
+    /// Radians the studio is turned about +Z, the movement's axis, on top of its set turn: the
+    /// moving light (step 15). 0 is the studio as it has always stood.
+    public var lightTurn: Float
 
-    public init(camera: Camera, items: [DrawItem]) {
+    public init(camera: Camera, items: [DrawItem], lightTurn: Float = 0) {
         self.camera = camera
         self.items = items
+        self.lightTurn = lightTurn
     }
 }
 

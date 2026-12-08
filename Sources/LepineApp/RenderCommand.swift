@@ -5,7 +5,7 @@ import Renderer
 /// `Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS] [--view dial|back|back-flat]
 /// [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none]
 /// [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|<names>] [--antialiasing on|off]
-/// [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off] [--scaling off|50|33]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
+/// [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off] [--scaling off|50|33] [--light-turn <degrees>]`: renders one frame offscreen and writes it as a PNG. The main way to check a visible change without a
 /// window (docs/howto.md). Without `--time` it shows the current local time; without `--view`,
 /// the back, as the window opens; without `--dial`, the ring dial (`Dial.defaultStyle`), and
 /// without `--frame`, the plates and bridges, whatever the window's settings. It is ray-traced
@@ -30,8 +30,10 @@ import Renderer
 /// `--scaling 50` or `33` traces `--ray-tracing window`'s frames (with the accumulation) at that share
 /// of the width and height and has MetalFX enlarge them, as Performance → Resolution Scaling does
 /// (step 14a); off (full size) by default.
+/// `--light-turn` turns the studio that many degrees about the movement's axis, clockwise seen from
+/// the dial, as Lighting → Moving Light does over time (step 15); 0 by default.
 enum RenderCommand {
-    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off] [--scaling off|50|33]"
+    static let usage = "usage: Lepine --render <file.png> [--size <width>x<height>] [--time HH:MM:SS[.fff]] [--view dial|back|back-flat] [--dial ring|full|none] [--frame on|off] [--ray-tracing on|off|window] [--denoiser accumulation|metalFX|none] [--ambient-occlusion on|off] [--samples <count>] [--finishes all|none|cotes,perlage,graining,bluing] [--antialiasing on|off] [--depth-of-field off|f/16|f/8|f/4] [--reflections on|off] [--lamp-shadows on|off] [--scaling off|50|33] [--light-turn <degrees>]"
 
     /// Frames rendered for `--ray-tracing window`: enough for the denoiser's history to fill
     /// (half a second at 120 Hz).
@@ -56,6 +58,8 @@ enum RenderCommand {
         var effects = LightingEffects.all
         /// The share of the width and height a window run traces (`FrameRenderer`'s `liveScale`).
         var liveScale = 1.0
+        /// Radians the studio is turned about the movement's axis (`RenderScene.lightTurn`).
+        var lightTurn: Float = 0
     }
 
     /// Returns the process exit code.
@@ -94,7 +98,7 @@ enum RenderCommand {
         func render(at time: WatchTime, history: FrameHistory? = nil) throws -> OffscreenImage {
             try renderer.renderOffscreen(
                 scene.scene(at: time, camera: options.view.camera(aperture: options.aperture), dial: options.dial,
-                            showsFrame: options.showsFrame, finishes: options.finishes),
+                            showsFrame: options.showsFrame, finishes: options.finishes, lightTurn: options.lightTurn),
                 width: options.width, height: options.height, lighting: options.lighting,
                 antialiasing: options.antialiasing, history: history, liveScale: options.liveScale,
                 effects: options.effects)
@@ -127,6 +131,7 @@ enum RenderCommand {
         var reflections: Bool?
         var lampShadows: Bool?
         var scaling: ResolutionScaling?
+        var lightTurn: Float = 0
         var rest = arguments[...]
         while let argument = rest.popFirst() {
             switch argument {
@@ -196,6 +201,12 @@ enum RenderCommand {
                 guard let value = rest.popFirst(), let choice = ResolutionScaling(rawValue: value),
                       choice != .dynamic else { return nil }
                 scaling = choice
+            case "--light-turn":
+                // Degrees, as a plain number: "-30", "90", "12.5".
+                guard let value = rest.popFirst(),
+                      value.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == "-") }),
+                      let degrees = Double(value), abs(degrees) <= 3600 else { return nil }
+                lightTurn = Float(degrees * .pi / 180)
             case "--finishes":
                 guard let value = rest.popFirst(), let choice = Finishes(argument: value) else { return nil }
                 finishes = choice
@@ -220,7 +231,7 @@ enum RenderCommand {
                        showsFrame: showsFrame, finishes: finishes, lighting: lighting, antialiasing: antialiasing,
                        aperture: aperture,
                        effects: LightingEffects(reflections: reflections ?? true, lampShadows: lampShadows ?? true),
-                       liveScale: scaling?.fixedScale ?? 1)
+                       liveScale: scaling?.fixedScale ?? 1, lightTurn: lightTurn)
     }
 
     /// "10:08:30" or "10:08:30.25" as seconds since midnight; nil unless it is a real time of day.

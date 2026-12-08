@@ -192,6 +192,7 @@ enum RemoteControl {
         case .rayTracing: return onOff(ViewSettings.rayTracing)
         case .reflections: return onOff(ViewSettings.reflections)
         case .lampShadows: return onOff(ViewSettings.lampShadows)
+        case .movingLight: return onOff(ViewSettings.movingLight)
         case .denoiser: return defaults.string(forKey: ViewSettings.denoiser) ?? ""
         case .ambientOcclusion: return onOff(ViewSettings.ambientOcclusion)
         case .antialiasing: return onOff(ViewSettings.antialiasing)
@@ -218,6 +219,7 @@ enum RemoteControl {
         case .rayTracing: defaults.set(on, forKey: ViewSettings.rayTracing)
         case .reflections: defaults.set(on, forKey: ViewSettings.reflections)
         case .lampShadows: defaults.set(on, forKey: ViewSettings.lampShadows)
+        case .movingLight: defaults.set(on, forKey: ViewSettings.movingLight)
         case .denoiser: defaults.set(value, forKey: ViewSettings.denoiser)
         case .ambientOcclusion: defaults.set(on, forKey: ViewSettings.ambientOcclusion)
         case .antialiasing: defaults.set(on, forKey: ViewSettings.antialiasing)

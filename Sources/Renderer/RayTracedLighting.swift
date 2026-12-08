@@ -154,6 +154,7 @@ final class RayTracedLighting {
         try encodeSurfaces(point: 0, into: first)
 
         var uniforms = TraceUniforms(cameraPosition: frame.cameraPosition, environmentTurn: frame.environmentTurn,
+                                     lightTurn: frame.lightTurn,
                                      prefilteredLevels: frame.prefilteredLevels, firstSample: 0, sampleCount: 0,
                                      totalSamples: UInt32(totalSamples),
                                      sequenceOffset: UInt32(truncatingIfNeeded: request.sequenceOffset),
@@ -316,6 +317,7 @@ final class RayTracedLighting {
 struct TraceUniforms {
     var cameraPosition: SIMD3<Float>
     var environmentTurn: Float
+    var lightTurn: Float
     var prefilteredLevels: Float
     var firstSample: UInt32
     var sampleCount: UInt32
