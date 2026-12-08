@@ -2,8 +2,8 @@
 // (Environment.metal) and the shading (Shaders.metal and RayTracing.metal), which must agree exactly.
 //
 // The image's top row is straight up, +Y (towards 12 o'clock, the camera's "up"); its middle row
-// the horizon. Longitude runs across from −Z; turning the studio about +Y is done by the caller
-// (FrameUniforms.environmentTurn).
+// the horizon. Longitude runs across from −Z; turning the studio (about +Y, then about +Z for the
+// moving light) is done by the caller (`inStudio` in MeshShading.h).
 #pragma once
 #include <metal_stdlib>
 

@@ -145,6 +145,7 @@ struct MeshReference {
 struct TraceUniforms {
     float3 cameraPosition;
     float environmentTurn;
+    float lightTurn;
     float prefilteredLevels;
     uint firstSample;
     uint sampleCount;
@@ -232,7 +233,7 @@ struct Studio {
     texture2d<float> prefiltered;
     texture2d<float> dfgTable;
     constant float4 *irradianceTerms;
-    float turn;
+    float2 turn;          // `inStudio`'s: about +Y, then about +Z
     float levels;
     // The lamps (step 13a, `StudioLamps`): alone at full size, blurred as `prefiltered`, and
     // their pixels with the running sum of their power, to pick one by it.
@@ -413,7 +414,7 @@ static float3 lampDirection(Studio studio, float2 u) {
     uint texel = studio.lampTexels[low];
     uint w = studio.lampSource.get_width(), h = studio.lampSource.get_height();
     float2 uv = (float2(texel % w, texel / w) + float2(across, u.y)) / float2(w, h);
-    return inStudio(directionFromEquirect(uv), -studio.turn);  // turned back into the world
+    return fromStudio(directionFromEquirect(uv), studio.turn);  // turned back into the world
 }
 
 // GGX's distribution of normals at h, roughness a (= perceptual²), round n, as Filament writes it.
@@ -936,7 +937,7 @@ kernel void traceStudioLight(texture2d<float, access::read> gPosition [[texture(
     s.roughness = clampedRoughness(gRoughness.read(pixel).r);
     s.grooves.anisotropy = specular.w;
     s.grooves.grooves = specular.w > 0 ? groovesFromAngle(normal.w, s.normal) : float3(0);
-    Studio studio = { prefiltered, dfgTable, irradianceTerms, trace.environmentTurn, trace.prefilteredLevels,
+    Studio studio = { prefiltered, dfgTable, irradianceTerms, float2(trace.environmentTurn, trace.lightTurn), trace.prefilteredLevels,
                       lampSource, lampPrefiltered, lampTexels, lampCumulative, trace.lampCount, trace.lampPower };
     float3 exact = studioOnlyLight(s, studio);
     // Only the accumulation reads which pixels see moving parts; a still tests none.
@@ -988,6 +989,7 @@ kernel void layoutOfRayTracing(device uint *out [[buffer(0)]]) {
     LAYOUT_SIZE(TraceUniforms);
     LAYOUT_FIELD(TraceUniforms, cameraPosition);
     LAYOUT_FIELD(TraceUniforms, environmentTurn);
+    LAYOUT_FIELD(TraceUniforms, lightTurn);
     LAYOUT_FIELD(TraceUniforms, prefilteredLevels);
     LAYOUT_FIELD(TraceUniforms, firstSample);
     LAYOUT_FIELD(TraceUniforms, sampleCount);

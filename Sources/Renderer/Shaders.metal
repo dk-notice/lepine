@@ -136,6 +136,7 @@ kernel void layoutOfShaders(device uint *out [[buffer(0)]]) {
     LAYOUT_FIELD(FrameUniforms, viewProjection);
     LAYOUT_FIELD(FrameUniforms, cameraPosition);
     LAYOUT_FIELD(FrameUniforms, environmentTurn);
+    LAYOUT_FIELD(FrameUniforms, lightTurn);
     LAYOUT_FIELD(FrameUniforms, prefilteredLevels);
     LAYOUT_SIZE(DrawUniforms);
     LAYOUT_FIELD(DrawUniforms, model);

@@ -119,7 +119,7 @@ final class ShadowMaps {
     func encode(_ scene: RenderScene, meshes: [GPUMesh], seed: UInt32, strength: Float, commandBuffer: MTLCommandBuffer,
                 timing: PassTimestamps?) throws -> ShadowUniforms {
         var uniforms = ShadowUniforms(seed: seed, strength: strength, bounds: Self.bounds(of: scene, meshes: meshes),
-                                      lights: lights)
+                                      lights: lights, lightTurn: scene.lightTurn)
         let pass = MTLRenderPassDescriptor()
         pass.depthAttachment.texture = maps
         pass.depthAttachment.loadAction = .clear
@@ -183,11 +183,10 @@ struct ShadowLight {
     /// The map of `light` covering a sphere: looking along the light, its long axis across the
     /// map, the sphere's center moved to the nearest texel so the maps don't shift by part of a
     /// texel from frame to frame.
-    init(_ light: ShadowLights.Light, center: SIMD3<Float>, radius: Float) {
-        // From the studio's frame to the world: the studio is turned `environmentTurn` about +Y
-        // (`inStudio` in MeshShading.h, turned back).
-        let turn = FrameRenderer.environmentTurn, c = cos(turn), s = sin(turn)
-        func world(_ d: SIMD3<Float>) -> SIMD3<Float> { SIMD3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z) }
+    init(_ light: ShadowLights.Light, center: SIMD3<Float>, radius: Float, lightTurn: Float) {
+        // From the studio's frame to the world (`fromStudio` in MeshShading.h).
+        let turn = StudioTurn(light: lightTurn)
+        func world(_ d: SIMD3<Float>) -> SIMD3<Float> { turn.toWorld(d) }
         let toLight = world(light.direction), u = world(light.axes.long), v = world(light.axes.short)
         let w = -toLight  // depth grows away from the light
         let span = 2 * radius
@@ -215,8 +214,9 @@ struct ShadowUniforms {
     var bias: Float
     var strength: Float
 
-    init(seed: UInt32, strength: Float, bounds: (center: SIMD3<Float>, radius: Float), lights: [ShadowLights.Light]) {
-        let maps = lights.map { ShadowLight($0, center: bounds.center, radius: bounds.radius) }
+    init(seed: UInt32, strength: Float, bounds: (center: SIMD3<Float>, radius: Float), lights: [ShadowLights.Light],
+         lightTurn: Float) {
+        let maps = lights.map { ShadowLight($0, center: bounds.center, radius: bounds.radius, lightTurn: lightTurn) }
         self.lights = (maps[0], maps[1], maps[2])
         self.seed = seed
         bias = ShadowMaps.bias

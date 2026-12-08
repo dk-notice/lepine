@@ -203,6 +203,7 @@ public final class FrameRenderer {
             viewProjection: unjittered,
             cameraPosition: scene.camera.position,
             environmentTurn: Self.environmentTurn,
+            lightTurn: scene.lightTurn,
             prefilteredLevels: Float(environment.prefiltered.mipmapLevelCount))
         let transforms = scene.items.map(\.transform)
         let identities = scene.items.map(\.identity)
@@ -284,7 +285,8 @@ public final class FrameRenderer {
                     depths = images?.depths
                 }
                 history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
-                               materials: scene.items.map(\.material), identities: identities,
+                               materials: scene.items.map(\.material), lightTurn: scene.lightTurn,
+                               identities: identities,
                                size: size, lighting: lighting, antialiased: antialiasing, effects: effects)
             } else if antialiasing {
                 // A still, supersampled: each pass into the scene target, added into the sum.
@@ -379,10 +381,12 @@ public final class FrameRenderer {
             depths = targets.depths
             if denoiser == .accumulation {
                 let accumulation = try history.accumulation(width: traced.x, height: traced.y, device: device)
-                // The view turning or moving shifts every reflection, and a new material (Movement →
-                // Finishes) changes what parts reflect and how, so either keeps the history short.
+                // The view turning or moving shifts every reflection, a new material (Movement →
+                // Finishes) changes what parts reflect and how, and the studio turning (the moving
+                // light, step 15) moves every shadow and reflection, so each keeps the history short.
                 let sceneChanged = previous.map {
                     $0.viewProjection != unjittered || $0.materials != scene.items.map(\.material)
+                        || $0.lightTurn != scene.lightTurn
                 } ?? true
                 try accumulation.encode(targets, reset: previous == nil, sceneChanged: sceneChanged,
                                         averagesLong: history.averagesLong,
@@ -418,7 +422,8 @@ public final class FrameRenderer {
                 carriesBackground = true
             }
             history.record(viewProjection: unjittered, transforms: transforms, meshes: meshIndices,
-                               materials: scene.items.map(\.material), identities: identities,
+                               materials: scene.items.map(\.material), lightTurn: scene.lightTurn,
+                               identities: identities,
                            size: traced, lighting: lighting, antialiased: antialiasing, effects: effects)
         }
 
@@ -703,6 +708,7 @@ struct FrameUniforms {
     var viewProjection: simd_float4x4
     var cameraPosition: SIMD3<Float>
     var environmentTurn: Float
+    var lightTurn: Float
     var prefilteredLevels: Float
 }
 

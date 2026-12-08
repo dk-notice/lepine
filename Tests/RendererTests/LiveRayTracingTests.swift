@@ -280,18 +280,42 @@ import simd
         #expect(abs(longDifference - shortDifference) < 0.5, "\(longDifference) with long averaging, \(shortDifference) without")
     }
 
+    /// The studio turns every frame (0 and 0.0001 rad about the movement's axis, too little to
+    /// see), as Lighting → Moving Light turns it (step 15). A turning studio moves every shadow
+    /// and reflection, so it keeps every pixel to 32 frames: after `longRun` frames the roof's
+    /// shadow on the floor of `stillShadowsKeepSharpeningPastThirtyTwoFrames` is as grainy as
+    /// with long averaging off.
+    @Test func aTurningLightKeepsTheHistoryShort() throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roof = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5)),
+                            transform: translation(0, 0, 3.25), material: Self.matteWhite)
+        let items = [try floor(Self.matteWhite, renderer), roof]
+        let turning: (Int) -> Float = { $0 % 2 == 0 ? 0 : 0.0001 }
+        let long = try renderLive(renderer, .accumulation, frames: Self.longRun, lightTurns: turning) { _ in items }
+        let short = try renderLive(renderer, .accumulation, frames: Self.longRun, averagesLong: false,
+                                   lightTurns: turning) { _ in items }
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let longDifference = meanDifference(long, still), shortDifference = meanDifference(short, still)
+        #expect(abs(longDifference - shortDifference) < 0.5, "\(longDifference) with long averaging, \(shortDifference) without")
+    }
+
     // MARK: - Scenes and measurements
 
     /// Runs `frames` live frames through one history, frame k showing `items(k)` from
-    /// `cameras(k)` (or `camera`); returns the last.
+    /// `cameras(k)` (or `camera`) with the studio turned `lightTurns(k)` (or 0); returns the last.
     private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser, samplesPerPixel: Int = 1,
                             frames: Int = Self.frames, cameras: ((Int) -> Camera)? = nil, averagesLong: Bool = true,
+                            lightTurns: ((Int) -> Float)? = nil,
                             _ items: (Int) -> [DrawItem]) throws -> OffscreenImage {
         let history = FrameHistory()
         history.averagesLong = averagesLong
         var last: OffscreenImage?
         for k in 0..<frames {
-            last = try renderer.renderOffscreen(RenderScene(camera: cameras?(k) ?? camera, items: items(k)),
+            last = try renderer.renderOffscreen(RenderScene(camera: cameras?(k) ?? camera, items: items(k),
+                                                            lightTurn: lightTurns?(k) ?? 0),
                                                 width: Self.size.width, height: Self.size.height,
                                                 lighting: .live(denoiser), history: history,
                                                 liveSamplesPerPixel: samplesPerPixel)

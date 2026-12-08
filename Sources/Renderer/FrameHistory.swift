@@ -22,7 +22,7 @@ public final class FrameHistory {
     /// when the count changes from frame to frame (step 12b).
     private var pathsTraced: UInt32 = 0
     private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], materials: [Material],
-                           identities: [Int],
+                           lightTurn: Float, identities: [Int],
                            size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: LightingEffects)?
     private var metalFX: TemporalDenoiser?
     /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
@@ -48,21 +48,23 @@ public final class FrameHistory {
     /// any of them, whose histories hold something else, or after a still).
     func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting, antialiased: Bool,
                        effects: LightingEffects = .all) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4],
-                                                            meshes: [Int], materials: [Material])? {
+                                                            meshes: [Int], materials: [Material], lightTurn: Float)? {
         guard let previous, previous.size == size, previous.identities == identities,
               previous.lighting == lighting, previous.antialiased == antialiased,
               previous.effects == effects else { return nil }
-        return (previous.viewProjection, previous.transforms, previous.meshes, previous.materials)
+        return (previous.viewProjection, previous.transforms, previous.meshes, previous.materials, previous.lightTurn)
     }
 
     /// Remembers the frame just encoded.
     /// `meshes` are the items' mesh indices (`MeshHandle.index`), so a part that swaps shapes in
     /// place (the hairspring) counts as moving (`SweptCylinder`); `materials`, so a change of finish
-    /// keeps the accumulation's history short (step 14b-2).
+    /// keeps the accumulation's history short (step 14b-2), and `lightTurn`, so a moving light does
+    /// (step 15).
     func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], materials: [Material],
-                identities: [Int], size: SIMD2<Int>, lighting: Lighting, antialiased: Bool,
+                lightTurn: Float, identities: [Int], size: SIMD2<Int>, lighting: Lighting, antialiased: Bool,
                 effects: LightingEffects = .all) {
-        previous = (viewProjection, transforms, meshes, materials, identities, size, lighting, antialiased, effects)
+        previous = (viewProjection, transforms, meshes, materials, lightTurn, identities, size, lighting, antialiased,
+                    effects)
         frameIndex &+= 1
     }
 
