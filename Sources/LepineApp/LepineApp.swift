@@ -4,7 +4,8 @@ import Renderer
 import SwiftUI
 
 /// The window app: one window showing the movement, Lepine → About Lepine with the version and
-/// credits, and the settings in menus by what they change (step 14a-2):
+/// credits, File → Export Video… writing a movie (step 17b), and the settings in menus by what
+/// they change (step 14a-2):
 /// - View: Reset View bringing the camera back, Show Statistics for frame rate and GPU time.
 /// - Movement: Dial, Frame (the plates and bridges) and Finishes (each machined finish and the bluing).
 /// - Lighting: Ray Tracing, Lamp Shadows, Moving Light, Ambient Occlusion and Denoiser, choosing how
@@ -136,6 +137,11 @@ struct LepineApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About Lepine") { AboutPanel.show() }
             }
+            // A movie of the front window's view (step 17b): `VideoExportSheet`.
+            CommandGroup(after: .saveItem) {
+                Button("Export Video…") { VideoExportSheet.show() }
+                    .keyboardShortcut("e")
+            }
             // The View menu keeps the camera and the overlay, above the full-screen item; the
             // settings sit in menus of their own after it, grouped by what they change (step 14a-2).
             CommandGroup(before: .toolbar) {
@@ -237,6 +243,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         if let path = LepineMain.controlSocketPath { RemoteControl.start(at: path) }
+    }
+
+    /// Quitting while a movie is written cancels it and waits for its partial file to be
+    /// removed, so nothing half-made is left beside the target (step 17b).
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let export = VideoExport.latest, export.isWriting else { return .terminateNow }
+        export.cancel()
+        export.whenEnded { NSApp.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {

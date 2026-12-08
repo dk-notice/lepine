@@ -263,6 +263,9 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     }
 
     @objc private func step(_ link: CADisplayLink) {
+        // While a movie is written the window holds still, showing its last frame, so the movie
+        // has the GPU and the main thread to itself between events (step 17b).
+        guard !VideoExport.isWriting else { return }
         targetTimestamp = link.targetTimestamp
         // As the link runs, not as the screen says it could: a 120 Hz screen may be set to 60.
         linkInterval = link.targetTimestamp - link.timestamp
@@ -336,6 +339,19 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
             effects: effects)
     }
 
+    /// What a movie exported from this window starts from (step 17b): the last frame's moment,
+    /// camera, menu settings, lighting and studio turn, and the clock's speed; nil before a frame
+    /// has been drawn.
+    func videoStart() -> VideoExportChoices.WindowPicture? {
+        guard let time = lastPosedTime else { return nil }
+        let picture = RenderCommand.Options(
+            output: "", width: Movie.defaultSize.width, height: Movie.defaultSize.height,
+            time: time.secondsSinceMidnight, view: camera, dial: dial, showsFrame: showsFrame, finishes: finishes,
+            lighting: lighting, antialiasing: antialiasing, aperture: aperture, effects: effects,
+            lightTurn: lastLightTurn)
+        return VideoExportChoices.WindowPicture(picture: picture, start: time, speed: clock.speed)
+    }
+
     func showStatistics(_ shows: Bool, in view: MTKView) {
         guard shows != (overlay != nil) else { return }
         if shows {
@@ -353,7 +369,7 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
-        guard let pass = view.currentRenderPassDescriptor,
+        guard !VideoExport.isWriting, let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable else { return }
         let start = CACurrentMediaTime()
         // Drawn outside the display link (AppKit may ask during a resize): meant for now.
