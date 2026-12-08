@@ -46,7 +46,7 @@ Keeping it short without losing anything:
   ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); the owner tried it and
   found it good (2026-12-07). Step 15 done: Lighting → Moving Light turns the studio about the
   movement's axis once a minute, off by default ([moving-light.md](docs/features/moving-light.md));
-  not yet tried by the owner.
+  the owner tried it and found it good (2026-12-07).
   Next in the plan: 17, video export (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
