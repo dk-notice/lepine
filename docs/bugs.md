@@ -88,6 +88,10 @@ bugs: they are under "Known limits" on the feature's page in
   use, which points at plan step A(2), the validation run, before blaming other GPU work). Three
   more full runs, same conditions: two hung in `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`,
   the third passed (328 tests), and that suite alone then passed: 1 clean full run in 4.
+  After the merge, on `main`: the first full run overlapped another test run on the Mac (its
+  conditions line showed `swiftpm-testing-helper×1`, whose project wasn't caught) and hung in
+  `LampShadowTests`, `RayTracingTests` and `RepeatedRenderTests`; the next, with nothing else
+  running, hung once in `RepeatedRenderTests`; the third passed: 1 clean in 3.
 
   **New lead (2026-12-08):** this Mac also ran another Metal project's tests and app (and ordinary
   desktop use) during many of these runs, unrecorded. Other GPU work overlapping the tracing fits the
