@@ -76,7 +76,11 @@ bugs: they are under "Known limits" on the feature's page in
   ray-traced still ("Impacting Interactivity") at the moment a window frame failed too: a window
   frame still on the GPU when the still began tracing, the overlap above. Movies (and the sheet's
   trial frames) now wait for the queue to empty first (`FrameRenderer.waitUntilIdle`); the
-  control channel's `still` doesn't yet, and might want the same wait.
+  control channel's `still` doesn't yet, and might want the same wait. After step 17b's merge, two full runs
+  on `main` in a row each had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` find
+  1 of 999 stills different; the suite alone then failed 1 of 2 on `main` and 1 of 3 (a "Caused GPU
+  Hang Error") on the commit before step 17b, which changed nothing the suite draws; the third full
+  run on `main` passed.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task
