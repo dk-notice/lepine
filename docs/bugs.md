@@ -85,7 +85,9 @@ bugs: they are under "Known limits" on the feature's page in
   hang) and `RepeatedRenderTests`; alone, `LampShadowTests` passed and `RepeatedRenderTests` failed
   (6 of 999 stills different, 3 failed frames: two hangs and the first **"Caused GPU Address Fault
   Error"** (`kIOGPUCommandBufferCallbackErrorPageFault`) seen: a read outside memory the GPU may
-  use, which points at plan step A(2), the validation run, before blaming other GPU work).
+  use, which points at plan step A(2), the validation run, before blaming other GPU work). Three
+  more full runs, same conditions: two hung in `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`,
+  the third passed (328 tests), and that suite alone then passed: 1 clean full run in 4.
 
   **New lead (2026-12-08):** this Mac also ran another Metal project's tests and app (and ordinary
   desktop use) during many of these runs, unrecorded. Other GPU work overlapping the tracing fits the
