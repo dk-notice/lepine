@@ -182,6 +182,15 @@ if template_script.exists() and (root / ".template-lock.json").exists():
 
 # Project-specific checks go here; report each problem with report(path, line_no, message).
 
+# 5. state.md stays short enough to read in full every session. It had grown to 31.6 KB by
+# 2026-12-08, most of it per-feature decisions that the feature pages already held (workflow
+# retro, owner, 2026-12-08). Over the limit: move what belongs on a feature page there.
+STATE_LIMIT = 28_000
+state = root / "state.md"
+if state.exists() and state.stat().st_size > STATE_LIMIT:
+    report(state, 1, f"state.md is {state.stat().st_size:,} bytes, over {STATE_LIMIT:,}: "
+           "move per-feature lines to their feature pages (the state-rules at its top)")
+
 # template:start report
 for p in problems:
     print(p)

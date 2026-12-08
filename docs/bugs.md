@@ -80,7 +80,14 @@ bugs: they are under "Known limits" on the feature's page in
   on `main` in a row each had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` find
   1 of 999 stills different; the suite alone then failed 1 of 2 on `main` and 1 of 3 (a "Caused GPU
   Hang Error") on the commit before step 17b, which changed nothing the suite draws; the third full
-  run on `main` passed.
+  run on `main` passed. Workflow retro branch (2026-12-08, docs and `scripts/test.sh` only;
+  conditions: AC Power, no other Lepine or test run): a full run failed in `LampShadowTests` (a
+  hang) and `RepeatedRenderTests`; alone, `LampShadowTests` passed and `RepeatedRenderTests` failed
+  (6 of 999 stills different, 3 failed frames: two hangs and the first **"Caused GPU Address Fault
+  Error"** (`kIOGPUCommandBufferCallbackErrorPageFault`) seen: a read outside memory the GPU may
+  use, which points at plan step A(2), the validation run, before blaming other GPU work). Three
+  more full runs, same conditions: two hung in `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`,
+  the third passed (328 tests), and that suite alone then passed: 1 clean full run in 4.
 
   **New lead (2026-12-08):** this Mac also ran another Metal project's tests and app (and ordinary
   desktop use) during many of these runs, unrecorded. Other GPU work overlapping the tracing fits the
@@ -93,7 +100,7 @@ bugs: they are under "Known limits" on the feature's page in
     running (instance build, surface pass, tracing, accumulation, tone mapping). (2) An option on
     `scripts/test.sh` for Metal API and shader validation (`MTL_DEBUG_LAYER`, `MTL_SHADER_VALIDATION`),
     and one validated run of `RepeatedRenderTests`, to rule out an out-of-bounds read of our own.
-    (3) `scripts/gpu-soak.sh`: runs `RepeatedRenderTests` N times, counts failures, and saves the
+    (3) A new soak script in `scripts/`: runs `RepeatedRenderTests` N times, counts failures, and saves the
     system's GPU log lines (`log show`) around each. (4) A lock in `scripts/test.sh` (`lockf` on a
     shared file) so two projects' GPU test runs on one Mac wait for each other; the other project
     gets the same line from its own session. Time the first soak run and report it.
