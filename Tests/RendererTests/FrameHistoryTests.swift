@@ -8,7 +8,7 @@ import simd
     private func history(recording identities: [Int]) -> FrameHistory {
         let history = FrameHistory()
         history.record(viewProjection: matrix_identity_float4x4,
-                       transforms: identities.map { _ in matrix_identity_float4x4 }, identities: identities,
+                       transforms: identities.map { _ in matrix_identity_float4x4 }, meshes: identities, identities: identities,
                        size: [64, 48], lighting: .studio, antialiased: true)
         return history
     }

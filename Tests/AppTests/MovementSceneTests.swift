@@ -38,6 +38,27 @@ import simd
     /// frame or offset would be off by far more.
     static let tolerance: Float = 1e-4
 
+    /// Window ray tracing takes each moving part to stay in the cylinder round its own Z axis
+    /// that holds its mesh (`SweptCylinder`, step 14b-2): every item whose transform changes must
+    /// only turn about that axis, its Z axis and origin staying put. Checked from each moment to
+    /// one 1/120 s later (inside or across a beat's motion) and to 0.3 s later (a beat on). The
+    /// hairspring's frame stays and its mesh is swapped, which the renderer counts as moving.
+    @Test(arguments: times)
+    func movingPartsOnlyTurnAboutTheirOwnAxes(_ time: WatchTime) throws {
+        let scene = try Self.shared.get()
+        let before = scene.scene(at: time, camera: Self.camera, dial: .ring, showsFrame: true, finishes: .all).items
+        for later in [1.0 / 120, 0.3] {
+            let after = scene.scene(at: WatchTime(secondsSinceMidnight: time.secondsSinceMidnight + later),
+                                    camera: Self.camera, dial: .ring, showsFrame: true, finishes: .all).items
+            try #require(after.count == before.count)
+            for (index, (a, b)) in zip(before, after).enumerated() where a.transform != b.transform {
+                let axisMoved = length(a.transform.columns.2 - b.transform.columns.2)
+                let originMoved = length(a.transform.columns.3 - b.transform.columns.3)
+                #expect(axisMoved < 1e-5 && originMoved < 1e-4, "item \(index): axis \(axisMoved), origin \(originMoved) mm")
+            }
+        }
+    }
+
     @Test(arguments: times)
     func everyPartIsDrawnWhereTheCalibrePlacesIt(_ time: WatchTime) throws {
         let scene = try Self.shared.get()

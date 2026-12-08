@@ -176,15 +176,99 @@ import simd
         #expect(meanDifference(four, still) < meanDifference(one, still) * 0.75)
     }
 
+    // MARK: - Long averaging (step 14b-2)
+
+    /// Frames for the long-averaging tests: the 128 frames a still pixel waits
+    /// (`TemporalAccumulation.settleFrames`) and as many again.
+    static let longRun = 2 * Int(TemporalAccumulation.settleFrames)
+
+    /// Still parts under a still camera keep averaging past 32 frames: the shadowed floor of
+    /// `shadowsComeCloseToTheManySampleStill` comes closer to the 1024-sample still after
+    /// `longRun` frames than after 32.
+    @Test func stillShadowsKeepSharpeningPastThirtyTwoFrames() throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roof = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5)),
+                            transform: translation(0, 0, 3.25), material: Self.matteWhite)
+        let items = [try floor(Self.matteWhite, renderer), roof]
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let short = try renderLive(renderer, .accumulation) { _ in items }
+        let long = try renderLive(renderer, .accumulation, frames: Self.longRun) { _ in items }
+        let shortDifference = meanDifference(short, still), longDifference = meanDifference(long, still)
+        #expect(longDifference < shortDifference * 0.75, "\(shortDifference) after 32 frames, \(longDifference) after \(Self.longRun)")
+    }
+
+    /// The roof over half the floor (above the camera, out of view) stands still while the
+    /// floor settles into long averaging, then turns half a turn about the view's axis in 32
+    /// frames, its shadow sweeping to the floor's other half. A 32-frame mean lags such a sweep
+    /// (about 35 levels from the still of the last pose), but the last frame must lag no more
+    /// than with long averaging off: the floor's paths cross the roof's cylinder
+    /// (`SweptCylinder`), so they drop back to 32 frames at once and the old shadow fades as fast
+    /// as before step 14b-2.
+    @Test func aTurningPartsShadowFadesAsFastAfterLongAveraging() throws {
+        let renderer = try FrameRenderer()
+        let roof = try renderer.upload(Extrusion.mesh(of: Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]]),
+                                                      thickness: 0.5))
+        let floorItem = try floor(Self.matteWhite, renderer)
+        let turnFrom = Self.longRun
+        let turns = Self.frames
+        func items(_ frame: Int) -> [DrawItem] {
+            let angle = Float(min(max(frame - turnFrom + 1, 0), turns)) * .pi / Float(turns)
+            var m = simd_float4x4(simd_quatf(angle: angle, axis: [0, 0, 1]))
+            m.columns.3 = SIMD4(0, 0, 3.25, 1)
+            return [floorItem, DrawItem(mesh: roof, transform: m, material: Self.matteWhite)]
+        }
+        let last = turnFrom + turns
+        let long = try renderLive(renderer, .accumulation, frames: last) { items($0) }
+        let short = try renderLive(renderer, .accumulation, frames: last, averagesLong: false) { items($0) }
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(last - 1)),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let longDifference = meanDifference(long, still), shortDifference = meanDifference(short, still)
+        #expect(longDifference < shortDifference + 1, "\(longDifference) with long averaging, \(shortDifference) without")
+    }
+
+    /// The camera slides over the shadowed floor of `stillShadowsKeepSharpeningPastThirtyTwoFrames`
+    /// (a quarter pixel a frame). Moving the camera keeps every pixel to 32 frames, because a
+    /// reflection slides with the view and a long mean would smear it: after `longRun` frames the
+    /// shadow's grain is what it is with long averaging off, not the still camera's lower grain.
+    /// (Checked this way because the reflections' smear is hard to show in a small scene: with
+    /// the rule taken out, a block's reflection on a polished floor, the camera circling it,
+    /// came out the same.)
+    @Test func aMovingCameraKeepsTheHistoryShort() throws {
+        let renderer = try FrameRenderer()
+        let roofOutline = Outline(outer: [[0, -20], [20, -20], [20, 20], [0, 20]])
+        let roof = DrawItem(mesh: try renderer.upload(Extrusion.mesh(of: roofOutline, thickness: 0.5)),
+                            transform: translation(0, 0, 3.25), material: Self.matteWhite)
+        let items = [try floor(Self.matteWhite, renderer), roof]
+        func sliding(_ k: Int) -> Camera {
+            let x = Float(k - Self.longRun + 1) * 0.01  // mm a frame: a quarter pixel
+            return Camera(position: [x, 0, 2], target: [x, 0, 0], fieldOfView: .pi / 2, near: 0.1, far: 100)
+        }
+        let long = try renderLive(renderer, .accumulation, frames: Self.longRun, cameras: sliding) { _ in items }
+        let short = try renderLive(renderer, .accumulation, frames: Self.longRun, cameras: sliding,
+                                   averagesLong: false) { _ in items }
+        let still = try renderer.renderOffscreen(RenderScene(camera: camera, items: items),
+                                                 width: Self.size.width, height: Self.size.height,
+                                                 lighting: .rayTraced(samplesPerPixel: 1024))
+        let longDifference = meanDifference(long, still), shortDifference = meanDifference(short, still)
+        #expect(abs(longDifference - shortDifference) < 0.5, "\(longDifference) with long averaging, \(shortDifference) without")
+    }
+
     // MARK: - Scenes and measurements
 
-    /// Runs `frames` live frames through one history, frame k showing `items(k)`; returns the last.
+    /// Runs `frames` live frames through one history, frame k showing `items(k)` from
+    /// `cameras(k)` (or `camera`); returns the last.
     private func renderLive(_ renderer: FrameRenderer, _ denoiser: LiveDenoiser, samplesPerPixel: Int = 1,
+                            frames: Int = Self.frames, cameras: ((Int) -> Camera)? = nil, averagesLong: Bool = true,
                             _ items: (Int) -> [DrawItem]) throws -> OffscreenImage {
         let history = FrameHistory()
+        history.averagesLong = averagesLong
         var last: OffscreenImage?
-        for k in 0..<Self.frames {
-            last = try renderer.renderOffscreen(RenderScene(camera: camera, items: items(k)),
+        for k in 0..<frames {
+            last = try renderer.renderOffscreen(RenderScene(camera: cameras?(k) ?? camera, items: items(k)),
                                                 width: Self.size.width, height: Self.size.height,
                                                 lighting: .live(denoiser), history: history,
                                                 liveSamplesPerPixel: samplesPerPixel)

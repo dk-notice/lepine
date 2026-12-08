@@ -21,7 +21,7 @@ public final class FrameHistory {
     /// numbered on from the last frame's, so a frame never repeats an earlier one's random rays
     /// when the count changes from frame to frame (step 12b).
     private var pathsTraced: UInt32 = 0
-    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int],
+    private var previous: (viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], identities: [Int],
                            size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: LightingEffects)?
     private var metalFX: TemporalDenoiser?
     /// A size MetalFX's denoiser doesn't have yet, and the frames drawn at it so far.
@@ -36,6 +36,9 @@ public final class FrameHistory {
     /// (145 ms on an M4 Max, over a second the first time; step 14a). Off, as for offscreen
     /// renders and tests, it is made at once and the frame waits.
     public var makesScalersInBackground = false
+    /// Whether still pixels may average past 32 frames (step 14b-2); off, the accumulation
+    /// behaves as before that step, for comparing the two in tests.
+    var averagesLong = true
 
     public init() {}
 
@@ -43,17 +46,20 @@ public final class FrameHistory {
     /// antialiasing and ray-traced effects, or nil if there is no usable previous frame (the first, after a change of
     /// any of them, whose histories hold something else, or after a still).
     func previousFrame(size: SIMD2<Int>, identities: [Int], lighting: Lighting, antialiased: Bool,
-                       effects: LightingEffects = .all) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4])? {
+                       effects: LightingEffects = .all) -> (viewProjection: simd_float4x4, transforms: [simd_float4x4],
+                                                            meshes: [Int])? {
         guard let previous, previous.size == size, previous.identities == identities,
               previous.lighting == lighting, previous.antialiased == antialiased,
               previous.effects == effects else { return nil }
-        return (previous.viewProjection, previous.transforms)
+        return (previous.viewProjection, previous.transforms, previous.meshes)
     }
 
     /// Remembers the frame just encoded.
-    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], identities: [Int], size: SIMD2<Int>,
-                lighting: Lighting, antialiased: Bool, effects: LightingEffects = .all) {
-        previous = (viewProjection, transforms, identities, size, lighting, antialiased, effects)
+    /// `meshes` are the items' mesh indices (`MeshHandle.index`), so a part that swaps shapes in
+    /// place (the hairspring) counts as moving (`SweptCylinder`).
+    func record(viewProjection: simd_float4x4, transforms: [simd_float4x4], meshes: [Int], identities: [Int],
+                size: SIMD2<Int>, lighting: Lighting, antialiased: Bool, effects: LightingEffects = .all) {
+        previous = (viewProjection, transforms, meshes, identities, size, lighting, antialiased, effects)
         frameIndex &+= 1
     }
 

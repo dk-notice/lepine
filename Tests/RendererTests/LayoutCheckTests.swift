@@ -44,7 +44,8 @@ import simd
     @Test func accumulationStructsMatchSwift() throws {
         try Self.check("layoutOfAccumulation",
                        Self.layout(AccumulationUniforms.self, \.reset, \.maxFrames, \.depthTolerance,
-                                   \.fillsBackground, \.background))
+                                   \.fillsBackground, \.cameraMoved, \.longFrames, \.settleFrames,
+                                   \.background))
     }
 
     @Test func antialiasingStructsMatchSwift() throws {
@@ -104,7 +105,8 @@ import simd
                        + Self.layout(TraceUniforms.self, \.cameraPosition, \.environmentTurn, \.prefilteredLevels,
                                      \.firstSample, \.sampleCount, \.totalSamples, \.sequenceOffset,
                                      \.fillsBackground, \.writesStudioLight, \.tracesReflections, \.lampCount, \.lampPower,
-                                     \.background)
+                                     \.movingCount, \.background)
+                       + Self.layout(SweptCylinder.self, \.base, \.radius, \.axis, \.start, \.end)
                        + [SceneAccelerationStructures.opaqueMask])
     }
 }

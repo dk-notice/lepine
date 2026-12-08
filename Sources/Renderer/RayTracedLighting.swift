@@ -43,7 +43,8 @@ final class RayTracedLighting {
         let depth: MTLTexture
         let light: MTLTexture
         let liveLight: MTLTexture
-        /// Window frames' studio-only light of the visible surface, for the accumulation.
+        /// Window frames' studio-only light of the visible surface, for the accumulation; alpha 0
+        /// where a path crossed a moving part (`Request.moving`), 1 elsewhere.
         let studioLight: MTLTexture
     }
 
@@ -72,6 +73,9 @@ final class RayTracedLighting {
         var viewProjection: simd_float4x4
         var previousViewProjection: simd_float4x4
         var previousTransforms: [simd_float4x4]
+        /// A window frame's moving parts, for the accumulation: a pixel whose paths cross one is
+        /// marked in `studioLight`'s alpha (step 14b-2). Only with `writesStudioLight`.
+        var moving: [SweptCylinder] = []
         /// The frame's pass timestamps, if it is timed (`PassTimer`).
         var timing: PassTimestamps?
     }
@@ -157,7 +161,15 @@ final class RayTracedLighting {
                                      writesStudioLight: request.writesStudioLight ? 1 : 0,
                                      tracesReflections: request.effects.reflections ? 1 : 0,
                                      lampCount: request.effects.lampShadows ? UInt32(environment.lampCount) : 0, lampPower: environment.lampPower,
+                                     movingCount: UInt32(request.moving.count),
                                      background: request.backgroundLight ?? .zero)
+        // Never empty: the kernel takes a buffer even when it reads none of it.
+        var moving = request.moving.isEmpty ? [SweptCylinder(base: .zero, radius: 0, axis: [0, 0, 1], start: 0, end: 0)]
+                                            : request.moving
+        guard let movingBuffer = device.makeBuffer(bytes: &moving, length: MemoryLayout<SweptCylinder>.stride * moving.count,
+                                                   options: .storageModeShared) else {
+            throw RendererError.setupFailed("moving parts buffer")
+        }
         var irradiance = environment.irradiance
         var commandBuffers = [first]
         var start = 0
@@ -205,6 +217,7 @@ final class RayTracedLighting {
             encoder.setTexture(environment.lampPrefiltered, index: 10)
             encoder.setBuffer(environment.lampTexels, offset: 0, index: 6)
             encoder.setBuffer(environment.lampCumulative, offset: 0, index: 7)
+            encoder.setBuffer(movingBuffer, offset: 0, index: 8)
             // Reached only through the structures and the mesh references, so made resident by hand.
             encoder.useResources(structures.builtStructures, usage: .read)
             encoder.useResources(meshes.flatMap { [$0.vertices, $0.indices] }, usage: .read)
@@ -314,6 +327,7 @@ struct TraceUniforms {
     var tracesReflections: UInt32
     var lampCount: UInt32
     var lampPower: Float
+    var movingCount: UInt32
     var background: SIMD4<Float>
 }
 
