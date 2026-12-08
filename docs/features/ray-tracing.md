@@ -307,7 +307,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
     with long averaging off; both about 40, the lag of a 32-frame mean); and
     `aMovingCameraKeepsTheHistoryShort`, `aChangedMaterialKeepsTheHistoryShort` and
     `aTurningLightKeepsTheHistoryShort` (the camera sliding a quarter pixel a frame, the roof's
-    material changing every frame, or the studio turning 0.0001 rad every other frame, step 15:
+    material changing every frame, or the studio's turn switching between 0 and 0.0001 rad each frame, step 15:
     within 0.5 of the run with long averaging off, `FrameHistory.averagesLong`).
 - `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every item of the 6497 whose
   transform changes over 1/120 s or 0.3 s keeps its Z axis and origin, as `SweptCylinder` needs.

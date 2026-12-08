@@ -77,8 +77,8 @@ to 3600 either way; 0 by default.
   (`frameAround`), so turning the scene changes the grain but not what it averages to.
 - `StudioTurnTests.turningTheStudioAloneMovesTheLight`: the studio turned alone moves the
   picture over 3 levels on average (measured about 43, in all three lightings).
-- `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`: a studio turning by 0.0001 rad every
-  other frame keeps the shadowed floor as grainy after 256 frames as with long averaging off.
+- `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`: the studio's turn switching between 0 and
+  0.0001 rad each frame keeps the shadowed floor as grainy after 256 frames as with long averaging off.
 - `AppTests.MovingLightTests`: off, the turn is 0; on, a quarter turn after 15 s, carrying on when
   switched on again, and still a quarter turn ten hours later; off and on again starts from 0.
   `RenderCommandTests.lightTurnIsInDegrees`: `--light-turn` parsing.

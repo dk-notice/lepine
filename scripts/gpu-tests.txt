@@ -25,4 +25,5 @@ AccumulationTests     # runs the accumulation's compute kernel on a Metal device
 SampleSequenceTests   # runs the tracer's sample points on a Metal device
 RepeatedRenderTests   # traces the same still 1000 times through Metal
 ShadowMapTests        # renders shadow maps and studio-lit floors through Metal
+StudioTurnTests       # renders and traces a turned studio through Metal
 MacReadingsTests      # reads IOReport and the GPU's power manager, which a virtual Mac may lack
