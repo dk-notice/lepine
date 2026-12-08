@@ -337,6 +337,7 @@ public final class FrameRenderer {
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
+            history.startAfreshIfAFrameFailed()
             // Traced smaller and enlarged by MetalFX (step 14a), or at the target's size. While a
             // window's new scaler is being made, at the size its last one takes, or full size.
             let scaler = denoiser == .accumulation && liveScale < 1
@@ -466,6 +467,13 @@ public final class FrameRenderer {
                 commandBuffer.present(drawable, afterMinimumDuration: minimumPresentationInterval)
             } else {
                 commandBuffer.present(drawable)
+            }
+        }
+        if case .live = lighting, let failure = history?.gpuFailure {
+            // Every buffer's status is final once the last has completed (one queue, in order).
+            nonisolated(unsafe) let earlier = Array(commandBuffers.dropLast())
+            commandBuffer.addCompletedHandler { last in
+                if (earlier + [last]).contains(where: { $0.status == .error }) { failure.record() }
             }
         }
         if let timingHandler {

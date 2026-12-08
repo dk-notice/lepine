@@ -149,7 +149,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   third and enlarged by MetalFX come about as close to a 1024-sample still as full-size ones,
   with and without depth of field; the background keeps its color; a new scale starts the history
   again; the traced size never asks MetalFX for more than 3×; a window makes its scalers in the
-  background. `PassTimerTests`: a ray-traced window frame times each of its passes
+  background; after a frame fails on the GPU, the next gets a new scaler. `PassTimerTests`: a ray-traced window frame times each of its passes
   (acceleration structure, surfaces, tracing, accumulation, antialiasing, depth of field, tone
   mapping), each inside the frame's GPU time, and a studio-lit one its own passes; a render pass
   is timed by its stages (tone mapping under the tracing). `AntialiasingTests`: a slanted slab's edges,
