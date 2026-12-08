@@ -31,7 +31,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 - Lamp shadows from the large softbox too (step 13a, 2026-12-07): at a lamp threshold of 10 or
   20 times the studio's mean the softbox is a lamp and its shadows fall away from it, but the
   window's grain after 32 frames doubled (6–12 levels from a clean still against 3–5). Worth
-  trying again with more paths a pixel (step 14b), or two aimed rays a path.
+  trying again with more paths a pixel (extra paths only where history is short helped little,
+  step 14b-1), or two aimed rays a path.
 - Cheaper lamp shadows (step 13a, 2026-12-07): about 2 ms a frame full screen on an M4 Max, of
   which about 0.13 ms is the larger shader and the rest lamp look-ups and rays. Ideas: an alias
   table in place of the binary search; skipping the lamp work on surfaces facing away from both
@@ -105,24 +106,50 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
     driving two gears, two assemblies on the center axis) is data for the 6d engine.
   - No source yet for the motion works, winding or date-work counts beyond a few (cannon pinion
     16, date ring 31, ratchet wheel 63).
-- **Planned: step 14b.** Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
-  2026-12-05: the rest looks very clean). The escape wheel's half-tooth jumps and the balance's
-  swing keep uncovering pixels there, which start again from one sample. Fixes: more samples a
-  pixel only where history is short (tracing took under 4 ms a frame full screen, against 8.3
-  for 120 Hz), or a wider blur for those pixels. Fits step 7d or a tuning session
-  ([ray-tracing.md](features/ray-tracing.md)).
-- **Planned: step 14b.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
+- Less grain around the escapement in the window's accumulated ray tracing (owner noticed,
+  2026-12-05: the rest looks very clean). Investigated in step 14b-1 and parked (owner,
+  2026-12-07): nothing tried made it look better. What was found, offscreen at 1600 × 1000 from
+  the back, window frames (`--ray-tracing window`) against 256-sample stills at six moments:
+  - **Measure flat areas only.** Most of the difference sits on the edges of moving parts
+    (hairspring coils, balance rim, ruby), which swamps the grain. Leave out pixels within 2 of
+    an edge (a neighbor more than 24 levels off) in either image, and compare with antialiasing
+    off on both, so edges match. Today: 1.7% of the flat plate under the balance more than 10
+    levels off, 0.17% of the rest.
+  - **It is mostly smear, not grain.** The balance swings about 44° a frame at 120 Hz, so its
+    shadows and reflections on the plate move a long way each frame; under it the error barely
+    changes whether the mean holds 8, 32 or 128 frames, or 2 (slightly worse), while elsewhere
+    it falls with more frames. A map of each pixel's history showed sweeping wedges of plate
+    with 0 to a few frames.
+  - **Extra paths where the history is short** (the tracer reading the accumulation's history):
+    8 paths on a pixel's first frames, 4 while under 16 frames, or 2 while under 32 gave no
+    visible change and at best 8.5 → 8.0 levels mean under the balance, for 2.6 → 3.2 to 4.6 ms
+    a frame. Costly because a pixel tracing more holds up its whole group of 32 GPU threads, and
+    with antialiasing on, edges everywhere qualify (below). Numbering the extra paths from 2³¹
+    made them too light, not explained; numbering them on from the frame's own paths didn't.
+  - **History clipping** (the history kept within the neighbors' mean ± 1 or 2 standard
+    deviations, Salvi 2016): blotches under the balance 1.7% → 0.9%, elsewhere 0.17% → 0.4%,
+    +0.2 ms; it cuts off rare real light such as lamp-shadow hits, and with antialiasing on it
+    looked no cleaner.
+  - **Left to try:** A-SVGF (Schied et al. 2018: re-trace a few pixels with last frame's random
+    numbers to find where the light changed, and shorten the history only there). Likely to
+    trade smear for grain under the balance rather than make it clean; a step of its own.
+- **Planned: step 14b-2.** Let still parts keep sharpening in the window's accumulated ray tracing (owner, 2026-12-05):
   past the 32-frame cap, a pixel whose surface hasn't moved and whose rays met nothing that moved
   recently keeps averaging (hundreds of frames, in a 32-bit history), so plates and bridges settle
   as clean as a still a few seconds after a drag. Limited to such pixels because a still plate
-  reflecting the swinging balance would otherwise trail a ghost. Pairs with the grain entry above
-  as one accumulation-tuning step.
+  reflecting the swinging balance would otherwise trail a ghost. The history then needs 32-bit
+  floats (half floats lose a 1/N step past a few hundred frames), about 120 MB more full screen
+  on an M4 Max.
 - Part paths with Performance → Ray Tracing Paths → Fill the GPU (step 12b, 2026-12-06): it adds whole
   paths a pixel only, so at 120 fps full screen, where one path takes 89–98% of the frame
   (7.43 to 8.19 of 8.33 ms), the remaining 0.1 to 0.9 ms goes unused. A second path on part of the pixels (a checkerboard, or
-  where the history is short, as in the grain entry above) would use it. For step 14b: the
-  accumulation weighs every frame alike, though Fill the GPU's frames may carry 1 to 16 paths;
-  weighting by paths would let a richer frame count for more.
+  where the history is short, as in the grain entry above, which cost more than it gained) would
+  use it.
+- Edge pixels lose their accumulated history every frame with antialiasing on (found in step
+  14b-1, 2026-12-07): the camera's jitter moves their sample across the edge, so the history's
+  depth no longer matches within 0.2% and they start again from the neighbors' blur, leaving the
+  smoothing to the antialiasing. Seen on a map of history lengths along every edge of the
+  movement; how much grain it leaves at edges is not measured.
 
 ## Working on the project
 
@@ -148,5 +175,8 @@ Ideas promoted into the plan are marked **Planned: step N**; built ideas are del
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,
 each with the reason, so they aren't raised again without a new one.
+
+- Weighting the accumulation's frames by their paths (step 14b, owner agreed 2026-12-07): Fill
+  the GPU keeps the count steady, and with a steady count it gives exactly the same mean.
 
 ## Not wanted

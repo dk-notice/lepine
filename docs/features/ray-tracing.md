@@ -346,6 +346,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   60-second `frames` checks: about 72,000 frames, `failed 0` and `bad-paths 0` in each, no green
   patch in the screenshot after (one-off, step 12-3). The last check had 608 frames not shown
   with none failed, likely the window covered or the display dimming as the run ended.
+- Grain under the balance, window frames against 256-sample stills at 1600 × 1000, edges left
+  out: extra paths where the history is short and history clipping were each built, measured and
+  taken out again; neither looked better, and the mean held 8, 32 or 128 frames made no
+  difference there (one-off, step 14b-1; numbers in `docs/ideas.md`).
 
 ## Not checked
 
@@ -377,7 +381,10 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   against 3.0–4.8).
 - Accumulation: after 32 frames a still shadow keeps some grain (3.3 levels mean against a
   1024-sample still, antialiased; 3.0 without lamp shadows); shadows and reflections of a fast part (the balance) lag and leave a faint
-  haze behind its rim. The 32 frames and the 0.2% depth tolerance are first guesses, not tuned.
+  haze behind its rim. On the plate under the balance they smear into dark blotches: it swings
+  about 44° a frame, so few pixels there keep more than a few frames of history. Step 14b-1 found
+  no fix that looked better (`docs/ideas.md`). The 32 frames and the 0.2% depth tolerance are
+  first guesses, not tuned.
 - MetalFX softens the picture: edges blur over two or three pixels and lamp highlights spread
   into a ring (it clamps very bright small spots as noise). Range compression before it removed
   the ring but darkened shadows by 20 levels, so it isn't used.
@@ -417,8 +424,11 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   window's half floats.
 
 - **Every frame counts alike in the accumulation, whatever its paths** (step 12b): Performance → Ray
-  Tracing Paths changes the count only every second or so, and step 14b tunes the accumulation;
-  weighting by paths is in `docs/ideas.md`.
+  Tracing Paths changes the count only every second or so, and with a steady count weighting by
+  paths gives the same mean (not taken, owner agreed 2026-12-07, step 14b).
+- **The smear under the balance is left as it is** (owner, 2026-12-07, step 14b-1): extra paths
+  and history clipping cost GPU time and didn't look better; what was measured and what is left
+  to try (A-SVGF) are in `docs/ideas.md`.
 - **Stills first, the window in 7b-2** (owner, 2026-12-05): averaging many samples gives a clean
   still without a denoiser, so the look could be judged first.
 - **Surface pass then a compute kernel** (a G-buffer), not rays from the shading pass: shading
