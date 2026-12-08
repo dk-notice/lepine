@@ -187,6 +187,9 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - `Sources/LepineApp/ControlChannel.swift`: the socket, its threads and the one-line replies.
 - `Sources/LepineApp/ControlCommand.swift`: reading a line; the options and their choices.
 - `Sources/LepineApp/RemoteControl.swift`: carrying commands out on the app.
+- `Sources/LepineApp/FrontWindow.swift`: the window commands act on.
+- `Sources/LepineApp/VideoExport.swift`: the movie `video` starts, and `video status`'s reply
+  ([video-export.md](video-export.md)); `MovementView.swift`'s `videoStart` and holding still.
 - `Sources/LepineApp/ViewSettings.swift`: the View settings' user-defaults keys and defaults,
   shared with `LepineApp`'s `@AppStorage`.
 - `Sources/LepineApp/LepineMain.swift`: reads `--control`.
@@ -212,6 +215,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   - every choice `help` lists for every option is accepted
   - values use `--render`'s names
   - wrong values, options and commands are refused with a message
+  - `video` takes its choices by name in any order, each once, then a path with spaces; `video
+    status` and `video cancel` (`videoTakesTheSheetsChoicesThenAPath`, step 17b)
   - `camera` sets only what it names and refuses anything but finite numbers
   - a screenshot path may hold spaces
   - `time` never shows 60 seconds

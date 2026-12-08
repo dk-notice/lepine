@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-08 (step 17a done)
+Updated: 2026-12-08 (step 17b done)
 Last workflow retro: 2026-12-06
 
 <!-- template:start state-rules -->
@@ -49,9 +49,10 @@ Keeping it short without losing anything:
   the owner tried it and found it good (2026-12-07).
   Step 17 split (owner, 2026-12-08: a menu item as well as the command line, as Foldscape
   has): 17a done, `--video` writes a movie, each frame a `--render` still at its own moment, with
-  `--speed` and `--orbit` ([video-export.md](docs/features/video-export.md)); not yet tried by the
-  owner. Next: 17b, File → Export Video… on 17a's `Movie`; then 17c, the batch-end checks and
-  `v1.2` (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
+  `--speed` and `--orbit`; 17b done, File → Export Video… (⌘E), a sheet with an estimate,
+  progress, Cancel and a Dock progress bar, and the control channel's `video`
+  ([video-export.md](docs/features/video-export.md)); neither yet tried by the owner. Next: 17c,
+  the batch-end checks and `v1.2` (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
 - Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
   and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
@@ -126,7 +127,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Video export: Antikythera's encoder, each frame straight to it, 8-bit (HEVC too, since the
   frames are 8-bit), tagged with the sRGB curve so players match the stills; ray-traced stills by
   default; `--video` its own option sharing `--render`'s; `--speed` only the Time menu's speeds
-  (owner, 2026-12-08; step 17a, [video-export.md](docs/features/video-export.md)).
+  (owner, 2026-12-08; step 17a, [video-export.md](docs/features/video-export.md)). In the app the
+  window holds still while a movie is written, rather than drawing a few frames a second (owner,
+  2026-12-08; step 17b).
 - Moving light: the whole studio turns about the movement's axis (turntable), not a new lamp;
   off by default; once a minute on the wall clock (owner, 2026-12-07; step 15,
   [moving-light.md](docs/features/moving-light.md)).
@@ -335,7 +338,11 @@ elsewhere, each with the test that guards it. -->
 - A video frame and a still are drawn by the one `RenderCommand.frame`, and each frame's moment
   and camera come from its number (`Movie.time(atFrame:)`, `camera(atFrame:)`), never added up.
   A new `--render` option reaches `--video` only through `RenderCommand.Options` and `frame`.
-  Guarded by `MovieTests.aFrameLooksLikeTheStill` and `VideoCommandTests`.
+  Guarded by `MovieTests.aFrameLooksLikeTheStill` and `VideoCommandTests`. The sheet and the
+  control channel's `video` make their `Movie` only through `VideoExportChoices.movie(from:output:)`
+  (guarded by `VideoExportChoicesTests.theSheetMakesWhatTheCommandLineMakes`), and an offscreen
+  still drawn between window frames waits for them first (`FrameRenderer.waitUntilIdle`; not
+  guarded by a test).
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
   from the dial). Guarded by `DialShapeTests`.

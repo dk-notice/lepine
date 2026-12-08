@@ -24,7 +24,7 @@ File → Export Video… opens a sheet on the front window:
 
 | Choice | Takes | Default |
 |---|---|---|
-| Length (seconds) | any number above 0 | 10 |
+| Length (seconds) | any number above 0, up to 108,000 frames (an hour at 30 a second) | 10 |
 | Frame rate | 24, 30 or 60 a second | 30 |
 | Size | 1280 × 720, 1920 × 1080, 3840 × 2160 | 1920 × 1080 |
 | Speed | the Time menu's speeds, Paused included | the window's |
@@ -32,12 +32,12 @@ File → Export Video… opens a sheet on the front window:
 | Quality | Ray-traced (best), or As in the window (faster) | Ray-traced |
 | Format | H.264, HEVC, ProRes 422 | H.264 |
 
-Under them a line reads, for example, `300 frames · about 1 min 32 s · about 21 MB`. Export… checks
+Under them a line reads, for example, `300 frames · about 2 min 8 s · about 5.6 MB`. Export… checks
 the choices, then asks where to save (a `.mp4`, or a `.mov` for ProRes). The movie starts from the
 window as it is at that moment: the time on its hands, its camera, the Movement, Lighting and Image
 menus' settings and the studio's turn. Changing them afterwards doesn't reach the movie.
 
-While it writes, the sheet shows the file's name, a progress bar, `37 of 300 frames · about 1 min
+While it writes, the sheet shows the file's name, a progress bar, `37 of 300 frames · about 1 min 12 s
 left` and Cancel (or Esc), and the Dock icon carries a progress bar. The window holds still on its
 last frame until the movie is done; the menus still answer. At the end the sheet says `Saved
 <name>` with Show in Finder, `Cancelled: nothing was kept.`, or `Failed: <reason>`, and Close
@@ -124,8 +124,8 @@ doesn't create folders.
 - **The time estimate:** `ExportEstimate` renders trial frames with the movie's own settings at a
   quarter and half its width and height (after one tiny untimed frame), timing each by the clock
   (a window lighting: 4 frames after 4 untimed), and fits a fixed time plus a time per pixel
-  through the two. Times the frames the movie will draw (for the window lighting, the warm-up and
-  the window frames between movie frames as well), it gives the estimate. It is measured again
+  through the two. That time a frame, times the frames the movie will draw (for the window lighting, the warm-up
+  and the window frames between movie frames as well), is the estimate. It is measured again
   0.3 s after the quality or size changes, and holds up the window for the trial frames. During
   the export, the time left is the time so far per frame times the frames left.
 - **The size estimate:** bytes a pixel of each frame for each codec, measured on Lepine's own
@@ -182,7 +182,8 @@ doesn't create folders.
   movie with a quarter turn (its first frame the window's back view, its last edge-on) and a
   ProRes movie in the window's look; `stats` was refused while writing and the window drew again
   after; `video cancel` kept no file; quitting during a 900-frame movie removed its partial file
-  and closed the app; eight 0.5 s movies started one after another all finished.
+  and closed the app; eight 0.5 s movies started one after another all finished. Quit with the
+  sheet up (after a movie) was refused ("User canceled").
 - With desktop control (one-off, step 17b): File → Export Video… opened the sheet with the
   defaults and `300 frames · about 2 min 8 s · about 5.6 MB`; the estimate followed a typed length;
   a 2 s full-HD ray-traced export through the save panel showed `28 of 60 frames · about 13 s left`
@@ -213,14 +214,15 @@ doesn't create folders.
   to the same name removes it.
 - 8-bit frames only; no PNG sequence, no sound.
 - In the app the window holds still while a movie is written, and the menus, Cancel and the
-  sheet answer only between frames: about 0.3 s apart for a 1920 × 1080 ray-traced movie on an
+  sheet answer only between frames: about 0.45 s apart for a 1920 × 1080 ray-traced movie on an
   M4 Max, four times that at 3840 × 2160 (expected from the pixel count, not measured). Resizing
   the window meanwhile should leave its picture stretched until the movie is done (expected, not
   tried).
-- The sheet offers three sizes; another size, or `--samples`, `--time` and `--view` other than the
-  window's, need `--video` or the control channel's `video`.
+- The sheet offers three sizes; another size also works through the control channel's `video`.
+  `--samples`, or a `--time` other than the window's, need `--video`; move the window's camera
+  first (or `--view`) for another view.
 - The time estimate's trial frames hold up the window for a moment each time the quality or size
-  changes (about a tenth of a second for 1920 × 1080 ray-traced, worked out from the 0.3 s frame,
+  changes (about a tenth of a second for 1920 × 1080 ray-traced, worked out from a 0.3 s frame,
   not measured). It is not timed again when the window's menus change while the sheet is open.
   The estimate assumes the time a frame grows in a straight line with its pixels, and doesn't
   count encoding.

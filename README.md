@@ -51,6 +51,9 @@ included.
   → Show Statistics shows frames per second, the GPU's time a frame, how busy the GPU is with its
   clock and watts, the GPU memory and CPU Lepine uses, and the paths traced. Lepine → About Lepine
   shows the version and credits.
+- **Movies:** File → Export Video… (⌘E) writes an H.264, HEVC or ProRes movie from the window's
+  view: its length, frame rate, size, speed and camera turns chosen in a sheet that estimates the
+  time and file size, with progress and Cancel while it writes.
 
 ![The going train with the frame hidden (Movement → Frame off)](docs/images/readme-train.png)
 
