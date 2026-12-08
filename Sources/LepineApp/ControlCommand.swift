@@ -17,6 +17,12 @@ import Renderer
 ///     record <n> <absolute folder> the window's next n frames (1 to 120), as frame-000.png …
 ///     still <samples> <absolute path>  the window's view rendered clean, as a PNG
 ///     time                         the time the hands show, HH:MM:SS.mmm
+///     video [seconds <s>] [fps <n>] [size <w>x<h>] [speed <speed>] [orbit <turns>]
+///           [quality ray-traced|window] [codec h264|hevc|prores] <absolute path>
+///                                  File → Export Video…'s movie, from the window as it is; replies
+///                                  at once while it writes (step 17b)
+///     video status                 how far the latest movie has got, or how it ended
+///     video cancel                 stops the movie being written; nothing is kept
 ///     help
 enum ControlCommand: Equatable {
     case help
@@ -36,6 +42,10 @@ enum ControlCommand: Equatable {
     /// Paths a pixel, 1 to 4096, and the PNG's path.
     case still(samples: Int, path: String)
     case time
+    /// The sheet's choices (speed nil: the window's) and the movie's path.
+    case video(VideoExportChoices, path: String)
+    case videoStatus
+    case videoCancel
 
     /// The camera values a `camera` line sets; the others stay as they are.
     struct CameraChange: Equatable {
@@ -97,6 +107,10 @@ enum ControlCommand: Equatable {
         case "time":
             try expect(arguments, count: 0, usage: "time")
             return .time
+        case "video":
+            if arguments == ["status"] { return .videoStatus }
+            if arguments == ["cancel"] { return .videoCancel }
+            return try video(line, arguments)
         default:
             throw ControlError("unknown command \(name); try help")
         }
@@ -137,7 +151,8 @@ enum ControlCommand: Equatable {
     static let helpText = "commands: get [option]; set <option> <value>; stats; frames <seconds>; "
         + "camera [yaw <radians>] [pitch <radians>] [distance <mm>] [target <x> <y> <z>]; reset-view; "
         + "screenshot <absolute path.png>; record <frames> <absolute folder>; still <samples> <absolute path.png>; "
-        + "time; help. options: "
+        + "time; video [seconds <s>] [fps <n>] [size <w>x<h>] [speed <speed>] [orbit <turns>] "
+        + "[quality ray-traced|window] [codec h264|hevc|prores] <absolute path>; video status; video cancel; help. options: "
         + ControlOption.allCases.map { "\($0.rawValue) \($0.choices)" }.joined(separator: ", ")
 
     private static func expect(_ arguments: [String], count: Int, usage: String) throws(ControlError) {
@@ -150,6 +165,60 @@ enum ControlCommand: Equatable {
                 + ControlOption.allCases.map(\.rawValue).joined(separator: ", "))
         }
         return option
+    }
+
+    static let videoUsage = "usage: video [seconds <s>] [fps <n>] [size <w>x<h>] [speed <speed>] [orbit <turns>] "
+        + "[quality ray-traced|window] [codec h264|hevc|prores] <absolute path.mp4|.mov>; video status; video cancel"
+
+    /// `video`'s choices, each a name and a value, then the path (which may hold spaces). What a
+    /// movie can't be made of (too long, an odd size) is checked when it starts, as the sheet's are.
+    private static func video(_ line: String, _ arguments: [String]) throws(ControlError) -> ControlCommand {
+        let usage = ControlError(videoUsage)
+        var choices = VideoExportChoices()
+        var words = arguments[...]
+        var consumed = 0
+        func value() throws(ControlError) -> String {
+            guard let word = words.popFirst(), !word.hasPrefix("/") else { throw usage }
+            consumed += 1
+            return word
+        }
+        func number() throws(ControlError) -> Double {
+            // Finite numbers only: Double also reads "nan" and "inf".
+            guard let number = Double(try value()), number.isFinite else { throw usage }
+            return number
+        }
+        var named: Set<String> = []
+        while let word = words.first, !word.hasPrefix("/") {
+            words.removeFirst()
+            consumed += 1
+            // Each choice once, as `camera` takes each value once.
+            guard named.insert(word).inserted else { throw usage }
+            switch word {
+            case "seconds": choices.seconds = try number()
+            case "fps":
+                guard let rate = Int(try value()) else { throw usage }
+                choices.framesPerSecond = rate
+            case "size":
+                let parts = try value().split(separator: "x")
+                guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
+                      (2...16_384).contains(width), (2...16_384).contains(height) else { throw usage }
+                (choices.width, choices.height) = (width, height)
+            case "speed":
+                guard let speed = WatchClock.Speed(name: try value()) else { throw usage }
+                choices.speed = speed
+            case "orbit": choices.orbit = try number()
+            case "quality":
+                guard let quality = VideoExportChoices.Quality(rawValue: try value()) else { throw usage }
+                choices.quality = quality
+            case "codec":
+                guard let codec = Movie.Codec(rawValue: try value()) else { throw usage }
+                choices.codec = codec
+            default: throw usage
+            }
+        }
+        let path = rest(of: line, after: 1 + consumed)
+        guard path.hasPrefix("/") else { throw usage }
+        return .video(choices, path: path)
     }
 
     private static func cameraChange(_ arguments: [String]) throws(ControlError) -> CameraChange {

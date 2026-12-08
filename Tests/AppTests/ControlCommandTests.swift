@@ -114,4 +114,22 @@ import Testing
         #expect(ControlCommand.replyTimeout(for: "record 120 /tmp/a") == ControlChannel.replyTimeout + 30)
         #expect(ControlCommand.replyTimeout(for: "still 256 /tmp/a.png") == ControlCommand.stillTimeout)
     }
+
+    /// `video` takes the sheet's choices by name, in any order, then a path that may hold spaces
+    /// (step 17b); without a speed it keeps the window's.
+    @Test func videoTakesTheSheetsChoicesThenAPath() {
+        #expect(parse("video /tmp/a b.mp4") == .success(.video(VideoExportChoices(), path: "/tmp/a b.mp4")))
+        let choices = VideoExportChoices(seconds: 2.5, framesPerSecond: 60, width: 640, height: 360, speed: .tenth,
+                                         orbit: -1, quality: .window, codec: .prores)
+        #expect(parse("video codec prores orbit -1 seconds 2.5 fps 60 size 640x360 speed 1/10 quality window /tmp/a.mov")
+                == .success(.video(choices, path: "/tmp/a.mov")))
+        #expect(parse("video status") == .success(.videoStatus))
+        #expect(parse("video cancel") == .success(.videoCancel))
+        for wrong in ["video", "video a.mp4", "video seconds /tmp/a.mp4", "video seconds nan /tmp/a.mp4",
+                      "video size 640 /tmp/a.mp4", "video size 1x360 /tmp/a.mp4", "video speed 2 /tmp/a.mp4",
+                      "video codec av1 /tmp/a.mp4", "video quality best /tmp/a.mp4", "video length 2 /tmp/a.mp4",
+                      "video seconds 2 seconds 20 /tmp/a.mp4"] {
+            #expect(parse(wrong) == .failure(ControlError(ControlCommand.videoUsage)), "\(wrong)")
+        }
+    }
 }

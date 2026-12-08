@@ -50,6 +50,9 @@ file, when it quits.
 | `record <frames> <absolute folder>` | `ok <n> frames <w>x<h> <folder>`: the window's next 1 to 120 frames, exactly as drawn, as `frame-000.png` … (the folder is made if needed) |
 | `still <samples> <absolute path>` | `ok <w>x<h> <path> gpu-ms <ms>`: the window's view (camera, size, View settings, the moment of its last frame) rendered offscreen as a clean still, 1 to 4096 ray-traced paths a pixel, as `--render` renders stills |
 | `time` | the time the hands show, `HH:MM:SS.mmm` |
+| `video [seconds <s>] [fps <n>] [size <w>x<h>] [speed <speed>] [orbit <turns>] [quality ray-traced\|window] [codec h264\|hevc\|prores] <absolute path>` | at once, `writing <frames> frames (<s> s at <n> a second), <w>x<h> <codec> to <path>`: File → Export Video…'s movie from the window as it is, written while the channel keeps answering; unnamed choices are the sheet's defaults, and the speed the window's ([video-export.md](video-export.md)) |
+| `video status` | `writing <done>/<frames> frames to <path>`, `finished <path>`, `cancelled <path>: nothing kept`, `failed <path>: <reason>`, or `no movie written yet` |
+| `video cancel` | `cancelling <path>`; the movie stops after the frame being drawn and nothing is kept |
 
 Options, by the names `--render` uses where it has them: `dial` (ring, full, none), `frame`,
 `finishes` (all, none, or `cotes,perlage,graining,bluing` joined by commas), `ray-tracing`,
@@ -184,6 +187,9 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - `Sources/LepineApp/ControlChannel.swift`: the socket, its threads and the one-line replies.
 - `Sources/LepineApp/ControlCommand.swift`: reading a line; the options and their choices.
 - `Sources/LepineApp/RemoteControl.swift`: carrying commands out on the app.
+- `Sources/LepineApp/FrontWindow.swift`: the window commands act on.
+- `Sources/LepineApp/VideoExport.swift`: the movie `video` starts, and `video status`'s reply
+  ([video-export.md](video-export.md)); `MovementView.swift`'s `videoStart` and holding still.
 - `Sources/LepineApp/ViewSettings.swift`: the View settings' user-defaults keys and defaults,
   shared with `LepineApp`'s `@AppStorage`.
 - `Sources/LepineApp/LepineMain.swift`: reads `--control`.
@@ -209,6 +215,8 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   - every choice `help` lists for every option is accepted
   - values use `--render`'s names
   - wrong values, options and commands are refused with a message
+  - `video` takes its choices by name in any order, each once, then a path with spaces; `video
+    status` and `video cancel` (`videoTakesTheSheetsChoicesThenAPath`, step 17b)
   - `camera` sets only what it names and refuses anything but finite numbers
   - a screenshot path may hold spaces
   - `time` never shows 60 seconds
@@ -291,6 +299,9 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
 - `still` stops the window drawing until it is done (3 s at 256 paths a pixel full screen), and
   answers `error: no frame drawn yet` before the window's first frame. It isn't refused for a
   minimized window, as `screenshot` and `record` are.
+- While a movie is written (`video` or File → Export Video…) the window holds still, so `stats`,
+  `frames`, `screenshot`, `record` and `still` answer `error: the window holds still while a movie
+  is written`. A `video` started over the channel shows no sheet: `video status` follows it.
 - Replies wait longer than 10 s for `record` (10 s plus a quarter second a frame: 40 s for 120)
   and `still` (120 s).
 - A `record` whose reply timed out (the window stopped drawing) stays waiting for its frames:

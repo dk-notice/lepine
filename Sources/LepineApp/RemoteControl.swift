@@ -51,6 +51,12 @@ enum RemoteControl {
 
     private static func run(_ command: ControlCommand) async throws -> String {
         switch command {
+        case .stats, .frames, .screenshot, .record, .still:
+            // These need the window drawing, which holds still while a movie is written.
+            if VideoExport.isWriting { throw ControlError("the window holds still while a movie is written") }
+        default: break
+        }
+        switch command {
         case .help:
             return ControlCommand.helpText
         case .get(let option?):
@@ -165,6 +171,23 @@ enum RemoteControl {
             return "ok \(image.width)x\(image.height) \(path) gpu-ms " + String(format: "%.1f", image.gpuTime * 1000)
         case .time:
             return timeText(try window().renderer.clock.time(at: Date()).secondsSinceMidnight)
+        case .video(let choices, let path):
+            let renderer = try window().renderer
+            if let problem = choices.problem { throw ControlError(problem) }
+            guard let start = renderer.videoStart() else { throw ControlError("no frame drawn yet") }
+            let movie = choices.movie(from: start, output: path)
+            do {
+                _ = try VideoExport.start(movie, renderer: renderer.renderer, scene: renderer.scene)
+            } catch {
+                throw ControlError(String(describing: error))
+            }
+            return "writing \(movie.summary) to \(path)"
+        case .videoStatus:
+            return VideoExport.latest?.status ?? "no movie written yet"
+        case .videoCancel:
+            guard let export = VideoExport.latest, export.isWriting else { throw ControlError("no movie is being written") }
+            export.cancel()
+            return "cancelling \(export.movie.picture.output)"
         }
     }
 
@@ -243,26 +266,9 @@ enum RemoteControl {
 
     // MARK: The window
 
-    /// The main window and its renderer; else the first Lepine window on screen; else any, even
-    /// minimized or on another Space (settings still work there; a screenshot needs it drawing).
+    /// The window commands act on (`FrontWindow`).
     private static func window() throws -> (window: NSWindow, renderer: WindowRenderer) {
-        let windows = NSApp.windows
-        let ordered = windows.filter(\.isMainWindow) + windows.filter { !$0.isMainWindow && $0.isVisible }
-            + windows.filter { !$0.isMainWindow && !$0.isVisible }
-        for window in ordered {
-            if let view = window.contentView.flatMap(movementView(in:)), let renderer = view.windowRenderer {
-                return (window, renderer)
-            }
-        }
-        throw ControlError("no Lepine window open")
-    }
-
-    private static func movementView(in view: NSView) -> OrbitingMTKView? {
-        if let view = view as? OrbitingMTKView { return view }
-        for subview in view.subviews {
-            if let found = movementView(in: subview) { return found }
-        }
-        return nil
+        try FrontWindow.find()
     }
 }
 

@@ -59,6 +59,7 @@ each version is released on GitHub with a notarized app. Batch v1.2 re-read with
 | 14b-2 | Still parts keep sharpening: a still pixel's accumulated mean runs up to 1,024 frames once its light can't have changed for 128; window rays tested against each moving part's swept cylinder (`SweptCylinder`), a camera move or material change keeping 32; history means in 32-bit floats; about 0.6 ms a frame full screen |
 | 15 | Moving light: Lighting → Moving Light (off by default) turns the studio about the movement's axis once a minute on the wall clock (`MovingLight`), every lighting through one turn (`inStudio`/`fromStudio`, `StudioTurn` for the shadow maps), a change of turn keeping the accumulation at 32 frames; `--light-turn`, `set moving-light`; no measurable GPU cost; `StudioTurnTests`, `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`, `AppTests.MovingLightTests` |
 | 17a | Video export from the command line: `--video` with `--duration`, `--fps`, `--codec h264\|hevc\|prores`, `--speed` (the Time menu's speeds) and `--orbit`, every other `--render` option per frame; each frame a still at its own moment (`Movie`), or window frames through one history; Antikythera's encoder straight from each frame, sRGB-tagged, a file replaced only by a whole one; `VideoCommandTests`, `MovieTests` |
+| 17b | File → Export Video… (⌘E): a sheet on the window (`VideoExportSheet`) with length, frame rate, size, speed, turns, quality and format, made into a `Movie` from the window's moment, camera and settings (`VideoExportChoices`), an estimate of time from trial frames at two sizes and of size from measured rates (`ExportEstimate`); progress, Cancel and a Dock progress bar (`VideoExport`, `DockProgress`); the window holds still while it writes; `video`, `video status`, `video cancel` over the control channel; `VideoExportChoicesTests`, `VideoExportTests`, `ControlCommandTests` |
 
 ## Batch-end checks
 
@@ -532,11 +533,13 @@ battery; Performance → Frame Rate (11a) covers it by hand.
     to the encoder, tagged so QuickTime shows the frames' colors, a file replaced only once the
     new one reads back whole; 8-bit HEVC, since the frames are 8-bit (owner agreed, 2026-12-08);
     no ffmpeg.
-  - **17b — File → Export Video…:** a dialog starting from the window's view, time and settings:
-    length, frame rate, size, speed, orbit, quality (ray-traced or the window's look) and format,
-    with an estimate of frames, time and file size; a save panel; progress and Cancel while the
-    window stays usable, and progress on the Dock icon. Built on 17a's engine. No resume: frames
-    take under a second, so a stopped export is started again.
+  - **17b — File → Export Video… (done):** a sheet starting from the window's view, time and
+    settings: length, frame rate, size, speed, orbit, quality (ray-traced or the window's look) and
+    format, with an estimate of frames, time (trial frames on this Mac) and file size; a save
+    panel; progress and Cancel, and progress on the Dock icon. The window holds still while a movie
+    is written, its menus still answering (owner, 2026-12-08). Built on 17a's `Movie.write`; the
+    control channel's `video`. No resume: frames take under a second, so a stopped export is
+    started again.
   - **17c — Batch-end checks** (`docs/howto.md`), then tag and release `v1.2`.
 
 ### Later batches (outlines)
