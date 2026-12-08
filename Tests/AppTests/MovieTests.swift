@@ -37,7 +37,7 @@ import Renderer
         #expect(reported == 5)
         let asset = AVURLAsset(url: URL(fileURLWithPath: video.picture.output))
         #expect(abs(try await asset.load(.duration).seconds - 0.5) < 0.001)
-        try await MovieWriter.check(URL(fileURLWithPath: video.picture.output), frames: 5)
+        try await MovieWriter.check(URL(fileURLWithPath: video.picture.output), frames: 5, framesPerSecond: 10)
     }
 
     /// A frame of the movie, decoded and color-managed into sRGB as a player shows it, matches the

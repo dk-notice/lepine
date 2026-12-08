@@ -45,7 +45,7 @@ import Movement
             ["--video", "a.mp4", "--speed", "2"], ["--video", "a.mp4", "--orbit", "inf"],
             ["--video", "a.mp4", "--samples", "0"], ["--video", "a.mp4", "--size", "641x400"],
             ["--video", "a.mp4", "--codec", "prores"], ["--video", "a.png"], ["--video", "a.mp4", "--duration", "4000"],
-            ["--video", "a.mp4", "--video", "b.mp4"],
+            ["--video", "a.mp4", "--video", "b.mp4"], ["--video", "a.mp4", "--duration", "100000000000000000000000"],
         ]
         for arguments in refused {
             #expect(movie(arguments) == nil, "\(arguments)")

@@ -77,7 +77,7 @@ final class MovieWriter {
         guard writer.status == .completed else {
             throw Failure("the movie didn't finish (\(writer.error?.localizedDescription ?? "unknown"))")
         }
-        try await Self.check(partialURL, frames: movie.frameCount)
+        try await Self.check(partialURL, frames: movie.frameCount, framesPerSecond: movie.framesPerSecond)
         if FileManager.default.fileExists(atPath: url.path) {
             _ = try FileManager.default.replaceItemAt(url, withItemAt: partialURL)
         } else {
@@ -153,9 +153,9 @@ final class MovieWriter {
         }
     }
 
-    /// Opens a finished movie and checks it holds `frames` video frames: read back to the end, so
-    /// a cut-off file fails (Foldscape's check).
-    nonisolated static func check(_ url: URL, frames: Int) async throws {
+    /// Opens a finished movie and checks it holds `frames` video frames lasting `frames ÷
+    /// framesPerSecond` seconds: read back to the end, so a cut-off file fails (Foldscape's check).
+    nonisolated static func check(_ url: URL, frames: Int, framesPerSecond: Int) async throws {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw Failure("the finished movie has no video track")
@@ -170,6 +170,11 @@ final class MovieWriter {
         }
         guard count == frames else {
             throw Failure("the finished movie holds \(count) of \(frames) frames")
+        }
+        let duration = try await asset.load(.duration).seconds
+        let expected = Double(frames) / Double(framesPerSecond)
+        guard abs(duration - expected) < 0.5 / Double(framesPerSecond) else {
+            throw Failure("the finished movie lasts \(duration) s instead of \(expected) s")
         }
     }
 }

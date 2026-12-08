@@ -55,8 +55,9 @@ struct Movie: Equatable {
     /// window draws them at Performance → Frame Rate's default.
     static let windowRate = 120
 
-    /// Whole frames: the duration times the frame rate, rounded to the nearest.
-    var frameCount: Int { Int((duration * Double(framesPerSecond)).rounded()) }
+    /// Whole frames: the duration times the frame rate, rounded to the nearest. Held below
+    /// Int's range, so an absurd duration is refused by `problem` rather than trapping.
+    var frameCount: Int { Int(min(duration * Double(framesPerSecond), Double(Int32.max)).rounded()) }
 
     /// The watch time at `frame` (fractional between frames, for the window lighting's in-between
     /// frames): `start` plus that many frames' worth of movie time at `speed`.
