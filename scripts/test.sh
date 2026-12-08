@@ -29,6 +29,8 @@
 #   switched off; the project uses Swift Testing only.
 # - Build products scattered outside build/: SwiftPM's scratch folder is build/spm (ignored by git).
 # - GPU suites timing each other: tests run one at a time (`--no-parallel`, below).
+# - A GPU failure with no record of what else was running: the first line printed (and of the log)
+#   gives the power source and any other Lepine or test run going.
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
@@ -79,7 +81,15 @@ fi
 # test at a time: suites sharing the GPU slow each other's passes, and PassTimerTests then saw tone
 # mapping take 35–650 µs instead of about 9 (5 of 30 full runs failed in parallel, 0 of 30 serial;
 # a full run takes about 19 s against 13).
-NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest --no-parallel "$@" >"$log" 2>&1
+# The conditions the run started in: GPU suites have failed now and then (docs/bugs.md, GPU
+# hangs), more often on days the Mac was on battery or another GPU program or test run was
+# going. Printed first and kept at the top of the log, so a failure can be set against them.
+power=$(pmset -g batt 2>/dev/null | sed -nE "1s/.*'(.*)'.*/\1/p")
+others=$(ps -Ao comm= | sed 's|.*/||' | grep -E '^(Lepine|swiftpm-testing-helper|xctest)$|PackageTests' | sort | uniq -c | awk '{printf "%s%s×%s", sep, $2, $1; sep=", "}')
+conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}"
+echo "$conditions"
+echo "$conditions" >"$log"
+NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest --no-parallel "$@" >>"$log" 2>&1
 status=$?
 
 # Swift Testing ends each run with a line such as

@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-08 (step 17b done; GPU hang bug plan agreed, not started)
-Last workflow retro: 2026-12-06
+Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -98,94 +98,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   not Metal 4, because it is better documented and Metal 4 adds nothing visible here (owner,
   2026-12-04).
 - M3 or later required; hardware ray tracing and MetalFX may be used freely (owner, 2026-12-04).
-- Lighting is image-based from Poly Haven's "Studio Small 09" (2k, CC0, committed), not lights
-  placed in code; plates and bridges rhodium-plated (silver) with gilt wheels (owner,
-  2026-12-05). Details and reasons: [materials-and-lighting.md](docs/features/materials-and-lighting.md).
-- Antialiasing: temporal in the window (not after MetalFX or Denoiser → None), supersampled at
-  16 points a pixel in stills, plus geometric specular antialiasing; on by default, Image →
-  Antialiasing to compare (owner approved the plan, 2026-12-06). Details:
-  [antialiasing.md](docs/features/antialiasing.md).
-- Ray-traced rubies are clear, with an estimated red fluorescence, colored to match Panerai
-  jewels; the studio-lit picture keeps them opaque (owner, 2026-12-06). Details:
-  [ruby.md](docs/features/ruby.md).
-- Machined finishes as a decorated 6497 (Côtes de Genève on bridges, perlage on the plate,
-  circular graining on the wheels), each switched in Movement → Finishes, all on by default (owner,
-  2026-12-05); drawn as grooves worked out per pixel, not textures. Details:
-  [finishes.md](docs/features/finishes.md).
-- Ray tracing: stills average 256 samples a pixel (7b-1); the window traces every pixel at full
-  resolution (paths a pixel: Performance → Ray Tracing Paths, below) and cleans up the grain by temporal accumulation by default, MetalFX's denoiser or
-  none being Lighting → Denoiser choices (MetalFX took 13 to 25 ms a frame and softened the picture);
-  `--ray-tracing off` and Lighting → Ray Tracing keep a non-ray-traced fallback (owner,
-  2026-12-05). How it works: [ray-tracing.md](docs/features/ray-tracing.md).
 - Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
   GPU it has, so it improves on faster GPUs without a code change; every effect stays a
   menu switch; Performance → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
-- Performance → Resolution Scaling: Off, Dynamic (default), 50%, 33%; Dynamic scales only when frames
-  fall under 75% of the chosen rate, never below half, paths first (owner, 2026-12-07: image
-  quality over a sustained 120 fps; [resolution-scaling.md](docs/features/resolution-scaling.md)).
-- Statistics read the Mac without `sudo`: IOReport (private, opened at run time, "–" if it
-  can't be read) for GPU watts and clock; no CPU watts (they read 0 on macOS 27 without an
-  Apple entitlement) and no temperatures (SMC keys differ by chip) (owner, 2026-12-07; step
-  14a-3). `powermetrics` stays the measuring reference.
-- Video export: Antikythera's encoder, each frame straight to it, 8-bit (HEVC too, since the
-  frames are 8-bit), tagged with the sRGB curve so players match the stills; ray-traced stills by
-  default; `--video` its own option sharing `--render`'s; `--speed` only the Time menu's speeds
-  (owner, 2026-12-08; step 17a, [video-export.md](docs/features/video-export.md)). In the app the
-  window holds still while a movie is written, rather than drawing a few frames a second (owner,
-  2026-12-08; step 17b).
-- Moving light: the whole studio turns about the movement's axis (turntable), not a new lamp;
-  off by default; once a minute on the wall clock (owner, 2026-12-07; step 15,
-  [moving-light.md](docs/features/moving-light.md)).
-- Window accumulation: still pixels average up to 1,024 frames; a moving part's whole turning
-  cylinder (not just what rays met), a camera move or a material change keeps a pixel at 32;
-  every traced ray tested exactly, about 0.35 ms full screen, over a cheaper approximate test
-  (owner, 2026-12-07; step 14b-2, [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
-- Performance → Ray Tracing Paths fills the GPU at every frame rate by default; One a Frame is the
-  way to save power (owner, 2026-12-06, step 12b). How it decides:
-  [performance.md](docs/features/performance.md), "How Fill the GPU decides".
-- Without ray tracing the picture should look as good as possible, because ray tracing ran the
-  fans: screen-space ambient occlusion (GTAO since step 13b-2, its reach set against ray-traced
-  tests), on by default with ray tracing off; ray tracing stays the
-  window's default (owner, 2026-12-06, after seeing the timings)
-  (step 7b-3; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
-- Without ray tracing, shadow maps (not hardware shadow rays: the low-power picture) of the
-  softbox and the two lamps, under the same Lighting → Lamp Shadows switch; checked against the
-  ray-traced picture only where it is exact (lamp shadows' place, polished reflections), since
-  its matte softbox shadows are too faint (owner, 2026-12-07; step 13b-1,
-  [cast-shadows.md](docs/features/cast-shadows.md), "Decisions"). They take away 40% of the
-  blocked light, not all, because full depth looked too dark (owner, 2026-12-07).
-- Ray-traced shadows of the studio's two bright lamps by lamp sampling (owner's choice,
-  2026-12-07), Lighting → Lamp Shadows on by default though 120 fps full screen doesn't hold on an
-  M4 Max, where Dynamic resolution scaling doesn't step in (owner, 2026-12-07); Lighting → Ray Tracing: Off, Shadows, Shadows and
-  Reflections (step 13a; [ray-tracing.md](docs/features/ray-tracing.md), "Decisions").
-- The movement modeled is the ETA 6497-2 (21,600 beats an hour), not the -1, because only the
-  -2's tooth counts are published; layout still from the -1 CAD model (owner, 2026-12-04).
-- Motion follows the real watch: the train and small-seconds hand step 6 times a second rather
-  than sweep; the balance swings as a sine of about 280°; the escapement acts only within ±22° of
-  the balance's center (half the 44° lift angle, the same for the -1 and the -2 per ETA) (from the
-  owner's research brief, written into the plan 2026-12-04). Details: `docs/plan.md`, step 5.
-
-- The escape wheel stands as far on as the pallet stones allow, found from their shapes for the
-  moment's fork angle (still a function of the time alone). The stones are set differently from
-  the CAD model so each beat is exactly half a tooth (step 5a; reasons in
-  [escapement.md](docs/features/escapement.md)).
-- Each beat's motion takes the 8.3 ms before the beat and ends on it, so whole seconds stay exact
-  (step 5a).
-- During the lift the fork points at the impulse pin, set at 1.262 mm (not the model's 1.04) so
-  it carries the fork exactly between the bankings; the horns are shaped to the pin's path
-  (step 5b; [balance.md](docs/features/balance.md)).
-- The Time menu (slow motion agreed 2026-12-05, 1/1000 to ×3600 and Paused 2026-12-07) is the
-  App's clock running at another speed from the moment chosen; Movement still only takes a time,
-  and real time is shown again on return ([speed.md](docs/features/speed.md)).
-- Measured numbers come from `scripts/measure-cad.py` (the GrabCAD model's VRML export), and
-  only numbers are copied into the code (step 3; motion works added in step 4a).
-- Dial layout: 12 o'clock towards the crown (+Y), small seconds at 6: the open-face pocket-watch
-  layout (owner, 2026-12-04). Breguet hour and minute hands (owner, 2026-12-04). The hands are
-  deep blued steel like the screws and hairspring (owner, 2026-12-06; they were a light blue so
-  they read against the dark background, owner, 2026-12-04).
-- Dial: ring (open center, default), full or none, so the motion works can stay in view; white
-  with Roman numerals and a railway track (owner, 2026-12-04). Details:
-  [dial.md](docs/features/dial.md).
+- Decisions about one feature are on its page in `docs/features/` ("Decisions"), with who
+  decided and when: read the pages for the areas a step touches. A new one goes there, not here.
 
 ### Rules a step in any area can break
 
@@ -390,6 +307,11 @@ Changes to how we work that aren't specific to this project, to copy back into
 - Docs for a step: record what the owner wished for or noticed after the merge, and the advice
   given, in the ideas, bugs or tweaks list before the session ends (`docs/howto.md`, "Project
   additions"). Could live in the shared wrap-up step instead.
+- When the owner raises a new idea, say which planned step or batch it fits before parking it in
+  ideas (`CLAUDE.md`, "Notes on the shared rules"). Belongs beside "Nothing outside the step gets
+  built".
+- `scripts/check-docs.py` fails when `state.md` grows past a size limit (here 28 KB), so the
+  state file can't quietly turn into a second set of feature pages.
 
 ## Where things are
 

@@ -86,7 +86,7 @@ optimized against 3 s unoptimized. Asserts stay on in both. When a test crashes,
 so and suggests `--debug`, whose crash report points at the exact line.
 
 The argument is passed to `swift test --filter`, a regular expression matched against
-`<Module>.<Suite>/<test>()`. On screen: each failed expectation and the summary line. Full output
+`<Module>.<Suite>/<test>()`. On screen: the conditions line (`docs/testing.md`), each failed expectation and the summary line. Full output
 in `build/test.log`; SwiftPM's build folder is `build/spm`. Exit code 0 only if the build
 succeeded, at least one test ran and all passed.
 

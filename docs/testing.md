@@ -14,6 +14,12 @@ mapping 7 to 13 µs (2026-12-07). The cost: about 19 s a full run against 13 (be
 the tests (a Lepine window left open fills it by default) still slows the passes, so close the app
 before a full run.
 
+Each run starts with a conditions line, also the first line of `build/test.log`, for example
+`Conditions: AC Power; other GPU programs or test runs: none`. It gives the power source and any
+other Lepine, `xctest` or `swiftpm-testing-helper` process running, so a GPU failure can be set
+against what else was on the Mac (the GPU-hang entry in `docs/bugs.md`). It sees only processes by
+those names: another project's app or a game using the GPU isn't listed.
+
 Tests are built optimized, with asserts kept: about 30 seconds for a full run, build included
 (`RepeatedRenderTests` takes 9 of them).
 `scripts/test.sh --debug` builds without optimization (about five minutes), for a crash report
