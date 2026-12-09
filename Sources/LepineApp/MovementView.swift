@@ -394,7 +394,8 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
                 if !timing.failed {
                     failureLog.logged.store(false, ordering: .relaxed)
                 } else if !failureLog.logged.exchange(true, ordering: .relaxed) {
-                    NSLog("Lepine: a frame failed on the GPU (not shown; logged once while it repeats)")
+                    NSLog("Lepine: a frame failed on the GPU (not shown; logged once while it repeats): %@",
+                          timing.failure ?? "no reason given")
                 }
                 mailbox?.post(timing)
                 budgetMailbox?.post(timing)

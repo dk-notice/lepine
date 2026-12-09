@@ -8,6 +8,9 @@
 #                                         (for a machine without a real GPU; none uses it now)
 #   scripts/test.sh --debug [<filter>]    build without optimization: slower tests, but a crash
 #                                         points at the exact line (options combine, any order)
+#   scripts/test.sh --validate [<filter>] run with Metal's API and shader validation: every GPU
+#                                         call and memory access checked, many times slower; its
+#                                         reports are counted and kept in the log
 #
 # Tests are built optimized (`-c release`): the geometry and rendering tests then take about 20 s
 # in all, build included, against about five minutes unoptimized, though a rebuild after a change
@@ -43,14 +46,16 @@ fi
 
 no_gpu=
 debug=
-while [ "$1" = --no-gpu ] || [ "$1" = --debug ]; do
+validate=
+while [ "$1" = --no-gpu ] || [ "$1" = --debug ] || [ "$1" = --validate ]; do
     [ "$1" = --no-gpu ] && no_gpu=1
     [ "$1" = --debug ] && debug=1
+    [ "$1" = --validate ] && validate=1
     shift
 done
 
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [--no-gpu] [--debug] [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [--debug] [--validate] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
@@ -89,8 +94,22 @@ others=$(ps -Ao comm= | sed 's|.*/||' | grep -E '^(Lepine|swiftpm-testing-helper
 conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}"
 echo "$conditions"
 echo "$conditions" >"$log"
+if [ -n "$validate" ]; then
+    # Metal's validation (Xcode's "Metal API Validation" and "Shader Validation"), switched on for
+    # the test process by environment. nslog: report each error and carry on, so one run counts
+    # them all rather than stopping at the first.
+    export MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=nslog MTL_DEBUG_LAYER_WARNING_MODE=nslog
+    export MTL_SHADER_VALIDATION=1
+fi
 NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest --no-parallel "$@" >>"$log" 2>&1
 status=$?
+if [ -n "$validate" ]; then
+    # Left out: the "enabled" banners, each encoder's "End Encoding Validation" heading and its
+    # "unused binding" notes (a value set that one shader doesn't read: harmless).
+    reports=$(grep -iE 'validation|MTLDebug|fault|invalid|out of bounds' "$log" |
+        grep -vciE 'Validation Enabled|End Encoding Validation|unused (fragment|vertex|compute|kernel) binding')
+    echo "Metal validation: $reports reports (grep -iE 'validation|MTLDebug' $log)."
+fi
 
 # Swift Testing ends each run with a line such as
 #   "✔ Test run with 12 tests in 3 suites passed after 0.031 seconds."

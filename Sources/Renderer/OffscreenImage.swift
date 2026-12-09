@@ -78,7 +78,7 @@ extension FrameRenderer {
                                              timingHandler: timingHandler)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
         if let error = commandBuffers.lazy.compactMap(\.error).first {
-            throw RendererError.gpuFailed(error.localizedDescription)
+            throw RendererError.gpuFailed(GPUFailure.describe(error))
         }
 
         var bytes = [UInt8](repeating: 0, count: width * height * 4)

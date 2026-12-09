@@ -12,14 +12,19 @@ public struct FrameTiming: Sendable, Equatable {
     /// Whether any of the frame's command buffers failed on the GPU (a hang stopped by the
     /// system's watchdog, say): the frame wasn't shown, and its times may be cut short.
     public var failed: Bool
+    /// What failed, for the log: the kind and the passes it reached (`GPUFailure`); nil when
+    /// nothing did.
+    public var failure: String?
     /// Ray-traced paths dropped because they came out infinite or not-a-number, or would have
     /// traced a ray that isn't traceable (`traceStudioLight`); 0 for a frame that traces none.
     public var badPaths: Int
 
-    public init(gpuTime: Double, passes: [GPUPass: Double] = [:], failed: Bool = false, badPaths: Int = 0) {
+    public init(gpuTime: Double, passes: [GPUPass: Double] = [:], failed: Bool = false, failure: String? = nil,
+                badPaths: Int = 0) {
         self.gpuTime = gpuTime
         self.passes = passes
-        self.failed = failed
+        self.failed = failed || failure != nil
+        self.failure = failure
         self.badPaths = badPaths
     }
 

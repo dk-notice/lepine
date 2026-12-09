@@ -35,7 +35,7 @@ final class SceneAccelerationStructures {
             descriptor.geometryDescriptors = [geometry]
             return descriptor
         }
-        guard let commandBuffer = queue.makeCommandBuffer(),
+        guard let commandBuffer = queue.makeReportingCommandBuffer(),
               let encoder = commandBuffer.makeAccelerationStructureCommandEncoder() else {
             throw RendererError.setupFailed("acceleration structure encoder")
         }
@@ -58,7 +58,7 @@ final class SceneAccelerationStructures {
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         if let error = commandBuffer.error {
-            throw RendererError.gpuFailed(error.localizedDescription)
+            throw RendererError.gpuFailed(GPUFailure.describe(error))
         }
 
         let references = meshes.map { MeshReference(vertices: $0.vertices.gpuAddress, indices: $0.indices.gpuAddress) }
