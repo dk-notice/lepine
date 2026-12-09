@@ -125,6 +125,26 @@ import simd
         #expect(try waitFor(SIMD2(86, 64)) != nil)
     }
 
+    /// After a frame fails on the GPU the next starts with a new scaler and no past: the window
+    /// once aborted in MetalFX's scaler right after a failed frame (`FrameHistory.startAfreshIfAFrameFailed`).
+    @Test func aFailedFrameGetsAFreshScaler() throws {
+        let device = try FrameRenderer().device
+        let history = FrameHistory()
+        let (input, output) = (SIMD2(128, 96), SIMD2(256, 192))
+        let before = try #require(try history.scaler(input: input, output: output, device: device))
+        history.record(viewProjection: matrix_identity_float4x4, transforms: [], meshes: [], materials: [],
+                       lightTurn: 0, identities: [], size: input, lighting: .live(.accumulation), antialiased: true)
+        history.startAfreshIfAFrameFailed()
+        #expect(try history.scaler(input: input, output: output, device: device) === before,
+                "no failure: the same scaler")
+
+        history.gpuFailure.record()
+        history.startAfreshIfAFrameFailed()
+        #expect(try history.scaler(input: input, output: output, device: device) !== before)
+        #expect(history.previousFrame(size: input, identities: [], lighting: .live(.accumulation),
+                                      antialiased: true) == nil)
+    }
+
     // MARK: - Scenes and measurements
 
     /// The floor under a roof over half of it (the roof above the camera, out of view), and a

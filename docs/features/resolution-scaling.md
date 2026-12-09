@@ -93,6 +93,8 @@ Fill the GPU as usual, judged at the traced size.
   - A new scale starts the history again.
   - `tracedSize` never asks MetalFX for more than 3×.
   - A window makes its scalers in the background, keeping the last one meanwhile.
+  - After a frame fails on the GPU, the next gets a new scaler and starts its history again
+    (`aFailedFrameGetsAFreshScaler`).
 - `ResolutionBudgetTests`, with made-up GPU times and frames drawn only as fast as that GPU
   finishes them:
   - stays at full size at 88% of 120 fps (the M4 Max case below);
@@ -145,6 +147,13 @@ Fill the GPU as usual, judged at the traced size.
   every 30 s before scaling again.
 - With the control channel's `samples` fixed above one, Dynamic never scales: it judges at one
   path only.
+- **A crash in MetalFX after a failed GPU frame is guarded, not proven fixed.** Once (2026-12-07)
+  the window aborted inside the scaler's Neural Engine step right after a frame failed on the
+  GPU; see `docs/bugs.md`. Frames already queued when the failure is reported still use the old
+  scaler. Making the new one takes about 145 ms, and the window traces at full size meanwhile;
+  with MetalFX's denoiser, its remaking stalls one frame for 120 to 340 ms. The test sets the
+  failure by hand (a command buffer can't be made to fail on purpose): that `renderFrame`
+  records it and starts afresh was checked by reading the code.
 
 ## Decisions
 
@@ -162,5 +171,9 @@ Fill the GPU as usual, judged at the traced size.
   images. Making a scaler stalls a frame, so the window makes it in the background. Foldscape's
   `PreviewSize` gave the idea of fixed steps judged from frame times; its code wasn't reused,
   because it remakes MetalFX's denoiser on the frame.
+- **A new scaler after a failed frame** (light session, 2026-12-07): when any of a window
+  frame's command buffers fails, the next live frame drops MetalFX's scaler and denoiser and
+  its history (`FrameHistory.startAfreshIfAFrameFailed`). Why: the one abort in MetalFX's scaler
+  came right after a failed frame, inside Apple's code, where Lepine can't catch it.
 - **Paths go before pixels** (step 14a, as planned): Dynamic judges only at one path and holds
   the paths at one while it scales.

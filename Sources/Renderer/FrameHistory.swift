@@ -80,6 +80,23 @@ public final class FrameHistory {
         previous = nil
     }
 
+    /// Set by the GPU's completion handler, on Metal's thread, when one of this history's frames
+    /// failed (a hang stopped by the system's watchdog).
+    let gpuFailure = GPUFailure()
+
+    /// After a frame failed on the GPU, drops MetalFX's scaler and denoiser and forgets the past,
+    /// so the next frame starts with fresh ones. Why: on 2026-12-07 the window aborted inside
+    /// MetalFX's scaler, in its Neural Engine step ("ANE inference operation failed", an
+    /// assertion in Apple's MPSGraph, not an error Lepine can catch), right after a failed frame;
+    /// the scaler kept the failed frame's history. Called before each live frame is encoded.
+    func startAfreshIfAFrameFailed() {
+        guard gpuFailure.take() else { return }
+        previous = nil
+        scaler = nil
+        metalFX = nil
+        pendingSize = nil
+    }
+
     /// The MetalFX denoiser for this size, or nil while the window is being resized. Making one
     /// takes 120 to 340 ms on an M4 Max (2560 × 1600 to 4080 × 2422, one-off, step 7b-2), so
     /// after a size change it is made only once the size has held for `settleFrames`; until
@@ -159,6 +176,17 @@ public final class FrameHistory {
         }
         return result
     }
+}
+
+/// Whether a window frame failed on the GPU since `FrameHistory` last looked: set on Metal's
+/// thread, taken on the frame's.
+final class GPUFailure: Sendable {
+    private let failed = Atomic<Bool>(false)
+
+    func record() { failed.store(true, ordering: .relaxed) }
+
+    /// Whether one failed, clearing it.
+    func take() -> Bool { failed.exchange(false, ordering: .relaxed) }
 }
 
 /// One MetalFX scaler being made on another thread for `FrameHistory`: what is asked for, and
