@@ -39,12 +39,17 @@
 #   GPU with it (docs/bugs.md, GPU hangs).
 
 # The lock: the script runs itself again under lockf(1), which holds the file locked until it
-# ends. Exit code 75 (EX_TEMPFAIL) from the first try means another run holds it.
+# ends. Exit code 75 (EX_TEMPFAIL) from the first try means another run holds it; 71 to 74, that
+# lockf couldn't use the file (it then never started the tests, so they ran nowhere).
 gpu_lock=/tmp/gpu-test-run.lock
 if [ -z "$GPU_TEST_LOCK_HELD" ]; then
     export GPU_TEST_LOCK_HELD=1
     lockf -s -t 0 "$gpu_lock" "$0" "$@"
     lock_status=$?
+    if [ $lock_status -ge 71 ] && [ $lock_status -le 74 ]; then
+        echo "Couldn't lock $gpu_lock (lockf exit $lock_status); remove it if another user owns it." >&2
+        exit 1
+    fi
     if [ $lock_status -ne 75 ]; then exit $lock_status; fi
     echo "Waiting for another GPU test run on this Mac to finish ($gpu_lock)…"
     exec lockf -s "$gpu_lock" "$0" "$@"

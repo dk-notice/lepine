@@ -6,10 +6,12 @@ Now and then the GPU fails a frame: macOS stops the work and reports "Caused GPU
 "Impacting Interactivity" or a page fault (`docs/bugs.md`, "GPU hangs"). Lepine then:
 
 - **Says where it failed.** The error names the kind of failure and each pass Metal reports as
-  faulted, affected or not started, e.g. `The GPU couldn't finish the frame: page fault (a read
+  faulted, affected, not started or unknown (by its encoder's label), e.g. `The GPU couldn't finish the frame: page fault (a read
   outside memory the GPU may use); faulted: Ray tracing; not started: Tone mapping`.
 - **Draws a still or video frame again**, up to twice, after the GPU's queue has emptied: for
-  `--render`, `--video`, File → Export Video… and the control channel's `still`. Each retry is
+  `--render`, `--video`, File → Export Video… (its trial frames too) and the control channel's
+  `still`. A failed window-lighting frame's history is marked failed at once, so the retry starts it
+  afresh. Each retry is
   logged (`Lepine: a picture failed on the GPU (…); drawing it again (1 of 2)`); a third failure
   is reported as before.
 - **Starts a window's history afresh** after a failed window frame: the next frame gets a new
@@ -28,8 +30,9 @@ scripts/soak.sh                                  # 10 runs of RepeatedRenderTest
 scripts/soak.sh 30 all                           # 30 full test runs
 ```
 
-`soak.sh` writes `build/soak/<date-time>/summary.txt`, and for each failed run its test log and
-macOS's GPU log lines from the run. Close Lepine first: it fills the GPU by default.
+`soak.sh` first builds with one run it doesn't count, then writes
+`build/soak/<date-time>/summary.txt`, and for each failed run `run-N.log` (its test log) and
+`run-N-system.log` (macOS's GPU log lines from the run). Close Lepine first: it fills the GPU by default.
 
 Every `scripts/test.sh` run (and so every soak run) starts with a conditions line:
 `Conditions: AC Power; other GPU programs or test runs: none; up 6 h, GPU restarts since: 0`.
@@ -42,7 +45,8 @@ Every `scripts/test.sh` run (and so every soak run) starts with a conditions lin
   `MTLCommandQueue.makeReportingCommandBuffer()`, which sets
   `MTLCommandBufferDescriptor.errorOptions = .encoderExecutionStatus`. When one fails, Metal puts
   each encoder's state in the error (`MTLCommandBufferEncoderInfoErrorKey`), and `GPUFailure`
-  writes it out by the encoders' labels (`GPUPass.label`). Window frames carry it in
+  writes it out by the encoders' labels (`GPUPass.label`, and a few of their own, such as
+  "Still supersampling"; "unlabeled" for one without). Window frames carry it in
   `FrameTiming.failure`.
 - **Drawn again.** `GPURetry.draw` catches `RendererError.gpuFailed` only, waits for the queue to
   empty (`FrameRenderer.waitUntilIdle`) and draws again. It wraps `RenderCommand.frame`, the one
@@ -51,8 +55,8 @@ Every `scripts/test.sh` run (and so every soak run) starts with a conditions lin
 - **The control channel's still** now waits for the window's frames still on the GPU before it
   traces, as a movie does: a still tracing beside a window frame once failed with it (step 17b).
 - **The lock.** `scripts/test.sh` runs itself again under `lockf(1)` on `/tmp/gpu-test-run.lock`;
-  a second run prints `Waiting for another GPU test run on this Mac to finish` and starts when the
-  first ends. Another project gets the same protection by adding the same lines to its own test
+  a second run prints `Waiting for another GPU test run on this Mac to finish (/tmp/gpu-test-run.lock)…`
+  and starts when the first ends; if `lockf` can't use the file, the run stops with a message. Another project gets the same protection by adding the same lines to its own test
   script.
 
 ## Files
@@ -90,7 +94,8 @@ Every `scripts/test.sh` run (and so every soak run) starts with a conditions lin
 
 ## Known limits
 
-- A retry hides a failure from whoever made the still; only the log shows it.
+- A retry hides a failure from whoever made the still; only the log shows it. A retried trial
+  frame of the export sheet counts its failed try in the time estimate, making it too long.
 - A window frame isn't drawn again: it is dropped and the next one drawn.
 - The lock works only between scripts that use it.
 

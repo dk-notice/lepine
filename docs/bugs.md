@@ -55,7 +55,7 @@ bugs: they are under "Known limits" on the feature's page in
   24 s full-screen stills beside the window. Metal's validation found no error of ours. macOS's
   four GPU restart reports for Lepine (2026-12-06, `/Library/Logs/DiagnosticReports/gpuEvent-*`)
   all give "CDM Kill timeout": the system tried to stop Lepine's compute work and it didn't stop in
-  time. Best guess: the GPU gets into a bad state after restarts or long uptime (and other programs'
+  time. Best guess: the GPU gets into a bad state after GPU restarts or long uptime (and other programs'
   GPU work, unrecorded then, may have set it off); a fault of ours that only that state shows can't
   be ruled out. Not proven either way: the fault couldn't be made to happen.
 

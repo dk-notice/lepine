@@ -22,14 +22,14 @@ summary=$out/summary.txt
 echo "Soak: $runs runs of $filter, started $(date '+%Y-%m-%d %H:%M:%S')" | tee "$summary"
 
 # The build is done once, by a first run that isn't counted (it would time the compiler too).
-scripts/test.sh $filter_arg >/dev/null 2>&1
+scripts/test.sh ${filter_arg:+"$filter_arg"} >/dev/null 2>&1
 
 failed=0
 began=$(date +%s)
 i=1
 while [ "$i" -le "$runs" ]; do
     start=$(date '+%Y-%m-%d %H:%M:%S')
-    result=$(scripts/test.sh $filter_arg 2>&1)
+    result=$(scripts/test.sh ${filter_arg:+"$filter_arg"} 2>&1)
     status=$?
     conditions=$(printf '%s\n' "$result" | head -n 1 | sed 's/^Conditions: //')
     if [ $status -eq 0 ]; then

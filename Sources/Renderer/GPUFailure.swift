@@ -27,7 +27,7 @@ enum GPUFailure {
     /// The failure's kind, by Metal's code, with its own words for anything else.
     private static func kind(of error: NSError) -> String {
         guard error.domain == MTLCommandBufferErrorDomain,
-              let code = MTLCommandBufferError.Code(rawValue: UInt(error.code)) else {
+              let raw = UInt(exactly: error.code), let code = MTLCommandBufferError.Code(rawValue: raw) else {
             return error.localizedDescription
         }
         switch code {

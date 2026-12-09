@@ -18,7 +18,7 @@ enum GPURetry {
                 return try draw()
             } catch RendererError.gpuFailed(let reason) where tries < retries {
                 tries += 1
-                NSLog("Lepine: a picture failed on the GPU (%@); drawing it again (%d of %d)", reason, tries, retries)
+                NSLog("Lepine: a picture failed on the GPU (%@); drawing it again (%ld of %ld)", reason, tries, retries)
                 settle()
             }
         }
