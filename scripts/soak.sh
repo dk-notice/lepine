@@ -3,6 +3,7 @@
 # hundreds or thousands of frames, as the GPU hangs (docs/bugs.md). Not part of the normal run.
 #
 #   scripts/soak.sh [<runs>] [<filter>]   default: 10 runs of RepeatedRenderTests
+#   scripts/soak.sh 10 all                 10 full test runs
 #
 # Each run goes through scripts/test.sh (so it takes the GPU-test lock and prints its
 # conditions line). Results go in build/soak/<date-time>/: summary.txt, and for each failed run
@@ -12,20 +13,23 @@
 cd "$(dirname "$0")/.." || exit 1
 runs=${1:-10}
 filter=${2:-RepeatedRenderTests}
+# test.sh takes no filter for a full run.
+filter_arg=$filter
+[ "$filter" = all ] && filter_arg=
 out=build/soak/$(date +%Y-%m-%d-%H%M%S)
 mkdir -p "$out"
 summary=$out/summary.txt
 echo "Soak: $runs runs of $filter, started $(date '+%Y-%m-%d %H:%M:%S')" | tee "$summary"
 
 # The build is done once, by a first run that isn't counted (it would time the compiler too).
-scripts/test.sh "$filter" >/dev/null 2>&1
+scripts/test.sh $filter_arg >/dev/null 2>&1
 
 failed=0
 began=$(date +%s)
 i=1
 while [ "$i" -le "$runs" ]; do
     start=$(date '+%Y-%m-%d %H:%M:%S')
-    result=$(scripts/test.sh "$filter" 2>&1)
+    result=$(scripts/test.sh $filter_arg 2>&1)
     status=$?
     conditions=$(printf '%s\n' "$result" | head -n 1 | sed 's/^Conditions: //')
     if [ $status -eq 0 ]; then
