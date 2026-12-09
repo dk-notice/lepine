@@ -110,15 +110,16 @@ enum RenderCommand {
     }
 
     /// One frame of `options` at `time` seen from `view`, through `history` for a window lighting:
-    /// the one place a still and a video frame (`Movie`) are drawn, so they match.
+    /// the one place a still and a video frame (`Movie`) are drawn, so they match. Drawn again if
+    /// it fails on the GPU (`GPURetry`).
     static func frame(_ options: Options, at time: WatchTime, view: OrbitCamera, history: FrameHistory?,
                       renderer: FrameRenderer, scene: MovementScene) throws -> OffscreenImage {
-        try renderer.renderOffscreen(
+        try GPURetry.draw(settle: renderer.waitUntilIdle) { try renderer.renderOffscreen(
             scene.scene(at: time, camera: view.camera(aperture: options.aperture), dial: options.dial,
                         showsFrame: options.showsFrame, finishes: options.finishes, lightTurn: options.lightTurn),
             width: options.width, height: options.height, lighting: options.lighting,
             antialiasing: options.antialiasing, history: history, liveScale: options.liveScale,
-            effects: options.effects)
+            effects: options.effects) }
     }
 
     static func parse(_ arguments: [String]) -> Options? {

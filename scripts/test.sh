@@ -106,7 +106,16 @@ fi
 # going. Printed first and kept at the top of the log, so a failure can be set against them.
 power=$(pmset -g batt 2>/dev/null | sed -nE "1s/.*'(.*)'.*/\1/p")
 others=$(ps -Ao comm= | sed 's|.*/||' | grep -E '^(Lepine|swiftpm-testing-helper|xctest)$|PackageTests' | sort | uniq -c | awk '{printf "%s%s×%s", sep, $2, $1; sep=", "}')
-conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}"
+# How long the Mac has been up, and the GPU restarts macOS has recorded since it started (its
+# gpuEvent reports): before a restart on 2026-12-08, after about 14 days up, these failures were
+# common; after it, none in hours of runs (docs/bugs.md).
+boot=$(sysctl -n kern.boottime | sed -E 's/^\{ sec = ([0-9]+).*/\1/')
+up_hours=$(( ($(date +%s) - boot) / 3600 ))
+restarts=0
+for report in /Library/Logs/DiagnosticReports/gpuEvent-*.ips; do
+    [ -f "$report" ] && [ "$(stat -f %m "$report")" -gt "$boot" ] && restarts=$((restarts + 1))
+done
+conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}; up ${up_hours} h, GPU restarts since: $restarts"
 echo "$conditions"
 echo "$conditions" >"$log"
 if [ -n "$validate" ]; then

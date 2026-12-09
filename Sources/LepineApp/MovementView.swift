@@ -332,11 +332,15 @@ final class WindowRenderer: NSObject, MTKViewDelegate {
         guard let view, let time = lastPosedTime else { throw ControlError("no frame drawn yet") }
         let still: Lighting = if case .live = lighting { .rayTraced(samplesPerPixel: samplesPerPixel) } else { lighting }
         let size = view.drawableSize
-        return try renderer.renderOffscreen(
-            scene.scene(at: time, camera: camera.camera(aperture: aperture), dial: dial, showsFrame: showsFrame,
-                        finishes: finishes, lightTurn: lastLightTurn),
-            width: Int(size.width), height: Int(size.height), lighting: still, antialiasing: antialiasing,
-            effects: effects)
+        let picture = scene.scene(at: time, camera: camera.camera(aperture: aperture), dial: dial,
+                                  showsFrame: showsFrame, finishes: finishes, lightTurn: lastLightTurn)
+        // The window's frames still on the GPU finish first: a still tracing beside one failed
+        // with it (docs/bugs.md, GPU hangs; movies wait the same way, `VideoExport`).
+        renderer.waitUntilIdle()
+        return try GPURetry.draw(settle: renderer.waitUntilIdle) {
+            try renderer.renderOffscreen(picture, width: Int(size.width), height: Int(size.height), lighting: still,
+                                         antialiasing: antialiasing, effects: effects)
+        }
     }
 
     /// What a movie exported from this window starts from (step 17b): the last frame's moment,
