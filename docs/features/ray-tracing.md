@@ -461,8 +461,9 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   the new size settles.
 - A window frame whose GPU work fails still counts as the last frame: the next reads unwritten
   history, which fades out over about 32 frames.
-- Now and then a ray-traced frame still fails with a GPU hang, cause unknown (`docs/bugs.md`):
-  about one in 6,600 stills since the fix below, and seen in the window before it. The window
+- Now and then a ray-traced frame may fail with a GPU hang, most likely when the Mac's GPU is in a
+  bad state ([gpu-failures.md](gpu-failures.md), "Cause"): about one in 6,600 stills since the fix
+  below, none in about 100,000 after a restart, and seen in the window before it. The window
   counts them while it measures and logs them then or while Fill the GPU chooses the paths
   (`failed` over the control channel).
 - Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).

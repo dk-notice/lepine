@@ -3,7 +3,7 @@
 ## What it does
 
 Now and then the GPU fails a frame: macOS stops the work and reports "Caused GPU Hang Error",
-"Impacting Interactivity" or a page fault (`docs/bugs.md`, "GPU hangs"). Lepine then:
+"Impacting Interactivity" or a page fault (why: "Cause", below). Lepine then:
 
 - **Says where it failed.** The error names the kind of failure and each pass Metal reports as
   faulted, affected, not started or unknown (by its encoder's label), e.g. `The GPU couldn't finish the frame: page fault (a read
@@ -38,6 +38,36 @@ Every `scripts/test.sh` run (and so every soak run) starts with a conditions lin
 `Conditions: AC Power; other GPU programs or test runs: none; up 6 h, GPU restarts since: 0`.
 "Up" is the time since the Mac started; "GPU restarts" counts macOS's `gpuEvent` reports in
 `/Library/Logs/DiagnosticReports` since then.
+
+## Cause
+
+Most likely the Mac, not Lepine (owner, 2026-12-09). From 2026-12-06 to 2026-12-08 failures
+were common: about half of all full `scripts/test.sh` runs, and `RepeatedRenderTests` alone 4 of 4
+one afternoon after 0 of 6 that morning, with unchanged code; in the window, 3 in about 8 minutes
+once. The Mac had then been up about 14 days, through many GPU restarts during development, and
+its graphics had slowed down generally, not only in Lepine. After a restart on 2026-12-08 no
+failure happened at all in about 100,000 stills and 52 full test runs, on the new code or on
+`main` without it ("How it was checked"), and Metal's validation found no error of ours.
+
+macOS's GPU restart reports for Lepine from that time
+(`/Library/Logs/DiagnosticReports/gpuEvent-*`) all give "CDM Kill timeout": the system tried to
+stop Lepine's ray tracing and it didn't stop in time. Lepine's long tracing batches (about 90 ms
+at 4080 × 2422 against 6 ms for a window frame) are likely the first work to hit that limit once
+the GPU is slow.
+
+Fixed earlier, a real fault of ours: a still's surface pass overlapping the last batch's tracing
+(the CPU now waits: [ray-tracing.md](ray-tracing.md), "Decisions"; guarded by
+`RepeatedRenderTests`).
+
+**If failures come back,** look at the test run's conditions line (uptime and GPU restarts since
+boot) and run `scripts/soak.sh 10 all` to see which pass the failures name.
+- Long after a restart, or after GPU restarts: restart the Mac.
+- Soon after a restart: treat it as a bug in Lepine. Run `scripts/test.sh --validate` in a soak,
+  then try these, each measured with soaks before and after: shorter tracing dispatches for large
+  stills; the CPU waiting after every batch (`RayTracedLighting.encode`); keeping the instance
+  descriptor buffer alive until the frame finishes (`SceneAccelerationStructures.encodeFrame`
+  drops it when encoding ends, and Metal's documentation doesn't say whether a command buffer keeps
+  it). If none helps, write a small reproduction for Apple.
 
 ## How it works
 
@@ -94,6 +124,7 @@ Every `scripts/test.sh` run (and so every soak run) starts with a conditions lin
 
 ## Known limits
 
+- The cause isn't proven: the failures couldn't be made to happen after the restart ("Cause").
 - A retry hides a failure from whoever made the still; only the log shows it. A retried trial
   frame of the export sheet counts its failed try in the time estimate, making it too long.
 - A window frame isn't drawn again: it is dropped and the next one drawn.

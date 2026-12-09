@@ -18,7 +18,7 @@ Each run starts with a conditions line, also the first line of `build/test.log`,
 `Conditions: AC Power; other GPU programs or test runs: none; up 6 h, GPU restarts since: 0`. It
 gives the power source, any other Lepine, `xctest` or `swiftpm-testing-helper` process running,
 the hours since the Mac started and the GPU restarts macOS has recorded since, so a GPU failure
-can be set against what else was on the Mac (the GPU-hang entry in `docs/bugs.md`). It sees only
+can be set against what else was on the Mac ([gpu-failures.md](features/gpu-failures.md), "Cause"). It sees only
 processes by those names: another project's app or a game using the GPU isn't listed.
 
 A run holds a lock (`/tmp/gpu-test-run.lock`) until it ends: a second run, from this project or

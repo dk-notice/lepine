@@ -180,12 +180,5 @@ calibre code was built in step 6d; a second calibre and the Movement menu wait i
 ## Testing in this project
 
 - Tests use Swift Testing (`import Testing`), not XCTest.
-- **A GPU suite fails in a full run (until the GPU-hang bug in `docs/bugs.md` is fixed; owner,
-  2026-12-08).** If the step didn't change what that suite draws, run that suite alone once. If it
-  passes, add one line (date, test, result, the run's conditions line) to the GPU-hang entry and
-  carry on: don't repeat full runs to get a clean one. If the step changed what it draws, a
-  failure is the step's. If it didn't and the suite fails alone too, log it the same way and ask
-  the owner before merging: `main` is pushed only after a passing run. Delete this rule when that
-  bug is fixed.
 - No CI (owner, 2026-12-05): GitHub's Macs are slow, virtual and have no real GPU, so CI ran only
   part of the tests (`--no-gpu`) and made each step wait for it. CI ran from step 6b-2 until then.

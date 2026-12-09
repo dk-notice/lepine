@@ -356,7 +356,7 @@ control channel, sets the count instead.
 - Two runs showed frames not shown with nothing in front of the window, one in each of the two
   measuring sessions (about 10 and 15 minutes of runs): 809 in a 15 s run of the plain studio
   light at 120 fps (taken again: 0), and 190 in the soak's second minute. The system log couldn't be read from the measuring session, so whether
-  these were the GPU hangs in [bugs.md](../bugs.md) is not known.
+  these were GPU hangs ([gpu-failures.md](gpu-failures.md)) is not known.
 - The numbers are this Mac's. A smaller or larger GPU, or a smaller window, changes every row.
 - `powermetrics` samples once a second, so a run's watts are the mean of 13–15 samples, and
   differ by a few watts from session to session (the default mode at 60 fps: 12.2 W at 1292 MHz
