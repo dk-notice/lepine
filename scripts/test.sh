@@ -34,6 +34,21 @@
 # - GPU suites timing each other: tests run one at a time (`--no-parallel`, below).
 # - A GPU failure with no record of what else was running: the first line printed (and of the log)
 #   gives the power source and any other Lepine or test run going.
+# - Two projects' GPU tests at once on one Mac: each run holds a lock on a file shared by every
+#   project using this line (below), so a second run waits for the first rather than sharing the
+#   GPU with it (docs/bugs.md, GPU hangs).
+
+# The lock: the script runs itself again under lockf(1), which holds the file locked until it
+# ends. Exit code 75 (EX_TEMPFAIL) from the first try means another run holds it.
+gpu_lock=/tmp/gpu-test-run.lock
+if [ -z "$GPU_TEST_LOCK_HELD" ]; then
+    export GPU_TEST_LOCK_HELD=1
+    lockf -s -t 0 "$gpu_lock" "$0" "$@"
+    lock_status=$?
+    if [ $lock_status -ne 75 ]; then exit $lock_status; fi
+    echo "Waiting for another GPU test run on this Mac to finish ($gpu_lock)…"
+    exec lockf -s "$gpu_lock" "$0" "$@"
+fi
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
