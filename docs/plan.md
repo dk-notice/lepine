@@ -548,6 +548,15 @@ battery; Performance → Frame Rate (11a) covers it by hand.
 - **Seeing how it works:** stepping a beat at a time while paused (speeds and pause: step 13c); an escapement
   close-up with each phase named (needs the stepping), with click to focus; part labels on
   hover; exploded view; cutaway. The tick sound is small enough for a `/light-step`.
+  - Exploded view (owner, 2026-12-09): model it on antikythera's step 19a
+    (`dk-notice/antikythera`, `docs/features/exploded-view.md`, `ExplodedView.swift`): its
+    controls (menu item easing apart over a second, slider, control-channel `explode`,
+    `--explode 1` for stills and `0:1` for movies) and its tests, above all "no part passes
+    another" (its open bug: the case stays while the Main Plate moves through it). Differently
+    from it: the six named groups in `docs/ideas.md`, not layers found from depth (that gives
+    every wheel its own layer), and no stretched parts (a watch's arbors are part of their
+    wheels; jewels and screws go with their plate or bridge). Check the lighting first on a
+    taller scene: shadow-map sharpness and smearing while parts move (guesses, not measured).
 - **The watch itself:** case, crystal and crown with an opening case back (first: winding needs a
   crown); the mainspring running down; winding and hand-setting by the crown with the mechanism
   moving.
