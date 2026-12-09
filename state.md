@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-08 (step 17b done; GPU hang bug plan agreed, not started)
+Updated: 2026-12-09 (GPU-hang bug session: diagnostics and safety net merged, cause not found)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -54,22 +54,19 @@ Keeping it short without losing anything:
   ([video-export.md](docs/features/video-export.md)); neither yet tried by the owner. Next: 17c,
   the batch-end checks and `v1.2` (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
   [performance.md](docs/features/performance.md).
-- Open faults: a ray-traced still came out 1.8% too light in its shadows about 1 time in 60,
-  and hung the GPU about 1 in 150, when a surface pass overlapped the last batch's tracing:
-  fixed (the CPU waits), guarded by `RepeatedRenderTests`. GPU hangs remain: one in about
-  6,600 stills, but on 2026-12-07 a full test run hung in some GPU test about half the time,
-  with or without step 13a, and during step 14a `RepeatedRenderTests` alone failed 4 of 4 runs
-  on `main` too; a failed run is run again. **Next session (owner, 2026-12-08): the GPU hang bug,
-  before step 17c**, by the plan in `docs/bugs.md` ("GPU hangs while drawing ray-traced frames",
-  "Plan"): sub-step A (diagnostics) first, then stop for the owner. New lead: another Metal
-  project's tests and app ran on this Mac during many failing runs. Close
-  Lepine before measuring: it fills the GPU by default. Tests run one at a time
-  ([testing.md](docs/testing.md#running-them)). A measurement that sees a failed frame or a bad
-  path is taken again ([performance.md](docs/features/performance.md)).
-- The MetalFX crash after a failed GPU frame (`docs/bugs.md`): a guard (a new scaler after a
-  failed frame) waits on branch `light-2026-12-07`, reviewed, not merged: every full test run on
-  2026-12-07 failed on GPU hangs, `main` too. The owner chose to wait (2026-12-07); merge it after
-  a passing full run if the crash comes back, or in any later session.
+- GPU hangs (`docs/bugs.md`): the bug session (2026-12-09) found **no failure at all** since the
+  Mac restarted on 2026-12-08 after about 14 days up (about 100,000 stills, 52 full runs, quiet and
+  busy, this branch and `main`), so the cause wasn't found; best guess, a bad GPU state after GPU
+  restarts or long uptime. In place: failures name their pass, failed stills and video frames are
+  drawn again, a window starts afresh after a failed frame (the MetalFX guard from
+  `light-2026-12-07`, merged; the MetalFX crash entry stays open, not reproduced), and the
+  conditions line gives the uptime and GPU restarts since boot
+  ([gpu-failures.md](docs/features/gpu-failures.md)). When it comes back: the "Next" in its
+  `docs/bugs.md` entry. Not yet decided with the owner: whether to shorten
+  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` (the plan said after the fix; the
+  bug isn't fixed). Close Lepine before measuring: it fills the GPU by default. Tests run one at a
+  time ([testing.md](docs/testing.md#running-them)), and a run waits for another project's run
+  holding the GPU-test lock. Next: step 17c (`docs/plan.md`).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
@@ -219,6 +216,10 @@ elsewhere, each with the test that guards it. -->
   `PassTimer.swift`, with a `GPUPass` of its own, or the control channel's pass times leave it
   out. Not guarded by a test (`PassTimerTests` checks the passes that exist). MetalFX's scaler
   and denoiser make their own encoders, so they are in no pass (step 14a).
+- Every command buffer comes from `makeReportingCommandBuffer()` (`GPUFailure.swift`), or a GPU
+  failure in it can't name its pass. Not guarded by a test (`GPUFailureTests` checks the helper
+  only). A still or video frame is drawn through `RenderCommand.frame` or `renderStill`, which
+  retry a GPU failure (`GPURetry`); a new way to draw one should too.
 - A new menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
@@ -310,6 +311,9 @@ Changes to how we work that aren't specific to this project, to copy back into
 - When the owner raises a new idea, say which planned step or batch it fits before parking it in
   ideas (`CLAUDE.md`, "Notes on the shared rules"). Belongs beside "Nothing outside the step gets
   built".
+- A lock in the test script (`lockf` on a shared file in `/tmp`) so two projects' GPU test runs
+  on one Mac wait for each other, and a soak script that repeats a suite and counts failed runs
+  (`docs/features/gpu-failures.md`). For projects with GPU tests.
 - `scripts/check-docs.py` fails when `state.md` grows past a size limit (here 28 KB), so the
   state file can't quietly turn into a second set of feature pages.
 
