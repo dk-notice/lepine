@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-09 (GPU hangs judged most likely the Mac's GPU state; bug entry closed)
+Updated: 2026-12-09 (GPU hangs judged most likely the Mac's GPU state; bug entry closed; session wrapped up)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -60,8 +60,8 @@ Keeping it short without losing anything:
   rule are removed; what to do if they come back: [gpu-failures.md](docs/features/gpu-failures.md),
   "Cause". In place: failures name their pass, failed stills and video frames are drawn again, a
   window starts afresh after a failed frame (the MetalFX crash entry stays open, not reproduced).
-  Not yet decided with the owner: whether to shorten
-  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` to about 100 stills. Close Lepine before measuring: it fills the GPU by default. Tests run one at a
+  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` keeps its 1,000 stills (owner,
+  2026-12-09: not shortened). Close Lepine before measuring: it fills the GPU by default. Tests run one at a
   time ([testing.md](docs/testing.md#running-them)), and a run waits for another project's run
   holding the GPU-test lock. Next: step 17c (`docs/plan.md`).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
