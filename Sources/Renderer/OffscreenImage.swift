@@ -78,7 +78,10 @@ extension FrameRenderer {
                                              timingHandler: timingHandler)
         commandBuffers.last?.waitUntilCompleted()  // one queue: the earlier ones finished first
         if let error = commandBuffers.lazy.compactMap(\.error).first {
-            throw RendererError.gpuFailed(error.localizedDescription)
+            // Marked here as well as in the frame's completion handler, which may not have run
+            // yet: a caller drawing the frame again (`GPURetry`) must start the history afresh.
+            history?.gpuFailure.record()
+            throw RendererError.gpuFailed(GPUFailure.describe(error))
         }
 
         var bytes = [UInt8](repeating: 0, count: width * height * 4)

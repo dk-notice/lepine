@@ -125,7 +125,7 @@ final class RayTracedLighting {
         }
         let targets = try targets(width: width, height: height)
         let light = request.live ? targets.liveLight : targets.light
-        guard let first = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
+        guard let first = queue.makeReportingCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
         let frameStructure = try structures.encodeFrame(scene.items, into: first, timing: request.timing)
         // The batches, each at one point in the pixel. A supersampled still spreads its samples
         // evenly over the same points as a studio-lit one (so the two lightings agree on edges),
@@ -180,7 +180,7 @@ final class RayTracedLighting {
             } else {
                 let previous = commandBuffers.last!
                 previous.commit()
-                guard let next = queue.makeCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
+                guard let next = queue.makeReportingCommandBuffer() else { throw RendererError.setupFailed("command buffer") }
                 commandBuffer = next
                 commandBuffers.append(next)
                 // The surfaces again, only when this batch is at another point than the last, and

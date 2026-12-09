@@ -8,6 +8,9 @@
 #                                         (for a machine without a real GPU; none uses it now)
 #   scripts/test.sh --debug [<filter>]    build without optimization: slower tests, but a crash
 #                                         points at the exact line (options combine, any order)
+#   scripts/test.sh --validate [<filter>] run with Metal's API and shader validation: every GPU
+#                                         call and memory access checked, many times slower; its
+#                                         reports are counted and kept in the log
 #
 # Tests are built optimized (`-c release`): the geometry and rendering tests then take about 20 s
 # in all, build included, against about five minutes unoptimized, though a rebuild after a change
@@ -31,6 +34,26 @@
 # - GPU suites timing each other: tests run one at a time (`--no-parallel`, below).
 # - A GPU failure with no record of what else was running: the first line printed (and of the log)
 #   gives the power source and any other Lepine or test run going.
+# - Two projects' GPU tests at once on one Mac: each run holds a lock on a file shared by every
+#   project using this line (below), so a second run waits for the first rather than sharing the
+#   GPU with it (docs/bugs.md, GPU hangs).
+
+# The lock: the script runs itself again under lockf(1), which holds the file locked until it
+# ends. Exit code 75 (EX_TEMPFAIL) from the first try means another run holds it; 71 to 74, that
+# lockf couldn't use the file (it then never started the tests, so they ran nowhere).
+gpu_lock=/tmp/gpu-test-run.lock
+if [ -z "$GPU_TEST_LOCK_HELD" ]; then
+    export GPU_TEST_LOCK_HELD=1
+    lockf -s -t 0 "$gpu_lock" "$0" "$@"
+    lock_status=$?
+    if [ $lock_status -ge 71 ] && [ $lock_status -le 74 ]; then
+        echo "Couldn't lock $gpu_lock (lockf exit $lock_status); remove it if another user owns it." >&2
+        exit 1
+    fi
+    if [ $lock_status -ne 75 ]; then exit $lock_status; fi
+    echo "Waiting for another GPU test run on this Mac to finish ($gpu_lock)…"
+    exec lockf -s "$gpu_lock" "$0" "$@"
+fi
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
@@ -43,14 +66,16 @@ fi
 
 no_gpu=
 debug=
-while [ "$1" = --no-gpu ] || [ "$1" = --debug ]; do
+validate=
+while [ "$1" = --no-gpu ] || [ "$1" = --debug ] || [ "$1" = --validate ]; do
     [ "$1" = --no-gpu ] && no_gpu=1
     [ "$1" = --debug ] && debug=1
+    [ "$1" = --validate ] && validate=1
     shift
 done
 
 if [ $# -gt 1 ]; then
-    echo "usage: scripts/test.sh [--no-gpu] [--debug] [<Suite> | <Suite>/<test>]" >&2
+    echo "usage: scripts/test.sh [--no-gpu] [--debug] [--validate] [<Suite> | <Suite>/<test>]" >&2
     exit 2
 fi
 
@@ -86,11 +111,34 @@ fi
 # going. Printed first and kept at the top of the log, so a failure can be set against them.
 power=$(pmset -g batt 2>/dev/null | sed -nE "1s/.*'(.*)'.*/\1/p")
 others=$(ps -Ao comm= | sed 's|.*/||' | grep -E '^(Lepine|swiftpm-testing-helper|xctest)$|PackageTests' | sort | uniq -c | awk '{printf "%s%s×%s", sep, $2, $1; sep=", "}')
-conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}"
+# How long the Mac has been up, and the GPU restarts macOS has recorded since it started (its
+# gpuEvent reports): before a restart on 2026-12-08, after about 14 days up, these failures were
+# common; after it, none in hours of runs (docs/bugs.md).
+boot=$(sysctl -n kern.boottime | sed -E 's/^\{ sec = ([0-9]+).*/\1/')
+up_hours=$(( ($(date +%s) - boot) / 3600 ))
+restarts=0
+for report in /Library/Logs/DiagnosticReports/gpuEvent-*.ips; do
+    [ -f "$report" ] && [ "$(stat -f %m "$report")" -gt "$boot" ] && restarts=$((restarts + 1))
+done
+conditions="Conditions: ${power:-power unknown}; other GPU programs or test runs: ${others:-none}; up ${up_hours} h, GPU restarts since: $restarts"
 echo "$conditions"
 echo "$conditions" >"$log"
+if [ -n "$validate" ]; then
+    # Metal's validation (Xcode's "Metal API Validation" and "Shader Validation"), switched on for
+    # the test process by environment. nslog: report each error and carry on, so one run counts
+    # them all rather than stopping at the first.
+    export MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=nslog MTL_DEBUG_LAYER_WARNING_MODE=nslog
+    export MTL_SHADER_VALIDATION=1
+fi
 NO_COLOR=1 swift test --scratch-path build/spm --disable-xctest --no-parallel "$@" >>"$log" 2>&1
 status=$?
+if [ -n "$validate" ]; then
+    # Left out: the "enabled" banners, each encoder's "End Encoding Validation" heading and its
+    # "unused binding" notes (a value set that one shader doesn't read: harmless).
+    reports=$(grep -iE 'validation|MTLDebug|fault|invalid|out of bounds' "$log" |
+        grep -vciE 'Validation Enabled|End Encoding Validation|unused (fragment|vertex|compute|kernel) binding')
+    echo "Metal validation: $reports reports (grep -iE 'validation|MTLDebug' $log)."
+fi
 
 # Swift Testing ends each run with a line such as
 #   "✔ Test run with 12 tests in 3 suites passed after 0.031 seconds."

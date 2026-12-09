@@ -20,107 +20,58 @@ bugs: they are under "Known limits" on the feature's page in
   Scaling, step 14a). First guess: the failed GPU frame (the hang below) left the scaler's
   inputs or shared events bad, and its Neural Engine step asserts rather than reporting an
   error. Moving Light keeps the long averaging from settling, which may make Dynamic switch the
-  scaler on more often at 120 fps. Next: run the window with Dynamic and Moving Light on for a
-  while and count crashes, against Resolution Scaling Off; if only Dynamic crashes, look at
-  dropping or remaking the scaler after a failed frame. Advice given: Performance → Resolution
-  Scaling → Off avoids the scaler.
+  scaler on more often at 120 fps; but Dynamic stays at full size at the default window size
+  (about 100 fps here) and full screen (about 104 fps, [performance.md](features/performance.md)),
+  both over its 90 fps line, so the scaler runs only at 50% or 33%, or when frames fall under
+  90 fps (another app on the GPU, say).
+  Tried (light session, 2026-12-07): the window at 50% scaling, Moving Light on, 120 fps, fill
+  paths, for about 4 minutes in all: no failed frame, no crash; at Dynamic, full size, 1 minute:
+  2 failed frames, no crash (the scaler wasn't in use). Not reproduced. Guard added: after a
+  failed frame the next gets a new scaler and denoiser and no history
+  (`FrameHistory.startAfreshIfAFrameFailed`; [resolution-scaling.md](features/resolution-scaling.md),
+  "Decisions"); whether it stops the abort is unknown. Frames queued before the failure is
+  reported still use the old scaler. Merged with the GPU-hang bug session (2026-12-09).
+  Next: if it aborts again, note whether a "frame failed"
+  line came first, and try a long run (an hour) at 50% to count. Advice given: Performance →
+  Resolution Scaling → Off avoids the scaler.
 
-- **GPU hangs while drawing ray-traced frames, now rarer** (found 2026-12-06, step 11b-1;
-  narrowed 2026-12-07). Now and then a command buffer fails with "Caused GPU Hang Error"
-  (`kIOGPUCommandBufferCallbackErrorHang`) and the frames in flight with it are discarded. Seen
-  in the window (3 in about 8 minutes, full window, ray tracing with accumulation; once, after
-  many, macOS stopped running the app's GPU work and the window stayed white until relaunched)
-  and in stills.
+- **GPU hangs while drawing ray-traced frames: none since the Mac restarted** (found 2026-12-06,
+  step 11b-1; bug session 2026-12-09). Now and then a command buffer failed with "Caused GPU Hang
+  Error", "Impacting Interactivity" (macOS stopping work that held up the screen) or, once, "Caused
+  GPU Address Fault Error" (a read outside memory the GPU may use), and its frame was lost. Seen in
+  the window (3 in about 8 minutes once; once macOS stopped running the app's GPU work until it was
+  relaunched), in an export's first still, and in test runs, in whichever GPU test was running:
+  on 2026-12-07 and 08 about half of all full `scripts/test.sh` runs, and `RepeatedRenderTests`
+  alone 4 of 4 one afternoon after 0 of 6 that morning, with unchanged code.
 
-  Most of it was a still's surface pass overlapping the last batch's tracing: fixed by waiting
-  on the CPU (`RayTracedLighting.encode`; the measurements and what didn't work are in
-  [ray-tracing.md](features/ray-tracing.md), "Decisions"), guarded by `RepeatedRenderTests`.
-  Before the fix a run of 300 1024-sample stills of `LiveRayTracingTests`' floor under a roof
-  gave about 3 wrong stills and 1 or 2 hangs; since, 0 wrong and one GPU failure in 22 runs (its
-  message wasn't kept). What is left, untested: other apps' GPU work overlapping the tracing
-  (the window server, Photos' `mediaanalysisd`, a second Lepine; a batch failed once while this
-  app had nothing else on the GPU), or the display sleeping or dimming. In the window a frame
-  builds its acceleration structure between the last frame's tracing and its surface pass, an
-  order that never failed in stills; `RepeatedRenderTests.windowFramesDontFail` gave 0 failed
-  frames in 2 × 5000 at 2560 × 1600. On 2026-12-07 (after step 13a's merge) full
-  `scripts/test.sh` runs hung now and then in whichever GPU test was running
-  (`RepeatedRenderTests`, `RubyRefractionTests`): 4 of 7 runs with step 13a, 2 of 5 on the
-  commit before it, run alternately on the same Mac, so lamp shadows don't clearly add to it;
-  `RepeatedRenderTests` alone gave 0 in 6 runs (5,994 stills). The owner's first launch after
-  step 13a logged "a frame failed on the GPU" once, the window otherwise working properly
-  (owner, 2026-12-07); advice given: if it repeats, try Lighting → Lamp Shadows off for a while, to
-  tell lamp shadows from the old fault. Next: run that measurement and the stills one with another
-  app tracing, and with the display asleep, and count; if they fail, try the CPU's wait before
-  each window frame's surface pass (it costs the window its frame overlap). Step 13c's full run
-  (no renderer change) failed once in another way: `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`
-  measured the matte floor under a closed roof at 83.0 with lamp shadows against 60.5 without;
-  the suite alone then passed 3 runs in 3. Possibly the same overlap fault (a wrong, too light
-  still), not reproduced. Again on 2026-12-07 (a light session; no ray-tracing change), in a full run right
-  after one that hung in the same test: its gold floor measured 61.2 with lamp shadows against
-  80.8 without, too dark this time; the suite alone then passed 5 runs in 5. Step 13b-2's full
-  run (no ray-tracing change) had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`
-  find 1 of 999 stills different; the suite alone then passed. Its first full run on `main`
-  after the merge hung in `RayTracingTests.finishedFloorsMatchTheStudioFromAnAngle`; the next
-  passed. Step 14a (2026-12-07, no change to stills): two full runs in a row each hung once in
-  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`. The suite alone then failed 3 of
-  4 runs on the step's branch and 4 of 4 on `main`, each with a hang or a different still, far
-  more often than the 0 in 6 measured that morning. Lepine wasn't running. Something on this Mac
-  that day made it much worse; what is not known. Step 14b-2 (2026-12-07, evening): the step's
-  branch failed 3 of its first 7 full runs (hangs in `AmbientOcclusionTests`, `RayTracingTests`
-  and `ShadowMapTests`, a too-dark still in `LampShadowTests`; with its new long tests switched
-  off too), then passed 8 in a row while `main` passed 7 of 7 between them, then failed 1 of
-  3 more (a hang in `RubyRefractionTests`): 4 of 18 on the branch, every one in a still, whose
-  tracing the step changed only by code that does nothing there. 20,000 window frames with and
-  without moving parts gave 0 failed. Not clearly the step's doing; watch whether full runs fail
-  more often from now on, and if they do, compare with the commit before step 14b-2. Step 17b (2026-12-08): the first movie exported from File → Export Video… failed at its first
-  ray-traced still ("Impacting Interactivity") at the moment a window frame failed too: a window
-  frame still on the GPU when the still began tracing, the overlap above. Movies (and the sheet's
-  trial frames) now wait for the queue to empty first (`FrameRenderer.waitUntilIdle`); the
-  control channel's `still` doesn't yet, and might want the same wait. After step 17b's merge, two full runs
-  on `main` in a row each had `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` find
-  1 of 999 stills different; the suite alone then failed 1 of 2 on `main` and 1 of 3 (a "Caused GPU
-  Hang Error") on the commit before step 17b, which changed nothing the suite draws; the third full
-  run on `main` passed. Workflow retro branch (2026-12-08, docs and `scripts/test.sh` only;
-  conditions: AC Power, no other Lepine or test run): a full run failed in `LampShadowTests` (a
-  hang) and `RepeatedRenderTests`; alone, `LampShadowTests` passed and `RepeatedRenderTests` failed
-  (6 of 999 stills different, 3 failed frames: two hangs and the first **"Caused GPU Address Fault
-  Error"** (`kIOGPUCommandBufferCallbackErrorPageFault`) seen: a read outside memory the GPU may
-  use, which points at plan step A(2), the validation run, before blaming other GPU work). Three
-  more full runs, same conditions: two hung in `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`,
-  the third passed (328 tests), and that suite alone then passed: 1 clean full run in 4.
-  After the merge, on `main`: the first full run overlapped another test run on the Mac (its
-  conditions line showed `swiftpm-testing-helper×1`, whose project wasn't caught) and hung in
-  `LampShadowTests`, `RayTracingTests` and `RepeatedRenderTests`; the next, with nothing else
-  running, hung once in `RepeatedRenderTests`; the third passed: 1 clean in 3.
+  Fixed earlier: a still's surface pass overlapping the last batch's tracing (the CPU waits:
+  [ray-tracing.md](features/ray-tracing.md), "Decisions"; guarded by `RepeatedRenderTests`).
 
-  **New lead (2026-12-08):** this Mac also ran another Metal project's tests and app (and ordinary
-  desktop use) during many of these runs, unrecorded. Other GPU work overlapping the tracing fits the
-  "bad days" with unchanged code. It can make the fault show more often but shouldn't cause it on its
-  own: a correct renderer doesn't hang or draw wrong because the GPU is shared.
+  What the bug session found (2026-12-09, the Mac restarted at 18:47 on 2026-12-08 after about 14
+  days up; details and numbers in [gpu-failures.md](features/gpu-failures.md), "How it was
+  checked"): **no failure at all** in 51 runs of the 1,000-still test and 52 full test runs (about 100,000
+  stills in all), quiet or beside
+  Lepine's window filling the GPU, on this branch or on `main` without its changes, nor in four
+  24 s full-screen stills beside the window. Metal's validation found no error of ours. macOS's
+  four GPU restart reports for Lepine (2026-12-06, `/Library/Logs/DiagnosticReports/gpuEvent-*`)
+  all give "CDM Kill timeout": the system tried to stop Lepine's compute work and it didn't stop in
+  time. Best guess: the GPU gets into a bad state after GPU restarts or long uptime (and other programs'
+  GPU work, unrecorded then, may have set it off); a fault of ours that only that state shows can't
+  be ruled out. Not proven either way: the fault couldn't be made to happen.
 
-  **Plan (owner agreed in outline, 2026-12-08; a bug session of its own, two sub-steps):**
-  - *A, diagnostics.* (1) Ask Metal for each failed command buffer's encoder status
-    (`MTLCommandBufferDescriptor.errorOptions = .encoderExecutionStatus`) and log which pass was
-    running (instance build, surface pass, tracing, accumulation, tone mapping). (2) An option on
-    `scripts/test.sh` for Metal API and shader validation (`MTL_DEBUG_LAYER`, `MTL_SHADER_VALIDATION`),
-    and one validated run of `RepeatedRenderTests`, to rule out an out-of-bounds read of our own.
-    (3) A new soak script in `scripts/`: runs `RepeatedRenderTests` N times, counts failures, and saves the
-    system's GPU log lines (`log show`) around each. (4) A lock in `scripts/test.sh` (`lockf` on a
-    shared file) so two projects' GPU test runs on one Mac wait for each other; the other project
-    gets the same line from its own session. Time the first soak run and report it.
-  - *B, fix.* Measure quiet (nothing else on the GPU, Lepine closed) and busy (the other project's
-    tests or Lepine's window running) separately; tell the owner before each measured run. (1) Stills:
-    the CPU waits after every batch, not only at a new point; if busy soak runs then fail 0 in about
-    10, keep it. (2) The window: the wait before each frame's surface pass; measure its frame-rate
-    cost and show the owner before keeping it. (3) Safety net whatever the cause: a failed still or
-    video frame is drawn again (up to twice); after a failed window frame, a new MetalFX scaler (merge
-    branch `light-2026-12-07`); the control channel's `still` waits for the queue to empty
-    (`FrameRenderer.waitUntilIdle`). (4) If (1) doesn't fix it, suspect the driver: keep the safety
-    net and write a small reproduction for the owner to report to Apple.
-  - *After the fix:* long tests stay out of the normal run. The soak script runs only on request;
-    shortening `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` to about 100 stills, with
-    999 behind an environment switch (as `windowFramesDontFail` is), will be put to the owner then
-    (removing or weakening a test needs their OK).
+  In place now: each failure names its pass, a failed still or video frame is drawn again, a window
+  starts its history afresh, and each test run's conditions line gives the uptime and GPU restarts
+  since boot ([gpu-failures.md](features/gpu-failures.md)).
+
+  Next, when it comes back: note the conditions line; run `scripts/soak.sh 10 all` and see which
+  pass the failures name. If it fails only long after a restart, restarting is the remedy and this
+  can close. If it fails soon after one: `scripts/test.sh --validate` in a soak, and the untried
+  leads, each measured with soaks before and after: the CPU waiting after every batch, not only at
+  a new point (`RayTracedLighting.encode`); keeping the instance descriptor buffer alive until the
+  frame finishes (`SceneAccelerationStructures.encodeFrame` drops it when encoding ends, and Metal's
+  documentation doesn't say whether a command buffer keeps it); shorter tracing dispatches for
+  large stills (about 90 ms a batch at 4080 × 2422 against 6 ms for a window frame). If none
+  helps, write a small reproduction for Apple.
 
 - **The control channel keeps working on a command it has answered "timed out"** (found
   2026-12-06, v1.1 code review, step 12c; read in the code, not reproduced). The reply's task

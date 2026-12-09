@@ -108,7 +108,7 @@ public final class FrameRenderer {
     /// overlapping a window frame still on the GPU is the overlap behind the GPU hangs in
     /// `docs/bugs.md`.
     public func waitUntilIdle() {
-        guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
+        guard let commandBuffer = commandQueue.makeReportingCommandBuffer() else { return }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
     }
@@ -241,7 +241,7 @@ public final class FrameRenderer {
                                    previousModel: matrix_identity_float4x4,
                                    targetSize: SIMD2(Float(width), Float(height)))
         func newCommandBuffer() throws -> MTLCommandBuffer {
-            guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            guard let commandBuffer = commandQueue.makeReportingCommandBuffer() else {
                 throw RendererError.setupFailed("command buffer")
             }
             return commandBuffer
@@ -348,6 +348,7 @@ public final class FrameRenderer {
         case .live(let denoiser):
             if rayTracing == nil { rayTracing = try RayTracedLighting(device: device, library: library) }
             let history = history ?? FrameHistory()
+            history.startAfreshIfAFrameFailed()
             // Traced smaller and enlarged by MetalFX (step 14a), or at the target's size. While a
             // window's new scaler is being made, at the size its last one takes, or full size.
             let scaler = denoiser == .accumulation && liveScale < 1
@@ -479,6 +480,13 @@ public final class FrameRenderer {
                 commandBuffer.present(drawable)
             }
         }
+        if case .live = lighting, let failure = history?.gpuFailure {
+            // Every buffer's status is final once the last has completed (one queue, in order).
+            nonisolated(unsafe) let earlier = Array(commandBuffers.dropLast())
+            commandBuffer.addCompletedHandler { last in
+                if (earlier + [last]).contains(where: { $0.status == .error }) { failure.record() }
+            }
+        }
         if let timingHandler {
             // Added before the commit, as Metal requires. One queue runs the buffers in order, so
             // when the last completes the earlier ones (already committed) have finished too, and
@@ -494,8 +502,10 @@ public final class FrameRenderer {
                 let all = earlier + [last]
                 let passes = timing.flatMap { timer?.finish($0) } ?? [:]
                 let dropped = badPaths.map { Int($0.contents().load(as: UInt32.self)) } ?? 0
+                let failure = all.lazy.compactMap(\.error).first.map(GPUFailure.describe)
                 timingHandler(FrameTiming(gpuTime: Self.gpuTime(of: all), passes: passes,
-                                          failed: all.contains { $0.status == .error }, badPaths: dropped))
+                                          failed: all.contains { $0.status == .error }, failure: failure,
+                                          badPaths: dropped))
             }
         }
         commandBuffer.commit()

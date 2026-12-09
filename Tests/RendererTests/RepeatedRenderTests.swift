@@ -34,8 +34,11 @@ import simd
                 failures.append("\(error)")
             }
         }
+        // Each kind of failure once, with how often: which pass faulted tells the causes apart.
+        let kinds = Dictionary(failures.map { ($0, 1) }, uniquingKeysWith: +)
+            .map { "\($0.value) × \($0.key)" }.sorted().joined(separator: " | ")
         #expect(differing == 0, "\(differing) of \(Self.renders - 1) stills differ from the first")
-        #expect(failures.isEmpty, "\(failures.count) failed: \(failures.first ?? "")")
+        #expect(failures.isEmpty, "\(failures.count) failed: \(kinds)")
     }
 
     /// A measurement, not run by default (`docs/testing.md`, "Opt-in tests"): window frames drawn

@@ -43,4 +43,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [Finishes](finishes.md) | Côtes de Genève, perlage and circular graining as grooves that stretch reflections, worked out per pixel; Movement → Finishes and `--finishes` |
 | [Blued steel](blued-steel.md) | Screws, hands and hairspring as steel under a thin oxide film, its color shifting with angle (thin-film interference); Movement → Finishes → Blued Steel, `--finishes bluing` |
 | [Ruby jewels](ruby.md) | Clear ruby when ray-traced: light bent into the jewels, absorbed and reflected inside, and a red fluorescent glow; the color matched to Panerai jewels |
+| [GPU failures](gpu-failures.md) | When the GPU fails a frame: the error names the pass, a still or video frame is drawn again, a window starts its history afresh; Metal validation, the soak script and the lock between projects' GPU test runs |
 | [Frame](frame.md) | The main plate and bridges as slabs of measured shapes, traced by marching squares; Movement → Frame and `--frame` |

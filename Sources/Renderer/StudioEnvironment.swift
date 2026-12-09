@@ -82,7 +82,7 @@ struct StudioEnvironment {
 
         guard let prefilterFunction = library.makeFunction(name: "prefilterEnvironment"),
               let dfgFunction = library.makeFunction(name: "integrateDFG"),
-              let commandBuffer = queue.makeCommandBuffer(),
+              let commandBuffer = queue.makeReportingCommandBuffer(),
               let blit = commandBuffer.makeBlitCommandEncoder() else {
             throw RendererError.setupFailed("environment prefiltering")
         }
@@ -127,7 +127,7 @@ struct StudioEnvironment {
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         if let error = commandBuffer.error {
-            throw RendererError.gpuFailed(error.localizedDescription)
+            throw RendererError.gpuFailed(GPUFailure.describe(error))
         }
         withExtendedLifetime(views) {}
 
@@ -155,7 +155,7 @@ struct StudioEnvironment {
         sourceDescriptor.usage = .shaderRead
         sourceDescriptor.storageMode = .shared
         guard let function = library.makeFunction(name: "prefilterEnvironment"),
-              let commandBuffer = queue.makeCommandBuffer() else {
+              let commandBuffer = queue.makeReportingCommandBuffer() else {
             throw RendererError.setupFailed("light prefiltering")
         }
         let pipeline = try device.makeComputePipelineState(function: function)
@@ -194,7 +194,7 @@ struct StudioEnvironment {
         }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
-        if let error = commandBuffer.error { throw RendererError.gpuFailed(error.localizedDescription) }
+        if let error = commandBuffer.error { throw RendererError.gpuFailed(GPUFailure.describe(error)) }
         withExtendedLifetime(kept) {}
     }
 
