@@ -82,7 +82,7 @@ public final class FrameHistory {
 
     /// Set by the GPU's completion handler, on Metal's thread, when one of this history's frames
     /// failed (a hang stopped by the system's watchdog).
-    let gpuFailure = GPUFailure()
+    let gpuFailure = FailedFrameFlag()
 
     /// After a frame failed on the GPU, drops MetalFX's scaler and denoiser and forgets the past,
     /// so the next frame starts with fresh ones. Why: on 2026-12-07 the window aborted inside
@@ -180,7 +180,7 @@ public final class FrameHistory {
 
 /// Whether a window frame failed on the GPU since `FrameHistory` last looked: set on Metal's
 /// thread, taken on the frame's.
-final class GPUFailure: Sendable {
+final class FailedFrameFlag: Sendable {
     private let failed = Atomic<Bool>(false)
 
     func record() { failed.store(true, ordering: .relaxed) }
