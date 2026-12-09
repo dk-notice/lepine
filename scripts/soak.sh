@@ -36,7 +36,7 @@ while [ "$i" -le "$runs" ]; do
         # What the tests said, then macOS's GPU lines from the run's minutes.
         issues=$(grep -E '^✘ Test .* recorded an issue' build/test.log | sed -E 's/.*recorded an issue[^:]*: //' | head -n 3)
         log show --style compact --start "$start" --end "$(date '+%Y-%m-%d %H:%M:%S')" \
-            --predicate 'eventMessage CONTAINS[c] "gpu" OR eventMessage CONTAINS[c] "hang" OR subsystem CONTAINS[c] "metal" OR sender CONTAINS[c] "AGX"' \
+            --predicate '(eventMessage CONTAINS[c] "gpu" OR eventMessage CONTAINS[c] "hang" OR subsystem CONTAINS[c] "metal" OR sender CONTAINS[c] "AGX") AND NOT eventMessage CONTAINS "Ignoring GPU update"' \
             >"$out/run-$i-system.log" 2>&1
         echo "run $i: FAILED ($conditions)" | tee -a "$summary"
         printf '%s\n' "$issues" | sed 's/^/    /' | tee -a "$summary"
