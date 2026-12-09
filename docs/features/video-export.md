@@ -201,7 +201,9 @@ doesn't create folders.
   pop-up menus (size, rate, speed, quality, format: the background tools can't open them), and
   Cancel clicked in the sheet (the control channel's `video cancel` runs the same `cancel`).
 - That waiting for the window's frames removes the failure at an export's start: it was seen once,
-  and 8 starts since aren't enough to tell.
+  and 8 starts since aren't enough to tell. Since the GPU-hang bug session (2026-12-09) a frame
+  that fails on the GPU is also drawn again, up to twice ([gpu-failures.md](gpu-failures.md));
+  not seen working, as no frame failed.
 
 ## Known limits
 

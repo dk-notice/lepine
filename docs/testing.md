@@ -15,10 +15,16 @@ the tests (a Lepine window left open fills it by default) still slows the passes
 before a full run.
 
 Each run starts with a conditions line, also the first line of `build/test.log`, for example
-`Conditions: AC Power; other GPU programs or test runs: none`. It gives the power source and any
-other Lepine, `xctest` or `swiftpm-testing-helper` process running, so a GPU failure can be set
-against what else was on the Mac (the GPU-hang entry in `docs/bugs.md`). It sees only processes by
-those names: another project's app or a game using the GPU isn't listed.
+`Conditions: AC Power; other GPU programs or test runs: none; up 6 h, GPU restarts since: 0`. It
+gives the power source, any other Lepine, `xctest` or `swiftpm-testing-helper` process running,
+the hours since the Mac started and the GPU restarts macOS has recorded since, so a GPU failure
+can be set against what else was on the Mac (the GPU-hang entry in `docs/bugs.md`). It sees only
+processes by those names: another project's app or a game using the GPU isn't listed.
+
+A run holds a lock (`/tmp/gpu-test-run.lock`) until it ends: a second run, from this project or
+another using the same lines, waits for it. `scripts/test.sh --validate` runs with Metal's API
+and shader validation and counts its reports; `scripts/soak.sh` repeats a suite or the full run
+and counts the failed runs ([gpu-failures.md](features/gpu-failures.md)).
 
 Tests are built optimized, with asserts kept: about 30 seconds for a full run, build included
 (`RepeatedRenderTests` takes 9 of them).
@@ -174,7 +180,9 @@ Planned, by the step that adds them (`docs/plan.md`):
   tracer's R2 sample points stay spread far into a window's run (path numbers past 2^24).
   `RepeatedRenderTests`: a supersampled ray-traced still rendered 1000 times comes out the same
   to the byte every time, with no GPU failure (a still once lost a batch's hits or hung the GPU
-  when its surface pass overlapped the tracing).
+  when its surface pass overlapped the tracing); a failure lists each kind with its count.
+  `GPUFailureTests`: a failed command buffer's error in words (Metal's codes named, another
+  error's own words kept) and the renderer's command buffers asking for each encoder's state.
   `LayoutCheckTests`: each
   struct Swift fills in for the shaders has the same size and field offsets on both sides (read
   from the shaders by their `layoutOf…` kernels), and the constants the shaders copy from Swift
@@ -210,7 +218,7 @@ Planned, by the step that adds them (`docs/plan.md`):
   keeps its identity when other parts are hidden or the hairspring changes shape.
   `BadPathTests`: 48 live ray-traced frames of the whole movement from each of five views, 1/120 s
   of watch time apart (about two beats in all), drop no path as not finite (`FrameTiming.badPaths`).
-  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections`, `--lamp-shadows` and `--light-turn` parsing. `VideoCommandTests`: `--video`'s defaults and refusals, `--render`'s options reaching the movie's picture options, each frame's moment (slow, past midnight, paused) and the orbit's camera. `MovieTests` (GPU): a movie in each codec holds every frame for its length, a decoded frame matches the still of its moment with no shift lighter or darker (the color tags), and a cancelled movie leaves an earlier file alone. `VideoExportChoicesTests`: File → Export Video…'s choices made into a movie from the window's picture (its time, camera, settings and speed; ray-traced or the window's light), the same movie `--video` makes from the same options, typed lengths and turns out of range refused, every offered size, rate and format accepted, and the estimate's arithmetic (the line through two trial frames, frames drawn, the wording). `VideoExportTests` (GPU): an export runs to the end and refuses a second at the same time, a cancelled one keeps no file, and trial frames time a ray-traced still above a studio-lit frame. `ControlCommandTests` reads `video`, `video status` and `video cancel`. `MovingLightTests`: Lighting → Moving Light's turn,
+  `RenderCommandTests`: `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`, `--samples`, `--finishes`, `--antialiasing`, `--depth-of-field`, `--reflections`, `--lamp-shadows` and `--light-turn` parsing. `VideoCommandTests`: `--video`'s defaults and refusals, `--render`'s options reaching the movie's picture options, each frame's moment (slow, past midnight, paused) and the orbit's camera. `MovieTests` (GPU): a movie in each codec holds every frame for its length, a decoded frame matches the still of its moment with no shift lighter or darker (the color tags), and a cancelled movie leaves an earlier file alone. `VideoExportChoicesTests`: File → Export Video…'s choices made into a movie from the window's picture (its time, camera, settings and speed; ray-traced or the window's light), the same movie `--video` makes from the same options, typed lengths and turns out of range refused, every offered size, rate and format accepted, and the estimate's arithmetic (the line through two trial frames, frames drawn, the wording). `VideoExportTests` (GPU): an export runs to the end and refuses a second at the same time, a cancelled one keeps no file, and trial frames time a ray-traced still above a studio-lit frame. `ControlCommandTests` reads `video`, `video status` and `video cancel`. `GPURetryTests`: a still or video frame that fails on the GPU is drawn again up to twice, with the queue emptied before each try, and other errors aren't retried (a stand-in drawing throws Metal's failure). `MovingLightTests`: Lighting → Moving Light's turn,
   0 while off, once a minute from when it was switched on, starting again after off. `FinishAssignmentTests`: which part
   gets which finish, each switched off alone, with none every material plain, graining only on the toothed gilt
   wheels and the winding wheels, and which parts are blued. `WatchClockTests`: real time shows the local time, slow and fast motion run at their speed from

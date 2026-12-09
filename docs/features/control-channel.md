@@ -48,7 +48,7 @@ file, when it quits.
 | `reset-view` | `ok`; View → Reset View |
 | `screenshot <absolute path>` | `ok <w>x<h> <path>`: the window's next frame as a PNG |
 | `record <frames> <absolute folder>` | `ok <n> frames <w>x<h> <folder>`: the window's next 1 to 120 frames, exactly as drawn, as `frame-000.png` … (the folder is made if needed) |
-| `still <samples> <absolute path>` | `ok <w>x<h> <path> gpu-ms <ms>`: the window's view (camera, size, View settings, the moment of its last frame) rendered offscreen as a clean still, 1 to 4096 ray-traced paths a pixel, as `--render` renders stills |
+| `still <samples> <absolute path>` | `ok <w>x<h> <path> gpu-ms <ms>`: the window's view (camera, size, View settings, the moment of its last frame) rendered offscreen as a clean still, 1 to 4096 ray-traced paths a pixel, as `--render` renders stills; it waits for the window's frames on the GPU first, and is drawn again if it fails there ([gpu-failures.md](gpu-failures.md)) |
 | `time` | the time the hands show, `HH:MM:SS.mmm` |
 | `video [seconds <s>] [fps <n>] [size <w>x<h>] [speed <speed>] [orbit <turns>] [quality ray-traced\|window] [codec h264\|hevc\|prores] <absolute path>` | at once, `writing <frames> frames (<s> s at <n> a second), <w>x<h> <codec> to <path>`: File → Export Video…'s movie from the window as it is, written while the channel keeps answering; unnamed choices are the sheet's defaults, and the speed the window's ([video-export.md](video-export.md)) |
 | `video status` | `writing <done>/<frames> frames to <path>`, `finished <path>`, `cancelled <path>: nothing kept`, `failed <path>: <reason>`, or `no movie written yet` |

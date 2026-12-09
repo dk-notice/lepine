@@ -1,0 +1,104 @@
+# GPU failures
+
+## What it does
+
+Now and then the GPU fails a frame: macOS stops the work and reports "Caused GPU Hang Error",
+"Impacting Interactivity" or a page fault (`docs/bugs.md`, "GPU hangs"). Lepine then:
+
+- **Says where it failed.** The error names the kind of failure and each pass Metal reports as
+  faulted, affected or not started, e.g. `The GPU couldn't finish the frame: page fault (a read
+  outside memory the GPU may use); faulted: Ray tracing; not started: Tone mapping`.
+- **Draws a still or video frame again**, up to twice, after the GPU's queue has emptied: for
+  `--render`, `--video`, File → Export Video… and the control channel's `still`. Each retry is
+  logged (`Lepine: a picture failed on the GPU (…); drawing it again (1 of 2)`); a third failure
+  is reported as before.
+- **Starts a window's history afresh** after a failed window frame: the next frame gets a new
+  MetalFX scaler and denoiser and no history ([resolution-scaling.md](resolution-scaling.md)).
+  A failed window frame isn't shown; the window logs the first of each run of failures, with its
+  reason.
+
+And for finding the cause, three tools: Metal's validation (`scripts/test.sh --validate`), a
+soak script (`scripts/soak.sh`), and a lock that keeps two projects' GPU test runs apart.
+
+## How to use it
+
+```
+scripts/test.sh --validate RepeatedRenderTests   # Metal API and shader validation; reports counted
+scripts/soak.sh                                  # 10 runs of RepeatedRenderTests, failures counted
+scripts/soak.sh 30 all                           # 30 full test runs
+```
+
+`soak.sh` writes `build/soak/<date-time>/summary.txt`, and for each failed run its test log and
+macOS's GPU log lines from the run. Close Lepine first: it fills the GPU by default.
+
+Every `scripts/test.sh` run (and so every soak run) starts with a conditions line:
+`Conditions: AC Power; other GPU programs or test runs: none; up 6 h, GPU restarts since: 0`.
+"Up" is the time since the Mac started; "GPU restarts" counts macOS's `gpuEvent` reports in
+`/Library/Logs/DiagnosticReports` since then.
+
+## How it works
+
+- **Which pass.** Every command buffer the renderer makes comes from
+  `MTLCommandQueue.makeReportingCommandBuffer()`, which sets
+  `MTLCommandBufferDescriptor.errorOptions = .encoderExecutionStatus`. When one fails, Metal puts
+  each encoder's state in the error (`MTLCommandBufferEncoderInfoErrorKey`), and `GPUFailure`
+  writes it out by the encoders' labels (`GPUPass.label`). Window frames carry it in
+  `FrameTiming.failure`.
+- **Drawn again.** `GPURetry.draw` catches `RendererError.gpuFailed` only, waits for the queue to
+  empty (`FrameRenderer.waitUntilIdle`) and draws again. It wraps `RenderCommand.frame`, the one
+  place a still and a video frame are drawn, and the window's `renderStill`. The renderer itself
+  doesn't retry, so tests still see every failure.
+- **The control channel's still** now waits for the window's frames still on the GPU before it
+  traces, as a movie does: a still tracing beside a window frame once failed with it (step 17b).
+- **The lock.** `scripts/test.sh` runs itself again under `lockf(1)` on `/tmp/gpu-test-run.lock`;
+  a second run prints `Waiting for another GPU test run on this Mac to finish` and starts when the
+  first ends. Another project gets the same protection by adding the same lines to its own test
+  script.
+
+## Files
+
+`Sources/Renderer/GPUFailure.swift`, `Sources/LepineApp/GPURetry.swift`,
+`Sources/Renderer/FrameHistory.swift` (`startAfreshIfAFrameFailed`), `scripts/test.sh`,
+`scripts/soak.sh`.
+
+## How it was checked
+
+- `GPUFailureTests`: Metal's error codes are named, another error keeps its own words, and the
+  renderer's command buffers ask for each encoder's state.
+- `GPURetryTests`: a drawing that fails twice is drawn a third time with the queue emptied before
+  each try; a third failure reaches the caller; another error isn't retried. (The GPU can't be
+  made to fail on purpose, so a stand-in drawing throws Metal's failure.)
+- `ScaledRayTracingTests`: after a failed frame, the next gets a new scaler.
+- Two `scripts/test.sh GPUFailureTests` started together: the second waited for the first, then
+  both passed (one-off, GPU-hang bug session, 2026-12-09).
+- Measurements, 2026-12-09, M4 Max, 6 h after a restart, Lepine closed unless said:
+  `RepeatedRenderTests` under `--validate`: 999 stills alike, no validation report (`RayTracingTests`
+  under it: only "unused binding" notes). 40 runs of
+  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` (39,960 stills): 0 failed. 10 full
+  test runs: 0 failed. 10 runs of the still test beside Lepine's window filling the GPU: 0 failed,
+  and 0 failed window frames. 6 full runs each of this branch and of `main` (without these
+  changes), alternately, beside the window: 0 failed. 30 full test runs of the finished branch: 0
+  failed. Four 4080 × 2422 stills at 4,096 samples
+  (about 24 s each, about 90 ms a tracing batch) beside the window: 0 failed (one-off, GPU-hang
+  bug session).
+
+## Not checked
+
+- That the retry and the fresh history help when the GPU does fail: no failure could be made to
+  happen (above).
+- What `GPUFailure` writes for a real hang: no hang happened after it was added.
+
+## Known limits
+
+- A retry hides a failure from whoever made the still; only the log shows it.
+- A window frame isn't drawn again: it is dropped and the next one drawn.
+- The lock works only between scripts that use it.
+
+## Decisions
+
+- Retry in the app (`RenderCommand.frame`, `renderStill`), not in `renderOffscreen`: the tests
+  call the renderer directly and must keep seeing every failure (GPU-hang bug session, 2026-12-09).
+- Two retries: a failure has never been seen twice in a row on one still; a third try costs
+  little next to a failed movie.
+- Every command buffer asks for its encoders' states: no measurable cost (the 1,000-still test took
+  13.64 to 13.71 s in three runs each with and without it), and a hang without them can't be placed.

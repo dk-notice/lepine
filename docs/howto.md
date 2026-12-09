@@ -76,6 +76,8 @@ scripts/test.sh                                   # all tests
 scripts/test.sh GoingTrainTests                                # one suite
 scripts/test.sh GoingTrainTests/centerWheelTurnsOncePerHour    # one test
 scripts/test.sh --debug GoingTrainTests                        # built without optimization
+scripts/test.sh --validate RepeatedRenderTests                 # with Metal's validation
+scripts/soak.sh 30 all                                         # 30 full runs, failures counted
 ```
 
 Tests are built optimized: a full run takes about 30 seconds, build included (about five
@@ -92,7 +94,8 @@ succeeded, at least one test ran and all passed.
 
 Traps it guards against (details in the script's header): running from the wrong folder, a filter
 that matches nothing being reported as success, mixed XCTest and Swift Testing summaries, build
-output outside `build/`, and GPU suites running at the same time.
+output outside `build/`, GPU suites running at the same time, and two projects' GPU test runs at
+once (a lock: [gpu-failures.md](features/gpu-failures.md)).
 
 `scripts/test.sh --no-gpu` leaves out the suites listed in `scripts/gpu-tests.txt` (they need a
 real GPU), for a machine without one; on the Mac, run plain `scripts/test.sh`. A new suite that
