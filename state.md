@@ -302,17 +302,9 @@ Each feature page lists its own; none yet that cuts across features.
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
 
-- Docs for a step: record what the owner wished for or noticed after the merge, and the advice
-  given, in the ideas, bugs or tweaks list before the session ends (`docs/howto.md`, "Project
-  additions"). Could live in the shared wrap-up step instead.
-- When the owner raises a new idea, say which planned step or batch it fits before parking it in
-  ideas (`CLAUDE.md`, "Notes on the shared rules"). Belongs beside "Nothing outside the step gets
-  built".
 - A lock in the test script (`lockf` on a shared file in `/tmp`) so two projects' GPU test runs
   on one Mac wait for each other, and a soak script that repeats a suite and counts failed runs
   (`docs/features/gpu-failures.md`). For projects with GPU tests.
-- `scripts/check-docs.py` fails when `state.md` grows past a size limit (here 28 KB), so the
-  state file can't quietly turn into a second set of feature pages.
 
 ## Where things are
 

@@ -23,11 +23,11 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 ## How we work
 
 - **Start from GitHub's latest.** Other sessions (on another computer, or in the cloud) push to
-  GitHub too. At the start of every session, before reading `state.md`: `git fetch`, and if
-  `origin/main` is ahead of `main`, `git pull --ff-only` on `main`. If the two have diverged or
-  the checkout has uncommitted changes, stop and tell the owner. Then, if the project has CI,
-  look at the last run on `main` (`gh run list --branch main --limit 1`): if it failed, tell the
-  owner; fixing it comes before anything else.
+  GitHub too. A session-start hook (`scripts/session-start.py`) fetches and reports where `main`
+  stands and the last CI run; it changes nothing. Before reading `state.md`, act on it: behind,
+  `git pull --ff-only` on `main`; diverged or uncommitted changes, stop and tell the owner; CI
+  failed, tell the owner, and fixing it comes before anything else. No report in the context:
+  do the check by hand (`git fetch`, `gh run list --branch main --limit 1`).
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
 - **Plan first:** before writing code, explain in plain language what will change and what the
   owner will see when it's done, then wait for approval. Code-level details are Claude's call.
@@ -51,14 +51,19 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 - **Nothing outside the step gets built.** Ideas in `docs/ideas.md` are not part of the plan: don't
   build them unasked; if one fits the current step well, suggest promoting it. A bug noticed in
   passing goes in `docs/bugs.md`, a tiny change in `docs/tweaks.md`; neither is fixed mid-step
-  unasked. A request from the owner that belongs to a later planned step is not built now and
+  unasked. When the owner raises a new idea, say which planned step or batch it would fit (or
+  that it fits none, and why), and let the owner choose between a line in `docs/plan.md` and
+  `docs/ideas.md`. A request from the owner that belongs to a later planned step is not built now and
   doesn't change that step yet: add one line under that step in `docs/plan.md`, "Owner asked
   (date), not yet agreed: …", with what is still to settle; that step's proposal raises it, and
   once agreed the line is rewritten into the step.
-- **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`, never `-D`).
-  Claude pushes `main` only after a merge whose tests passed. Never force-push. If GitHub refuses
-  a push (secret scanning, say), stop and tell the owner; never bypass it. The merge commands
-  and their order: `/next-step`, step 5.
+- **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`). The guard
+  (`scripts/guard.py`, `docs/howto.md`, "Guards") blocks force-push, `-D`, `--no-verify`, and a
+  push to `main` without a passing `scripts/test.sh` on that commit. Beyond it: an unmerged branch
+  the owner agreed to drop is tagged (`git tag dropped/<branch> <branch>`), the tag pushed, and
+  the owner given the `git branch -D` line to run; if GitHub refuses a push (secret scanning,
+  say), stop and tell the owner, never work around it. The merge commands and their order:
+  `/next-step`, step 5.
 - **Report only what happened.** Tell the owner which checks ran and which didn't; never report a
   check that didn't run as passed. Never present partial or placeholder behavior as working, in
   the app or in a report.
@@ -104,17 +109,19 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 
 ## Testing
 
-- Build and test: **always `scripts/test.sh`** (one group or one test: see its header). Never run
-  the underlying tool by hand: the script prints a short summary, keeps the full log in
-  `build/test.log`, and guards against the traps listed in its header.
+- Build and test: **always `scripts/test.sh`** (one group or one test: see its header), as a
+  command of its own. It prints a short summary, keeps the full log in `build/test.log`, and
+  guards against the traps listed in its header; the guard blocks running the tool by hand.
 - A failed snapshot or reference comparison means "look at it", not "it's broken". Re-approve a
   stored reference only after showing the owner.
-- **Never delete, weaken, skip or mark as expected-to-fail a test to make a check pass.** Removing
-  a test is a change of its own, agreed with the owner, that names each test removed.
+- **Never delete, weaken, skip or mark as expected-to-fail a test to make a check pass.**
+  `scripts/check-tests.py` catches a removed or newly skipped test; a weakened one only a review
+  catches. Removing a test is a change of its own, agreed with the owner, that names each test
+  removed in `docs/testing.md`.
 - How to write a good test: `docs/howto.md`, "Writing a test". What is tested and what isn't:
   `docs/testing.md`.
 - **CI, if the project has it** ("Testing in this project" says whether): every push and pull
-  request on GitHub runs `scripts/test.sh` and `scripts/check-docs.py`
+  request on GitHub runs `scripts/test.sh`, `scripts/check-tests.py` and `scripts/check-docs.py`
   (`.github/workflows/ci.yml`), on GitHub's machines: an independent check that the tests pass.
   Sessions don't wait for it (it's slow); the next session looks at the result when it starts
   ("Start from GitHub's latest"). A red run on `main` is fixed before anything else. Without CI,
@@ -162,9 +169,6 @@ calibre code was built in step 6d; a second calibre and the Movement menu wait i
 ## Notes on the shared rules
 
 - **No CI (owner, 2026-12-05).** Why: "Testing in this project".
-- **Where a new idea fits (owner, 2026-12-08).** When the owner raises a new idea, don't default to
-  `docs/ideas.md`: say which planned step or batch it would fit (or that it fits none, and why), and
-  let the owner choose between a line in `docs/plan.md` and `docs/ideas.md`.
 
 ## Code style for this project
 

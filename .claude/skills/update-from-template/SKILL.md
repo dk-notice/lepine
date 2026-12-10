@@ -88,6 +88,11 @@ In plain words, grouped, not as diffs:
   it, add a line under "Workflow changes to upstream".
 - **Rules the project doesn't meet yet** (no architecture test, ...; CI is optional): offer each as
   a follow-up step for `docs/plan.md` or `docs/tweaks.md`. They aren't built in this session.
+- **Guards brought in for the first time** (the update adds `scripts/guard.py`): the hand-made
+  parts listed in the template's `TEMPLATE.md`, "Moving a project to the guards", with the
+  settings proposed for this project's test tool. They're done in this update, not later: the
+  hooks are live as soon as the update is applied, and until the project's `scripts/test.sh`
+  writes the pass marker the guard refuses every push to `main`, this update's included.
 - **Now shared:** project text that only repeats a rule the template has adopted (often a
   project's own workflow fix that went upstream), with a recommendation to delete it.
 - **Suggestions** from the comparison in step 3.
@@ -106,6 +111,9 @@ In plain words, grouped, not as diffs:
 - Make any project-side changes the owner agreed to (moved pieces, follow-ups written into
   `docs/plan.md` or `docs/tweaks.md`, suggestions taken). In `state.md`, delete "Workflow changes
   to upstream" lines that the template now has.
+- Guards brought in for the first time: do the hand-made parts agreed in step 4, and prove the
+  pass marker once (a full passing run on a clean checkout writes the commit to
+  `build/tests-passed`).
 - `scripts/test.sh` and `scripts/check-docs.py` must pass. The doc check also confirms that the
   shared text matches the lock.
 - Read the result once as the next session would: `CLAUDE.md` top to bottom, and each changed

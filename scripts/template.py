@@ -19,8 +19,13 @@ What the template owns, and a project doesn't edit:
 
   (HTML comments in Markdown, `#` comments elsewhere.) Everything outside the markers belongs to
   the project. An update replaces only the text between the markers.
+- **Keys** of JSON files, listed in OWNED_KEYS (the "hooks" of `.claude/settings.json`). JSON
+  can't hold markers, so the template owns named top-level keys instead; the rest of the file
+  (a project's permissions) is the project's. An update replaces only those keys. A project's own
+  hook would sit inside the template's key, so an update reports it as a conflict rather than
+  dropping it.
 
-`.template-lock.json` records a hash of each whole file and block as the template last shipped
+`.template-lock.json` records a hash of each whole file, block and key as the template last shipped
 it, so `check` can tell when one was edited by hand (an update would lose that edit), and
 `update` can tell a project's edit from an old version.
 
@@ -43,8 +48,13 @@ WHOLE_FILES = [
     ".claude/skills/start-project/SKILL.md",
     ".claude/skills/update-from-template/SKILL.md",
     "docs/features/_template.md",
+    "scripts/session-start.py",
     "scripts/template.py",
 ]
+# JSON files whose named top-level keys the template owns.
+OWNED_KEYS = {
+    ".claude/settings.json": ["hooks"],
+}
 LOCK = ".template-lock.json"
 START = re.compile(r"^\s*(?:<!--|#)\s*template:start\s+([\w-]+)\s*(?:-->)?\s*$")
 END = re.compile(r"^\s*(?:<!--|#)\s*template:end\s+([\w-]+)\s*(?:-->)?\s*$")
@@ -85,6 +95,34 @@ def block_text(text, span):
     return "\n".join(lines[span[0]:span[1]])
 
 
+def read_json(path):
+    text = read(path)
+    if text is None:
+        return None
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{path}: not valid JSON ({e})")
+
+
+def key_text(value):
+    """A key's value as stable text, for hashing and diffs."""
+    return json.dumps(value, indent=2, sort_keys=True)
+
+
+def owned_keys(root):
+    """{"file#key": value} for each owned key present under root."""
+    found = {}
+    for rel, names in OWNED_KEYS.items():
+        data = read_json(root / rel)
+        if not isinstance(data, dict):
+            continue
+        for name in names:
+            if name in data:
+                found[f"{rel}#{name}"] = data[name]
+    return found
+
+
 def tracked_files(root):
     out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
                          cwd=root, capture_output=True, text=True, check=True).stdout
@@ -122,16 +160,17 @@ def load_lock(root):
     return json.loads(text) if text else None
 
 
-def write_lock(root, commit, files, blocks):
+def write_lock(root, commit, files, blocks, keys):
     data = {"template_commit": commit, "files": dict(sorted(files.items())),
-            "blocks": dict(sorted(blocks.items()))}
+            "blocks": dict(sorted(blocks.items())), "keys": dict(sorted(keys.items()))}
     (root / LOCK).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def cmd_stamp(root):
     files, blocks, _ = inventory(root)
-    write_lock(root, "template", files, blocks)
-    print(f"{LOCK}: {len(files)} files, {len(blocks)} blocks")
+    keys = {k: digest(key_text(v)) for k, v in owned_keys(root).items()}
+    write_lock(root, "template", files, blocks, keys)
+    print(f"{LOCK}: {len(files)} files, {len(blocks)} blocks, {len(keys)} keys")
 
 
 def cmd_check(root):
@@ -148,6 +187,13 @@ def cmd_check(root):
             problems.append(f"{key.replace('#', ': block ')}: not in {LOCK}")
         elif lock["blocks"][key] != h:
             problems.append(f"{key.replace('#', ': block ')}: shared text edited by hand")
+    locked_keys = lock.get("keys", {})
+    for key, value in owned_keys(root).items():
+        label = key.replace("#", ': key "') + '"'
+        if key not in locked_keys:
+            problems.append(f"{label}: not in {LOCK}")
+        elif locked_keys[key] != digest(key_text(value)):
+            problems.append(f"{label}: shared settings edited by hand")
     for p in problems:
         print(p)
     if problems:
@@ -169,7 +215,10 @@ def cmd_update(root, source, apply, force):
     if t_lock is None:
         raise SystemExit(f"{source} has no {LOCK}: is it a checkout of the template?")
     t_files, t_blocks, t_texts = inventory(source)
-    if t_files != t_lock["files"] or t_blocks != t_lock["blocks"]:
+    t_keys = owned_keys(source)
+    t_key_hashes = {k: digest(key_text(v)) for k, v in t_keys.items()}
+    if (t_files != t_lock["files"] or t_blocks != t_lock["blocks"]
+            or t_key_hashes != t_lock.get("keys", {})):
         raise SystemExit(f"the template at {source} isn't stamped (run its scripts/template.py "
                          "stamp there): stopping")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=source,
@@ -178,6 +227,7 @@ def cmd_update(root, source, apply, force):
     first = p_lock is None
     p_files_old = {} if first else p_lock["files"]
     p_blocks_old = {} if first else p_lock["blocks"]
+    p_keys_old = {} if first else p_lock.get("keys", {})
     _, p_blocks, p_texts = inventory(root)
 
     writes, deletes, notes, conflicts = {}, [], [], []
@@ -258,6 +308,48 @@ def cmd_update(root, source, apply, force):
         notes.append(f"{key.replace('#', ': block ')}: the template no longer has it; still "
                      "here (remove it by hand if it's no longer wanted)")
 
+    # Keys of JSON files. Each file is parsed once; the project's other keys keep their order.
+    p_json, kept_keys = {}, {}
+    for key in sorted(set(t_keys) | set(p_keys_old)):
+        rel, name = key.split("#")
+        if rel not in p_json:
+            p_json[rel] = read_json(root / rel)
+        data = p_json[rel]
+        label = f'{rel}: key "{name}"'
+        if data is not None and not isinstance(data, dict):
+            raise SystemExit(f"{rel}: not a JSON object")
+        here = None if data is None else data.get(name)
+        if key not in t_keys:   # the template dropped it
+            if here is None:
+                continue
+            if digest(key_text(here)) == p_keys_old[key]:
+                del data[name]
+                writes[rel] = None
+                print(f"delete   {label}: the template no longer has it")
+            else:
+                kept_keys[key] = digest(key_text(here))
+                notes.append(f"{label}: the template dropped it, but it was edited here; left alone")
+            continue
+        new = t_keys[key]
+        if here == new:
+            continue
+        if here is not None and key in p_keys_old and digest(key_text(here)) != p_keys_old[key]:
+            conflicts.append(key)
+            print(f"CONFLICT {label}: edited here since the last update")
+        elif here is not None and key not in p_keys_old:
+            conflicts.append(key)
+            print(f"CONFLICT {label}: the project has its own; the template's would replace it")
+        else:
+            print(f"{'update  ' if here is not None else 'add     '} {label}")
+        show_diff(label, None if here is None else key_text(here), key_text(new))
+        if data is None:
+            data = p_json[rel] = {}
+        data[name] = new
+        writes[rel] = None
+    for rel, data in p_json.items():
+        if rel in writes:
+            writes[rel] = json.dumps(data, indent=2) + "\n"
+
     for n in notes:
         print(f"note     {n}")
     if not writes and not deletes:
@@ -281,7 +373,7 @@ def cmd_update(root, source, apply, force):
     for key in retired:
         rel, name = key.split("#")
         blocks[key] = digest(block_text(texts[rel], blocks_of(texts[rel], rel)[name]))
-    write_lock(root, commit, files, blocks)
+    write_lock(root, commit, files, blocks, {**t_lock.get("keys", {}), **kept_keys})
     print(f"Updated to template {commit}: {len(writes)} files written, {len(deletes)} deleted.")
     return 0
 
