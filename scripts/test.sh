@@ -57,6 +57,12 @@ fi
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
+# Pass marker: a full run (no arguments) clears it first, and writes the commit only when every
+# test passed on a checkout with no uncommitted changes. scripts/guard.py refuses a push to main
+# without it (docs/howto.md, "Guards").
+# ($# is reused below for swift test's own arguments, so the full run is remembered here.)
+full_run=; [ $# -eq 0 ] && full_run=1                              # pass marker
+[ -n "$full_run" ] && rm -f build/tests-passed                    # pass marker
 log=build/test.log
 
 if [ ! -f Package.swift ]; then
@@ -191,4 +197,8 @@ if [ "$count" = 0 ]; then
 fi
 if [ "$failed_runs" -gt 0 ] && [ $status -eq 0 ]; then status=1; fi
 [ $status -ne 0 ] && echo "Full log: $log"
+
+if [ $status -eq 0 ] && [ -n "$full_run" ] && git diff --quiet HEAD; then   # pass marker
+    git rev-parse HEAD > build/tests-passed                             # pass marker
+fi                                                                      # pass marker
 exit $status

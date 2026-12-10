@@ -11,6 +11,9 @@ PATH_PREFIXES = ()
 EXTRA_EXTENSIONS = set()
 # Names the docs mention that aren't repository files (inside a user's document, on another machine).
 IGNORE = set()
+# state.md's size limit in bytes (check 4). It had grown to 31.6 KB by 2026-12-08, most of it
+# per-feature decisions that the feature pages already held (workflow retro, owner, 2026-12-08).
+STATE_LIMIT = 28_000
 
 # template:start main
 """Mechanical checks on the docs: things a script can settle exactly, so readers needn't.
@@ -28,7 +31,9 @@ IGNORE = set()
    with one of PATH_PREFIXES in front. Names in IGNORE and bare extensions (`.json`) are skipped.
 3. docs/ideas.md holds only ideas not yet built: no "**Planned: step N**" naming a step in the
    finished-steps table of docs/plan.md, and no "**Done" or "**Built" marker.
-4. The text shared with the template wasn't edited by hand (`scripts/template.py check`).
+4. state.md is no bigger than STATE_LIMIT bytes, if the settings set one: every session reads it
+   in full, so it mustn't turn into a second set of feature pages.
+5. The text shared with the template wasn't edited by hand (`scripts/template.py check`).
 
 The settings above the shared block are the project's. Add project-specific checks between the
 two shared blocks below (test names named in the docs exist, a count in a doc matches the code).
@@ -46,6 +51,7 @@ NOT_CURRENT = globals().get("NOT_CURRENT", {"plan.md", "ideas.md", "references.m
 GENERATED = tuple(globals().get("GENERATED", ("build/",)))
 PATH_PREFIXES = tuple(globals().get("PATH_PREFIXES", ()))
 IGNORE = set(globals().get("IGNORE", set()))
+STATE_LIMIT = globals().get("STATE_LIMIT")
 EXTENSIONS = {"md", "py", "sh", "js", "ts", "tsx", "jsx", "json", "toml", "yaml", "yml", "swift",
               "metal", "h", "c", "cc", "cpp", "rs", "go", "rb", "java", "kt", "html", "css",
               "sql"} | set(globals().get("EXTRA_EXTENSIONS", set()))
@@ -171,7 +177,13 @@ if plan.exists() and ideas.exists():
         if re.search(r"\*\*(Done|Built)\b", line):
             report(ideas, no, "built idea left in ideas.md: delete it")
 
-# 4. Shared template text not edited by hand.
+# 4. state.md within its size limit.
+state = root / "state.md"
+if STATE_LIMIT and state.exists() and state.stat().st_size > STATE_LIMIT:
+    report(state, 1, f"state.md is {state.stat().st_size:,} bytes, over {STATE_LIMIT:,}: "
+           "move per-feature lines to their feature pages (the rules at its top)")
+
+# 5. Shared template text not edited by hand.
 template_script = root / "scripts" / "template.py"
 if template_script.exists() and (root / ".template-lock.json").exists():
     result = subprocess.run([sys.executable, str(template_script), "check"],
@@ -181,15 +193,6 @@ if template_script.exists() and (root / ".template-lock.json").exists():
 # template:end main
 
 # Project-specific checks go here; report each problem with report(path, line_no, message).
-
-# 5. state.md stays short enough to read in full every session. It had grown to 31.6 KB by
-# 2026-12-08, most of it per-feature decisions that the feature pages already held (workflow
-# retro, owner, 2026-12-08). Over the limit: move what belongs on a feature page there.
-STATE_LIMIT = 28_000
-state = root / "state.md"
-if state.exists() and state.stat().st_size > STATE_LIMIT:
-    report(state, 1, f"state.md is {state.stat().st_size:,} bytes, over {STATE_LIMIT:,}: "
-           "move per-feature lines to their feature pages (the state-rules at its top)")
 
 # template:start report
 for p in problems:

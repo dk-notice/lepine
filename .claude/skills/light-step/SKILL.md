@@ -45,7 +45,8 @@ also add something of their own: if it's small, take it; if not, say so and park
 Read the code the chosen items touch. Then, in one line per item, say exactly what will change.
 Mention anything that turned out bigger than it looked, and offer to drop it or move it to
 `/next-step`. If checking it works needs the owner's permission (`docs/howto.md`, "Checking it
-works"), ask for it in the same message. **Wait for the owner's OK.** Then rename the session
+works"), ask for it in the same message, and request it as soon as the owner approves (as in
+`/next-step`, step 2). **Wait for the owner's OK.** Then rename the session
 "Light: " plus a few words (a session-title tool if there is one, as in `/next-step`, step 1).
 
 ## 4. Build
@@ -78,7 +79,8 @@ works"), ask for it in the same message. **Wait for the owner's OK.** Then renam
 
 ## 6. Merge
 
-Exactly as in `/next-step`, step 5 (the merge, test, push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
+Exactly as in `/next-step`, step 5 (the tests check, merge, test, push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
 starting "Light: …" and listing what was done. Then tell the owner what changed, what to try,
-and which checks ran and which didn't.
+and which checks ran and which didn't, and end by asking "Wrap up this session?" (as in
+`/next-step`, step 5).
 Don't start anything else unasked.

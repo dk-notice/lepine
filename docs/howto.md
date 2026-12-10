@@ -243,7 +243,10 @@ Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
 
 A cleanup must not change behavior. Before starting, record what the code produces on the old
 commit (stored reference outputs, a throwaway test that writes results to a file in a stable
-form, e.g. JSON with sorted keys); do the same on the new commit and compare byte for byte. Delete
+form, e.g. JSON with sorted keys); record it twice and compare the two first: something can
+change from run to run on unchanged code (an order taken from a dictionary, a timestamp), and
+it is cheaper to find that before the cleanup. Then do the same on the new commit and compare
+byte for byte. Delete
 the throwaway test and record the check as a one-off ("Docs for a step", 6). A tidy-up that could
 change a result's last digit is left alone, even where the code repeats itself.
 
@@ -268,17 +271,48 @@ one merge commit on `main`, so it can be undone as a unit.
 - **Look at an earlier version:** commit or put aside any changes first, then `git checkout v1.1`
   (or any commit), build and try it, then `git checkout main` and build again. Looking changes
   nothing in git.
-- **Abandon a step that was never merged:** `git checkout main`, then `git branch -D <branch>`.
-  Only the owner does this; Claude never deletes an unmerged branch.
+- **Abandon a step that was never merged:** first keep a way back: `git tag dropped/<branch>
+  <branch>` and `git push origin dropped/<branch>`. Then `git checkout main` and
+  `git branch -D <branch>`. Only the owner runs the `-D`; Claude never deletes an unmerged branch.
 - Never `git reset --hard` or force-push on `main` once it's pushed: revert instead.
 
 A later step that built on the undone one may break even when the revert goes through; the tests
 will say so.
 
+## Guards
+
+Rules a script can check exactly are enforced by scripts, not left to a session's memory. The
+hooks are in `.claude/settings.json` ("hooks", the template's); each script's header says what
+it does in full.
+
+| Script | When it runs | What it does |
+|---|---|---|
+| `scripts/guard.py` | Before every Bash command Claude runs | Blocks, with the reason and the fix: force-push, `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` without a pass on that commit, and the test tool run by hand (`TEST_TOOL`) |
+| `scripts/test.sh` | By hand | A full passing run on a clean checkout writes the commit to `build/tests-passed`: the guard's push check reads it |
+| `scripts/session-start.py` | When a session starts, resumes or is cleared | Reports whether `main` is behind, ahead of or diverged from GitHub, uncommitted changes, and the last CI run. Changes nothing |
+| `scripts/check-tests.py` | CI, and `/next-step` before the merge | Fails when fewer tests are declared than on the base, or a test file gained a skip marker, unless `docs/testing.md` names it under "Removed with the owner's OK" |
+
+- **The project's settings** are at the top of `scripts/guard.py` (`TEST_TOOL`) and
+  `scripts/check-tests.py` (`TEST_FILES`, `TEST_PATTERN`, `SKIP_PATTERN`), set at step 0; the
+  logic below them is shared text.
+- **A block that looks wrong:** `python3 scripts/guard.py --explain '<command>'` prints the
+  verdict without running anything. If the guard is wrong, tell the owner; don't work around it.
+- **Limits:** the guard reads the command as typed. It can't see commands built from variables
+  or run inside another script, or git aliases. A guard script that crashes or is missing lets
+  the command through with a note, rather than blocking every command. `check-tests.py` counts
+  declarations: a test weakened from inside (an assertion deleted) is the review's to catch.
+
 ## Batch-end checks
 
 Before tagging a batch (`docs/plan.md`, Part 2). Note what each found under "Batch-end checks" in
 `docs/plan.md`.
+
+### Is the part done?
+
+At the end of a part (or a release), go through its "done when" list (`state.md`, or the part's
+section of `docs/plan.md`) one condition at a time, and name for each the test that holds it or
+the run that shows it, then run it. A condition with neither is a gap: fix it or raise it with
+the owner before tagging.
 
 ### Code-only read of the docs
 
@@ -336,15 +370,6 @@ and the rules a step must respect.
 ## Project additions
 
 Lepine's own steps for the shared procedures above.
-
-### Docs for a step
-
-- **What was said after the merge:** before the session ends, anything the owner wished for or
-  noticed after trying the step, and any advice given in answer (options, a recommendation), goes
-  in `docs/ideas.md`, `docs/bugs.md` or `docs/tweaks.md`, dated, committed with `state.md`. A
-  wish that belongs to a planned step also gets an "Owner asked … not yet agreed" line under that
-  step in `docs/plan.md`. (Workflow retro 2026-12-06: a shadows discussion after step 7d-1 was
-  lost this way.)
 
 ### Undoing a step
 

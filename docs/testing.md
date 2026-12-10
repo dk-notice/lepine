@@ -7,6 +7,12 @@ forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Wri
 
 SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
+A full run (no arguments) that passes on a checkout with no uncommitted changes writes the commit
+to `build/tests-passed`; `main` can't be pushed without it (`docs/howto.md`, "Guards").
+`scripts/check-tests.py` fails a branch that has fewer `@Test` functions than where it left
+`main`, or a new `.disabled(` or `withKnownIssue` marker, unless the test or file is named under
+"Removed with the owner's OK" below.
+
 Tests run one at a time (`swift test --no-parallel`). Run in parallel, suites shared the GPU and
 slowed each other's passes: `PassTimerTests.aRenderPassIsTimedByItsStages` saw tone mapping take
 35 to 650 µs instead of about 9 and failed in 5 of 30 full runs; one at a time, 0 of 30, tone
@@ -275,3 +281,11 @@ Measurements, not run by default (`.enabled(if:)` on an environment variable):
   hangs (`docs/bugs.md`). `LEPINE_MEASURE_FRAMES` (default 5000), `LEPINE_MEASURE_WIDTH` and
   `LEPINE_MEASURE_HEIGHT` (2560 × 1600) change it; about 70 s. Measured 2026-12-07: 0 failed in
   2 × 5000.
+
+## Removed with the owner's OK
+
+Tests removed, and files given a new skip or expected-failure marker, with the owner's agreement.
+`scripts/check-tests.py` lets exactly these through. One line each, e.g.
+"- `oldExportTest`: replaced by `exportRoundTrip` (owner, 2026-12-10)".
+
+None yet.
