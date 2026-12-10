@@ -66,6 +66,9 @@ Keeping it short without losing anything:
   holding the GPU-test lock. Next: step 17c (`docs/plan.md`).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
+- Workflow on template `4dcc28e` (2026-12-10), with the guards: hooks block force-push, `-D`,
+  `swift test` by hand, and pushing `main` without a full `scripts/test.sh` pass on that commit
+  (`docs/howto.md`, "Guards").
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
   build, run, check and measure it (desktop control, `--control`): `docs/howto.md`. The older
   6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
