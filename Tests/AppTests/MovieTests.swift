@@ -9,11 +9,6 @@ import Renderer
 /// Movies written through Metal and AVFoundation's encoders (step 17a): whole, the right length,
 /// showing the same picture as a still, and never left half-written.
 @MainActor @Suite(.serialized) struct MovieTests {
-    static let shared = Result {
-        let renderer = try FrameRenderer()
-        return (renderer: renderer, scene: try MovementScene(renderer: renderer))
-    }
-
     static let folder = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("build/movie-tests")
@@ -30,7 +25,7 @@ import Renderer
     /// Each codec's movie holds every frame and lasts frames ÷ rate seconds.
     @Test(arguments: Movie.Codec.allCases)
     func aMovieHoldsEveryFrameForItsLength(codec: Movie.Codec) async throws {
-        let (renderer, scene) = try Self.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let video = try movie("length-\(codec.rawValue).mov", ["--codec", codec.rawValue])
         var reported = 0
         try await video.write(renderer: renderer, scene: scene) { reported = $0 }
@@ -46,7 +41,7 @@ import Renderer
     /// gamma shift").
     @Test(arguments: [Movie.Codec.h264, .hevc])
     func aFrameLooksLikeTheStill(codec: Movie.Codec) async throws {
-        let (renderer, scene) = try Self.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let video = try movie("look-\(codec.rawValue).mp4", ["--codec", codec.rawValue, "--speed", "1/10"])
         try await video.write(renderer: renderer, scene: scene)
         let frame = 3
@@ -68,7 +63,7 @@ import Renderer
     /// A movie that fails partway leaves an earlier movie at the same path as it was, and no
     /// half-written file beside it.
     @Test func aCancelledMovieLeavesTheOldOneAlone() async throws {
-        let (renderer, scene) = try Self.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let video = try movie("cancelled.mp4")
         let url = URL(fileURLWithPath: video.picture.output)
         try Data("old movie".utf8).write(to: url)
