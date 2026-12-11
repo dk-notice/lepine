@@ -16,7 +16,8 @@ import simd
 
     /// `LiveRayTracingTests`' floor under a roof, 1000 times at 256 samples a pixel (16 points of
     /// 16 samples: one batch a point, so the surfaces are drawn again before every batch but the
-    /// first): every still the same to the byte as the first, none failed on the GPU. About 9 s.
+    /// first): every still the same to the byte as the first, none failed on the GPU. About 13.5 s
+    /// (2026-12-11; 9 s when written).
     /// Without the fix it failed in 4 of 4 runs (300 renders caught it in 2 of 3).
     @Test func aRayTracedStillComesOutTheSameEveryTime() throws {
         let renderer = try FrameRenderer()

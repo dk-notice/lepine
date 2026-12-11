@@ -80,7 +80,7 @@ scripts/test.sh --validate RepeatedRenderTests                 # with Metal's va
 scripts/soak.sh 30 all                                         # 30 full runs, failures counted
 ```
 
-Tests are built optimized: a full run takes about 30 seconds, build included (about five
+Tests are built optimized: a full run takes about 33 seconds with nothing to rebuild (about five
 minutes unoptimized, mostly the geometry tests). Tests run one at a time, because suites sharing the
 GPU skew its pass times ([testing.md](testing.md#running-them)); close Lepine before a full run
 for the same reason. A rebuild after a change takes about 24 s
