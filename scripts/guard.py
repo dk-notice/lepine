@@ -5,6 +5,12 @@
 # test commands: a build the project runs for other reasons stays allowed.
 # Empty: not checked. /start-project fills it in.
 TEST_TOOL = r"^swift test\b"
+# Path prefixes of everything the tests read. A full pass covers a later commit that changed
+# nothing under them, so a docs-only commit or a merge of a tested branch pushes without another
+# run (docs/howto.md, "Guards"). A test that reads a file elsewhere adds it here.
+# scripts/gpu-tests.txt: what `scripts/test.sh --no-gpu` leaves out.
+TEST_INPUTS = ["Sources/", "Tests/", "Package.swift", "Package.resolved", "scripts/test.sh",
+               "scripts/gpu-tests.txt"]
 
 # template:start guard
 """Block shell commands that break a rule a script can check exactly (CLAUDE.md, "Git" and
@@ -22,7 +28,8 @@ Blocked, each with a one-line reason and what to do instead:
 4. `scripts/test.sh` or `git merge` followed by `|`, `&&`, `;` or a new line: the exit code read
    is then another command's, so a failed test or merge looks like a pass.
 5. A push to `main` unless `build/tests-passed` (written by a fully passing `scripts/test.sh`
-   run on a clean checkout) holds the commit being pushed.
+   run on a clean checkout) holds the commit being pushed, or a commit in its history from which
+   no file the tests read changed (TEST_INPUTS above; empty: no file at all).
 6. The test tool run by hand, when TEST_TOOL above is set.
 
 How it reads a command: split like the shell does (quoted text is one word, so
@@ -48,6 +55,7 @@ CHAIN_AFTER = {"&&", "|", "|&", ";", "\n"}   # ops that run something after test
 WRAPPERS = {"env", "command", "exec", "nohup", "time", "nice", "sudo"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
 TEST_TOOL = globals().get("TEST_TOOL", "")
+TEST_INPUTS = globals().get("TEST_INPUTS", [])   # a project's guard from before the setting
 
 
 def drop_heredoc_bodies(command):
@@ -194,13 +202,36 @@ def check_push(args, cwd):
         commit = run_git(cwd, "rev-parse", "--verify", "-q", f"{src}^{{commit}}")
         marker = Path(root or cwd, MARKER)
         passed = marker.read_text().strip() if marker.is_file() else ""
-        if not commit or passed != commit:
+        why = untested_change(cwd, passed, commit) if commit else "it can't be read"
+        if why:
             problems.append(
-                f"push to main, but {MARKER} doesn't hold the commit being pushed "
-                f"({(commit or src)[:12]}; last full pass: {passed[:12] or 'none'}). Run "
+                f"push to main, but {MARKER} doesn't cover the commit being pushed "
+                f"({(commit or src)[:12]}; last full pass: {passed[:12] or 'none'}; {why}). Run "
                 "scripts/test.sh on main as a command of its own, read that it passed, then push.")
             break
     return problems
+
+
+def untested_change(cwd, passed, commit):
+    """Why the pass on `passed` doesn't cover `commit`, or "" when it does: the same commit, or
+    one in its history from which no file the tests read changed."""
+    if passed == commit:
+        return ""
+    if not passed:
+        return "no pass recorded"
+    if not re.fullmatch(r"[0-9a-f]{40}", passed):   # what test.sh writes; not `HEAD` or a flag
+        return "the marker isn't a commit hash"
+    if run_git(cwd, "merge-base", "--is-ancestor", passed, commit) is None:
+        return "not in its history"
+    # --no-renames: a move out of a test folder lists the old path too. -z: paths unquoted
+    # (git quotes non-ASCII names, which would then never match a prefix).
+    changed = run_git(cwd, "diff", "--name-only", "--no-renames", "-z", passed, commit)
+    if changed is None:
+        return "its changes can't be read"
+    for path in filter(None, changed.split("\0")):
+        if not TEST_INPUTS or any(path.startswith(p) for p in TEST_INPUTS):
+            return f"{path} changed since"
+    return ""
 
 
 def check_command(command, cwd, depth=0):

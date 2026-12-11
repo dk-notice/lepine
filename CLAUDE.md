@@ -18,7 +18,8 @@ Start every session from GitHub's latest (below, "How we work"), then read `stat
 (`.claude/skills/next-step/`): it holds the whole process, from reading to merging. The rules below
 hold in every session, with or without it. Small work (tweaks, small bugs) starts with
 `/light-step` instead: Claude reads, offers a menu, and the owner picks. A new project starts with
-`/start-project`.
+`/start-project`; an existing project being taken over (`TAKEOVER.md` exists), with
+`/takeover-project`.
 
 ## How we work
 
@@ -27,7 +28,10 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   stands and the last CI run; it changes nothing. Before reading `state.md`, act on it: behind,
   `git pull --ff-only` on `main`; diverged or uncommitted changes, stop and tell the owner; CI
   failed, tell the owner, and fixing it comes before anything else. No report in the context:
-  do the check by hand (`git fetch`, `gh run list --branch main --limit 1`).
+  do the check by hand (`git fetch`, `gh run list --branch main --limit 1`). Then list the
+  project's other running sessions (the app's session list, if the session has one): if one is
+  working in the main checkout (a step branch, a merge), tell the owner before starting anything
+  there. Several sessions sharing one checkout show up otherwise only as a half-finished merge.
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
 - **Plan first:** before writing code, explain in plain language what will change and what the
   owner will see when it's done, then wait for approval. Code-level details are Claude's call.
@@ -59,7 +63,7 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   once agreed the line is rewritten into the step.
 - **Git:** `main` plus one branch per step, deleted after its merge (`git branch -d`). The guard
   (`scripts/guard.py`, `docs/howto.md`, "Guards") blocks force-push, `-D`, `--no-verify`, and a
-  push to `main` without a passing `scripts/test.sh` on that commit. Beyond it: an unmerged branch
+  push to `main` that no full `scripts/test.sh` pass covers. Beyond it: an unmerged branch
   the owner agreed to drop is tagged (`git tag dropped/<branch> <branch>`), the tag pushed, and
   the owner given the `git branch -D` line to run; if GitHub refuses a push (secret scanning,
   say), stop and tell the owner, never work around it. The merge commands and their order:
@@ -125,7 +129,8 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
   (`.github/workflows/ci.yml`), on GitHub's machines: an independent check that the tests pass.
   Sessions don't wait for it (it's slow); the next session looks at the result when it starts
   ("Start from GitHub's latest"). A red run on `main` is fixed before anything else. Without CI,
-  the full `scripts/test.sh` run before each merge is the check.
+  the full `scripts/test.sh` pass that covers each push to `main` (`docs/howto.md`, "Guards")
+  is the check.
 
 ## Where things are
 
