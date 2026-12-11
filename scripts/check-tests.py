@@ -32,6 +32,10 @@ Compared with the base, it fails when
 
 The list's lines look like: - `testName` or `Tests/File.swift`: why (owner, 2026-12-10).
 It can't tell a test weakened from inside (an assert deleted): that stays the reviewer's job.
+
+It also prints the change's test cost, for the step's report: tests added and gone, and the
+full-run time at the base and now, from build/test-times.log (written by scripts/test.sh).
+Tests only ever being added, and slow ones, are what this line makes visible.
 """
 import argparse
 import re
@@ -43,6 +47,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 AGREED_DOC = root / "docs" / "testing.md"
 AGREED_HEADING = "Removed with the owner's OK"
+TIMES_LOG = root / "build" / "test-times.log"
 TEST_FILES = tuple(globals().get("TEST_FILES", ()))
 TEST_PATTERN = globals().get("TEST_PATTERN", "")
 SKIP_PATTERN = globals().get("SKIP_PATTERN", "")
@@ -112,6 +117,32 @@ def agreed():
     return names
 
 
+def run_time_at(ref, since=None):
+    """Seconds of the latest recorded full run on `ref` or a commit in its history (and not in
+    `since`'s, so a branch never shows its base's run as its own), else None."""
+    if not TIMES_LOG.exists():
+        return None
+    def has(commit, ref):
+        return git("merge-base", "--is-ancestor", commit, ref) is not None
+    for line in reversed(TIMES_LOG.read_text(encoding="utf-8").splitlines()):
+        commit, _, seconds = line.partition(" ")
+        if seconds.strip().isdigit() and has(commit, ref) and not (since and has(commit, since)):
+            return int(seconds)
+    return None
+
+
+def cost_line(base, old_tests, new_tests):
+    """One line for the step's report: how the tests and the full run's time changed."""
+    added, gone = sum((new_tests - old_tests).values()), sum((old_tests - new_tests).values())
+    before, now = run_time_at(base), run_time_at("HEAD", since=base)
+    time = (f"full run {before} s -> {now} s" if before is not None and now is not None
+            else f"full run {now} s (none recorded at the base)" if now is not None
+            else "full run time not recorded since the base (a passing full scripts/test.sh "
+                 "records it)")
+    return (f"Test cost: {sum(old_tests.values())} -> {sum(new_tests.values())} tests "
+            f"(+{added} new, -{gone} gone); {time}.")
+
+
 def default_base():
     branch = (git("symbolic-ref", "--short", "-q", "HEAD") or "").strip()
     if branch == "main":
@@ -155,6 +186,7 @@ def main():
         before = old_skips.get(path, 0)
         if count > before and path not in ok:
             problems.append(f"{path}: {count - before} new skip or expected-failure marker(s)")
+    print(cost_line(base, old_tests, new_tests))
     for p in problems:
         print(f"Tests check: {p}")
     if problems:

@@ -5,6 +5,9 @@
     scripts/template.py update --from <checkout>  # what would an update change? (dry run)
     scripts/template.py update --from <checkout> --apply [--force]
     scripts/template.py stamp                     # in the template only: record the hashes
+    scripts/template.py install --from <checkout> --to <project> [--apply]
+        # taking over an existing project: copy in every template file it doesn't have yet;
+        # a file it has is listed, never overwritten (/takeover-project decides each one)
 
 What the template owns, and a project doesn't edit:
 
@@ -37,6 +40,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -378,6 +382,42 @@ def cmd_update(root, source, apply, force):
     return 0
 
 
+def cmd_install(root, source, apply):
+    """Copy the template's committed files that the project lacks; list the ones it has."""
+    def git(*args, cwd=source):
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if git("status", "--porcelain").stdout:
+        print(f"{source} has uncommitted changes: commit them first, so what is copied is the "
+              "template as committed (its lock describes that).", file=sys.stderr)
+        return 1
+    if git("rev-parse", "--git-dir", cwd=root).returncode != 0:
+        print(f"{root} is not a git repository.", file=sys.stderr)
+        return 1
+    files = [f for f in git("ls-files", "-z").stdout.split("\0") if f]
+    # lexists: a broken link counts as there, so nothing is written through it.
+    existing = [rel for rel in files if os.path.lexists(root / rel)]
+    added = [rel for rel in files if rel not in existing]
+    blocked = sorted({str(parent.relative_to(root)) for rel in added
+                      for parent in (root / rel).parents
+                      if parent != root and root in parent.parents and parent.is_file()})
+    for rel in added:
+        print(f"add      {rel}")
+    for rel in existing:
+        print(f"exists   {rel} (kept as it is)")
+    if blocked:
+        print("A file stands where a template folder goes: " + ", ".join(blocked) +
+              ". Nothing copied.", file=sys.stderr)
+        return 1
+    for rel in added if apply else []:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes((source / rel).read_bytes())
+        (root / rel).chmod((source / rel).stat().st_mode)   # keeps scripts executable
+    print(f"{'Installed' if apply else 'Dry run'}: {len(added)} files "
+          f"{'added' if apply else 'to add'}, {len(existing)} already there."
+          + ("" if apply else " Add --apply to copy them."))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -390,7 +430,14 @@ def main():
     up.add_argument("--force", action="store_true")
     up.add_argument("--to", dest="target", type=Path, default=Path.cwd(),
                     help="the project (default: the current folder)")
+    ins = sub.add_parser("install")
+    ins.add_argument("--from", dest="source", required=True, type=Path,
+                     help="a checkout of the template")
+    ins.add_argument("--to", dest="target", required=True, type=Path, help="the project")
+    ins.add_argument("--apply", action="store_true")
     args = parser.parse_args()
+    if args.command == "install":
+        sys.exit(cmd_install(args.target.resolve(), args.source.resolve(), args.apply))
     if args.command == "update":
         root = args.target.resolve()
         sys.exit(cmd_update(root, args.source.resolve(), args.apply, args.force))

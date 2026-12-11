@@ -93,6 +93,9 @@ In plain words, grouped, not as diffs:
   settings proposed for this project's test tool. They're done in this update, not later: the
   hooks are live as soon as the update is applied, and until the project's `scripts/test.sh`
   writes the pass marker the guard refuses every push to `main`, this update's included.
+- **New settings** that a shared script reads from its top, outside its block (e.g.
+  `TEST_INPUTS` in `scripts/guard.py`, the template's `TEMPLATE.md` says which are new): propose
+  this project's value. Until it is set, the script keeps its safe default.
 - **Now shared:** project text that only repeats a rule the template has adopted (often a
   project's own workflow fix that went upstream), with a recommendation to delete it.
 - **Suggestions** from the comparison in step 3.
@@ -122,7 +125,7 @@ In plain words, grouped, not as diffs:
 
 ## 6. Merge
 
-As in `/next-step`, step 5 (the merge, test, push and CI bullets), with the merge message starting
+As in `/next-step`, step 5 (the merge and push and CI bullets), with the merge message starting
 "Template update: <template commit>" and listing the changes in a line each. No review agent and
 no fact-check agent: the template's text was reviewed where it was written. Delete the temporary
 clone. Tell the owner what changed, which checks ran, and any follow-ups now in the plan.

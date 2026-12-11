@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-09 (GPU hangs judged most likely the Mac's GPU state; bug entry closed; session wrapped up)
+Updated: 2026-12-11 (template update dbf2525: tests run only when needed, test cost in each report)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -66,9 +66,9 @@ Keeping it short without losing anything:
   holding the GPU-test lock. Next: step 17c (`docs/plan.md`).
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
-- Workflow on template `4dcc28e` (2026-12-10), with the guards: hooks block force-push, `-D`,
-  `swift test` by hand, and pushing `main` without a full `scripts/test.sh` pass on that commit
-  (`docs/howto.md`, "Guards").
+- Workflow on template `dbf2525` (2026-12-11), with the guards: hooks block force-push, `-D`,
+  `swift test` by hand, and pushing `main` when no full `scripts/test.sh` pass covers it; a pass
+  covers a later commit that changed nothing under `TEST_INPUTS` (`docs/howto.md`, "Guards").
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
   build, run, check and measure it (desktop control, `--control`): `docs/howto.md`. The older
   6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
@@ -305,9 +305,7 @@ Each feature page lists its own; none yet that cuts across features.
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
 
-- A lock in the test script (`lockf` on a shared file in `/tmp`) so two projects' GPU test runs
-  on one Mac wait for each other, and a soak script that repeats a suite and counts failed runs
-  (`docs/features/gpu-failures.md`). For projects with GPU tests.
+None waiting.
 
 ## Where things are
 

@@ -55,7 +55,9 @@ works"), ask for it in the same message, and request it as soon as the owner app
   name is taken).
 - Small commits. A bug fix starts with a test that fails before the fix (`docs/howto.md`,
   "Writing a test"); the test stays.
-- `scripts/test.sh` after each change; all must pass.
+- The tests of what changed (`scripts/test.sh <group>`) after each change; all must pass.
+  Work that changes nothing the tests read needs only `scripts/check-docs.py` (as in
+  `/next-step`, step 3).
 - Something new turns up on the way: park it, don't add it.
 - If the session is growing past light (a new file in a new area, an architecture question, a
   new feature page), stop and tell the owner; offer to finish what's done and move the rest to
@@ -65,7 +67,9 @@ works"), ask for it in the same message, and request it as soon as the owner app
 
 - **Check it works** only for changes a user would see, by `docs/howto.md`, "Checking it works".
   List anything the owner should try by hand.
-- **Review:** `/code-review` at `medium` on the branch's changes; fix what's real, re-run tests.
+- **Review:** the full `scripts/test.sh` first (skipped as above), then `/code-review`
+  at `medium` on the branch's changes, flagging also new tests that duplicate another or are
+  slow; fix what's real, and re-run the tests if a fix touched something they read.
 - **Docs:**
   - Delete each finished item from `docs/tweaks.md` or `docs/bugs.md` in the commit that does it.
   - Update any doc the change makes wrong (`docs/howto.md`, "Docs for a step", says which).
@@ -79,8 +83,8 @@ works"), ask for it in the same message, and request it as soon as the owner app
 
 ## 6. Merge
 
-Exactly as in `/next-step`, step 5 (the tests check, merge, test, push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
+Exactly as in `/next-step`, step 5 (the tests check, merge and push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
 starting "Light: …" and listing what was done. Then tell the owner what changed, what to try,
-and which checks ran and which didn't, and end by asking "Wrap up this session?" (as in
+which checks ran and which didn't, and the "Test cost" line, and end by asking "Wrap up this session?" (as in
 `/next-step`, step 5).
 Don't start anything else unasked.

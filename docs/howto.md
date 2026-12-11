@@ -135,6 +135,12 @@ renders through Metal goes on that list. There is no CI: [testing.md](testing.md
   behavior.
 - Assert relations ("inside", "larger than", "changed", "unchanged after undo") rather than exact
   values we chose, so changing a default doesn't break tests that aren't about it.
+- Before adding a test, name the fault it catches and search the tests for one that already
+  catches it. A new case in an existing test beats a new test.
+- Build expensive setup (a scene, a renderer, a big table) once per group and share it, unless
+  the test changes it. A test that takes more than a second says why in its comment.
+- A test that reads a file outside `TEST_INPUTS` (`scripts/guard.py`; "Guards") adds it there,
+  or a change to that file could reach `main` untested.
 - A bug fix comes with a test that fails before the fix.
 - To prove a test catches a fault, commit the work first, then plant the fault, see the test fail,
   and undo it with `git checkout <file>`. Never `git checkout` a file with uncommitted edits: it
@@ -287,14 +293,19 @@ it does in full.
 
 | Script | When it runs | What it does |
 |---|---|---|
-| `scripts/guard.py` | Before every Bash command Claude runs | Blocks, with the reason and the fix: force-push, `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` without a pass on that commit, and the test tool run by hand (`TEST_TOOL`) |
-| `scripts/test.sh` | By hand | A full passing run on a clean checkout writes the commit to `build/tests-passed`: the guard's push check reads it |
-| `scripts/session-start.py` | When a session starts, resumes or is cleared | Reports whether `main` is behind, ahead of or diverged from GitHub, uncommitted changes, and the last CI run. Changes nothing |
-| `scripts/check-tests.py` | CI, and `/next-step` before the merge | Fails when fewer tests are declared than on the base, or a test file gained a skip marker, unless `docs/testing.md` names it under "Removed with the owner's OK" |
+| `scripts/guard.py` | Before every Bash command Claude runs | Blocks, with the reason and the fix: force-push, `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` that the last full pass doesn't cover (below), and the test tool run by hand (`TEST_TOOL`) |
+| `scripts/test.sh` | By hand | A full passing run on a clean checkout writes the commit to `build/tests-passed` (the guard's push check reads it) and appends the commit and its run time to `build/test-times.log` |
+| `scripts/session-start.py` | When a session starts, resumes or is cleared | Reports whether `main` is behind, ahead of or diverged from GitHub, uncommitted changes, and the last CI run (or that the project has no CI). Changes nothing |
+| `scripts/check-tests.py` | `/next-step` before the merge, and CI if the project has it | Fails when fewer tests are declared than on the base, or a test file gained a skip marker, unless `docs/testing.md` names it under "Removed with the owner's OK". Prints the step's "Test cost": tests added and gone, and the full-run time at the base and now |
 
-- **The project's settings** are at the top of `scripts/guard.py` (`TEST_TOOL`) and
-  `scripts/check-tests.py` (`TEST_FILES`, `TEST_PATTERN`, `SKIP_PATTERN`), set at step 0; the
-  logic below them is shared text.
+- **A pass covers** the commit it ran on, and a later commit in its history whose changes touch
+  nothing the tests read: `TEST_INPUTS` at the top of `scripts/guard.py`, path prefixes such as
+  `src/` and `scripts/test.sh`. So a merge of a tested branch into a `main` that hadn't moved, or
+  a docs-only commit, pushes without another run. Empty, only a commit with identical files is
+  covered. A test that reads a file outside the list adds it ("Writing a test").
+- **The project's settings** are at the top of `scripts/guard.py` (`TEST_TOOL`, `TEST_INPUTS`)
+  and `scripts/check-tests.py` (`TEST_FILES`, `TEST_PATTERN`, `SKIP_PATTERN`), set at step 0;
+  the logic below them is shared text.
 - **A block that looks wrong:** `python3 scripts/guard.py --explain '<command>'` prints the
   verdict without running anything. If the guard is wrong, tell the owner; don't work around it.
 - **Limits:** the guard reads the command as typed. It can't see commands built from variables
@@ -302,10 +313,37 @@ it does in full.
   the command through with a note, rather than blocking every command. `check-tests.py` counts
   declarations: a test weakened from inside (an assertion deleted) is the review's to catch.
 
+## Helpers
+
+On a big or reading-heavy step (a batch end, a docs audit, a step that reads many sources), the
+session stays the lead and hands self-contained pieces to helper agents. Each helper works in a
+fresh context and returns a short report, so the lead's conversation stays small. That matters
+because every turn re-reads the whole conversation: its size drives most of a session's cost. One
+batch end run this way cost 57% less than the one before it, with comparable findings. A small
+step gains little: each helper reads its files from scratch.
+
+- **The lead keeps** the plan, judgment calls, checking findings, the review's verdicts, checking
+  it works, the merge and the release.
+- **Sonnet helpers:** reading docs against the code, applying fixes already decided, tests the
+  plan already spells out, lookups, drafts (a changelog section, stale lines in `state.md`).
+- **Opus helpers:** a fresh-eyes review, and careful reading of sources where a slip would end up
+  in the product. A large self-contained piece of code goes to an Opus helper in its own worktree
+  (`CLAUDE.md`, "Worktrees only for parallel work").
+- **The brief:** what to read and what not to, the project's conventions that apply (for example
+  which dated tags to keep), and the report format: one line per finding,
+  `file:line — what's wrong — fix`, then a count. Free-form reports fill the lead's context, and
+  tallies taken from them come out wrong.
+- **Order:** run independent helpers at the same time, but don't start one that reads files
+  another helper is still changing.
+- **Checks:** check any doubtful finding against the code before acting on it, and take counts
+  from the reports, not from memory. The last correction check runs after every other edit, the
+  lead's own included.
+- **Report** to the owner which pieces went to helpers, and on which model.
+
 ## Batch-end checks
 
 Before tagging a batch (`docs/plan.md`, Part 2). Note what each found under "Batch-end checks" in
-`docs/plan.md`.
+`docs/plan.md`. The checks below are run with helpers ("Helpers" above).
 
 ### Is the part done?
 
@@ -316,21 +354,21 @@ the owner before tagging.
 
 ### Code-only read of the docs
 
-Fresh agents, each given one group of docs (for example the README and `how-it-works.md`; a few
-feature pages each; `testing.md` and `howto.md`) and told to read only those docs and the code: no
-`state.md`, no `plan.md`. Each lists every place where a doc and the code disagree, with the file
-and line on both sides. Run `scripts/check-docs.py` first, so the agents needn't check links and
-names. Check each finding against the code, fix the docs (or note a code fault in
-`docs/bugs.md`), and commit before the tag. Then one more agent checks the corrections themselves:
-corrections are often wrong or loose.
+Fresh Sonnet helpers, each given one group of docs (for example the README and `how-it-works.md`; a
+few feature pages each; `testing.md` and `howto.md`) and told to read only those docs and the code:
+no `state.md`, no `plan.md`. Each lists every place where a doc and the code disagree, with the file
+and line on both sides. Run `scripts/check-docs.py` first, so the helpers needn't check links and
+names. Check each finding against the code, fix the docs (or note a code fault in `docs/bugs.md`),
+and commit before the tag. Then one more helper checks the corrections themselves, after all other
+doc edits (the lead's included): corrections are often wrong or loose.
 
 ### Fresh-eyes code review
 
 The review of each step looks at that step's changes; this one looks at the whole code with no
 history, which catches faults that many step reviews pass.
 
-1. Start one fresh agent with the repository only: the code, the README and `CLAUDE.md` (so it
-   knows the fixed architecture). No `state.md`, `docs/plan.md` or `docs/ideas.md`.
+1. Start one fresh Opus helper with the repository only: the code, the README and `CLAUDE.md`
+   (so it knows the fixed architecture). No `state.md`, `docs/plan.md` or `docs/ideas.md`.
 2. Ask for at most ten points, most serious first, each with the file and line, what could go
    wrong (a concrete case) and a suggested fix: places where a future change breaks something
    silently, rules that live in the wrong layer, code that two places must keep in step by hand,
@@ -342,20 +380,65 @@ history, which catches faults that many step reviews pass.
      again. Points already on that list are dropped without a note.
 4. Say under "Batch-end checks" in `docs/plan.md` how many points came back and where each went.
 
-### Trimming `state.md`
+### Trimming `state.md` and `docs/plan.md`
 
 `state.md` is read in full by every session, so it should hold only the current batch, pointers,
-and the rules a step must respect.
+and the rules a step must respect. Without this pass, both files only grow.
 
-1. One fresh agent reads `state.md` against `docs/plan.md`, the feature pages and the code, and
-   only *lists* (doesn't edit) three kinds of line: lines about finished batches, lines that repeat
-   another doc (naming the doc), and lines that are no longer true (saying what is true now).
+1. One fresh Sonnet helper reads `state.md` against `docs/plan.md`, the feature pages and the
+   code, and only *lists* (doesn't edit) four kinds of line: lines about finished batches, lines
+   that repeat another doc (naming the doc), lines that are no longer true (saying what is true
+   now), and rules a named test already enforces (naming the test), which move to their feature
+   page's "Decisions".
 2. Check each one against the rules at the top of `state.md`. A line that holds something written
    nowhere else gets a home first, then is deleted; a pointer-style line moves to "Where things
    are". Rule sections ("Decisions that steer future work", "Owner decided") are never cut to save
    space: a rule there changes only when it is no longer true, and the owner is told.
-3. Note under "Batch-end checks" in `docs/plan.md` the line count before and after, and where the
-   moved lines went.
+3. In `docs/plan.md`, cut each finished step's section to its one-line row in "Finished steps":
+   its detail is in its merge commit and on its feature page.
+4. Note under "Batch-end checks" in `docs/plan.md` the line counts of both files before and after,
+   and where the moved lines went.
+
+### Tests still lean
+
+Tests only grow unless someone prunes them, and a slow suite is paid for at every run. Run this
+at each batch end, or sooner when the test script warns that a full run is over its budget.
+Nothing is removed without the owner's OK.
+
+1. In a quiet checkout (no other session testing), one full `scripts/test.sh`; note the total
+   time and count, and the slowest groups. Time the slowest groups alone too: in a parallel run,
+   a group that waits for a shared resource (the main thread, a GPU) shows its waiting time, not
+   its own. Note any test that failed or varied between runs (flaky). If a run would touch
+   anything outside this machine (a real database, a paid service), ask the owner first.
+2. Sonnet helpers, read-only, one per group of tests, given "Writing a test", the kinds below,
+   and the tests that must stay: reference data, a past bug or a recorded decision no other test
+   holds, broad sweeps, the only guard for a fault. When unsure, keep it. Each returns
+   `file:line — kind — time (measured or estimated) — reason — suggestion`, slowest first, then
+   a count. The kinds:
+   - **Shared fixture:** expensive setup (a scene, server, database, large file) built per test
+     when it could be built once per group and shared. Say what is safe to share (no test
+     changes it) and what must stay per test. Usually the biggest win.
+   - **Lazy initialization:** startup work the tests don't need, which could wait until first
+     use.
+   - **Memoization:** the same result computed many times.
+   - **Test double:** a real wait, network or disk where a fake clock or in-memory stand-in
+     would do.
+   - **Culling:** a brute-force check where a cheap bound (a bounding box, an index) would skip
+     most of the work.
+   - **Incremental check:** re-checking what didn't change.
+   - **Infrastructure:** tests that could run in parallel but don't, a rebuild forced on every
+     run, a test build sharing a folder with the app build.
+   - **Duplicate:** a test whose fault another already catches; name the other test.
+   - **Low value:** a test of wiring, constants, generated code or a library's own behavior.
+3. Check every doubtful finding against the code: a "duplicate" is often stricter than the test
+   said to cover it.
+4. Report to the owner: time and count today, and the slowest groups; each proposed change with
+   the time saved (labeled measured or estimated), the protection given up, and how it will be
+   proven safe; a recommended set and the expected total time after it; what not to cut.
+5. Stop. Agreed changes are a light step. Each sped-up test is proven safe: the same results
+   before and after, and a planted fault it still catches ("Writing a test"). Each removed test
+   is named under "Removed with the owner's OK" in `docs/testing.md`. Note under "Batch-end
+   checks" in `docs/plan.md` the time and count before and after.
 
 <!-- template:end procedures -->
 

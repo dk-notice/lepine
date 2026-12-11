@@ -28,3 +28,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **`LampShadowTests` and `ScaledRayTracingTests` aren't in `scripts/gpu-tests.txt`** (seen
   2026-12-07, steps 13b-1 and 15): they ray-trace through Metal, so `scripts/test.sh --no-gpu` would run them on a machine without a
   GPU and fail. Add them with a comment, as the other GPU suites.
+- **`scripts/test.sh` doesn't say where a full run's time goes** (template update, 2026-12-11):
+  end a full run with its total time and its slowest suites, and warn (not fail) above a time
+  budget agreed with the owner (`docs/howto.md`, "Tests still lean").
