@@ -55,15 +55,9 @@ import Renderer
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("build/reference-images")
 
-    /// Built on first use and kept for every case; a failure to build fails each case.
-    static let shared = Result {
-        let renderer = try FrameRenderer()
-        return (renderer: renderer, scene: try MovementScene(renderer: renderer))
-    }
-
     @Test(arguments: cases)
     func sceneMatchesItsReferenceImage(_ testCase: Case) throws {
-        let (renderer, scene) = try Self.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let options = RenderCommand.Options(output: "", width: Self.size.width, height: Self.size.height,
                                             time: Self.time.secondsSinceMidnight, view: testCase.view,
                                             dial: testCase.dial, showsFrame: testCase.showsFrame,

@@ -26,8 +26,7 @@ import Renderer
     static let time = WatchTime(secondsSinceMidnight: 10 * 3600 + 8 * 60 + 30)
 
     @Test func theMovementDropsNoPaths() throws {
-        let renderer = try FrameRenderer()
-        let scene = try MovementScene(renderer: renderer)
+        let (renderer, scene) = try SharedMovement.shared.get()
         let dropped = Mutex<(paths: Int, frames: Int)>((0, 0))
         var perView: [String] = []
         for view in Self.views {

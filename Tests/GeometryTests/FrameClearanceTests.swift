@@ -12,11 +12,25 @@ import simd
     /// in the barrel bridge is the closest fit (0.02).
     static let gap = 0.01
 
+    /// Each slab's region traced into outlines, by part name then slab, once for the suite:
+    /// tracing (marching squares on a fine grid) is the slow part of the tests that read it.
+    static let outlines: [String: [[Outline]]] = Dictionary(
+        Frame.parts.map { ($0.name, $0.slabs.map { RegionContour.outlines(of: $0.region) }) },
+        uniquingKeysWith: { first, _ in first })
+
     /// The slabs that share some height with `bottom ... top` (touching faces don't count).
     private func slabs(overlapping bottom: Double, _ top: Double) -> [(part: FramePart, slab: FramePart.Slab)] {
         Frame.parts.flatMap { part in
             part.slabs.filter { $0.bottom < top && bottom < $0.top }.map { (part, $0) }
         }
+    }
+
+    /// Whether the slab's bounding box comes within `reach` of `center`: a slab that doesn't can't
+    /// touch anything inside that circle, so its exact (slow) check is skipped.
+    private func isNear(_ slab: FramePart.Slab, _ center: SIMD2<Double>, reach: Double) -> Bool {
+        let box = slab.region.bounds
+        return center.x + reach >= box.min.x && center.x - reach <= box.max.x
+            && center.y + reach >= box.min.y && center.y - reach <= box.max.y
     }
 
     /// Points covering a disc: a grid inside and a fine ring at its edge, plus `gap`.
@@ -52,7 +66,8 @@ import simd
             // The stud and regulator pins hold the spring, so stand in its circle: checked against
             // its true shape in `RegulatorTests` instead.
             for (frame, slab) in slabs(overlapping: part.bottom, part.top)
-            where part.name != "hairspring" || !Regulator.holdingTheSpring.contains(frame.name) {
+            where (part.name != "hairspring" || !Regulator.holdingTheSpring.contains(frame.name))
+                && isNear(slab, part.center, reach: part.radius + Self.gap) {
                 let hit = points.first { slab.region.contains($0) }
                 #expect(hit == nil, "\(part.name) reaches into the \(frame.name) (z \(slab.bottom)…\(slab.top)) at \(hit.map { "\($0)" } ?? "")")
             }
@@ -113,8 +128,7 @@ import simd
     /// within 0.3 mm of ETA's height but never exceed it.
     @Test func frameMatchesETAsSize() {
         #expect(abs(2 * MainPlate.radius - 36.60) < 1e-9)
-        let reach = Frame.parts.flatMap(\.slabs).flatMap { RegionContour.outlines(of: $0.region) }
-            .flatMap(\.outer).map { simd_length($0) }.max()!
+        let reach = Self.outlines.values.joined().joined().flatMap(\.outer).map { simd_length($0) }.max()!
         #expect(reach <= MainPlate.radius + 0.001, "something reaches past the plate: \(reach) mm")
         let (bottom, top) = Frame.heightRange
         #expect(top - bottom <= 4.50 && top - bottom >= 4.20, "\(top - bottom) mm")
@@ -126,12 +140,12 @@ import simd
     @Test(arguments: Frame.parts.map(\.name))
     func framePartIsAClosedSolidThatFollowsItsShape(name: String) {
         let part = Frame.parts.first { $0.name == name }!
-        for slab in part.slabs {
-            let mesh = FramePartShape.mesh(for: slab)
+        for (slab, outlines) in zip(part.slabs, Self.outlines[name]!) {
+            let mesh = FramePartShape.mesh(of: outlines, for: slab)
             #expect(mesh.triangleCount > 0)
             #expect(MeshChecks.edgeProblems(mesh).isEmpty, "\(name), z \(slab.bottom)…\(slab.top)")
             #expect(MeshChecks.volume(mesh) > 0, "\(name), z \(slab.bottom)…\(slab.top)")
-            for outline in RegionContour.outlines(of: slab.region) {
+            for outline in outlines {
                 for p in outline.outer + outline.holes.flatMap({ $0 }) {
                     #expect(abs(slab.region.distance(to: p)) < 0.01, "\(name) at \(p)")
                 }

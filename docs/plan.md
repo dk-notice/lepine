@@ -396,6 +396,16 @@ How it works (keep this; adjust with the owner):
 Batches are chosen from the owner's wishes and `docs/ideas.md` (marked "Planned: step N" there;
 the details stay in that file). The batches after the current one are outlines: before starting
 each, re-read it with the owner after they've used the result, and adjust.
+- **Tests still lean (2026-12-11, ahead of v1.2's batch end).** 335 tests, a full run 41 s
+  before and 33 s after, the count unchanged. Four Sonnet helpers, one per test group: 17 points.
+  Done: each frame slab's outline traced once (`FrameClearanceTests` 6.1 s to 2.8 s, with a skip
+  of out-of-reach slabs in `turningPartsClearTheFrame`), one renderer and movement scene for the
+  App suites (`SharedMovement`, AppTests 10.0 s to 5.0 s). Tried and dropped, nothing measurable
+  saved: the same skip in the pallet fork's test, one outline a part in
+  `FlatOutlines.worstOverlap`. Not done: one renderer per Renderer suite (14 files, about 2 s,
+  estimated), shared stills in the window ray-tracing tests (about 0.5 s, estimated), shorter
+  history baselines (changes the noise), movie codecs written once (would lose the `.mov` check
+  for two codecs). No test removed. `RepeatedRenderTests` keeps its 1,000 stills (13.5 s).
 
 ## Part 2 order (owner, 2026-12-06)
 

@@ -25,7 +25,7 @@ import Renderer
 
     /// A movie runs to the end, counting its frames, and refuses a second one while it writes.
     @Test func aMovieRunsToTheEndAndIsTheOnlyOne() async throws {
-        let (renderer, scene) = try MovieTests.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let video = try movie("export-finished.mp4")
         try? FileManager.default.removeItem(atPath: video.picture.output)
         let export = try VideoExport.start(video, renderer: renderer, scene: scene)
@@ -42,7 +42,7 @@ import Renderer
 
     /// Cancel ends the movie as cancelled, keeping no file and no partial file.
     @Test func aCancelledExportKeepsNothing() async throws {
-        let (renderer, scene) = try MovieTests.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         let video = try movie("export-cancelled.mp4")
         try? FileManager.default.removeItem(atPath: video.picture.output)
         let export = try VideoExport.start(video, renderer: renderer, scene: scene)
@@ -58,7 +58,7 @@ import Renderer
     /// The trial frames give a positive, finite time a drawn frame, longer for a ray-traced still
     /// than for a frame in the window's studio light.
     @Test func trialFramesTimeTheMovie() throws {
-        let (renderer, scene) = try MovieTests.shared.get()
+        let (renderer, scene) = try SharedMovement.shared.get()
         var video = try movie("unused.mp4")
         func secondsPerFrame() throws -> Double {
             try ExportEstimate.measure(video, renderer: renderer, scene: scene).seconds(for: video)

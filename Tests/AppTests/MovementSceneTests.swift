@@ -9,11 +9,6 @@ import simd
 /// `Calibre.transform` unseen; and each item's identity must stay with its part, or a window's
 /// history (`FrameHistory`) matches the wrong things.
 @MainActor @Suite struct MovementSceneTests {
-    static let shared = Result {
-        let renderer = try FrameRenderer()
-        return try MovementScene(renderer: renderer)
-    }
-
     static let camera = Camera(position: [0, 0, 100], target: [0, 0, 0], fieldOfView: 0.5, near: 1, far: 1000)
 
     /// Moments to check: a whole second, and one inside a beat's motion (each beat's motion takes
@@ -45,7 +40,7 @@ import simd
     /// hairspring's frame stays and its mesh is swapped, which the renderer counts as moving.
     @Test(arguments: times)
     func movingPartsOnlyTurnAboutTheirOwnAxes(_ time: WatchTime) throws {
-        let scene = try Self.shared.get()
+        let scene = try SharedMovement.shared.get().scene
         let before = scene.scene(at: time, camera: Self.camera, dial: .ring, showsFrame: true, finishes: .all).items
         for later in [1.0 / 120, 0.3] {
             let after = scene.scene(at: WatchTime(secondsSinceMidnight: time.secondsSinceMidnight + later),
@@ -61,7 +56,7 @@ import simd
 
     @Test(arguments: times)
     func everyPartIsDrawnWhereTheCalibrePlacesIt(_ time: WatchTime) throws {
-        let scene = try Self.shared.get()
+        let scene = try SharedMovement.shared.get().scene
         let calibre = scene.calibre
         let pose = calibre.pose(at: time)
         let items = scene.scene(at: time, camera: Self.camera, dial: .ring, showsFrame: true, finishes: .all).items
@@ -84,7 +79,7 @@ import simd
     /// Each item's identity is unique, and a part keeps it when other parts are hidden or the
     /// hairspring changes shape, so only a real change of the list restarts a window's history.
     @Test func eachPartKeepsItsOwnIdentity() throws {
-        let scene = try Self.shared.get()
+        let scene = try SharedMovement.shared.get().scene
         func identities(_ time: WatchTime, dial: Dial.Style, frame: Bool) -> [Int] {
             scene.scene(at: time, camera: Self.camera, dial: dial, showsFrame: frame, finishes: .all).items.map(\.identity)
         }

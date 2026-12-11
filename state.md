@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-11 (template update dbf2525: tests run only when needed, test cost in each report)
+Updated: 2026-12-11 (template update dbf2525; lean-tests check run, a full run 41 s to 33 s)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -305,7 +305,13 @@ Each feature page lists its own; none yet that cuts across features.
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
 
-None waiting.
+- The "Test cost" line's run time includes the build, so a rebuild hides a real change: here
+  the tests went from 40 s to 32 s, but the line read "41 s -> 40 s" because the last run
+  rebuilt one test target (2026-12-11). Record the tests' own time where the tool reports it
+  (for Swift Testing, the sum of the "Test run … after N seconds" lines).
+- "Tests still lean": helpers' time-saved estimates for culling were wrong three times out of
+  three here (0.3 s saved against 1.1 s estimated). Say in the procedure to measure each change
+  alone and drop one that saves nothing.
 
 ## Where things are
 

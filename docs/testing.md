@@ -32,8 +32,8 @@ another using the same lines, waits for it. `scripts/test.sh --validate` runs wi
 and shader validation and counts its reports; `scripts/soak.sh` repeats a suite or the full run
 and counts the failed runs ([gpu-failures.md](features/gpu-failures.md)).
 
-Tests are built optimized, with asserts kept: about 30 seconds for a full run, build included
-(`RepeatedRenderTests` takes 9 of them).
+Tests are built optimized, with asserts kept: about 33 seconds for a full run with nothing to rebuild
+(`RepeatedRenderTests` takes 13.5 of them; measured 2026-12-11).
 `scripts/test.sh --debug` builds without optimization (about five minutes), for a crash report
 that points at the exact line.
 
