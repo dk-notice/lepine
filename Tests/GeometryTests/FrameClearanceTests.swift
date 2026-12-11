@@ -25,6 +25,14 @@ import simd
         }
     }
 
+    /// Whether the slab's bounding box comes within `reach` of `center`: a slab that doesn't can't
+    /// touch anything inside that circle, so its exact (slow) check is skipped.
+    private func isNear(_ slab: FramePart.Slab, _ center: SIMD2<Double>, reach: Double) -> Bool {
+        let box = slab.region.bounds
+        return center.x + reach >= box.min.x && center.x - reach <= box.max.x
+            && center.y + reach >= box.min.y && center.y - reach <= box.max.y
+    }
+
     /// Points covering a disc: a grid inside and a fine ring at its edge, plus `gap`.
     private func discPoints(_ center: SIMD2<Double>, radius: Double) -> [SIMD2<Double>] {
         let r = radius + Self.gap
@@ -58,7 +66,8 @@ import simd
             // The stud and regulator pins hold the spring, so stand in its circle: checked against
             // its true shape in `RegulatorTests` instead.
             for (frame, slab) in slabs(overlapping: part.bottom, part.top)
-            where part.name != "hairspring" || !Regulator.holdingTheSpring.contains(frame.name) {
+            where (part.name != "hairspring" || !Regulator.holdingTheSpring.contains(frame.name))
+                && isNear(slab, part.center, reach: part.radius + Self.gap) {
                 let hit = points.first { slab.region.contains($0) }
                 #expect(hit == nil, "\(part.name) reaches into the \(frame.name) (z \(slab.bottom)…\(slab.top)) at \(hit.map { "\($0)" } ?? "")")
             }
