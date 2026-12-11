@@ -63,6 +63,10 @@ mkdir -p build
 # ($# is reused below for swift test's own arguments, so the full run is remembered here.)
 full_run=; [ $# -eq 0 ] && full_run=1                              # pass marker
 [ -n "$full_run" ] && rm -f build/tests-passed                    # pass marker
+# Run time: the same passing full run appends "<commit> <seconds>" to build/test-times.log, which
+# scripts/check-tests.py reads for a step's "Test cost" line. Counted from here, after any wait
+# for another project's GPU tests.
+started=$(date +%s)                                                # run time
 log=build/test.log
 
 if [ ! -f Package.swift ]; then
@@ -200,5 +204,6 @@ if [ "$failed_runs" -gt 0 ] && [ $status -eq 0 ]; then status=1; fi
 
 if [ $status -eq 0 ] && [ -n "$full_run" ] && git diff --quiet HEAD; then   # pass marker
     git rev-parse HEAD > build/tests-passed                             # pass marker
+    echo "$(git rev-parse HEAD) $(( $(date +%s) - started ))" >> build/test-times.log  # run time
 fi                                                                      # pass marker
 exit $status
