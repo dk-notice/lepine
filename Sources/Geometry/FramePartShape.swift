@@ -15,9 +15,15 @@ public enum FramePartShape {
 
     /// One slab on its own: a closed solid (or several, if its region falls into pieces).
     static func mesh(for slab: FramePart.Slab) -> Mesh {
+        mesh(of: RegionContour.outlines(of: slab.region), for: slab)
+    }
+
+    /// The slab's mesh from its region's outlines, already traced. Tracing is the slow part, so
+    /// the tests trace each slab once and build its mesh from that (`FrameClearanceTests`).
+    static func mesh(of outlines: [Outline], for slab: FramePart.Slab) -> Mesh {
         var mesh = Mesh()
         let middle = Float((slab.bottom + slab.top) / 2)
-        for outline in RegionContour.outlines(of: slab.region) {
+        for outline in outlines {
             var piece = Extrusion.mesh(of: outline, thickness: slab.top - slab.bottom)
             piece.positions = piece.positions.map { $0 + SIMD3(0, 0, middle) }
             mesh.append(piece)
