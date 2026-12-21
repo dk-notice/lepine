@@ -6,8 +6,8 @@ import Foundation
 ///
 /// With Performance → Ray Tracing Paths → Fill the GPU (the default, step 12b), fewer frames leave room
 /// for more paths a pixel in each, so each frame is less grainy but the GPU works as hard; with
-/// One a Frame, fewer frames save power. Goals agreed with the owner, 2026-12-06: `docs/plan.md`,
-/// batch v1.1.
+/// One a Frame, fewer frames save power. Goals agreed with the owner, 2026-12-06:
+/// `docs/features/performance.md`, "Decisions".
 enum FrameRate: Int, CaseIterable {
     case fps120 = 120, fps60 = 60, fps30 = 30
 

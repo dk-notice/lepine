@@ -57,16 +57,12 @@ fi
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
-# Pass marker: a full run (no arguments) clears it first, and writes the commit only when every
-# test passed on a checkout with no uncommitted changes. scripts/guard.py refuses a push to main
-# without it (docs/howto.md, "Guards").
+# Pass record: a full run (no arguments) calls scripts/record-pass.py before the tests and again
+# once every test passed; it records the commit for scripts/guard.py (no push to main without a
+# pass) and the tests' time for scripts/check-tests.py (a step's "Test cost").
 # ($# is reused below for swift test's own arguments, so the full run is remembered here.)
-full_run=; [ $# -eq 0 ] && full_run=1                              # pass marker
-[ -n "$full_run" ] && rm -f build/tests-passed                    # pass marker
-# Run time: the same passing full run appends "<commit> <seconds>" to build/test-times.log, which
-# scripts/check-tests.py reads for a step's "Test cost" line. Counted from here, after any wait
-# for another project's GPU tests.
-started=$(date +%s)                                                # run time
+full_run=; [ $# -eq 0 ] && full_run=1
+[ -n "$full_run" ] && python3 scripts/record-pass.py --start       # pass record
 log=build/test.log
 
 if [ ! -f Package.swift ]; then
@@ -202,8 +198,9 @@ fi
 if [ "$failed_runs" -gt 0 ] && [ $status -eq 0 ]; then status=1; fi
 [ $status -ne 0 ] && echo "Full log: $log"
 
-if [ $status -eq 0 ] && [ -n "$full_run" ] && git diff --quiet HEAD; then   # pass marker
-    git rev-parse HEAD > build/tests-passed                             # pass marker
-    echo "$(git rev-parse HEAD) $(( $(date +%s) - started ))" >> build/test-times.log  # run time
-fi                                                                      # pass marker
+if [ $status -eq 0 ] && [ -n "$full_run" ]; then
+    # The tests' own time, added up over the runs, so a rebuild doesn't count as slower tests.
+    seconds=$(printf '%s\n' "$runs" | sed -nE 's/.* after ([0-9.]+) seconds.*/\1/p' | awk '{s += $1} END {print s + 0}')
+    python3 scripts/record-pass.py --seconds "$seconds"            # pass record
+fi
 exit $status

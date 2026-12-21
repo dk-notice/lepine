@@ -364,6 +364,12 @@ control channel, sets the count instead.
 
 ## Decisions
 
+- **Image quality first** (owner, 2026-12-06): by default the window uses all the GPU it has, so it
+  looks better on faster GPUs years from now without a code change (as glclock did). Every effect
+  stays a menu switch, to turn on and off for fun. Frame Rate offers 30 for fun and low power: it
+  doesn't improve the picture.
+- **No fixed quality presets** (owner, 2026-12-06; was step 16): Fill the GPU does that job, and the
+  frame rate and the switches stay in the menus.
 - **Lamp shadows on by default although 120 fps full screen won't hold** (owner, 2026-12-07):
   Lighting → Lamp Shadows off brings it back. Performance → Resolution Scaling → Dynamic doesn't step in
   at about 104 fps: it scales only under 75% of the rate (owner, 2026-12-07); 50% holds 120

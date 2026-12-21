@@ -52,6 +52,8 @@ WHOLE_FILES = [
     ".claude/skills/start-project/SKILL.md",
     ".claude/skills/update-from-template/SKILL.md",
     "docs/features/_template.md",
+    "scripts/land.py",
+    "scripts/record-pass.py",
     "scripts/session-start.py",
     "scripts/template.py",
 ]
@@ -370,6 +372,8 @@ def cmd_update(root, source, apply, force):
     for rel, text in writes.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
+        if (source / rel).exists():
+            (root / rel).chmod((source / rel).stat().st_mode)   # keeps scripts executable
     for rel in deletes:
         (root / rel).unlink()
     files = dict(t_lock["files"])

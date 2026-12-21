@@ -3,8 +3,10 @@
 <!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
 (`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
-Ideas promoted into the plan are marked **Planned: step N**; built ideas are deleted from here
-(the feature page says what was built).
+An idea promoted into the plan moves there: its details (measurements, sources, the owner's
+words) go into the step's section of `plan.md`, and its line here is deleted. "Not taken" and
+"Not wanted" hold one line each: what, a few words why, and the decision's tag. Longer reasoning
+worth keeping goes in the feature page's "Decisions".
 <!-- template:end intro -->
 
 ## The watch
@@ -172,10 +174,12 @@ each with the reason, so they aren't raised again without a new one.
 
 - Weighting the accumulation's frames by their paths (step 14b, owner agreed 2026-12-07): Fill
   the GPU keeps the count steady, and with a steady count it gives exactly the same mean.
-- A cheaper test for long averaging (step 14b-2, owner 2026-12-07: keep the exact one): testing
-  a few likely directions (the lamps, the mirror direction, one random) against the moving
-  parts' cylinders in the accumulation pass, under about 0.1 ms, in place of every traced ray
-  (0.35 ms full screen on an M4 Max). It would miss second-order cases, such as a plate
-  reflecting a bridge that the balance shadows.
+- A cheaper test for long averaging (step 14b-2, owner 2026-12-07: keep the exact one): it would
+  miss second-order cases ([ray-tracing.md](features/ray-tracing.md), "Decisions").
 
 ## Not wanted
+
+- A lighter mode on battery (owner, 2026-12-06): the app isn't used on battery; Performance →
+  Frame Rate covers it by hand.
+- Fixed quality presets (owner, 2026-12-06): Fill the GPU does that job
+  ([performance.md](features/performance.md), "Decisions").

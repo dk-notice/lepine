@@ -7,11 +7,12 @@ forms. The full log is `build/test.log`. How to write one: `docs/howto.md`, "Wri
 
 SwiftPM runs each test target as a separate run; `scripts/test.sh` adds up all of them.
 
-A full run (no arguments) that passes on a checkout with no uncommitted changes writes the commit
-to `build/tests-passed`; `main` can't be pushed without it (`docs/howto.md`, "Guards").
-`scripts/check-tests.py` fails a branch that has fewer `@Test` functions than where it left
-`main`, or a new `.disabled(` or `withKnownIssue` marker, unless the test or file is named under
-"Removed with the owner's OK" below.
+A full run (no arguments) that passes with nothing uncommitted or untracked records the commit in
+`build/tests-passed`, which merging into and pushing `main` need (`docs/howto.md`, "Guards"), and
+the tests' own time, without the build, in `build/test-times.log`. `scripts/check-tests.py` fails a
+branch where a test disappeared since `main`, or a file gained a `.disabled(` or `withKnownIssue`
+marker, unless it is named under "Removed with the owner's OK" below, or listed under "Renamed"
+with its new name.
 
 Tests run one at a time (`swift test --no-parallel`). Run in parallel, suites shared the GPU and
 slowed each other's passes: `PassTimerTests.aRenderPassIsTimedByItsStages` saw tone mapping take
@@ -57,7 +58,7 @@ that silently skips itself on the Mac would hide a broken renderer (step 6b-2).
 
 ## Kinds of test
 
-Planned, by the step that adds them (`docs/plan.md`):
+By the step that added them (`docs/finished.md`):
 
 - **Kinematics** (Movement, from step 1): the angle of each part at a given time. Gear ratios,
   one turn per hour for the center wheel and per minute for the fourth wheel, hand angles at
@@ -285,7 +286,13 @@ Measurements, not run by default (`.enabled(if:)` on an environment variable):
 ## Removed with the owner's OK
 
 Tests removed, and files given a new skip or expected-failure marker, with the owner's agreement.
-`scripts/check-tests.py` lets exactly these through. One line each, e.g.
+`scripts/check-tests.py` lets exactly these through, each by a line added on the same branch. E.g.
 "- `oldExportTest`: replaced by `exportRoundTrip` (owner, 2026-12-10)".
+
+None yet.
+
+## Renamed
+
+Tests given a new name, one line each: "- `old` -> `new`: why". No OK needed.
 
 None yet.

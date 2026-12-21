@@ -31,6 +31,13 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **`scripts/test.sh` doesn't say where a full run's time goes** (template update, 2026-12-11):
   end a full run with its total time and its slowest suites, and warn (not fail) above a time
   budget agreed with the owner (`docs/howto.md`, "Tests still lean").
-- **The "Test cost" line counts the build** (seen 2026-12-11): `scripts/test.sh` writes wall time
-  to `build/test-times.log`, so a run that rebuilds reads up to 10 s slower. Write the sum of
-  Swift Testing's "Test run … after N seconds" lines instead.
+- **Compiler warnings don't fail a test run** (template update, 2026-12-21): the template now suggests
+  static checks as errors in `scripts/test.sh`, e.g. `-Xswiftc -warnings-as-errors`. First fix
+  what a clean build warns about (2026-12-21): `MovieWriter.swift` (`expectsMediaDataInRealTime`
+  deprecated in macOS 27), `FrameHistory.swift` (an unneeded `nonisolated(unsafe)`),
+  `FrameStatisticsTests.swift` (main-actor calls from a nonisolated test) and
+  `RayTracingTests.swift` (a non-Sendable `RenderScene` captured in a closure).
+- **A build can fail with "unable to spawn process … MetalToolchain … metal"** (seen 2026-12-21):
+  macOS had mounted the Metal compiler under a new folder name, and `build/spm` remembered the old
+  one. Moving `build/spm` away and building again fixed it. Have `scripts/test.sh` recognize the
+  message and say so.

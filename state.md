@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-11 (template update dbf2525; lean-tests check run, a full run 41 s to 33 s)
+Updated: 2026-12-21 (template update 4af11a6; step history moved to docs/finished.md)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -9,51 +9,32 @@ belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `d
 Don't repeat those here: point to them.
 
 Keeping it short without losing anything:
-- **"Now" covers the current batch only.** Finished batches are in `docs/plan.md`'s table; a
-  finished step's detail is on its feature page and in its merge commit.
+- **"Now" covers the current batch only**, and says where it stands and what's next: a finished
+  step gets one line at most (its number, its name, anything still open). Its detail (sizes,
+  sources, what was tried) is on its feature page and in its merge commit, not here. Finished
+  batches and steps are in `docs/finished.md`.
 - **Nothing here repeats another doc.** A line that would is a pointer instead.
 - **Rules are never cut to save space.** A rule leaves this file only to a place every session
   reads, or when a test enforces it (then name the test).
 - **Before deleting a line, give it a home** if it holds anything not written elsewhere (a feature
-  page, `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
+  page, `docs/plan.md`, `docs/finished.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Batch-end
   checks").
+- **"Workflow changes to upstream" holds only what the owner changed or agreed**, tagged as
+  decisions are: never a session's own lessons (those are for `/workflow-retro`).
 <!-- template:end state-rules -->
 
 ## Now
 
-- Batch v1.1 "Camera and performance" (steps 9–12b) is done: batch-end checks in step 12c, `main`
-  tagged `v1.1` and released on GitHub with a notarized app (`docs/howto.md`, "Releasing a
-  version"). Batch v1.2 "Light and shadow" (re-read with the owner 2026-12-07, step 14a added):
-  step 13a done (the studio's two bright lamps cast aimed shadows; [ray-tracing.md](docs/features/ray-tracing.md)).
-  Step 13c (speed choices, 1/1000 to ×3600 and Paused) moved forward and done at the owner's
-  request ([speed.md](docs/features/speed.md)). Step 13b split (owner, 2026-12-07): 13b-1 done
-  (without ray tracing the softbox and two lamps cast soft shadows by shadow maps;
-  [cast-shadows.md](docs/features/cast-shadows.md)); 13b-2 done (GTAO in place of SAO, set against ray
-  tracing, the back's dark halos gone; [ambient-occlusion.md](docs/features/ambient-occlusion.md)).
-  Step 14a done (Performance → Resolution Scaling; [resolution-scaling.md](docs/features/resolution-scaling.md));
-  the owner tried it and found it good (2026-12-07), not yet on the M4 Pro with the 5K display
-  it was built for. Step 14a-2 done: the View menu split into View, Movement, Lighting, Image,
-  Time and Performance ([app-and-render.md](docs/features/app-and-render.md), "How to use it");
-  the owner tried it and found it good (2026-12-07). Step 14a-3 done: Show Statistics and `stats`
-  add GPU busy, clock, watts, GPU memory and app CPU without `sudo`
-  ([app-and-render.md](docs/features/app-and-render.md), "Statistics overlay"); not yet tried
-  by the owner. Step 14b split (owner, 2026-12-07): 14b-1 (grain round the escapement)
-  investigated and parked, nothing built: the blotches under the balance are its moving shadows
-  and reflections smeared, and neither extra paths nor history clipping looked better (findings
-  and what's left to try: `docs/ideas.md`). Step 14b-2 done: still pixels average up to 1,024
-  frames once their light can't have changed for 128 frames, about 0.6 ms a frame full screen
-  ([ray-tracing.md](docs/features/ray-tracing.md), "Long averaging"); the owner tried it and
-  found it good (2026-12-07). Step 15 done: Lighting → Moving Light turns the studio about the
-  movement's axis once a minute, off by default ([moving-light.md](docs/features/moving-light.md));
-  the owner tried it and found it good (2026-12-07).
-  Step 17 split (owner, 2026-12-08: a menu item as well as the command line, as Foldscape
-  has): 17a done, `--video` writes a movie, each frame a `--render` still at its own moment, with
-  `--speed` and `--orbit`; 17b done, File → Export Video… (⌘E), a sheet with an estimate,
-  progress, Cancel and a Dock progress bar, and the control channel's `video`
-  ([video-export.md](docs/features/video-export.md)); neither yet tried by the owner. Next: 17c,
-  the batch-end checks and `v1.2` (`docs/plan.md`). Finished steps: `docs/plan.md`'s table; what Fill the GPU settled on:
-  [performance.md](docs/features/performance.md).
+- Batches up to v1.1 are done and released. Batch v1.2 "Light and shadow": every step but the last
+  is done ([finished.md](docs/finished.md)). **Next: 17c**, the batch-end checks and `v1.2`
+  (`docs/plan.md`).
+- Still open from v1.2's steps:
+  - 14a (resolution scaling): the owner found it good (2026-12-07), but it hasn't been tried on
+    the M4 Pro with the 5K display it was built for.
+  - 14a-3 (more statistics), 17a (`--video`) and 17b (File → Export Video…): not yet tried by the
+    owner.
+  - 14b-1 (grain round the escapement): parked, nothing built (`docs/ideas.md`).
 - GPU hangs: most likely the Mac's GPU state, not Lepine (owner, 2026-12-09): common after about
   14 days up and many GPU restarts, when the Mac's graphics were slow generally; none in about
   100,000 stills after a restart. The `docs/bugs.md` entry and CLAUDE.md's "a GPU suite fails"
@@ -63,12 +44,11 @@ Keeping it short without losing anything:
   `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` keeps its 1,000 stills (owner,
   2026-12-09: not shortened). Close Lepine before measuring: it fills the GPU by default. Tests run one at a
   time ([testing.md](docs/testing.md#running-them)), and a run waits for another project's run
-  holding the GPU-test lock. Next: step 17c (`docs/plan.md`).
+  holding the GPU-test lock.
 - No CI (owner, 2026-12-05): `scripts/test.sh` on the Mac before each merge is the check
   ([testing.md](docs/testing.md#no-ci)).
-- Workflow on template `dbf2525` (2026-12-11), with the guards: hooks block force-push, `-D`,
-  `swift test` by hand, and pushing `main` when no full `scripts/test.sh` pass covers it; a pass
-  covers a later commit that changed nothing under `TEST_INPUTS` (`docs/howto.md`, "Guards").
+- Workflow on template `4af11a6` (2026-12-21): a step lands with `scripts/land.py`; what the guard
+  blocks and what a test pass covers: `docs/howto.md`, "Guards".
 - What the app shows: [docs/features/README.md](docs/features/README.md) and the README; how to
   build, run, check and measure it (desktop control, `--control`): `docs/howto.md`. The older
   6497 names (`Watch`, `GoingTrain.angle`, …) and what a second calibre needs:
@@ -97,7 +77,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 - M3 or later required; hardware ray tracing and MetalFX may be used freely (owner, 2026-12-04).
 - Quality goals (owner, 2026-12-06): image quality first; by default the window uses all the
   GPU it has, so it improves on faster GPUs without a code change; every effect stays a
-  menu switch; Performance → Frame Rate 120 / 60 / 30. Reasons: `docs/plan.md`, batch v1.1.
+  menu switch; Performance → Frame Rate 120 / 60 / 30. Reasons:
+  [performance.md](docs/features/performance.md), "Decisions".
 - Decisions about one feature are on its page in `docs/features/` ("Decisions"), with who
   decided and when: read the pages for the areas a step touches. A new one goes there, not here.
 
@@ -305,19 +286,14 @@ Each feature page lists its own; none yet that cuts across features.
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
 
-- The "Test cost" line's run time includes the build, so a rebuild hides a real change: here
-  the tests went from 40 s to 32 s, but the line read "41 s -> 40 s" because the last run
-  rebuilt one test target (2026-12-11). Record the tests' own time where the tool reports it
-  (for Swift Testing, the sum of the "Test run … after N seconds" lines).
-- "Tests still lean": helpers' time-saved estimates for culling were wrong three times out of
-  three here (0.3 s saved against 1.1 s estimated). Say in the procedure to measure each change
-  alone and drop one that saves nothing.
+None.
 
 ## Where things are
 
 | Doc | Holds |
 |---|---|
-| `docs/plan.md` | Finished steps, the current batch, later batches |
+| `docs/plan.md` | The work ahead: the current batch, later batches |
+| `docs/finished.md` | History: finished batches and steps ("step N"), batch-end checks |
 | `docs/features/` | One page per feature, with its Decisions |
 | `docs/how-it-works.md` | Terms, folders, layers |
 | `docs/howto.md` | Building, testing, checking it works, docs for a step, undoing a step, batch-end checks |

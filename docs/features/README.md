@@ -6,10 +6,8 @@ One page per feature. Every page has the same sections (copy [_template.md](_tem
 - **What it does**, with a picture or an example where one helps
 - **How to use it**: a short walk-through
 - **How it works**: the idea, in a few paragraphs
-- **Files**: where the code is
-- **How it was checked**: the tests, and what was looked at by hand
-- **Not checked**: what no test covers
-- **Known limits**
+- **Files**: where the code is, and the tests that guard it
+- **Known limits**: what it doesn't do, and what isn't verified
 - **Decisions**: the choices a later change could undo by mistake, each with its reason and the
   step that made it
 
