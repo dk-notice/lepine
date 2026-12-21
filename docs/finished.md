@@ -9,6 +9,23 @@ in `docs/plan.md`.
 
 | Batch | Version | Steps | What it gave the owner |
 |---|---|---|---|
+| Part 1: a first working version | `v1.0` | 0 to 8c | An open ETA 6497 movement keeping real time, viewed from any angle; the done-list is below. Step 8a (smoothness) was skipped (owner, 2026-12-06); step 11a later did its work |
+| Camera and performance | `v1.1` | 9 to 12c | Panning, frame rate choices, statistics and measurements, a control channel, and ray tracing that fills the GPU |
+
+An open ETA 6497-style movement that keeps real time, viewed from any angle. Part 1 was done
+(tagged `v1.0`) when all of these were met (owner, 2026-12-04):
+
+- Lepine runs as a Mac window app on macOS 27, with full-screen mode.
+- It shows an ETA 6497-style movement: going train, escapement and balance, motion works and
+  hands, plates and bridges, jewels and winding wheels. One movement only: the ETA 6498 and a
+  Movement menu were taken out of Part 1 (owner, 2026-12-05).
+- The hands show local time, correct to the second, and stay correct over hours of running.
+- Every part turns at its true rate; the balance beats 21,600 times an hour (the 6497-2, owner,
+  2026-12-04; was 18,000 for the 6497-1).
+- Drag to orbit (dial side and back), scroll to zoom.
+- Brass, steel and ruby look convincing full-screen.
+- Smooth at 120 Hz on the owner's M4 Max (as measured in step 7d-2; step 8a skipped).
+- Tests pass, docs are current, `main` is tagged `v1.0`.
 
 ## Finished steps
 
@@ -90,3 +107,14 @@ One line per check: when, what it covered, how many points came back and where e
   moved to this file's Part 1, one untrue decision line corrected, one rule already in
   `CLAUDE.md` removed. Metal validation (250 tests, six renders, the window in every mode): no
   messages. Assets: nothing under `reference/` or from a CAD mesh tracked.
+
+- **Tests still lean (2026-12-11, ahead of v1.2's batch end).** 335 tests, a full run 41 s
+  before and 33 s after, the count unchanged. Four Sonnet helpers, one per test group: 17 points.
+  Done: each frame slab's outline traced once (`FrameClearanceTests` 6.1 s to 2.8 s, with a skip
+  of out-of-reach slabs in `turningPartsClearTheFrame`), one renderer and movement scene for the
+  App suites (`SharedMovement`, AppTests 10.0 s to 5.0 s). Tried and dropped, nothing measurable
+  saved: the same skip in the pallet fork's test, one outline a part in
+  `FlatOutlines.worstOverlap`. Not done: one renderer per Renderer suite (14 files, about 2 s,
+  estimated), shared stills in the window ray-tracing tests (about 0.5 s, estimated), shorter
+  history baselines (changes the noise), movie codecs written once (would lose the `.mov` check
+  for two codecs). No test removed. `RepeatedRenderTests` keeps its 1,000 stills (13.5 s).

@@ -384,7 +384,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - Whether the balance now looks smoother: judged by eye, not by Claude.
 - A screen set to a fixed lower refresh rate, an external display, and moving the window
   between screens while it draws.
-- The Mac's readings on any chip but the M4 Max: the M4 Pro (`docs/plan.md`, step 14a's
+- The Mac's readings on any chip but the M4 Max: the M4 Pro (step 14a's
   target) and M3 have different clock tables and may name their states differently. The clock
   shows "–" when the number of working states and of table frequencies differ; if they differ
   in another way with the same count, it would show a wrong number.

@@ -174,10 +174,12 @@ each with the reason, so they aren't raised again without a new one.
 
 - Weighting the accumulation's frames by their paths (step 14b, owner agreed 2026-12-07): Fill
   the GPU keeps the count steady, and with a steady count it gives exactly the same mean.
-- A cheaper test for long averaging (step 14b-2, owner 2026-12-07: keep the exact one): testing
-  a few likely directions (the lamps, the mirror direction, one random) against the moving
-  parts' cylinders in the accumulation pass, under about 0.1 ms, in place of every traced ray
-  (0.35 ms full screen on an M4 Max). It would miss second-order cases, such as a plate
-  reflecting a bridge that the balance shadows.
+- A cheaper test for long averaging (step 14b-2, owner 2026-12-07: keep the exact one): it would
+  miss second-order cases ([ray-tracing.md](features/ray-tracing.md), "Decisions").
 
 ## Not wanted
+
+- A lighter mode on battery (owner, 2026-12-06): the app isn't used on battery; Performance →
+  Frame Rate covers it by hand.
+- Fixed quality presets (owner, 2026-12-06): Fill the GPU does that job
+  ([performance.md](features/performance.md), "Decisions").
