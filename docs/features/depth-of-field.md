@@ -86,41 +86,6 @@ pictures and antialiased window frames have depths anyway.
 - `Tests/RendererTests/DepthOfFieldTests.swift` (listed in `scripts/gpu-tests.txt`);
   `Tests/AppTests/RenderCommandTests.swift`
 
-## How it was checked
-
-- `DepthOfFieldTests`: flat slabs (gray or dark) seen straight down from 20 mm, focused at
-  z = 0, at f/4, 512 × 384; the expected blur is worked out from the thin lens in the test itself, not from
-  the renderer's code.
-  - `edgesBlurAsTheLensPredicts` (studio-lit still, ray-traced still, window frames ray-traced
-    with accumulation): a slab 0.5 mm and 1 mm behind the focus; its edge rises from 10% to 90%
-    over 1.37 × the lens's radius (a disc's segment), within 30% + 0.5 pixel.
-  - `whatIsInFocusStaysSharp` (studio-lit still, window frames): a slab in focus is within 2 levels
-    of the same picture without depth of field.
-  - `aSharpPartKeepsItsOutlineAgainstABlurredBackground`: a dark slab in focus over a gray one
-    1 mm behind; the dark side of the edge stays within 2 levels of the sharp picture.
-  - `aBlurredPartInFrontVeilsWhatIsBehindIt`: a dark slab 1 mm in front over a gray one in focus;
-    the dark share across the edge follows a disc's segment within 0.15.
-- `RenderCommandTests.depthOfFieldIsOffUnlessAsked`.
-- Faults planted one at a time: samples behind counted by their own disc
-  (`aSharpPartKeepsItsOutlineAgainstABlurredBackground` and `aBlurredPartInFrontVeilsWhatIsBehindIt`
-  failed); every half-size pixel counted in the upsample whatever its depth
-  (`whatIsInFocusStaysSharp` failed, 51 levels) (one-off, step 7d-2).
-- Flicker at an in-focus outline over a blurred background, 16 window frames after 32 to settle,
-  largest frame-to-frame change near the edge: studio 24 levels without depth of field, 35 at f/4
-  before the neighbor-depth rule, 24 after; ray-traced with accumulation 11, 20, 11 (one-off,
-  step 7d-2).
-- GPU time per window frame, `--ray-tracing window` at 4080 × 2422, 10:08:30, M4 Max: off 6.71 ms,
-  f/16 7.44, f/8 7.67, f/4 8.26 (one-off, step 7d-2).
-- The running app, full screen at 4112 × 2580, ray-traced with accumulation, driven by desktop
-  control: 120 fps at every aperture; GPU time off 7.5 ms, f/16 7.9, f/8 8.2, f/4 13.8 to 14.1.
-  Apertures switched about 20 times with and without ray tracing, windowed and full screen,
-  zoomed and orbited: no stray colors (one-off, step 7d-2).
-
-## Not checked
-
-- The look of the blur on the real movement against a photograph: judged by eye only.
-- How a moving blur looks while orbiting: by eye only.
-
 ## Known limits
 
 - At f/4 full screen the window's GPU time (about 14 ms) is over a 120 Hz frame's 8.3 ms;
@@ -130,6 +95,8 @@ pictures and antialiased window frames have depths anyway.
 - The focus is fixed at the orbit target; there's no clicking to focus.
 - Blur is gathered at half size: a very thin part far out of focus can lose its color into what
   is behind it.
+- The blur on the real movement hasn't been compared with a photograph, and how it moves while
+  orbiting is judged by eye.
 
 ## Decisions
 
@@ -145,3 +112,6 @@ pictures and antialiased window frames have depths anyway.
   reach twice as far, which widened edges against the background.
 - **The background is left out of the tiles' largest disc** (step 7d-2): counted, it sent every
   background pixel round 160 samples (13 ms at 4080 × 2422).
+- **A pixel takes a neighbor's depth at an outline** (step 7d-2, "How it works"): without it an
+  in-focus outline over a blurred background flickered, by 35 levels from frame to frame against 24
+  with it and 24 without depth of field.

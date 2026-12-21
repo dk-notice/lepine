@@ -91,41 +91,6 @@ Occlusion and Lighting → Lamp Shadows off, with ray tracing off, show it alone
 - `Tests/RendererTests/MaterialTests.swift`, `MaterialCheckTests.swift`, `OffscreenImageTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`
 
-## How it was checked
-
-- `MaterialTests`: a rough steel slab's brightness varies under a third as much as a smooth
-  one's (the blur works); a gold slab reflects much less blue for its red than a glossy black
-  non-metal (metals tint, non-metals don't); for the six axis directions, the nine diffuse
-  terms (from a 128 × 64 sample of the studio) give within 15% of the six directions' average
-  of a direct sum over the same sample; the studio's top eighth (ceiling) is
-  under a fifth as bright as the band above the horizon (read the right way up); the decoded
-  studio keeps values over 50 (its lamps).
-- `OffscreenImageTests`: the background still comes out at its stored sRGB value; a slab in
-  view is drawn lit; a scene with an impossible material (a negative oxide film) is refused.
-- `MaterialCheckTests`: `Material.problems` finds nothing in typical materials and
-  catches each impossible value (a color, metallic, roughness, reflectance, anisotropy or
-  fluorescence outside 0…1, a negative or NaN film, negative or NaN absorption, fluorescence on an
-  opaque material). The renderer refuses a scene whose materials have problems.
-- `ReferenceImageTests`: all five stored images re-made at 10:08:30 and shown to the owner
-  before replacing them (step 7a); since step 7b-1, `back-ring-studio` is this lighting, with
-  the softbox's and lamps' cast shadows since step 13b-1 ([Cast shadows](cast-shadows.md)).
-- Faults planted one at a time, each failing its test: the blurred studio always read at
-  level 0 (`roughSurfaceBlursTheStudio`); f0 fixed at 4% for metals too
-  (`metalTintsItsReflectionsButANonMetalDoesNot`); the diffuse sum's directions turned upside
-  down (`diffuseLightMatchesTheStudioSummedDirectly`) (one-off, step 7a).
-- The studio turn and exposure were chosen from renders at turns 0, 1.0, 1.4, 1.57, 1.9, 2.4,
-  3.14 and 4.71 rad and exposures 1 to 1.3, back and dial views (one-off, step 7a).
-- The window opened with the new materials, two captures 1.5 s apart differed, and it printed
-  nothing (one-off, step 7a).
-
-## Not checked
-
-- How the reflections move while orbiting: tried by hand, as desktop-control tools can't drive
-  the bare executable.
-- The start-up time the prefiltering adds: not measured. GPU times per mode:
-  [Performance](performance.md). A whole `--render` from the release build took about 2 seconds.
-- The shader's spherical-harmonic sum against `irradianceTerms`' (only the Swift side is tested).
-
 ## Known limits
 
 - No shadows or reflections between parts: gaps are lit as brightly as open faces. Ambient
@@ -142,6 +107,8 @@ Occlusion and Lighting → Lamp Shadows off, with ray tracing off, show it alone
   antialiasing widens their highlights ([Antialiasing](antialiasing.md)).
 - Much of the studio is dark (its ceiling and the room behind the backdrop), so a polished face
   that mirrors those parts comes out dark; the turn was chosen to suit the back and dial views.
+- The start-up time the prefiltering adds isn't known, and the shader's spherical-harmonic sum has
+  no test (`MaterialTests` checks the Swift side, `irradianceTerms`).
 
 ## Decisions
 

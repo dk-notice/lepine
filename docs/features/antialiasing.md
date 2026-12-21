@@ -76,45 +76,6 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 - `Tests/RendererTests/AntialiasingTests.swift`, `LiveRayTracingTests.swift`;
   `Tests/AppTests/RenderCommandTests.swift`, `ReferenceImageTests.swift`
 
-## How it was checked
-
-- `AntialiasingTests`: a gray slab turned 20° against the background, seen from straight above.
-  The truth is the same scene drawn at 4 × the size without antialiasing, each 4 × 4 block
-  averaged in linear light; errors are the mean difference over the edge pixels, in levels of
-  255.
-  - `aStillsEdgesComeCloseToTheTruth`, `aRayTracedStillsEdgesComeCloseToTheTruth`: under a quarter
-    of the jagged still's error (measured 5.9 against 33.9, both lightings).
-  - `windowFramesSmoothTheEdges` (studio, ambient occlusion, ray-traced with accumulation): after
-    32 window frames, under 0.4 of the jagged error (measured 7.7 to 7.8).
-  - `aMovingSlabLeavesNoTrail` (studio, ray-traced with accumulation): the slab sliding 1.5 pixels
-    a frame; the edge under 0.6 of the jagged error (measured 10.0 against 33.9), and pixels more
-    than 2 pixels behind it within 2 levels of the background (measured 0).
-  - `curvedPolishedPartsMatchTheStudio`: a polished steel cylinder, ray-traced and studio-lit,
-    within 2 levels (measured 1).
-  - `stillPointsCoverThePixel`.
-- `RenderCommandTests.antialiasingIsOnUnlessTurnedOff`; `LiveRayTracingTests.historyStartsAgainAfterAChange`
-  (switching antialiasing starts the history again).
-- `ReferenceImageTests`: all seven images were re-made with antialiasing and approved by the
-  owner (2026-12-06). The test now renders through `RenderCommand.render`, so a case without
-  ray tracing is the last of a run of window frames, exactly as `--render --ray-tracing off`.
-- Faults planted one at a time: the history read at the pixel itself instead of along the motion
-  vector (`aMovingSlabLeavesNoTrail` failed, edge error 51); the ray-traced surface pass storing
-  the unwidened roughness (`curvedPolishedPartsMatchTheStudio` failed, 146 levels) (one-off,
-  step 7d-1).
-- GPU time per window frame, `--ray-tracing window` and `--ray-tracing off` at 10:08:30 on an
-  M4 Max, antialiasing off → on: ray-traced 2.87 → 3.31 ms at 2560 × 1600 and 5.96 → 6.85 ms at
-  4080 × 2422; ambient occlusion 0.99 → 1.22 ms and 2.52 → 3.30 ms (one-off, step 7d-1).
-- The running window at 4080 × 2422, ray-traced with accumulation, captured: smooth edges, the
-  statistics reading 120 fps, GPU 6.9 ms, slowest 7.6 ms; with Metal API validation on, the app
-  and `AntialiasingTests` printed only the validation banner (one-off, step 7d-1).
-
-## Not checked
-
-- How motion looks in the running window (orbiting, the balance swinging): by eye only, by hand.
-- The Image → Antialiasing menu item itself: tried by hand.
-- Whether the finishes' shimmer when zoomed far out is gone: temporal antialiasing averages it,
-  but it was not compared by eye.
-
 ## Known limits
 
 - A moving edge softens over about a pixel: the history is read between pixels every frame. A
@@ -123,6 +84,9 @@ Three parts, in `Antialiasing.metal` and the shading headers.
 - The breathing hairspring changes shape between frames without motion vectors for it, so its
   coils rely on the clip and can look softer while it moves.
 - A supersampled still without ray tracing draws the scene 16 times.
+- Motion in the running window (orbiting, the balance swinging) is judged by eye, and no test opens
+  the Image → Antialiasing menu. Whether the finishes' shimmer zoomed far out is gone wasn't
+  compared.
 
 ## Decisions
 

@@ -47,7 +47,7 @@ one afternoon after 0 of 6 that morning, with unchanged code; in the window, 3 i
 once. The Mac had then been up about 14 days, through many GPU restarts during development, and
 its graphics had slowed down generally, not only in Lepine. After a restart on 2026-12-08 no
 failure happened at all in about 100,000 stills and 52 full test runs, on the new code or on
-`main` without it ("How it was checked"), and Metal's validation found no error of ours.
+`main` without it, and Metal's validation found no error of ours.
 
 macOS's GPU restart reports for Lepine from that time
 (`/Library/Logs/DiagnosticReports/gpuEvent-*`) all give "CDM Kill timeout": the system tried to
@@ -95,32 +95,9 @@ boot) and run `scripts/soak.sh 10 all` to see which pass the failures name.
 `Sources/Renderer/FrameHistory.swift` (`startAfreshIfAFrameFailed`), `scripts/test.sh`,
 `scripts/soak.sh`.
 
-## How it was checked
-
-- `GPUFailureTests`: Metal's error codes are named, another error keeps its own words, and the
-  renderer's command buffers ask for each encoder's state.
-- `GPURetryTests`: a drawing that fails twice is drawn a third time with the queue emptied before
-  each try; a third failure reaches the caller; another error isn't retried. (The GPU can't be
-  made to fail on purpose, so a stand-in drawing throws Metal's failure.)
-- `ScaledRayTracingTests`: after a failed frame, the next gets a new scaler.
-- Two `scripts/test.sh GPUFailureTests` started together: the second waited for the first, then
-  both passed (one-off, GPU-hang bug session, 2026-12-09).
-- Measurements, 2026-12-09, M4 Max, 6 h after a restart, Lepine closed unless said:
-  `RepeatedRenderTests` under `--validate`: 999 stills alike, no validation report (`RayTracingTests`
-  under it: only "unused binding" notes). 40 runs of
-  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime` (39,960 stills): 0 failed. 10 full
-  test runs: 0 failed. 10 runs of the still test beside Lepine's window filling the GPU: 0 failed,
-  and 0 failed window frames. 6 full runs each of this branch and of `main` (without these
-  changes), alternately, beside the window: 0 failed. 30 full test runs of the finished branch: 0
-  failed. Four 4080 × 2422 stills at 4,096 samples
-  (about 24 s each, about 90 ms a tracing batch) beside the window: 0 failed (one-off, GPU-hang
-  bug session).
-
-## Not checked
-
-- That the retry and the fresh history help when the GPU does fail: no failure could be made to
-  happen (above).
-- What `GPUFailure` writes for a real hang: no hang happened after it was added.
+- `Tests/RendererTests/GPUFailureTests.swift`, `RepeatedRenderTests.swift`,
+  `ScaledRayTracingTests.swift` (a new scaler after a failed frame);
+  `Tests/AppTests/GPURetryTests.swift`
 
 ## Known limits
 
@@ -129,6 +106,9 @@ boot) and run `scripts/soak.sh 10 all` to see which pass the failures name.
   frame of the export sheet counts its failed try in the time estimate, making it too long.
 - A window frame isn't drawn again: it is dropped and the next one drawn.
 - The lock works only between scripts that use it.
+- That the retry and the fresh history help when the GPU does fail isn't proven: a failure can't be
+  made to happen (a stand-in drawing throws Metal's failure in `GPURetryTests`), and none has
+  happened since they were added, so what `GPUFailure` writes for a real hang hasn't been seen.
 
 ## Decisions
 

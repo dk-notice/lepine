@@ -86,51 +86,6 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
 - `Tests/RendererTests/RubyRefractionTests.swift`, listed in `scripts/gpu-tests.txt`;
   `Tests/AppTests/ReferenceImageTests.swift`
 
-## How it was checked
-
-- `RubyRefractionTests` (a ruby slab 0.3 mm above a floor, seen straight down from 2 mm, 64
-  samples):
-  - `aClearSlabShowsTheFloorBeneathIt`: over a floor half white, half black, the slab without its
-    glow shows the two halves more than 3 times apart in red; made opaque, within 1.2 times.
-  - `thickerRubyIsDarkerAndRedder`: a 1.2 mm slab against a 0.2 mm one: green under 0.8 times,
-    red over green more than 1.5 times.
-  - `fluorescenceAddsRedOnly`: the glow raises red over 1.2 times, and red over blue too.
-  - `aPrismReflectsLightInsideIt`: a 45° prism of pale ruby seen straight down shows the studio
-    beside it through its top by total internal reflection (brightness 0.14; with internal
-    reflections lost, 0.06); no pixel black.
-  - `aClearPartTurnedAsTwoRingsRendersAsOne`: a ruby disc turned as two rings one on the other
-    renders as the same disc turned as one ring (0 levels apart; 6.5 with the jewels' old
-    stacked slabs, one face inside the ruby).
-  - `accumulatedRubyComesCloseToTheManySampleStill`: 32 window frames of the slab within 6 levels
-    of a 1024-sample still (measured 1.3 with antialiasing, step 7d-1; 3.6 before).
-- `ReferenceImageTests`: `back-ring` re-made with clear rubies (owner approved, 2026-12-06, step
-  7c-3). The other cases changed within the tolerance.
-- `TurnedShapeTests`: every jewel's mesh is closed, holds its rings' volume, and its surface is
-  only what shows (no face inside).
-- `ReferenceImageTests`: `back-ring` re-made with turned jewels, clearer and deeper red where
-  the slabs' inner faces had made the top of each jewel milky (owner approved, 2026-12-06, step
-  12-2); the other cases within the tolerance.
-- Stills of the back at 3200 × 2000, before and after turning the jewels: the milky top layer
-  gone, the steel pinion's leaves now seen through a bridge jewel; the same with segments four
-  times as fine, so the spokes are the pinion, not the lathe's facets; `--ray-tracing window`
-  the same (one-off, step 12-2).
-- Faults planted one at a time: every passage lost, the shadow mask removed (both caught by the
-  slab and thickness tests), no absorption (thickness and glow tests), no glow (glow test),
-  internal reflections lost (prism test; the first version of the test, a slab seen at 60°,
-  missed it, because a flat slab never reflects totally inside) (one-off, step 7c-3).
-- Stills of the back at 3200 × 2000 compared with Panerai photographs, and the absorption and
-  glow chosen by eye with the owner from tiled renders (one-off, step 7c-3).
-- The pallet stones in a window frame ending on a beat looked the same as in the still. With
-  MetalFX the jewels kept their color but lost the detail seen through them (one-off, step 7c-3).
-- GPU time per window frame at 2560 × 1600, best of five: 2.87 ms with clear rubies, 2.49 ms with
-  them opaque (one-off, step 7c-3).
-
-## Not checked
-
-- How the moving pallet stones and impulse pin look in the running window: whether their
-  refracted light lags behind them. Judged by eye on the running app.
-- Against a measured jewel: the color is matched to photographs by eye.
-
 ## Known limits
 
 - The color is chosen by eye, not measured: absorption (0.5, 9.8, 0.6) per mm against
@@ -145,6 +100,8 @@ swift run Lepine --render back.png --view back --size 3200x2000   # zoom in on t
 - MetalFX gets the absorption as the jewels' diffuse albedo and blurs what is seen through them.
 - About 0.4 ms more per window frame, though rubies cover few pixels.
 - The studio-lit picture (ray tracing off) keeps opaque rubies.
+- Whether the light refracted in the moving pallet stones and impulse pin lags behind them is
+  judged by eye on the running app.
 
 ## Decisions
 
