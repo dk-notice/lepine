@@ -9,15 +9,19 @@ belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `d
 Don't repeat those here: point to them.
 
 Keeping it short without losing anything:
-- **"Now" covers the current batch only.** Finished batches are in `docs/plan.md`'s table; a
-  finished step's detail is on its feature page and in its merge commit.
+- **"Now" covers the current batch only**, and says where it stands and what's next: a finished
+  step gets one line at most (its number, its name, anything still open). Its detail (sizes,
+  sources, what was tried) is on its feature page and in its merge commit, not here. Finished
+  batches and steps are in `docs/finished.md`.
 - **Nothing here repeats another doc.** A line that would is a pointer instead.
 - **Rules are never cut to save space.** A rule leaves this file only to a place every session
   reads, or when a test enforces it (then name the test).
 - **Before deleting a line, give it a home** if it holds anything not written elsewhere (a feature
-  page, `docs/plan.md`, `docs/ideas.md`, `docs/tweaks.md`).
+  page, `docs/plan.md`, `docs/finished.md`, `docs/ideas.md`, `docs/tweaks.md`).
 - At each batch end, a fresh agent lists stale or repeated lines (`docs/howto.md`, "Batch-end
   checks").
+- **"Workflow changes to upstream" holds only what the owner changed or agreed**, tagged as
+  decisions are: never a session's own lessons (those are for `/workflow-retro`).
 <!-- template:end state-rules -->
 
 ## Now

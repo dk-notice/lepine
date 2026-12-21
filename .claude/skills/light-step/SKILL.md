@@ -16,7 +16,7 @@ If `TEMPLATE.md` still exists, run `/start-project` instead.
 ## 1. Read (short)
 
 - First, start from GitHub's latest (`CLAUDE.md`, "How we work").
-- `state.md`, `CLAUDE.md`.
+- `state.md`. (`CLAUDE.md` is already in the session's context: don't read it again.)
 - `docs/tweaks.md`, `docs/bugs.md`, `docs/ideas.md` (skim for anything one session could do).
 - `docs/plan.md`: the status line and any "Owner asked … not yet agreed" lines.
 - `git status` and `git log --oneline -10`, to see where things stand.
@@ -75,16 +75,16 @@ works"), ask for it in the same message, and request it as soon as the owner app
   - Update any doc the change makes wrong (`docs/howto.md`, "Docs for a step", says which).
   - Run `scripts/check-docs.py`.
   - The separate fact-check agent runs **only if** a doc other than `tweaks.md`, `bugs.md`,
-    `ideas.md` or `plan.md` changed (a feature page, the README, `how-it-works.md`,
+    `ideas.md`, `plan.md` or `finished.md` changed (a feature page, the README, `how-it-works.md`,
     `testing.md`).
   - `state.md`: update only if something in it is no longer true. Tell the owner in one line if
     it changed.
-- No row in `docs/plan.md`'s finished-steps table: light sessions aren't steps.
+- No row in `docs/finished.md`'s "Finished steps": light sessions aren't steps.
 
 ## 6. Merge
 
-Exactly as in `/next-step`, step 5 (the tests check, merge and push and, if the project has CI, CI bullets: CI isn't waited for), with the merge message
-starting "Light: …" and listing what was done. Then tell the owner what changed, what to try,
+Exactly as in `/next-step`, step 5 (the "Land it" and, if the project has CI, CI bullets: CI
+isn't waited for): `python3 scripts/land.py <branch> "Light: …"`, the message listing what was done. Then tell the owner what changed, what to try,
 which checks ran and which didn't, and the "Test cost" line, and end by asking "Wrap up this session?" (as in
 `/next-step`, step 5).
 Don't start anything else unasked.
