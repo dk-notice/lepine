@@ -321,7 +321,8 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 | Doc | Holds |
 |---|---|
-| `docs/plan.md` | Finished steps, the current batch, later batches |
+| `docs/plan.md` | The work ahead: the current batch, later batches |
+| `docs/finished.md` | History: finished batches and steps ("step N"), batch-end checks |
 | `docs/features/` | One page per feature, with its Decisions |
 | `docs/how-it-works.md` | Terms, folders, layers |
 | `docs/howto.md` | Building, testing, checking it works, docs for a step, undoing a step, batch-end checks |
