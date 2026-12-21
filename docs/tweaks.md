@@ -41,3 +41,10 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   macOS had mounted the Metal compiler under a new folder name, and `build/spm` remembered the old
   one. Moving `build/spm` away and building again fixed it. Have `scripts/test.sh` recognize the
   message and say so.
+- **Docs written under older rules** (measured 2026-12-21, after the template update): 25 feature pages
+  still have "How it was checked" and "Not checked" (1,241 of 5,360 lines; most in `ray-tracing.md`):
+  move the test names into "Files" and what is still unverified into "Known limits", then delete both
+  sections. `docs/testing.md`, "What each area's tests cover" (nearly 200 lines): cut to a few lines a
+  suite, what it covers and what it doesn't. `state.md`, "Rules a step in any area can break"
+  (167 lines): rules for one feature could move to its page, but ask the owner first, and keep any
+  that no test guards.
