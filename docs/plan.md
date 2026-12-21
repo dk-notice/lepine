@@ -26,6 +26,7 @@ How it works (keep this; adjust with the owner):
 Batches are chosen from the owner's wishes and `docs/ideas.md` (a chosen idea moves here with its
 details, and leaves that file). The batches after the current one are outlines: before starting
 each, re-read it with the owner after they've used the result, and adjust.
+
 ## Part 2 order (owner, 2026-12-06)
 
 Camera and performance first, because measuring makes every later rendering step checkable;

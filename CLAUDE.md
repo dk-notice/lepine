@@ -183,6 +183,16 @@ calibre code was built in step 6d; a second calibre and the Movement menu wait i
 - Outside material: see `ASSETS.md`. CAD models from GrabCAD stay in `reference/` (ignored by git)
   and are used only to take measurements; never commit them or files derived from their meshes.
 
+## Exposure
+
+Where the project meets the outside world. A new entry needs the owner's OK ("New exposure is the
+owner's call", above).
+
+- **Control channel** (recommended, owner OK'd, 2026-12-21): only with `--control`, off by default. A
+  local socket file that only the owner's account can open, not a network port; Apple's own
+  socket calls. It can change settings and write images and movies to any path the account can
+  write to ([control-channel.md](docs/features/control-channel.md)).
+
 ## Notes on the shared rules
 
 - **No CI (owner, 2026-12-05).** Why: "Testing in this project".

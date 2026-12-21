@@ -31,6 +31,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **`scripts/test.sh` doesn't say where a full run's time goes** (template update, 2026-12-11):
   end a full run with its total time and its slowest suites, and warn (not fail) above a time
   budget agreed with the owner (`docs/howto.md`, "Tests still lean").
-- **The "Test cost" line counts the build** (seen 2026-12-11): `scripts/test.sh` writes wall time
-  to `build/test-times.log`, so a run that rebuilds reads up to 10 s slower. Write the sum of
-  Swift Testing's "Test run … after N seconds" lines instead.
+- **Compiler warnings don't fail a test run** (template update, 2026-12-21): the template now suggests
+  static checks as errors in `scripts/test.sh`, e.g. `-Xswiftc -warnings-as-errors`. First fix the
+  one place the last build log warned about (`RayTracingTests.swift`, line 125: a non-Sendable
+  `RenderScene` captured in a closure), then check a clean build for more.
