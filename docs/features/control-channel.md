@@ -208,71 +208,9 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   ([performance.md](performance.md)).
 - `Sources/Renderer/FrameRenderer.swift` (`renderFrame`'s `captureHandler`) and
   `Sources/Renderer/OffscreenImage.swift` (`encodeCapture`): the copy of a presented frame.
-
-## How it was checked
-
-- `ControlCommandTests`:
-  - every choice `help` lists for every option is accepted
-  - values use `--render`'s names
-  - wrong values, options and commands are refused with a message
-  - `video` takes its choices by name in any order, each once, then a path with spaces; `video
-    status` and `video cancel` (`videoTakesTheSheetsChoicesThenAPath`, step 17b)
-  - `camera` sets only what it names and refuses anything but finite numbers
-  - a screenshot path may hold spaces
-  - `time` never shows 60 seconds
-  - `frames` takes whole seconds from 1 to 60, and its reply may take that long plus 10 s
-- `ControlCommandTests` (step 11b): `record` and `still` read with paths holding spaces, wrong
-  counts and relative paths refused, long enough waits for both; `samples` takes only its
-  choices; `speed stopped`. Step 12b: `paths` takes fill and one, `samples` takes auto, and
-  each refuses the other's values
-- `WatchClockTests.stoppedHoldsTheTimeShown`
-- `FrameCheckTests`: what `frames` reports, from made-up frame times, including pass times
-  averaged and listed in frame order, failed frames and dropped paths counted
-  ([app-and-render.md](app-and-render.md))
-- `PassTimerTests`: the passes of a ray-traced frame timed, each inside the frame's GPU time,
-  and the passes of a studio-lit frame, with and without ambient occlusion; a render pass timed
-  by its stages
-- `LiveRayTracingTests.moreSamplesAFrameMakeLessGrain`: a raw frame at 4 paths a pixel is closer
-  to the 1024-sample still than at 1
-- `ControlChannelTests`, over a real socket:
-  - lines get replies in order, and blank lines get none
-  - a last line without a newline is answered
-  - a reply is always one line
-  - the socket has no permissions for the group or others
-  - a stale socket is replaced, a live one kept, and closing removes the file
-  - an ordinary file at the path is never deleted
-- `onlyTheOwnerCanOpenTheSocket` failed with the umask and `chmod` taken out (one-off, step 10).
-- `build/Lepine.app --control`, driven only over the socket (one-off, step 10):
-  - every option set and read back
-  - the dial side with the full dial: the hands matched the `time` reply
-  - zoomed, panned and f/8, ray-traced
-  - no finishes and no ray tracing
-  - full screen, 4112×2580 at 120 fps
-  - `stats` gave about 120 fps
-  - 1/100 speed moved the watch 0.02 s in 2 s
-  - wrong lines gave errors
-  - quitting removed the socket
-
-- `aRenderPassIsTimedByItsStages` failed with render passes timed from the vertex stage's
-  start to the fragment stage's end (one-off, step 11b).
-- `build/Lepine.app --control` at 4080×2422, ray-traced (one-off, step 11b): pass times read in
-  every lighting mode, with depth of field, and at `samples` 1 and 4; tone mapping read 6.7 ms
-  of a 6.8 ms frame timed start to end, 0.25 ms by stage; `speed stopped` held `time`; `still
-  256` took 3.0 s of GPU time; `record 60` right after a 0.3 rad turn and back took about a
-  second, and the frames came 5.1 levels from the still at first, 2.5 after 60, within 4 from
-  frame 20; with the final build and the recipe above, 4.9, 2.4 and frame 15.
-- GPU hangs seen during these runs were found on `main` too, with an offscreen run of ray-traced
-  frames (`docs/bugs.md`) (one-off, step 11b).
-
-## Not checked
-
-- Two windows open: commands go to the one in front; only one window was tried.
-- A client hanging up before its reply. The socket is set not to raise SIGPIPE, which would
-  otherwise kill the app, but that path wasn't exercised.
-- A relative `--control` path.
-- A `still` at thousands of paths a pixel. (`record 120` at full screen ran in step 11b-2's
-  settling times: [performance.md](performance.md).)
-- Thermal states other than `nominal`.
+- `Tests/AppTests/ControlCommandTests.swift`, `ControlChannelTests.swift`, `FrameCheckTests.swift`,
+  `WatchClockTests.swift`; `Tests/RendererTests/PassTimerTests.swift`, `LiveRayTracingTests.swift`
+  (more paths, less grain)
 
 ## Known limits
 
@@ -308,6 +246,10 @@ no picture: `screenshot` answers an error, and so does `record` if any of its fr
   another `record` is refused until the window draws them, and they are then written late.
 - `record` keeps each frame until its PNG is written: at full screen (about 40 MB a frame) and
   120 fps, frames come faster than they are written, and 120 of them can hold several GB.
+- Not tried: two windows open (commands go to the one in front), a client hanging up before its
+  reply (the socket is set not to raise SIGPIPE, which would otherwise kill the app), a relative
+  `--control` path, a `still` at thousands of paths a pixel, and thermal states other than
+  `nominal`.
 
 ## Decisions
 
