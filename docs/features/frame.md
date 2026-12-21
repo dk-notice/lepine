@@ -140,77 +140,6 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
   covering a flat shape); `Tests/AppTests/ReferenceImageTests.swift` with
   `References/back-ring-no-frame.png`; `Tests/AppTests/RenderCommandTests.swift`.
 
-## How it was checked
-
-- `FrameFittingTests.movementHasSeventeenJewels`: 14 jewels in the frame, plus the impulse pin
-  and the two pallet stones, the only ruby train parts.
-- `FrameFittingTests.arborTurnsInAJewelAtEachEnd`: each of the center, third, fourth, escape,
-  pallet and balance arbors has one hole jewel below its wheels and one above, the arbor passing
-  through each and 0.01 mm clear of its hole; the balance's cap jewels are beyond the pivots'
-  ends and within 0.1 mm of their hole jewels.
-- `FrameFittingTests.fittingsSitInEmptyHoles`: no plate, bridge or other fitting reaches into
-  a jewel, setting, spring, screw head, winding-works or regulator part (a 0.02 mm grid,
-  0.005 mm inside each).
-- `FrameFittingTests.screwHeadsRestOnTheirBridges`: each screw's bridge (or wheel, or click) has
-  a face at the head's underside, with material under it.
-- `WindingWorksTests.crownAndRatchetWheelsInterlock`: the tip circles overlap by over 0.4 mm, a
-  crown tooth reaches 0.3 mm inside the ratchet's tips, and no crown point comes within 0.01 mm
-  of the ratchet (points every 0.004 mm round the mesh). `clickRestsInARatchetGap`: the finger
-  reaches within 0.2 mm of the ratchet's root and keeps 0.01 mm from its teeth.
-  `eachWheelHasItsScrewOnItsAxis`.
-- `RegulatorTests.pinsStandEitherSideOfTheSpring`: at each of the hairspring's 61 shapes, one pin
-  inside its arc and one outside, each 0.005 mm clear of the strip, the strip crossing between
-  them. `studHoldsTheSpringsEnd`: the strip's end and its last 0.1 mm in the stud's post, the
-  rest of it clear of the post.
-
-- `FrameClearanceTests.turningPartsClearTheFrame`: every turning part, as the disc it sweeps
-  (the balance included), and the hairspring keep 0.01 mm clear of every slab at their heights
-  (the hairspring's disc against everything but the stud and pins, which `RegulatorTests`
-  checks against its true shape).
-- `FrameClearanceTests.palletForkClearsTheFrameAcrossItsSwing`: the fork's pieces by their true
-  outlines, from 1° beyond one banking to 1° beyond the other, keep 0.01 mm clear.
-- `FrameClearanceTests.everyArborIsHeldBelowAndAbove`: each arbor but the minute and hour wheels
-  (the barrel included, in its brass bearing) has a slab below and one above with a hole at its axis and material on a 2 mm circle round it.
-- `FrameClearanceTests.frameMatchesETAsSize`: Ø 36.60 mm, nothing reaching past the plate, and
-  a height within 0.3 mm of ETA's 4.50 without exceeding it (4.29 mm, to the click screw's top).
-- `FrameClearanceTests.framePartIsAClosedSolidThatFollowsItsShape`: every slab of every part is
-  closed and faces outwards, and every outline point lies within 0.01 mm of its region's edge.
-- `ReferenceImageTests`: `back-ring`, `dial-ring` and `dial-none` show the frame with its jewels,
-  settings and screws (approved by the owner, step 6b; `back-ring` again with the winding works
-  and regulator, step 6c);
-  `back-ring-no-frame` is the back with the frame off, re-made with each lighting change since. `RenderCommandTests.frameIsShownUnlessTurnedOff`.
-- `RegionContourTests.eachLoopStartsAtItsLowestPoint`: a ring with a tab traces into one
-  outer boundary and one hole, each starting within a grid step of its lowest point. Loops used
-  to start at a dictionary's first key, which Swift's per-process hash seed reorders, so two
-  `--render`s of the same scene differed in up to about 70 pixels; now four views rendered three
-  times each give identical files (one-off, 2026-12-05).
-- Back, flat-back and dial-side renders at 10:08:30 looked at beside the CAD model's renders.
-- The third wheel's sink shrunk from 4.75 to 4.4 mm: `turningPartsClearTheFrame` failed,
-  naming the third wheel and the plate's slabs (one-off, step 6a).
-- The third arbor's upper jewel hole narrowed to 0.285 mm and the balance cock's screw sink
-  removed: `arborTurnsInAJewelAtEachEnd`, `fittingsSitInEmptyHoles` and
-  `screwHeadsRestOnTheirBridges` failed, naming them (one-off, step 6b).
-- Back and dial-side renders at 10:08:30, at 1280 × 800 and cropped from 3200 × 2000 round the
-  balance and the train-wheel bridge, looked at: jewels, oil sinks, settings, slots and sinks
-  where expected. Rendering with the frame off still gives the stored image byte for byte
-  (one-off, step 6b).
-
-- The flanks' 0.01 mm set-back removed: `crownAndRatchetWheelsInterlock` failed, the crown
-  wheel 0.0004 mm from the ratchet (one-off, step 6c).
-- Back and flat-back renders at 10:08:30, cropped from 3200 × 2000 round the click and the
-  balance cock, looked at beside the CAD model's height maps: wheels meshing, the click's finger
-  in a gap, the spring in its groove, the regulator's arms reaching the pins and the stud
-  (one-off, step 6c).
-
-## Not checked
-
-- Plates and bridges against each other (a bridge against the plate): they touch at faces by
-  design, and nothing checks they don't overlap elsewhere. Fittings are checked against
-  everything (`fittingsSitInEmptyHoles`).
-- Jewel and screw sizes against the CAD model: compared by eye only.
-- How closely the drawn outlines follow the CAD model's: compared by eye only.
-- Movement → Frame in the window: tried by hand.
-
 ## Known limits
 
 - Sinks and recesses are circles and slots round the arbors; the model's are irregular and in
@@ -230,6 +159,9 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - Corners where two shapes meet are rounded by about one grid step (0.02 mm).
 - Start-up builds the frame's meshes each launch (the whole app's render with `--render` takes
   about 1 s).
+- Nothing checks that plates and bridges don't overlap each other; they touch at faces by design.
+  Fittings are checked against everything (`FrameFittingTests.fittingsSitInEmptyHoles`).
+- Jewel and screw sizes and the drawn outlines were compared with the CAD model by eye only.
 
 ## Decisions
 
@@ -270,3 +202,6 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - **The hairspring's disc check skips the stud and pins**, which stand in the circle it fills by
   design; `RegulatorTests` checks them against the spring's true shape at every shape drawn
   (step 6c).
+- **Each traced loop starts at its lowest point,** so every run gives the same mesh: loops used to
+  start at a dictionary's first key, which Swift's per-process hash seed reorders, and two renders
+  of one scene differed in up to about 70 pixels (2026-12-05).

@@ -91,34 +91,7 @@ many small steps of a circle or an ogive are shaded smoothly.
 - `Sources/Geometry/WheelShape.swift`, `Outline.swift`, `Triangulation.swift`,
   `Extrusion.swift`, `Mesh.swift`
 - `Tests/GeometryTests/WheelShapeTests.swift`, `ExtrusionTests.swift`, `MeshChecks.swift`
-
-## How it was checked
-
-- `WheelShapeTests`, for every wheel and pinion of the going train and motion works:
-  - The mesh is closed, with every edge used exactly once in each direction.
-  - It has no NaN or infinite values, unit normals and no zero-area triangles.
-  - Its volume equals the outline's area × thickness, which also shows the faces point outwards.
-  - The outer boundary has one tip per tooth, crosses the pitch circle exactly twice per tooth
-    (all but the escape wheel's club teeth), and reaches from the root circle to the tip circle.
-- `WheelShapeTests` for single specs: the center wheel's addendum is within 0.01 modules of
-  √3/2 × 1.41, the third pinion's within 0.05 of 1.05/2; the third pinion is solid (no holes).
-- `ExtrusionTests`:
-  - A square with a hole and an L shape triangulate to their exact areas, with every triangle
-    counterclockwise.
-  - The extruded square-with-hole is closed and holds area × thickness.
-  - A second hole whose nearest point is the first hole's bridge end, placed both below and above
-    it, gives a closed slab of the right volume.
-- `GoingTrainTests.pitchRadiusIsModuleTimesTeethOverTwo` (Movement): the pitch radius is
-  module × teeth / 2.
-- Planting a missing side-wall triangle made the closed and volume tests fail (one-off, step 2).
-- The "above" case of the second-hole test failed before the bridge fix and passes after it
-  (one-off, step 2).
-
-## Not checked
-
-- Only the going train's and motion works' tooth and spoke counts are tested (8 to 120 teeth;
-  0, 3, 4 or 5 spokes).
-- The tooth profile has not been compared with the NIHS 20-02 tables or with the GrabCAD model.
+- `Tests/MovementTests/GoingTrainTests.swift` (the pitch radius)
 
 ## Known limits
 
@@ -126,6 +99,9 @@ many small steps of a circle or an ogive are shaded smoothly.
 - Spokes are straight bars; some real wheels have curved or tapered spokes.
 - Wheel tips are pointed. Real ogival teeth are often slightly rounded at the tip.
 - Every edge of the slab is a sharp right angle: no chamfers or bevels yet.
+- Only the going train's and motion works' tooth and spoke counts are tested (8 to 120 teeth; 0, 3,
+  4 or 5 spokes).
+- The tooth profile hasn't been compared with the NIHS 20-02 tables or the GrabCAD model.
 
 ## Decisions
 

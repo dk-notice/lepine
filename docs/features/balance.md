@@ -80,39 +80,7 @@ end may then be up to 4.7° off the staff's angle, which doesn't show on the rou
 - `Sources/LepineApp/MovementScene.swift` (draws the nearest hairspring)
 - `Tests/MovementTests/BalanceTests.swift`, `Tests/GeometryTests/BalanceClearanceTests.swift`,
   `Tests/GeometryTests/FlatOutlines.swift`
-
-## How it was checked
-
-- `BalanceTests`:
-  - The pin puts the fork on the entry banking at −22° and the exit banking at +22°, within
-    0.001°.
-  - Sampled every 0.1 ms through two lifts (one each way), the pin's body lies between the notch's
-    bottom and the horns' tips.
-  - At each of the 61 shapes the hairspring's inner end has turned by the balance's angle and its
-    outer end hasn't moved.
-  - Wound tightest, the gap between neighboring coils' edges is more than 0.15 mm; most open, the spacing is more than 10%
-    wider than wound tightest.
-  - `shapeIndex(for:)` picks the nearest shape across the whole swing.
-- `BalanceClearanceTests`:
-  - Through a whole period of the balance (every 0.1 ms in the two lifts, every 0.5 ms
-    elsewhere), no part of the balance cuts into a part of the fork at the same height by 0.001 mm
-    or more, by their true outlines: the pin clears the notch and horns, the guard pin clears the
-    safety roller.
-  - At both bankings the guard pin stands between 0.03 and 0.2 mm from the safety roller.
-  - Nothing on another arbor at the hairspring's heights reaches within 0.02 mm of it.
-  - The balance's pieces, and the hairspring at both ends of the swing and at rest, are closed
-    solids, faces outwards; the hairspring holds its length × width × height within 2%.
-- `TrainClearanceTests.unmeshedPartsDontTouch` covers the balance against every other arbor except
-  the fork.
-- Stills from the back and the dial side through one beat (10:08:30.1595 to .1655) were looked
-  at: the pin in the notch, the fork across, the guard pin through the crescent (one-off, step
-  5b).
-- Two captures of the running window differed (one-off, step 5b).
-
-## Not checked
-
-- How smooth the balance and the breathing look at real speed: judged by eye only.
-- The clearance test samples one period at one time of day; every period is the same motion.
+- `Tests/GeometryTests/TrainClearanceTests.swift` (the balance against every arbor but the fork)
 
 ## Known limits
 
@@ -120,6 +88,7 @@ end may then be up to 4.7° off the staff's angle, which doesn't show on the rou
 - The balance's arms and rim are plain shapes; there are no timing screws or poising.
 - The impulse pin is an oval, not the model's D shape; the guard pin is a flat tongue, not a pin.
 - The swing doesn't shrink as the mainspring runs down (`docs/ideas.md`).
+- How smooth the balance and the breathing look at real speed has no test: judged by eye.
 
 ## Decisions
 
@@ -137,3 +106,10 @@ end may then be up to 4.7° off the staff's angle, which doesn't show on the rou
 - **Heights changed from the model:** the impulse pin's bottom raised from −1.30 to −1.20 so it
   stays above the guard pin; the pallet arbor's top lowered from −0.30 to −0.35 to clear the
   balance's rim (step 5b).
+- **The impulse pin's radius, `Balance.restAngle`, the bankings and the horns' shape fit
+  together:** changing one can leave the fork short of a banking or the pin cutting a horn
+  (`BalanceTests.impulsePinCarriesTheForkFromBankingToBanking`,
+  `BalanceClearanceTests.balanceNeverCutsIntoTheFork`).
+- **A new part on another arbor at the hairspring's heights (z 0.3 … 0.55) must keep clear of it:**
+  the hairspring isn't a `TrainPart`, so `TrainClearanceTests` doesn't see it;
+  `BalanceClearanceTests.nothingReachesIntoTheHairspring` does.
