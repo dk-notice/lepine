@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (feature pages, testing.md and the rules below trimmed to the template's rules)
+Updated: 2026-12-21 (light session: compiler warnings, test script, window size)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -29,6 +29,9 @@ Keeping it short without losing anything:
 - Batches up to v1.1 are done and released. Batch v1.2 "Light and shadow": every step but the last
   is done ([finished.md](docs/finished.md)). **Next: 17c**, the batch-end checks and `v1.2`
   (`docs/plan.md`).
+- Open bugs and tweaks: `docs/bugs.md` (the control channel's timed-out commands would fill a light
+  session; the failed-frame bug suits `/next-step`) and `docs/tweaks.md` (both left change the
+  pictures, so they wait for a step that re-makes the reference images).
 - Still open from v1.2's steps:
   - 14a (resolution scaling): the owner found it good (2026-12-07), but it hasn't been tried on
     the M4 Pro with the 5K display it was built for.
