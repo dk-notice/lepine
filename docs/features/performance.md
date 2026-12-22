@@ -369,3 +369,5 @@ control channel, sets the count instead.
 - **Measured full screen from View → Reset View, with statistics off** (step 11b-2): full screen
   is the heaviest case, the view decides how many pixels are traced, and the statistics overlay
   is not part of the picture.
+- **Not measured with `metalperftrace listen`** (step 11b-2): its "On-GPU Time" read 0.00 ms, so it
+  doesn't see this app's GPU work.

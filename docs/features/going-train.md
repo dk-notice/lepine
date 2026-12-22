@@ -113,7 +113,8 @@ steel. The app draws brass parts gilt and steel ones polished steel
 - Tooth counts are from one secondary source. ETA's CT 6497-2 (`ASSETS.md`) confirms the 21,600 A/h
   rate they give, but lists no tooth counts.
 - The overlap test treats each gear as a flat outline, compares corner points (steps of 2°, not
-  exact between corners) and samples one driver tooth from beat 1,000. It shows that the teeth
+  exact between corners), relies on each outline crossing every ray from its axis once, and samples
+  one driver tooth from beat 1,000. It shows that the teeth
   never cut into each other, not that real tooth profiles roll smoothly.
 - `TrainClearanceTests.unmeshedPartsDontTouch` compares outer radii. The tightest real clearances
   are the third wheel to the fourth arbor (0.125 mm) and the drum to the third wheel (0.133 mm).

@@ -105,7 +105,7 @@ doesn't create folders.
   cancelled movie never replaces a good one.
 - **Color:** the frames are 8-bit sRGB. The movie and each pixel buffer are tagged Rec.709 primaries
   and matrix with the sRGB transfer curve; tagged with Rec.709's own curve, players show
-  mid-tones lighter than the stills (Foldscape measured this; `MovieTests` sees it too, below).
+  mid-tones lighter than the stills (Foldscape measured this; `MovieTests.aFrameLooksLikeTheStill` sees it too: 4.2 levels off, against 0.83 for H.264 and 1.14 for HEVC with the right curve).
 - H.264 and HEVC use constant quality (0.85 and 0.75), so the file's size follows the picture:
   Foldscape's values, measured there to leave an error of about 1.7 levels in 255.
 - The command runs the drawing and encoding on the main actor, which `dispatchMain` serves until

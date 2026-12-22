@@ -136,7 +136,7 @@ ratchet's and click's heads stand 0.05 and 0.09 mm above the bridge.
 - `Sources/LepineApp/MovementScene.swift` (drawing, materials), `LepineApp.swift` (Movement → Frame),
   `MovementView.swift` (passes the setting to each window), `RenderCommand.swift` (`--frame`).
 - `Tests/MovementTests/FrameFittingTests.swift`, `WindingWorksTests.swift`, `RegulatorTests.swift`;
-  `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`; `FlatOutlines.swift` (`filled`, points
+  `Tests/GeometryTests/FrameClearanceTests.swift`; `RegionContourTests.swift`, `TurnedShapeTests.swift`; `FlatOutlines.swift` (`filled`, points
   covering a flat shape); `Tests/AppTests/ReferenceImageTests.swift` with
   `References/back-ring-no-frame.png`; `Tests/AppTests/RenderCommandTests.swift`.
 

@@ -323,8 +323,8 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - The presentation delay is learned, not known ahead: for about 10 frames after a frame-rate
   change, and after a stall, poses can be up to a few refreshes off (worst 33 ms seen just
   after a switch).
-- Mouse, trackpad and menu input, the frame rate, the overlay and the About panel in the window
-  have no test: `frames` and View → Show Statistics measure the frame rate, the rest is tried by
+- Mouse, trackpad and menu input, the frame rate, and how the overlay and the About panel look in
+  the window have no test: `frames` and View → Show Statistics measure the frame rate, the rest is tried by
   hand. Nor do `--render`'s file name, `--size` and `--time`.
 - Not tried: a screen with a fixed lower refresh rate, an external display, or moving the window
   between screens while it draws.
@@ -358,7 +358,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   channels read 0 on macOS 27 without an Apple entitlement, and the ways round it (macmon's
   per-chip CLPC keys, PMP's power histograms) are per-chip guesses or rough estimates. No
   temperatures (owner, 2026-12-07): the SMC's sensor keys differ from chip to chip. `powermetrics`
-  stays the reference in `scripts/measure-performance.py`.
+  stays the reference in `scripts/measure-performance.py`: the watts and clock were compared with its
+  recorded figures, not with a run at the same moment (owner, 2026-12-07: both read the same
+  counters).
 - **Performance → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
   lower rate saves power only with Performance → Ray Tracing Paths → One a Frame: with Fill the GPU
   (the default) it leaves room for more paths a pixel instead (owner, 2026-12-06: fill at every
