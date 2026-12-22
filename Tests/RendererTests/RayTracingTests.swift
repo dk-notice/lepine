@@ -121,8 +121,9 @@ import simd
         let finished = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var outcome: Result<OffscreenImage, Error>?
         nonisolated(unsafe) let unsafeRenderer = renderer
+        nonisolated(unsafe) let unsafeScene = scene
         Thread {
-            outcome = Result { try unsafeRenderer.renderOffscreen(scene, width: 16, height: 12,
+            outcome = Result { try unsafeRenderer.renderOffscreen(unsafeScene, width: 16, height: 12,
                                                                   lighting: .rayTraced(samplesPerPixel: 2000)) }
             finished.signal()
         }.start()

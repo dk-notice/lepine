@@ -10,8 +10,9 @@
 # then copy them over the stored ones (docs/howto.md, "Writing a test"). Keep the list below in
 # step with ReferenceImageTests.cases.
 #
-# Renders repeat exactly, but the stored images may come from an earlier GPU or driver, so the
-# files are compared with the test's tolerance, not byte for byte.
+# Studio-lit renders repeat exactly; ray-traced ones differ by a few pixels from run to run (up to
+# about 20 of 256,000 at 640 x 400), and the stored images may come from an earlier GPU or driver.
+# So the files are compared with the test's tolerance, not byte for byte.
 set -e
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null

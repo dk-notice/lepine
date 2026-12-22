@@ -90,7 +90,7 @@ import Testing
 
     /// The overlay names the paths a pixel each ray-traced frame traces (step 12b), and only when
     /// ray tracing.
-    @Test func overlayNamesThePathsWhenRayTracing() {
+    @MainActor @Test func overlayNamesThePathsWhenRayTracing() {
         let summary = FrameStatistics.Summary(framesPerSecond: 60)
         let size = CGSize(width: 100, height: 100)
         let traced = StatisticsOverlay.text(for: summary, lighting: .live(.accumulation), paths: 3,

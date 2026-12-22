@@ -106,7 +106,9 @@ steel. The app draws brass parts gilt and steel ones polished steel
 - Changing a tooth count so that an arbor's beats per turn isn't a whole number stops the program
   (`GearTrain.init`, when the train is built).
 - The barrel turns once in 5 hours, which doesn't divide a day, so it jumps by a fifth of a turn
-  at midnight. Every other arbor turns a whole number of times a day.
+  at midnight. It can't be seen: a fifth of a turn is exactly 18 of its 90 teeth, and the drum and
+  arbor are plain and round. A mark, hole or spoke on the barrel would show it (then `WatchTime`
+  would have to count days: 24 turns in 5 days). Every other arbor turns a whole number of times a day.
 - The barrel arbor isn't a separate part in the model; its size is a guess. It turns with the
   drum and ends at z 1.2, where the ratchet wheel (standing still, [frame.md](frame.md)) sits.
 - Window corners and tooth roots are sharp ([Wheel geometry](wheel-geometry.md)).
