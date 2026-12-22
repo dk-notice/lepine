@@ -80,37 +80,6 @@ and tone mapping):
   `Tests/AppTests/FinishAssignmentTests.swift`, `RenderCommandTests.swift`,
   `ReferenceImageTests.swift`
 
-## How it was checked
-
-- `BluedSteelTests` compares a blued floor and a plain steel floor seen from the same place, channel by channel:
-  - face on, the blued one reflects blue at over 0.2 of the steel's, red under a tenth of its blue, green under half;
-  - at 80° off the normal, red's share of blue rises by over 0.1 (`bluedSteelTurnsPurpleAtASlant`);
-  - `noFilmIsPlainSteel`: a film of 0 gives the same material as plain steel (no rendering).
-- `RayTracingTests`: a blued floor (roughness 0.05) gives the same image ray-traced as with the
-  studio light alone, within 2 levels, seen straight down and from 45°.
-- `FinishAssignmentTests.screwsHandsAndHairspringAreBlued`: with bluing on, all 11 screws, the 3
-  hands and the hairspring carry the film and nothing else does; with it off, the screws are
-  plain steel and the hands the step 7a light blue. `RenderCommandTests`: `--finishes bluing`.
-- `ReferenceImageTests`: all seven stored images re-made with blued steel and shown to the
-  owner before replacing them (owner approved, 2026-12-06).
-- Faults planted one at a time, each failing its test: the film ignored in `specularWeight`
-  (`BluedSteelTests`); the G-buffer writing 1 instead of the film thickness (`RayTracingTests`)
-  (one-off, step 7c-2).
-- The film thickness was chosen from the table above and from renders: 72 nm (Constable's
-  measured first-order blue on iron, Proc. R. Soc. A 117, 1928) came out teal in this model, so
-  60 nm (one-off, step 7c-2).
-- Stills from the back and dial side, close-ups of the screws and the hairspring, the window
-  (two captures 1.5 s apart differed, 116 fps at 4080 × 2422 ray-traced, nothing printed),
-  bluing off, and the MetalFX denoiser around a blued screw: all looked right (one-off, step
-  7c-2).
-
-## Not checked
-
-- How the color moves while orbiting: tried by hand only.
-- The model's colors against photographs, beyond judging by eye.
-- Whether the film costs frame time: the window ran at 116 fps, not compared with before
-  (GPU times per mode: [Performance](performance.md)).
-
 ## Known limits
 
 - The film is clear: magnetite's absorption is left out, as in glTF's model. A real blued
@@ -120,6 +89,7 @@ and tone mapping):
 - A film always lies on steel (`steelUnderFilm`); a film on another metal would need the base
   passed some other way.
 - Bluing is all or nothing: the hands can't be a different blue from the screws.
+- The colors against photographs, and how they move while orbiting, are judged by eye only.
 
 ## Decisions
 
@@ -127,7 +97,9 @@ and tone mapping):
   steel does; Belcour and Barla's model as glTF uses it, a documented standard (step 7c-2).
 - **The hands are deep blue too,** like the screws and hairspring, replacing the light blue
   chosen so they read against the background (owner, 2026-12-06; was owner, 2026-12-04).
-- **60 nm film,** chosen by eye: deep blue face on in this model (table above) (step 7c-2).
+- **60 nm film,** chosen by eye: deep blue face on in this model (table in "How it works"). 72 nm,
+  Constable's measured first-order blue on iron (Proc. R. Soc. A 117, 1928), came out teal
+  (step 7c-2).
 - **All 11 screw heads blued;** the other steel parts (shock settings, regulator, click and
   click spring, ratchet and crown wheels, pinions, arbors) stay polished steel, as on a
   decorated movement (step 7c-2).

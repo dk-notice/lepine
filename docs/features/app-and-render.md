@@ -287,114 +287,6 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   `Tests/AppTests/OrbitCameraTests.swift`, `Tests/AppTests/MovementSceneTests.swift`,
   `Tests/AppTests/WatchClockTests.swift`, `Tests/AppTests/MacReadingsTests.swift`
 
-## How it was checked
-
-- `OffscreenImageTests`: a frame has the requested size; the background comes out within 1 of its
-  stored sRGB value (the linear-to-sRGB round trip); a small slab in front of the camera is drawn
-  lit in the middle of the frame while the corners stay background.
-- `ReferenceImageTests`: the whole scene, built by `MovementScene` and rendered by
-  `RenderCommand.render` exactly as `--render` does, matches stored images
-  ([Dial](dial.md), [Frame](frame.md), [Ray tracing](ray-tracing.md)). `RenderCommandTests`:
-  `--dial`, `--view`, `--frame`, `--ray-tracing`, `--denoiser`, `--ambient-occlusion`,
-  `--finishes`, `--samples`, `--antialiasing`, `--depth-of-field`, `--reflections`,
-  `--lamp-shadows` and `--light-turn` parsing.
-- `FrameStatisticsTests`: 60 frames at 120 a second give one summary of 120 fps, and the next
-  period counts afresh; the mean and slowest GPU time of a period, not carried into the next;
-  `reset()` and a 10-second gap in drawing start the count again; the mailbox hands each timing
-  over once; failed frames and dropped paths add up from the start; the overlay names the paths
-  when ray-traced.
-- `MacReadingsTests` (step 14a-3): energy in J, mJ, uJ and nJ becomes watts, an unknown unit
-  none; the clock weights each working state's frequency by its time, leaving out OFF and IDLE,
-  and gives none when the GPU never worked or the states don't match the table; the table reads
-  every other number as hertz; the app's CPU share, and none after a gap; the overlay shows "–"
-  for a missing reading and `stats` leaves it out; and on the Mac running the tests, IOReport
-  opens, finds the GPU's energy channel and frequency table, and IOKit gives the busy share.
-- `FrameCheckTests`: frames on every refresh miss none; a gap counts the refreshes it spans
-  (two intervals, one missed), a wobble of under a millisecond doesn't; presentations arriving
-  out of order are sorted first; frames never shown are counted apart, and a failed render's
-  dropped drawable not at all; pose error signed in the mean and by size in the worst; the reply
-  line; GPU times and preparation summed; pass times averaged over the frames that ran them and
-  listed in frame order; results arriving after recording stops still count; failed frames and dropped paths counted.
-  `PresentationDelayTests`: the first frame taken whole, one odd frame moving it a tenth of
-  the way, frames never shown, early or stalled ignored, `reset()`.
-- `build/Lepine.app --control`, `frames` over the socket at 2032 × 1202 and full screen at
-  4112 × 2580, ray-traced (one-off, step 11a):
-  - Before the delay was learned: every frame at 120 fps reached the screen 25.0 ms (three
-    refreshes) after its target, steady to 0.01 ms; at 30 fps 0 ms; at 60 fps on the 120 Hz
-    screen, frames came 0 or 25 ms late, unevenly (31 missed in 5 s), until paced.
-  - After: mean pose error within ±0.6 ms at every rate. Missed refreshes: 120 fps in a
-    window 1 to 18 per 20–30 s run (under 1%), full screen 0 to 2 per 10–30 s; 60 fps in a
-    window 0 to 2 per 10 s, full screen 0 to 29 per 10–15 s; 30 fps none in five runs.
-  - The frames drawn matched each rate (about 1220, 635 and 310 in 10 s), and the hands in a
-    screenshot from the dial side matched the `time` reply.
-- The menus (one-off, step 14a-2): with desktop control on `build/Lepine.app`, each menu
-  listed the items in the table above; Time → Paused, Lighting → Ray Tracing → Off, Movement →
-  Dial → Full, View → Show Statistics and Time → Faster changed what `get speed`,
-  `get ray-tracing`, `get dial` and `get statistics` answered over the control channel, and
-  the title read "Lepine — Paused"; Lighting → Denoiser was greyed out with ray tracing off.
-- The Mac's readings (one-off, step 14a-3), `build/Lepine.app --control` at 4080 × 2422 on the
-  M4 Max: at 30 fps with one path, `stats` gave 36–49% busy, 1.1–1.5 GHz, 3.5–8 W; at 120 fps
-  with Fill the GPU, 98–99% busy, 1578 MHz, 48–52 W, 1883 MB of GPU memory, app CPU 22–24%. A
-  window capture showed both new lines in the overlay. The watts and clock were compared with
-  the `powermetrics` figures [performance.md](performance.md) records for the same mode (43–51 W,
-  1578 MHz, 0.1% idle), not with a `powermetrics` run at the same moment (owner, 2026-12-07:
-  both read the same counters).
-- The statistics overlay: window captures at 4080 × 2422 showed it in the bottom left corner,
-  readable over the dark background, with ambient occlusion (114 fps, GPU 3.1 ms, slowest
-  3.3 ms) and ray-traced with accumulation (120 fps, GPU 6.3 ms, slowest 6.8 ms), the setting
-  turned on with `defaults write` (one-off, 2026-12-05). The menu item itself was tried by hand.
-- `AboutPanelTests`: every link written in the credits' Markdown arrives as a clickable link
-  (none left as raw Markdown), and the paragraphs stay apart.
-- `build/Lepine.app` opened through desktop control: Lepine → About Lepine showed the icon,
-  "Version 1.0", the credits with two links visible and the license line, readable in dark mode;
-  View → Enter Full Screen filled the screen with the movement drawing; the Info.plist's
-  version read 1.0 (one-off, step 8b).
-- `scripts/make-release.sh v1.0`: Apple accepted the upload with no issues; the zip, unzipped
-  and marked as downloaded (a quarantine flag), passed `stapler validate` and `spctl` ("Notarized
-  Developer ID"), read version 1.0 and rendered the dial side (one-off, 2026-12-06).
-- `OrbitCameraTests`: a pan of 120 by −45 points moves a point at the target by that much on a
-  1280 × 800 screen (within 0.01 point) from the back, the dial and two other views 30 to
-  200 mm away; fifty large pans stop exactly 30 mm from the center and a pan back comes inside;
-  after a pan, orbiting and zooming keep the camera looking at the panned point at its distance;
-  the presets look at the center and a view with no height doesn't pan. With the pan's sign
-  reversed, `panningFollowsThePointer` failed (one-off, step 9).
-- `build/Lepine.app` through desktop control: a plain drag still orbits; View → Reset View and
-  ⌘0 brought back the starting view, ⌘0 also with the About panel in front (one-off, step 9).
-- Shift-drag and right-drag panning in `build/Lepine.app`, tried by hand: it worked as
-  described (one-off, step 9).
-- `WatchTimeTests`: local wall-clock time, midnight, the same moment in two time zones, the day
-  clocks go forward (03:30 reads 03:30 although only 2.5 hours have passed), and wrapping of
-  values outside one day.
-- Stills of the train at chosen times and window screenshots: see
-  [Going train](going-train.md), "How it was checked".
-- `--time` refused `25:00:00`, `10:61:00`, `10:08`, `abc`, `10:08:-1`, `10:08:60`, `10:08:1e1`,
-  `+5:08:30` and `10.5:08:00` with exit code 2, and rendered `23:59:59.5` (one-off, step 2).
-- After the move to the Metal 3 API, the tests, a `--render` PNG and a window screenshot showed
-  the same gray background as before, with no validation message (one-off, step 2).
-- Full screen, resizing, and a second window (File → New Window, then closing one) all worked,
-  tried by hand (one-off, step 1).
-- `--render --view dial` and `--view back` at several times were looked at; `--view side` printed
-  the usage and exited with 2. Two window captures 1.5 s apart differed, and with Metal API
-  validation on the app printed only the validation banner (one-off, step 4a).
-
-## Not checked
-
-- Frame rate in the window: no automated test runs the window; `frames` and View → Show
-  Statistics measure it by hand.
-- Whether the balance now looks smoother: judged by eye, not by Claude.
-- A screen set to a fixed lower refresh rate, an external display, and moving the window
-  between screens while it draws.
-- The Mac's readings on any chip but the M4 Max: the M4 Pro (step 14a's
-  target) and M3 have different clock tables and may name their states differently. The clock
-  shows "–" when the number of working states and of table frequencies differ; if they differ
-  in another way with the same count, it would show a wrong number.
-- `--render`'s file name, `--size` and `--time` parsing have no test (`RenderCommandTests`
-  covers the other options).
-- Drag, shift-drag, right-drag, scroll and pinch in the window have no test: they are tried by
-  hand, or through desktop control on `build/Lepine.app`. The desktop-control tool's drags
-  carry no Shift and it has no right-button drag, so the pan in the window was tried by hand
-  only (`OrbitCameraTests` covers the camera's side).
-
 ## Known limits
 
 - `build/Lepine.app` is signed ad hoc, for the Mac that built it: not notarized, so macOS on
@@ -418,7 +310,7 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - Zoomed in closer than about 45 mm, panning to the 30 mm limit can take the whole movement
   out of view (at 25 mm the view is about 13 mm tall); zooming out or View → Reset View brings
   it back.
-- At 60 fps full screen, up to 3% of refreshes were missed in a run (above). The GPU's
+- At 60 fps full screen, up to 3% of refreshes were missed in a run (step 11a). The GPU's
   slowest frames then took 16–17 ms, at or past the 16.7 ms a frame has. Its reported time a
   frame rises as the frame rate falls (about 4.7 ms at 120 fps, 9.3 at 60, 11 at 30, in a
   window) because macOS lowers the GPU's clock when there is less to do: measured in step
@@ -431,6 +323,15 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - The presentation delay is learned, not known ahead: for about 10 frames after a frame-rate
   change, and after a stall, poses can be up to a few refreshes off (worst 33 ms seen just
   after a switch).
+- Mouse, trackpad and menu input, the frame rate, and how the overlay and the About panel look in
+  the window have no test: `frames` and View → Show Statistics measure the frame rate, the rest is tried by
+  hand. Nor do `--render`'s file name, `--size` and `--time`.
+- Not tried: a screen with a fixed lower refresh rate, an external display, or moving the window
+  between screens while it draws.
+- The Mac's readings are checked on the M4 Max only; other chips have other clock tables and may
+  name their states differently. The clock shows "–" when the number of working states and of table
+  frequencies differ; if they differ in another way with the same count, it would show a wrong
+  number.
 
 ## Decisions
 
@@ -457,7 +358,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
   channels read 0 on macOS 27 without an Apple entitlement, and the ways round it (macmon's
   per-chip CLPC keys, PMP's power histograms) are per-chip guesses or rough estimates. No
   temperatures (owner, 2026-12-07): the SMC's sensor keys differ from chip to chip. `powermetrics`
-  stays the reference in `scripts/measure-performance.py`.
+  stays the reference in `scripts/measure-performance.py`: the watts and clock were compared with its
+  recorded figures, not with a run at the same moment (owner, 2026-12-07: both read the same
+  counters).
 - **Performance → Frame Rate offers 30** for fun and low power (owner, 2026-12-06). Since step 12b a
   lower rate saves power only with Performance → Ray Tracing Paths → One a Frame: with Fill the GPU
   (the default) it leaves room for more paths a pixel instead (owner, 2026-12-06: fill at every

@@ -104,64 +104,7 @@ have their own shadows.
 - `Tests/RendererTests/ShadowLightTests.swift`, `ShadowMapTests.swift`; the re-approved
   `Tests/AppTests/References/back-ring-studio.png` and `back-ring-occlusion.png`; changes in
   `LayoutCheckTests.swift`, `PassTimerTests.swift`, `Tests/AppTests/RenderCommandTests.swift`
-
-## How it was checked
-
-The ray-traced picture of the same scenes is the reference where the ray tracing is exact: where
-a lamp's shadow falls (its aimed rays) and what a polished surface reflects (its reflection rays).
-It isn't for how dark a matte surface's shadow is: a blocked diffuse ray takes away the studio
-blurred to roughness 0.6, which spreads the softbox over half the sky, and its aimed rays carry
-only the lamps' light above 50 times the mean. There the light a light gives is the measure.
-
-- `ShadowLightTests`: three lights; the softbox widest and highest, the lamps narrow, about 13°
-  up and about 118° apart; every light pixel over the threshold and equal to the studio's; the
-  lights hold between a fifth and three fifths of the studio's light; the softbox gives over half
-  the diffuse light of a surface facing it.
-- `ShadowMapTests` (a post 0.6 mm tall on a floor, seen from 2 mm). The shadows' place and shape
-  are checked at full depth (strength 1), the default's depth beside it: an open floor, matte or
-  polished, from either side, with or without ambient occlusion, at either strength, is within a
-  level of the picture without shadows; the brighter lamp's shadow lands where the ray tracing's
-  does, at full depth at least as dark and no more than twice (measured 17.9 levels, ray-traced
-  11.6), at the default between 0.2 and 0.6 of full depth (measured 4.8), and its mirror spot
-  isn't darkened in either; the softbox's shadow on a matte floor is over 30 levels deep at full
-  depth (measured 87.6) and over 12 at the default (measured 20.7); a polished floor is unchanged
-  where the shadow misses its highlight and, at full depth, over 50 levels darker where a post
-  shadows the highlight (measured 253.7 → 157.5), as ray-traced; a clear post casts none.
-- `ReferenceImageTests`: `back-ring-studio` and `back-ring-occlusion` (the back without ray
-  tracing) changed in 0.8% and 1.1% of their pixels, along the shadows' edges, re-approved by the
-  owner (2026-12-07); at the 0.4 strength again in 0.59% and 0.89% (lighter shadows), shown to
-  the owner and re-approved (owner, 2026-12-07).
-- `LayoutCheckTests.shadowMapStructsMatchSwift`: `ShadowLight`, `ShadowUniforms` and the lights'
-  count match between Swift and Metal. `PassTimerTests`: studio-lit frames time `shadow-maps`.
-  `RenderCommandTests`: `--lamp-shadows` accepted with `--ray-tracing off`, `--reflections` not.
-- The whole picture against ray tracing (one-off, step 13b-1, at full depth): the darkening the
-  post makes at its shadow spot, with ambient occlusion and cast shadows against ray-traced: 47
-  against 23 levels from the back (lamp), 104 against 17 from the dial side (softbox), the near
-  spot 22 against 13 and 3 against 2. The softbox gives over half that floor's light and the post
-  hides all of it from the spot, so the deep shadow is the physical one.
-- The strength, by eye (one-off, 2026-12-07): the dial side close up and the back from six
-  angles (low, steep, both sides, close to the balance) at 100%, 60%, 40% and 25%, ray tracing
-  off, shown to the owner. On the back 40% and 25% look nearly the same; the darkest smudges
-  there come from ambient occlusion, not the shadow maps: they stay with Lamp Shadows off and go
-  with Ambient Occlusion off. Shadowing only the diffuse light at 40% (reflections at full depth)
-  was tried and left the back looking as at 100%, since most of it is polished metal.
-- Faults found on the way (one-off, step 13b-1): shading a reflection by whether the light's
-  center is blocked put a dark band across a gilt wheel under the hour hand, which the ray-traced
-  picture doesn't have; without the receiver-plane bias a post's top shadowed itself; a 48-texel
-  blocker search with 16 single-texel samples missed the post most of the time; lights taking only
-  their light above the threshold, as `StudioLamps` does, left a shadowed mirror nearly white.
-- The running app, full screen (4112 × 2580) at 120 fps with ambient occlusion, M4 Max (one-off,
-  step 13b-1): `shadow-maps` 0.34 ms and `studio-light` 1.31 ms against 0.48 without, about
-  1.2 ms in all; 1,243 frames over 10 s, none missed.
-- Looked at by eye against the ray-traced window, dial side up close and the back, and in
-  `--render` stills at 10:08:30 (one-off, step 13b-1).
-
-## Not checked
-
-- The window's look while parts move fast (the balance): the maps are redrawn every frame, but
-  the edges' noise is averaged over frames.
-- Other studio images: the split was measured on "Studio Small 09" only. A studio without three
-  bright patches stops the first frame with a message.
+- `Tests/AppTests/ReferenceImageTests.swift`
 
 ## Known limits
 
@@ -184,6 +127,12 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
   against 7.5 ray-traced).
 - The shadows are fainter than physically right: matte surfaces that the softbox lights get back
   60% of its blocked light (Decisions).
+- The maps are redrawn every frame, but the edges' noise is averaged over frames: how a fast part's
+  shadow (the balance) looks isn't checked.
+- The split into three lights was measured on "Studio Small 09" only. A studio without three bright
+  patches stops the first frame with a message.
+- The darkest smudges on the back come from ambient occlusion, not the shadow maps: they stay with
+  Lamp Shadows off and go with Ambient Occlusion off.
 
 ## Decisions
 
@@ -199,10 +148,13 @@ only the lamps' light above 50 times the mean. There the light a light gives is 
   light above it, as the ray tracing's lamps do (to keep the rest smooth for random rays), left a
   shadowed mirror nearly white; shadow maps have no noise to fear from a sharp edge.
 - **Reflections shadowed towards the part of the light they show, diffuse light towards the whole
-  light; receiver-plane bias** (step 13b-1): each fixed a fault the tests now guard.
+  light; receiver-plane bias** (step 13b-1): judging a reflection by whether the light's center is
+  blocked put a dark band across a gilt wheel under the hour hand, and without the bias a post's
+  top shadowed itself.
 - **2048-texel maps, blockers up to 3 mm, 16 samples each for search, diffuse and reflection,
   filters at most 64 texels wide**
-  (step 13b-1): about 1.2 ms a full-screen frame on an M4 Max.
+  (step 13b-1): a 48-texel search with 16 single-texel samples missed a thin post most of the
+  time. About 1.2 ms a full-screen frame on an M4 Max.
 - **Clear parts cast no shadow** (step 13b-1), as with the ray tracing's shadow rays, though the
   picture without ray tracing draws them opaque: the two pictures agree on what blocks light.
 - **Shadow strength 0.4** (owner, 2026-12-07, after seeing the dial side at 100%, 60%, 40% and

@@ -105,7 +105,7 @@ doesn't create folders.
   cancelled movie never replaces a good one.
 - **Color:** the frames are 8-bit sRGB. The movie and each pixel buffer are tagged Rec.709 primaries
   and matrix with the sRGB transfer curve; tagged with Rec.709's own curve, players show
-  mid-tones lighter than the stills (Foldscape measured this; `MovieTests` sees it too, below).
+  mid-tones lighter than the stills (Foldscape measured this; `MovieTests.aFrameLooksLikeTheStill` sees it too: 4.2 levels off, against 0.83 for H.264 and 1.14 for HEVC with the right curve).
 - H.264 and HEVC use constant quality (0.85 and 0.75), so the file's size follows the picture:
   Foldscape's values, measured there to leave an error of about 1.7 levels in 255.
 - The command runs the drawing and encoding on the main actor, which `dispatchMain` serves until
@@ -153,58 +153,6 @@ doesn't create folders.
   `Tests/AppTests/VideoExportChoicesTests.swift`, `Tests/AppTests/VideoExportTests.swift`,
   `Tests/AppTests/ControlCommandTests.swift` (`videoTakesTheSheetsChoicesThenAPath`).
 
-## How it was checked
-
-- `VideoCommandTests`: the defaults (10 s at 30 a second, 1920 × 1080, H.264, from now, real time),
-  `--render`'s options reaching the movie's picture options, bad command lines refused (rates, durations, codecs,
-  speeds, an odd size for H.264, a still's `--render`, a wrong extension), each frame's moment at
-  1/10 speed, past midnight at ×3600 and paused, and the orbit's camera at the middle and one
-  frame after the end.
-- `MovieTests`: a movie in each codec holds every frame and lasts frames ÷ rate seconds; a decoded,
-  color-managed H.264 and HEVC frame matches the still of the same moment (mean difference under 3
-  levels, no shift lighter or darker over 1); a movie cancelled partway leaves an earlier file at
-  the same path untouched and no partial file.
-- With the Rec.709 transfer curve planted in place of sRGB's, `aFrameLooksLikeTheStill` failed for
-  both codecs: frames 4.2 levels off on average, 4.0 lighter. Clean, it measured 0.83 (H.264) and
-  1.14 (HEVC) (one-off, step 17a).
-- The 10-second 1/10-speed orbit above was made and four of its frames looked at: the back at the
-  start, edge-on a quarter and three quarters round, the dial at the half with the hands at 10:08
-  (one-off, step 17a). A 0.5 s ProRes movie with `--ray-tracing window` and an orbit was also
-  written (one-off, step 17a).
-
-- `VideoExportChoicesTests`: the sheet's choices made into a movie from the window's picture,
-  the same movie `--video` makes from the same options, typed numbers out of range refused, every
-  offered size, rate and format accepted, the estimate's arithmetic and wording.
-  `VideoExportTests`: an export runs to the end and refuses a second meanwhile, a cancelled one
-  keeps nothing, trial frames time a ray-traced still above a studio-lit frame.
-  `ControlCommandTests.videoTakesTheSheetsChoicesThenAPath`: the control channel's `video`.
-- In `build/Lepine.app --control` (one-off, step 17b): `video` wrote a 1280 × 720 ray-traced
-  movie with a quarter turn (its first frame the window's back view, its last edge-on) and a
-  ProRes movie in the window's look; `stats` was refused while writing and the window drew again
-  after; `video cancel` kept no file; quitting during a 900-frame movie removed its partial file
-  and closed the app; eight 0.5 s movies started one after another all finished. Quit with the
-  sheet up (after a movie) was refused ("User canceled").
-- With desktop control (one-off, step 17b): File → Export Video… opened the sheet with the
-  defaults and `300 frames · about 2 min 8 s · about 5.6 MB`; the estimate followed a typed length;
-  a 2 s full-HD ray-traced export through the save panel showed `28 of 60 frames · about 13 s left`
-  with Cancel, then `Saved Lepine.mp4` with Show in Finder, in about the 27 s estimated. The first
-  try of that export failed at its first frame ("The GPU couldn't finish the frame: Impacting
-  Interactivity") together with a window frame; since, the movie waits for the window's frames
-  on the GPU first (`FrameRenderer.waitUntilIdle`), and the eight movies above ran after that change.
-
-## Not checked
-
-- How a video plays and whether the motion looks smooth: judged by eye.
-- 4K and larger sizes, and the encoders' size limits.
-- The progress line and the exit codes, by hand only.
-- The Dock icon's progress bar (desktop control can't see the Dock in the background), the sheet's
-  pop-up menus (size, rate, speed, quality, format: the background tools can't open them), and
-  Cancel clicked in the sheet (the control channel's `video cancel` runs the same `cancel`).
-- That waiting for the window's frames removes the failure at an export's start: it was seen once,
-  and 8 starts since aren't enough to tell. Since the GPU-hang bug session (2026-12-09) a frame
-  that fails on the GPU is also drawn again, up to twice ([gpu-failures.md](gpu-failures.md));
-  not seen working, as no frame failed.
-
 ## Known limits
 
 - No motion blur: at real speed the balance's quick swings jump between frames. Slow motion
@@ -231,6 +179,9 @@ doesn't create folders.
 - The size estimate is a rough guide: it changes with what moves. Slow motion with a still camera
   makes much smaller files than the rate suggests, a fast orbit larger ones.
 - Only one movie at a time, for the whole app.
+- Not tried: 4K and larger movies and the encoders' size limits. How a movie plays, the progress
+  line, the exit codes, the Dock icon's progress bar and the sheet's pop-up menus and Cancel have
+  no test.
 
 ## Decisions
 
@@ -256,3 +207,7 @@ doesn't create folders.
 - The time estimate from trial frames on this Mac at two sizes, not fixed per-Mac numbers, so it
   fits any Mac; the size estimate from measured rates, since a trial movie would take as long as
   the real one (step 17b).
+- **A movie waits for the window's frames on the GPU before its first**
+  (`FrameRenderer.waitUntilIdle`): once an export's first frame failed together with a window frame
+  ("Impacting Interactivity"). It was seen once and not in 8 starts since, too few to show the wait
+  is what cured it (step 17b).

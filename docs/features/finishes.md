@@ -84,45 +84,6 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
 - `Tests/RendererTests/FinishTests.swift`, `RayTracingTests.swift`;
   `Tests/AppTests/FinishAssignmentTests.swift`, `RenderCommandTests.swift`, `ReferenceImageTests.swift`
 
-## How it was checked
-
-- `FinishTests` (drawn without antialiasing, so each pixel shows the point at its center) (a floor seen from 45° above, from 42 mm through a 0.25 rad lens, studio light):
-  - `cotesDeGeneveStripesRepeatAtTheirWidth`: across the stripes, points 2 mm apart differ by
-    under 0.4 times as much as points 1 mm apart (measured 0.036 against 0.24).
-  - `perlageSpotsRepeatAtTheirSpacing`: the same at 0.7 mm, along x and along y (measured 0.017
-    against 0.080, and 0.028 against 0.111).
-  - `circularGrainingVariesRoundItsCenter`: brightness round a 1 mm ring varies over 3 times as
-    much as on a plain floor (measured 0.62 against 0.08).
-  - `sidesStayPlain`: a block's side looks the same with each finish as plain.
-- `RayTracingTests`: `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay` takes three finished
-  floors as well, and `finishedFloorsMatchTheStudioFromAnAngle` checks them from 45°. In both,
-  ray-traced and studio-lit pixels are within 2 levels.
-- `FinishAssignmentTests`: perlage on the main plate, Côtes on the four bridges, graining on the
-  winding wheels centered on their axes and on the toothed gilt wheels only; screws, jewels and
-  settings plain; each finish switches off alone; with none on, every material is the old one.
-- `RenderCommandTests.finishesTakeAllNoneOrNames`.
-- `ReferenceImageTests`: six of the seven images re-made with the finishes and shown to the
-  owner before replacing them; `dial-full` was unchanged, since the full dial hides every
-  finished part.
-- Faults planted one at a time, each failing its test: stripes 2.6 mm wide in the shader; the
-  tracing ignoring the grooves (the straight-down match test caught perlage and graining but
-  not Côtes, so the 45° test was added, which caught all three); sides finished too; graining
-  grooves all one way (one-off, step 7c-1).
-- With the finishes off, the scene matched all seven old reference images within the test's
-  tolerance (one-off, step 7c-1).
-- The window opened with the finishes, ray-traced with accumulation; two captures 1.5 s apart
-  differed, and it printed nothing. A `--ray-tracing window --denoiser metalFX` render showed
-  no faults on finished parts (one-off, step 7c-1).
-
-## Not checked
-
-- GPU time the finishes add: timings with the owner's copy of the app running beside it varied
-  more than the difference (1.9 to 5.9 ms for the same run), so it wasn't measured.
-- Movement → Finishes in the running window: desktop-control tools can't drive the bare executable,
-  so the menu is tried by hand.
-- How close the look is to real Côtes de Genève and perlage: judged by eye against memory of
-  photographs, not measured.
-
 ## Known limits
 
 - Pattern sizes (stripes 2 mm, disc 1.25 mm, perlage 0.7 mm apart and 0.6 mm in radius) and
@@ -137,6 +98,9 @@ swift run Lepine --render frame.png --finishes cotes,perlage  # no graining or b
   right at that angle could get different frames in the surface pass and the tracer, and wrong
   grooves when ray-traced. Every finished face of the 6497 faces exactly ±Z.
 - Only faces flat in the part's own frame can be finished: no finish on curved surfaces.
+- The GPU time the finishes add isn't known: timings varied more than the difference.
+- How close the look is to real Côtes de Genève and perlage is judged by eye. No test opens the
+  Movement → Finishes menu.
 
 ## Decisions
 

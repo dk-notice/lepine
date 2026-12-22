@@ -49,27 +49,6 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
   `RemoteControl.swift` (`get` and `set speed`).
 - `Tests/AppTests/WatchClockTests.swift`, `Tests/AppTests/ControlCommandTests.swift`.
 
-## How it was checked
-
-- `WatchClockTests`: real time is the local time; 1/100 runs 0.1 s in 10 s and changing to 1/10
-  carries on from the time shown; back to real time shows the real time; stopped holds the time
-  shown; ×60 runs 600 s in 10 s and ×3600 carries on past midnight;
-  `fasterAndSlowerStepThroughEveryChoice` checks the order and both ends.
-- `ControlCommandTests.everySpeedHasItsOwnName`: every speed's control name reads back to it and
-  is accepted.
-- In the built app over the control channel, each speed moved `time` by its multiple over 2 s
-  (×10: 20.2 s, ×60: 2 min 1 s, ×3600: 2 h 1 min, 1/1000: 2 ms) and Paused held it; ×3600
-  screenshots a second apart showed the hands an hour and a half apart; the Time menu listed the
-  choices in order, Faster went ×60 → ×3600 with the title "Lepine — ×3600 Speed", Slower went
-  1/1000 → Paused and no further; pausing from ×3600 showed no step back (one-off, step 13c).
-
-## Not checked
-
-- Whether fast motion looks smooth: judged by eye only.
-- The ⌘] and ⌘[ keys themselves (desktop control couldn't send them; the menu items were used),
-  and the greyed-out ends as seen in the menu. No test covers the menu, the window title or the
-  `latestPosedDate` starting point.
-
 ## Known limits
 
 - **Fast parts strobe at high speeds.** The screen draws at most 120 frames a second, so a part
@@ -78,6 +57,8 @@ window title show; `name` (in `ControlCommand.swift`) is the control channel's.
   that it is a blur of random positions. The seconds hand turns 60 times a second at ×3600.
   The slow wheels and the hands read clearly.
 - There is no stepping one beat at a time while paused (`docs/ideas.md`, "Better slow motion").
+- No test covers the menu, its ⌘] and ⌘[ keys, the window title or carrying on from
+  `latestPosedDate`. Whether fast motion looks smooth is judged by eye.
 
 ## Decisions
 

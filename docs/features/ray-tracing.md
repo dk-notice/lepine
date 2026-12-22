@@ -231,191 +231,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   `FrameHistoryTests.swift`, `AccumulationTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`, `RenderCommandTests.swift`, `BadPathTests.swift`,
   `MovementSceneTests.swift`
-
-## How it was checked
-
-- `RayTracingTests` (scenes of a floor seen straight down, other parts out of view, 64 samples):
-  - `rayTracedLightMatchesTheStudioWhereNothingIsInTheWay`: a matte and a polished floor alone,
-    a blued steel floor, a plain steel floor at the screws' roughness (0.15, where a lamp's edge
-    lies in the blurred reflection: 3 levels apart in step 7c-2, 2 when re-measured on 2026-12-06) and three
-    floors with machined finishes, ray-traced and studio-lit, differ by at most 2 levels per
-    channel; `finishedFloorsMatchTheStudioFromAnAngle` checks the
-    finished and blued floors from 45° too ([Finishes](finishes.md),
-    [Blued steel](blued-steel.md)).
-  - `aRoofShadowsTheFloorBeneathIt`: under a roof 3 mm up, the floor keeps under 60% of the
-    open side's share of its studio-lit light (measured: 33% against 82%).
-  - `aPolishedFloorReflectsAPartBesideIt`: a red block beyond the view shows in a mirror floor
-    (red over blue 2.5, against 1.0 studio-lit; the test asks for 1.5 times).
-  - `anEmptySceneRayTracedIsAllBackground`: a fresh renderer with no meshes.
-  - `aStillOfMoreThan64BatchesFinishes`: a 16 × 12 floor still at 2000 samples (128 command
-    buffers: 16 points × 8 batches) finishes within a minute; it runs on its own thread so a hang fails the test instead
-    of stopping the run.
-- `LampShadowTests` (step 13a): the lamps are 1,232 pixels holding 8.9% of the studio's light,
-  every one over the threshold, with a running sum rising to 1; a 0.6 mm post on a matte floor:
-  the spot where the brightest lamp's shadow falls is 10.1 levels darker than its mirror spot on
-  the lamp's side with lamp shadows, 2.5 lighter without (the test asks for 3 darker than
-  without); a closed gap (the camera between the floor and a roof 0.6 mm up): no lighter with
-  them, and on metal within 2 levels (measured: matte 52.7 against 60.5, mirror and gilt within
-  1); Shadows shows no red from a red block a mirror floor reflects.
-- Faults planted one at a time (one-off, step 13a): the lamps ignored (`lampCount` 0) failed the
-  post test; the lamps' share weighed by the exact roughness's lobe rather than the stored
-  levels' blend failed the closed gap on the mirror floor (46.5 against 40.4).
-- Before lamp sampling, two simpler ways were tried and dropped (one-off, step 13a): taking
-  away, for each blocked reflection ray, the studio along that ray blurred to its share of the
-  lobe (filtered importance sampling): drawn from the surface's true lobe it left light in
-  closed gaps; drawn from the blurred studio's lobe it made the window's grain after 32 frames
-  3 to 4 times today's (12–21 levels from a clean still against 3–5) and left black and blue
-  speckles even at 1024 samples; blurred more, metal shadows came out too dark, with blue
-  patches.
-- Lamp threshold (one-off, step 13a): at 10, 20 and 50 times the mean, window grain after 32
-  frames in four floor-under-roof scenes was 6.6–12.7, 3.8–7.5 and 3.3–6.3 levels from a
-  1024-sample still, against 3.0–4.8 before; the back at 1024 samples showed the lamps'
-  shadows at 20 and 50 alike.
-- The back and dial side at 10:08:30, before and after, at 256 and 1024 samples, looked at side
-  by side: shadows under the balance cock and rim fall away from the lamp, nothing else changes;
-  the `back-ring` reference image changed in 547 pixels (0.21%), all in shadows, and was
-  re-approved (owner, 2026-12-07); the other six cases still match (one-off, step 13a).
-- The window full screen (4112 × 2580) with lamp shadows on: at 120 fps one path was dropped in
-  1,642 frames, before the last guards (a lamp straight opposite the mirror direction, a sample
-  counted up to a million times); after them 0 in two 60-second `frames` runs at 60 fps. The
-  dropped path's cause wasn't pinned down (one-off, step 13a).
-- `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`: the floor under a roof, a
-  256-sample supersampled still at 128 × 96 rendered 1000 times in one renderer: every still
-  equal to the first to the byte, none failed on the GPU (about 9 s).
-- With the CPU's wait before a still's surface pass taken out, that test failed in 4 of 4 runs;
-  with it, it passed 6 of 6, and the same still at 1024 samples, 300 times, came out the same in
-  22 of 22 runs, with one GPU failure in one of them (one-off, 2026-12-07).
-- `LiveRayTracingTests` (the same kind of scenes, 32 window frames through one history):
-  - `accumulatedOpenFacesMatchTheStudioFromTheFirstFrame`: a lone matte or gilt floor, first
-    accumulated frame against studio-lit, within 2 levels (both without antialiasing: a
-    jittered frame and a supersampled still differ at the lamps' reflected edges).
-  - `shadowsComeCloseToTheManySampleStill`: the floor under a roof, against a 1024-sample still:
-    mean difference under 6 levels for accumulation and MetalFX, over 50 raw (measured 3.0, 4.1
-    and 71.4 in step 7d-1; with lamp shadows 3.3, 1.6 and 59.9, step 13a, and the raw bar
-    lowered from 60, owner, 2026-12-07).
-  - `aMovingShadowLeavesNoTrail`: floor and roof sliding together at 1.2 pixels a frame;
-    accumulated against the 1024-sample still at the last position, under 6 (measured 2.5, step 7d-1).
-  - `backgroundKeepsItsColor`: corners within 1 of the background color, MetalFX and
-    accumulation.
-  - `historyStartsAgainAfterAChange`, `metalFXWaitsForTheSizeToSettle`,
-    `jitterStaysInsideThePixelAndAveragesToItsCenter`, `moreSamplesAFrameMakeLessGrain`.
-  - Long averaging (step 14b-2), each over 256 frames (`longRun`; the turning test 288), against a 1024-sample still:
-    `stillShadowsKeepSharpeningPastThirtyTwoFrames` (the shadowed floor under 0.75 times its
-    32-frame difference; measured 0.9 against 3.3 levels);
-    `aTurningPartsShadowFadesAsFastAfterLongAveraging` (a half roof out of view stands still
-    while the floor settles, then turns half a turn in 32 frames: within 1 level of the same run
-    with long averaging off; both about 40, the lag of a 32-frame mean); and
-    `aMovingCameraKeepsTheHistoryShort`, `aChangedMaterialKeepsTheHistoryShort` and
-    `aTurningLightKeepsTheHistoryShort` (the camera sliding a quarter pixel a frame, the roof's
-    material changing every frame, or the studio's turn switching between 0 and 0.0001 rad each frame, step 15:
-    within 0.5 of the run with long averaging off, `FrameHistory.averagesLong`).
-- `MovementSceneTests.movingPartsOnlyTurnAboutTheirOwnAxes`: every item of the 6497 whose
-  transform changes over 1/120 s or 0.3 s keeps its Z axis and origin, as `SweptCylinder` needs.
-- Faults planted one at a time (one-off, step 14b-2): no cylinders sent to the tracer, the
-  turning-roof test measured 56.0 against 39.7 and failed; camera moves ignored, the camera test
-  2.77 against 1.61, failed; material changes ignored, the material test failed. A first
-  camera test, a block's reflection on a polished floor with the camera circling it, came out
-  the same with camera moves ignored, so it was replaced by the sliding one.
-- GPU time per window frame, back view at 3456 × 2234, `--ray-tracing window`, M4 Max, three
-  runs each: 7.19 ms on `main` before step 14b-2, 7.81 ms after; 7.46 with the cylinder tests
-  compiled out, so about 0.27 ms for the larger history and 0.35 ms for the tests. The tests
-  cost by making the tracing kernel heavier, not by running: taking turns by 8 × 8 tile (one
-  frame in four) saved 0.06 ms, and a not-inlined test function on top of it made a frame
-  7.94 ms; both were taken out (one-off, step 14b-2).
-- The running app over the control channel (4080 × 2422, 120 fps, one path a frame), Time →
-  Paused, against a 1024-path still of the same view: behind the bridges 15.4% of pixels more
-  than 10 levels off 0.3 s after a camera nudge and 6.2% 9 s later (mean 3.96 → 2.21 levels);
-  round the balance 9.3% → 4.6%; the bridges' faces 0.43% → 0.29%. Running at real time, the
-  balance area 9 s after a nudge showed the same smear under the balance as 0.3 s after it, and
-  no new trail (one-off, step 14b-2).
-- 5,000 window frames at 2560 × 1600 (`RepeatedRenderTests.windowFramesDontFail`), twice with
-  the scene still and twice with the roof turning every frame: 0 failed in each (one-off, step 14b-2).
-- `SampleSequenceTests`: 64 consecutive points of the R2 dimensions, from path 0, 2^20, 2^24,
-  2^31 and the last 64, are at least 0.05 apart round the wrapped square (always at least 0.079
-  in exact R2); before the fix it failed from 2^24 on (`samplePointsForTest`, a kernel in
-  `RayTracing.metal`).
-- `ReferenceImageTests`: five ray-traced cases plus `back-ring-studio` (the studio light without ambient occlusion, with cast shadows) and
-  `back-ring-occlusion` ([Ambient occlusion](ambient-occlusion.md)).
-  The stills were unchanged by step 7b-2 (the suite passed unchanged).
-- `RenderCommandTests`: `--ray-tracing`, `--samples`, `--denoiser`, `--reflections` and
-  `--lamp-shadows` parsing (the last two on by default; `--reflections` refused with
-  `--ray-tracing off`, `--lamp-shadows` accepted there since step 13b-1).
-- Faults planted one at a time, each failing its test: the blocked light not subtracted (roof
-  test); every hit treated as a miss (reflection test); the surface pass dropping a metal's color
-  (match test); the intersector's winding set back to counterclockwise (reflection test)
-  (one-off, step 7b-1). Motion vectors forced to zero: `aMovingShadowLeavesNoTrail` measured 14.5
-  and failed (one-off, step 7b-2).
-- The back at 1280 × 800, against one at 1024 samples: 64 samples differ in 235 pixels by more
-  than the reference tolerance, 128 in 80, 256 in 7, 512 in none. A whole `--render` at 256
-  samples took 1.85 s on an M4 Max, against 1.74 s with the plain studio light (one-off, step 7b-1).
-- GPU time per window frame, `--ray-tracing window` on an M4 Max with nothing else using the GPU
-  (one-off, step 7b-2):
-
-  | Size | None | Accumulation | MetalFX |
-  |---|---|---|---|
-  | 1280 × 800 | 0.75 ms | — | 3.8 ms |
-  | 2560 × 1600 (the default window, Retina) | 1.6 ms | 2.1 ms | 13.3 ms |
-  | 3456 × 2234 (full screen, built-in display) | 3.1 ms | 3.7 ms (before the low-history blur) | 25.1 ms |
-
-  MetalFX alone, timed with blank inputs: 11.4 ms at 2560 × 1600, 24.8 ms at 3456 × 2234; enlarging
-  a half-size image 2× took 4.1 and 7.9 ms, a third-size one 3× at full screen 4.5 ms. A repeat
-  with another GPU app running gave erratic times two to ten times longer.
-- At 2560 × 1600 against the 256-sample still, mean difference per channel: accumulation 0.72,
-  MetalFX 1.8, none 4.0 (one-off, step 7b-2). The running window (4080 × 2422) was captured in
-  each denoiser mode and looked at, and the app, the window renders and the ray-tracing tests ran
-  with Metal API validation on and printed only its banner (one-off, step 7b-2).
-- The MetalFX jitter's sign: on a still block's edges, the reported sign, the other and no jitter
-  scored alike (mean edge error 24.1, 24.8 and 23.6 levels), so it is unconfirmed (one-off,
-  step 7b-2).
-- `LayoutCheckTests`: every struct twin and copied constant matches. A field shifted in
-  `AccumulationUniforms` and a changed finish code were each planted and failed the test
-  (one-off, step 12-1).
-- `FrameHistoryTests`: the history is kept for the same identities and dropped for a reordered
-  or swapped list, or when reflections or lamp shadows are switched (step 13a); going back to comparing counts only was planted and failed it (one-off,
-  step 12-1). In the window (4112 × 2580, ray tracing with accumulation), switching the dial off
-  and on left the picture settled and smooth-edged, at 120 fps with no missed refresh (one-off,
-  step 12-1).
-- Step 12-1 changed no picture: 12 stills (both lightings, dial side and back, window runs with
-  accumulation and none, finishes off, depth of field, no frame) rendered before and after; the
-  studio-lit ones byte-identical, the ray-traced ones as close as two runs of the old code are
-  to each other (ray-traced renders differ by a few pixels from run to run). Through
-  `isClear`, the tracer's not-clear test in `throughClearPart` had changed about 150 ruby pixels
-  by up to 94 levels, from different floating-point code alone, so it stays written out
-  (one-off, step 12-1).
-
-- `AccumulationTests`: planted not-a-number and infinite samples and history pixels stay out of
-  the mean and don't spread. With the old accumulation shader every one of its six cases failed
-  (one-off, step 12-3).
-- `BadPathTests`: no path dropped in 240 live frames of the whole movement from five views.
-  Before the GGX fix it counted 166 (back 20, dial 13, back flat 24, close on the escapement 92,
-  grazing 17), and a breakdown by cause put every one at the reflection ray's half-vector on
-  surfaces without a finish (one-off, step 12-3).
-- GPU hangs: 90 s of live frames of a gilt floor under a matte roof at 2560 × 1600, waiting for
-  each, gave 0 failed in 8,220 frames and 1 in 7,894 after the fix, so the not-a-number paths
-  weren't their cause (one-off, step 12-3; `docs/bugs.md`).
-- The window, full screen (4112 × 2580, ray tracing with accumulation, frame on), ran ten
-  60-second `frames` checks: about 72,000 frames, `failed 0` and `bad-paths 0` in each, no green
-  patch in the screenshot after (one-off, step 12-3). The last check had 608 frames not shown
-  with none failed, likely the window covered or the display dimming as the run ended.
-- Grain under the balance, window frames against 256-sample stills at 1600 × 1000, edges left
-  out: extra paths where the history is short and history clipping were each built, measured and
-  taken out again; neither looked better, and the mean held 8, 32 or 128 frames made no
-  difference there (one-off, step 14b-1; numbers in `docs/ideas.md`).
-
-## Not checked
-
-- The Lighting → Ray Tracing and Lamp Shadows menu items themselves (step 13a): their settings were
-  switched over the control channel, which writes the same keys, and the window followed; the
-  menu wasn't opened.
-- Smoothness in the running window, the menu switches and resizing with each denoiser: a
-  screenshot can't show them, and desktop-control tools can't drive the bare executable; they are
-  tried by hand.
-- 120 Hz in the window itself: the times above are offscreen GPU times; the window adds the
-  system's compositing; the window's own frame timing is measured in
-  [performance.md](performance.md).
-- How close the result is to a full path tracer: there is no reference renderer to compare with.
-  Light that bounces more than twice between parts is missing, so deep gaps between polished
-  parts are a little darker than in reality.
+- `Tests/RendererTests/SampleSequenceTests.swift` (the sample points stay spread late in a run)
 
 ## Known limits
 
@@ -439,7 +255,7 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   first guesses, not tuned.
 - Long averaging counts frames, not seconds: at 30 fps it starts about 4 s after the last
   change and reaches 1,024 frames about 37 s after it. It costs about 0.6 ms a frame full screen
-  on an M4 Max (above), which Performance → Ray Tracing Paths → Fill the GPU takes out of the
+  on an M4 Max (step 14b-2), which Performance → Ray Tracing Paths → Fill the GPU takes out of the
   paths.
 - The swept cylinders hold only for parts that turn about their own Z axis; a part that slid or
   tilted could leave its cylinder, and pixels it then reached would keep a long mean of the old
@@ -467,12 +283,20 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   counts them while it measures and logs them then or while Fill the GPU chooses the paths
   (`failed` over the control channel).
 - Ruby jewels are clear, with their own limits: [Ruby jewels](ruby.md).
+- There is no reference path tracer to compare with. Light that bounces more than twice between
+  parts is missing, so deep gaps between polished parts are a little darker than in reality.
+- Smoothness in the running window, resizing with each denoiser and the menu items have no test:
+  tried by hand.
+- The sign of the jitter given to MetalFX is unconfirmed: the reported sign, the other and none
+  scored alike on a still block's edges (step 7b-2).
 
 ## Decisions
 
 - **The lamps' shadows by rays aimed at them, combined with the blurred studio's lobe**
   (owner chose lamp sampling, 2026-12-07, step 13a): cheaper ways (filtered importance
-  sampling) speckled or biased (How it was checked). The lobe ray and the weights follow the
+  sampling) speckled or biased: drawn from the surface's true lobe they left light in closed gaps;
+  drawn from the blurred studio's they made 3 to 4 times the window's grain, with speckles even at
+  1024 samples. The lobe ray and the weights follow the
   stored blur levels, not the surface's exact roughness, or closed gaps go light or black.
 - **The lamps are the pixels over 50 times the mean** (step 13a): the two small lamps; with the
   large softbox too (10 or 20) the window's grain doubled.
@@ -495,7 +319,8 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   (step 14b-2, owner agreed 2026-12-07): marking only pixels whose rays met a moving part would
   miss a shadow moving onto a still plate, so each moving part's whole turning cylinder counts.
   A moving camera or a changed material keeps every pixel at 32 frames, since reflections shift
-  with the view. Testing every traced ray costs about 0.35 ms a frame full screen; a cheaper
+  with the view. Testing every traced ray costs about 0.35 ms a frame full screen, by making the kernel
+  heavier, so testing by turns (one frame in four) saved only 0.06 ms and was taken out; a cheaper
   test of a few likely directions in the accumulation pass was offered and turned down, as it
   would miss second-order cases such as a plate reflecting a bridge that the balance shadows
   (owner, 2026-12-07: keep the exact test).
@@ -546,7 +371,18 @@ GPU time per frame: 2.14 ms mean, 2.22 ms slowest, over 56 frames
   GPU hung (about 1 in 150). Metal's hazard tracking didn't stop it, nor did a GPU-side wait for
   an `MTLEvent` or declaring the acceleration structures used by the surface pass; keeping the
   queue to one or four command buffers didn't either. The cost is a gap of a fraction of a
-  millisecond at each of 15 points. Window frames, one batch each, aren't changed.
+  millisecond at each of 15 points. Window frames, one batch each, aren't changed. Any
+  command buffer that draws the surfaces again, or does other raster work, between a still's
+  batches must wait the same way (`RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`).
 - **The history follows identities, not meshes** (step 12-1): matching the meshes was tried and
   reverted (2026-12-06), since the hairspring swaps meshes almost every frame and the
   antialiasing restarted each time; `DrawItem.identity` stays the same through the swap.
+- **The lamps' shadows rest on three things matching** (step 13a): `lampPrefiltered` made by the
+  same prefiltering as `prefiltered` (so the rest is their difference); the lamps' weights
+  (`blurKernel`) following the stored blur levels (roughness i / 5) and Karis's cosine weighting in
+  `Environment.metal`; and the lamp pixels' running sum matching `lampLight`'s look-up. A change to
+  the prefiltering or its levels must change them too, or closed gaps turn light or black
+  (`LampShadowTests.aClosedGapIsAsDarkWithLampShadows`).
+- **Metal's ray intersector calls the meshes' front faces clockwise,** where the rasterizer calls
+  them counterclockwise. The other setting makes rays hit the inside of each part's far face, which
+  spoils reflections but not shadows (`RayTracingTests.aPolishedFloorReflectsAPartBesideIt`).

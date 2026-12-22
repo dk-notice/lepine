@@ -82,55 +82,9 @@ Fill the GPU as usual, judged at the traced size.
 - `Sources/LepineApp/MovementView.swift`: `chooseTracing`, the size and paths for each frame.
 - `Sources/LepineApp/LepineApp.swift` (the menu), `ViewSettings.swift`, `ControlCommand.swift`,
   `RemoteControl.swift`, `StatisticsOverlay.swift`, `RenderCommand.swift` (`--scaling`).
-
-## How it was checked
-
-- `ScaledRayTracingTests`:
-  - A shadowed floor with a gilt block, 32 frames at a half and at a third, comes about as close
-    to the 1024-sample still as at full size (measured: full 6.0 levels, a half 6.8, a third 7.2).
-    With depth of field at f/4: full 3.3, a half 5.0.
-  - The background keeps its exact color through the scaler.
-  - A new scale starts the history again.
-  - `tracedSize` never asks MetalFX for more than 3×.
-  - A window makes its scalers in the background, keeping the last one meanwhile.
-  - After a frame fails on the GPU, the next gets a new scaler and starts its history again
-    (`aFailedFrameGetsAFreshScaler`).
-- `ResolutionBudgetTests`, with made-up GPU times and frames drawn only as fast as that GPU
-  finishes them:
-  - stays at full size at 88% of 120 fps (the M4 Max case below);
-  - at half the rate (the M4 Pro at 5K) scales and settles at 60%, where 60 fps holds;
-  - never goes below half;
-  - doesn't scale while paths can still go, or when the GPU isn't the cause;
-  - climbs back to full size when the GPU has room;
-  - doesn't swing between sizes;
-  - ignores a pause in drawing;
-  - goes back to full size when half doesn't hold either;
-  - starts again for a new rate or size.
-- `LayoutCheckTests` (the accumulation's new fields), `ControlCommandTests`, `RenderCommandTests`.
-- MetalFX's temporal scaler timed with blank inputs on the M4 Max at 4112 × 2580: 1.67 ms from
-  83% of the size, 1.32 from 67%, 1.03 from 50%. At 6144 × 3456 the times were erratic (median
-  2.1 to 4.4 ms, slowest tenth up to 28 ms). Making one with synchronous initialization: 1.1 s the
-  first time, then 145 ms; 1.7 s at 6144 × 3456 (one-off, step 14a).
-- In the built app, full screen (4112 × 2580) at 120 fps on the M4 Max, over the control channel
-  (one-off, step 14a):
-  - Off and Dynamic gave the same frames, about 104 fps with 142 to 156 missed refreshes in 10 s:
-    Dynamic stayed at full size.
-  - With depth of field at f/4: 90.5 fps, just over the line; Dynamic stayed at full size.
-  - With another program loading the GPU, Dynamic went to 60% then 50%.
-  - Fixed 50%: 120 fps at 7.0 ms a frame (depth of field off), the named passes adding to 3.6 ms.
-  - Screenshots at Off, 50% and 33% were compared by eye: 50% a little softer, 33% with
-    stair-stepped teeth.
-  - Performance → Resolution Scaling listed Off, Dynamic, 50% and 33%. Choosing 50% by desktop control
-    set it (`get scaling` read `50`), and the overlay read "1 path at 50%".
-
-## Not checked
-
-- The owner's M4 Pro with a 5K display, the case this was built for: `ResolutionBudgetTests`
-  models it from the times in [performance.md](performance.md), "On an M4 Pro".
-- How a scaled picture looks in motion (ghosting behind the swinging balance): judged by eye only.
-- Dynamic's size changes in the running app after the review's fixes. A second copy of Lepine,
-  started without the control channel, was running when this was to be measured.
-- Metal API validation with scaled frames.
+- `Tests/RendererTests/ScaledRayTracingTests.swift`, `LayoutCheckTests.swift`;
+  `Tests/AppTests/ResolutionBudgetTests.swift`, `ControlCommandTests.swift`,
+  `RenderCommandTests.swift`
 
 ## Known limits
 
@@ -154,6 +108,11 @@ Fill the GPU as usual, judged at the traced size.
   with MetalFX's denoiser, its remaking stalls one frame for 120 to 340 ms. The test sets the
   failure by hand (a command buffer can't be made to fail on purpose): that `renderFrame`
   records it and starts afresh was checked by reading the code.
+- Not tried on the case it was built for, an M4 Pro with a 5K display: `ResolutionBudgetTests`
+  models it from the times in [performance.md](performance.md), "On an M4 Pro".
+- How a scaled picture looks in motion (ghosting behind the swinging balance) is judged by eye.
+  Dynamic's size changes haven't been measured in the running app since the last fixes to it, nor
+  scaled frames run under Metal API validation.
 
 ## Decisions
 

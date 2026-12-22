@@ -89,44 +89,7 @@ color shifts with the viewing angle ([Blued steel](blued-steel.md)).
   `Tests/GeometryTests/HandShapeTests.swift`; the motion works are also in `GoingTrainTests`,
   `TrainClearanceTests` and `WheelShapeTests`, which go through `Watch.parts` and
   `Watch.meshings` (the 6497's: `Calibre.eta6497`)
-
-## How it was checked
-
-- `HandTests`:
-  - All hands point at 12 at midnight and noon.
-  - Hands at 10:08:30, 3:00 and 18:45 are right.
-  - Reading one moment in UTC and in Asia/Kolkata (5½ hours apart) moves the hour hand 5½
-    hours and the minute hand half a turn, and leaves the seconds hand alone.
-  - The minute hand sits more than 0.2 mm further out from the plate than the hour hand (0.31
-    mm), so they pass without touching.
-  - Each hand is mounted to point at 12.
-- `MotionWorksTests`:
-  - The hour wheel turns once in 12 hours, the minute wheel once in 3 hours, the other way.
-  - The hour wheel shares the center axis.
-- `GoingTrainTests` covers the new arbors and meshings too: directions alternate (the three hand
-  arbors turn clockwise from the dial), meshing axes sit the sum of their pitch radii apart,
-  every arbor but the barrel turns a whole number of times a day, and hands and gears are as
-  thick as their place.
-- `TrainClearanceTests`: motion-works teeth don't overlap while turning and do engage. Parts on
-  one axis but different arbors (the hour wheel round the cannon pinion, the hour hand round its
-  pipe) fit inside each other's holes with more than 0.02 mm to spare.
-- `HandShapeTests`: each hand's mesh is closed, has no bad values or slivers, and holds its
-  outline's area × thickness. Its tip is at its length on +X, its outline is mirror-symmetric,
-  and the ring and hub holes are there. At 10:08:30 each hand's tip, placed by the calibre, is at
-  the right clock position seen from the dial (mirroring the view made the hour and minute hands
-  fail, one-off, light session 2026-12-06).
-- Turning the minute wheel half a tooth out of place made the cannon pinion–minute wheel overlap
-  test fail; turning the hour wheel a quarter of a tooth made the minute pinion–hour wheel one
-  fail (one-off, step 4a).
-- Dial-side renders at 10:08:30, 12:00:00, 03:00:00 and 18:45:15 were looked at: each showed the
-  right time, with the seconds hand in its subdial at 6 (one-off, step 4a).
-
-## Not checked
-
-- The motion-works counts rest on the CAD model and one forum diagram, not on an ETA document.
-- Hand sizes and shapes are chosen, not measured: the model has no hands.
-- The clearance test treats a hand as a circle of its full length. The dial keeps out of the
-  hands' heights (`DialShapeTests`).
+- `Tests/GeometryTests/DialShapeTests.swift` (the dial keeps out of the hands' heights)
 
 ## Known limits
 
@@ -144,6 +107,9 @@ color shifts with the viewing angle ([Blued steel](blued-steel.md)).
   `GoingTrain`'s or `MotionWorks`' lists, put together in `ETA6497.swift`) to be drawn and
   covered by the tests.
 - The hands can't be set: there is no crown or friction slip yet. They always show the clock.
+- The motion works' tooth counts rest on the CAD model and one forum diagram, not on an ETA
+  document. Hand sizes and shapes are chosen: the model has no hands.
+- The clearance test treats a hand as a circle of its full length.
 
 ## Decisions
 
@@ -164,3 +130,5 @@ color shifts with the viewing angle ([Blued steel](blued-steel.md)).
   Before, a light blue (owner, 2026-12-04; step 4a), because near-black hands vanished against
   the dark background where they reached past the gears.
 - **Hand outlines traced as one loop,** because `Outline` has no union of shapes (step 4a).
+- **A hand points at 12 only through its `mountingAngle`:** a quarter turn plus the dial's angle,
+  less its arbor's phase (`HandTests.handsAreMountedToPointAtTwelve`).

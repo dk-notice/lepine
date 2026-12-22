@@ -66,47 +66,6 @@ to 3600 either way; 0 by default.
 - `Tests/RendererTests/StudioTurnTests.swift`, `LiveRayTracingTests.swift`,
   `LayoutCheckTests.swift`; `Tests/AppTests/MovingLightTests.swift`, `RenderCommandTests.swift`
 
-## How it was checked
-
-- `StudioTurnTests.turningEverythingTogetherChangesNothing`: a post off the center of a polished
-  floor, the scene, the camera's up and the studio all turned 2 rad about +Z, must give the same
-  picture. This is checked for the studio light with cast shadows, with ambient occlusion, and
-  ray-traced at 256 samples a pixel. Without ray tracing, at most 2 levels apart in any pixel
-  (measured 1). Ray-traced, the means of 8 × 8-pixel blocks are compared, at most 1 level apart
-  (measured 0.22): each pixel's random reflection rays are laid out round axes fixed in the world
-  (`frameAround`), so turning the scene changes the grain but not what it averages to.
-- `StudioTurnTests.turningTheStudioAloneMovesTheLight`: the studio turned alone moves the
-  picture over 3 levels on average (measured about 43, in all three lightings).
-- `LiveRayTracingTests.aTurningLightKeepsTheHistoryShort`: the studio's turn switching between 0 and
-  0.0001 rad each frame keeps the shadowed floor as grainy after 256 frames as with long averaging off.
-- `AppTests.MovingLightTests`: off, the turn is 0; on, a quarter turn after 15 s, carrying on when
-  switched on again, and still a quarter turn ten hours later; off and on again starts from 0.
-  `RenderCommandTests.lightTurnIsInDegrees`: `--light-turn` parsing.
-- `LayoutCheckTests`: `lightTurn` in both uniform twins.
-- Faults planted one at a time, each failing its test: the aimed lamp rays turned back without
-  the +Z turn (`turningEverythingTogetherChangesNothing`, ray-traced); the shadow maps' lights
-  left unturned (the same test, both lightings without ray tracing); the turn left out of
-  `sceneChanged` (`aTurningLightKeepsTheHistoryShort`: 0.89 levels with long averaging against
-  1.70 without) (one-off, step 15).
-- Stills at 0°, 45°, 90°, 180° and 270° from the back and the dial side, looked at: the
-  graining's streak and the Côtes' highlights turn, the shadows stay under their parts
-  (one-off, step 15).
-- The app opened with `--control`, `set moving-light on`, window screenshots 7.5 s apart: the
-  highlights had moved 45°; `set moving-light off` brought back the usual picture (one-off,
-  step 15).
-- GPU time per window frame at 2560 × 1600, `--ray-tracing window`, three runs each: 4.60 to
-  4.62 ms on the step's branch, the same as on `main` before it. The extra turn costs nothing
-  measurable (one-off, step 15, M4 Max).
-
-## Not checked
-
-- How smooth the motion looks, and how much grain the shorter averaging shows while it turns:
-  judged by eye in the running app only. Without ray tracing, the window's temporal
-  antialiasing (and with ray tracing, MetalFX's denoiser) carries last frame's colors under a
-  light turned about 0.05° less: not looked at for a trail.
-- The 1.6° lag of the ray-traced shadows and reflections behind the exact studio light while it
-  turns: worked out, not measured.
-
 ## Known limits
 
 - While it turns, still parts don't sharpen past 32 frames
@@ -115,6 +74,11 @@ to 3600 either way; 0 by default.
 - The studio turns as a whole. There is no single lamp or sunbeam with a hard shadow of its own.
 - The turn is about the movement's axis only. The studio's ceiling and floor stay in the same
   place relative to the movement's plane, whichever side it is seen from.
+- How smooth the motion looks and how much grain it shows are judged by eye. The window's
+  antialiasing (and MetalFX's denoiser) carries last frame's colors under a light turned about
+  0.05° less: not looked at for a trail.
+- Ray-traced shadows and reflections lag about 1.6° behind the exact studio light while it turns:
+  worked out, not measured.
 
 ## Decisions
 

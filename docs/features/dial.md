@@ -90,39 +90,6 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   `Tests/AppTests/ReferenceImageTests.swift` with `Tests/AppTests/References/`,
   `Tests/AppTests/RenderCommandTests.swift`
 
-## How it was checked
-
-- `DialShapeTests`:
-  - The ring and full plates are closed meshes holding their outline's area × thickness; no dial
-    has no plate.
-  - Every printing piece is a closed solid with no zero-area triangles.
-  - Every part reaching the dial's heights clears a hole by at least 0.02 mm in both styles, and
-    those parts are exactly the cannon pinion pipe, the center arbor's dial end, the hour wheel
-    pipe and the fourth arbor.
-  - All printing sits on the plate in both styles.
-  - XII is towards the crown, III on the right and IX on the left seen from the dial; "XI" reads
-    X then I.
-- `LetteringTests`: the font is installed; a capital stands at the asked height on the baseline;
-  text is centered; "10" and "8" have their holes.
-- `ReferenceImageTests`: the scene at 10:08:30, 640×400, from the dial side in each style and
-  from the back, matches its stored image ([testing](../testing.md)).
-- `RenderCommandTests`: `--dial` takes each style, defaults to the ring, and refuses an unknown
-  or missing value.
-- Un-mirroring the dial (`worldPoint` returning (u, v)) failed both numeral tests and the dial-side
-  reference images. Moving the numerals out 0.25 mm failed the ring and full reference images
-  (one-off, step 4b).
-- Dial-side renders at 10:08:30 (each style) and 12:00:00 (full) were looked at and read right.
-  A window capture showed the ring dial from the back with nothing in the log (one-off, step 4b).
-- Movement → Dial switched between the three styles, and the choice was still set after quitting and
-  relaunching, tried by hand (one-off, step 4b).
-
-## Not checked
-
-- The reference images are this machine's (M4 Max). Another GPU may differ by more than the
-  tolerance.
-- Glyph outlines at other fonts: `Lettering.group` assumes contours nest and never overlap, true
-  of Times New Roman.
-
 ## Known limits
 
 - Every dial size is chosen; nothing is measured from a real 6497 dial.
@@ -133,6 +100,8 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
 - The printing is raised 0.03 mm geometry, not a texture; its edges are smoothed by antialiasing
   ([Antialiasing](antialiasing.md)).
 - No see-through (glass) dial: it needs transparency, which steps 7a–7d don't include; it waits in `docs/ideas.md`.
+- `Lettering.group` assumes a glyph's contours nest and never overlap: true of Times New Roman, not
+  checked for other fonts.
 
 ## Decisions
 

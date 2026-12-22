@@ -315,41 +315,7 @@ control channel, sets the count instead.
 - `scripts/settling-time.swift`: a recording against a still (limit 2.5 levels unless given).
 - The control channel's measuring commands: [control-channel.md](control-channel.md),
   "Measuring".
-
-## How it was checked
-
-- **Pass times against Instruments:** a 5 s Metal System Trace (`xcrun xctrace record --template
-  'Metal System Trace' --attach Lepine`) of the default mode, its `metal-gpu-intervals` table
-  grouped by encoder label. Per frame, trace against `frames`: ray tracing 3.59 / 3.58 ms,
-  antialiasing 1.07 / 1.07, accumulation 0.99 / 0.99, instances 0.43 / 0.45, surfaces 0.71 per
-  stage, so 1.42 for vertex and fragment / 1.42, tone mapping 0.13 per stage, so 0.26 / 0.26. The
-  trace's command-buffer error table was empty (one-off, step 11b-2).
-- **`metalperftrace listen`** (no `sudo` needed) on the default mode reported the window's layer
-  at 4112 × 2580, 120.0 fps, 8.33 ms frame time with no spread, 0.4 ms from the CPU's start of a
-  frame to its present, and every frame "Detached" (shown without the window server compositing
-  it). Its "On-GPU Time" read 0.00 ms, so it doesn't see this app's GPU work. It also reported the
-  process at 8853 MiB of memory, 5037 MiB of it Metal's, after the recordings (one-off, step 11b-2).
-- **Settling limits compared:** the saved recordings re-scored at 2, 2.5 and 3 levels (above) and
-  at 4 (one-off, step 11b-2).
-- **Fill the GPU's rules:** `PathBudgetTests`, with made-up GPU times (rises, holds, never past
-  16, stays at one when one fills the frame, backs off on long frames but lets a lone slow frame
-  pass, doesn't swing, drops to one after a failed frame and holds there through a restart,
-  stays at one while frames at one path run long, starts again for a new rate or size but not
-  for an interval that only wobbles).
-- **Fill the GPU in the window:** the tables above (step 12b). Its menu item was read and
-  chosen by desktop control, and the overlay read "8 paths" with Fill the GPU and "1 path" with
-  One a Frame at 30 fps. With another app using the GPU at the same time, it backed off from 3
-  paths to 1–2 at 60 fps and missed no refresh (one-off, step 12b).
-- **Heat:** two minutes of 4 paths a pixel at 120 fps (`--soak 120`): 57.2 W at 1578 MHz in the
-  first minute, 51.8 W at 1542 MHz in the second, pressure Nominal throughout (one-off, step 11b-2).
-
-## Not checked
-
-- Fan speed and the Mac's temperatures: `powermetrics` on this macOS gives the thermal pressure
-  level only.
-- A window smaller than full screen, other Macs, and battery power. Fill the GPU over a long
-  session (a soak at its counts) and with Image → Depth of Field on.
-- The whole Mac's power at the wall: `powermetrics`' watts are the GPU's and the CPU's alone.
+- `Tests/AppTests/PathBudgetTests.swift`: Fill the GPU's rules, with made-up GPU times.
 
 ## Known limits
 
@@ -361,6 +327,9 @@ control channel, sets the count instead.
 - `powermetrics` samples once a second, so a run's watts are the mean of 13–15 samples, and
   differ by a few watts from session to session (the default mode at 60 fps: 12.2 W at 1292 MHz
   in one session, 8.1 W at 1011 MHz in the next).
+- Not measured: windows smaller than full screen, battery power, fan speed and temperatures
+  (`powermetrics` gives the thermal pressure level only), the whole Mac's power at the wall, and
+  Fill the GPU over a long session or with Image → Depth of Field on.
 
 ## Decisions
 
@@ -400,3 +369,5 @@ control channel, sets the count instead.
 - **Measured full screen from View → Reset View, with statistics off** (step 11b-2): full screen
   is the heaviest case, the view decides how many pixels are traced, and the statistics overlay
   is not part of the picture.
+- **Not measured with `metalperftrace listen`** (step 11b-2): its "On-GPU Time" read 0.00 ms, so it
+  doesn't see this app's GPU work.

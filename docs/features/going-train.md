@@ -98,51 +98,8 @@ steel. The app draws brass parts gilt and steel ones polished steel
 - `scripts/measure-cad.py` (needs the GrabCAD model in `reference/grabcad/`)
 - `Tests/MovementTests/GoingTrainTests.swift`, `Tests/GeometryTests/TrainClearanceTests.swift`,
   `Tests/GeometryTests/WheelShapeTests.swift`
-
-## How it was checked
-
-- `GoingTrainTests`:
-  - The center wheel turns once an hour and the fourth wheel once a minute (by beats per turn,
-    and by angle at :00, :15/:30 and the next minute or hour).
-  - 6 beats a second; the escape wheel takes 30 beats a turn (half a tooth a beat); the fourth
-    wheel steps exactly 1° a beat.
-  - Nothing moves within a beat, and every arbor moves at the next one.
-  - Directions alternate at each mesh, with the center and fourth wheels counterclockwise seen
-    from the back.
-  - Meshing axes sit the sum of their pitch radii apart, within 0.005 mm.
-  - Angles at 10:08:30 are right.
-  - Every arbor but the barrel turns a whole number of times a day.
-  - Each toothed part's spec is as thick as its place on the arbor.
-- `TrainClearanceTests`:
-  - Across one tooth's worth of turning (60 positions, including fractions of a beat), no gear's
-    teeth enter the outline of the gear it meshes with by 0.001 mm or more.
-  - Meshing teeth reach into each other's gaps.
-  - Parts on different arbors at overlapping heights are more than 0.02 mm apart, unless they
-    mesh or are the pallet fork and the escape arbor (`EscapementClearanceTests` checks those) or
-    the pallet fork and the balance (`BalanceClearanceTests`).
-- `WheelShapeTests` builds every wheel and pinion of the train (closed mesh, volume, tooth count,
-  pitch circle for all but the escape wheel).
-- Turning each driven gear half a tooth out of place, then a quarter of a tooth, made all four
-  meshes fail the overlap test (one-off, step 3).
-- Stills at 10:08:30, 10:08:30.1, 10:08:30.2 and 10:08:45 were rendered and compared. The first
-  two were byte-identical (same beat), and 30.2 differed (next beat). At :45 the fourth wheel had
-  turned a quarter, the third wheel a few degrees, and the escape wheel was back where it started
-  (3 whole turns) (one-off, step 3).
-- Two window screenshots 1.5 s apart differed; with Metal API validation on, the app printed
-  nothing but the validation banner (one-off, step 3).
-
-## Not checked
-
-- Tooth counts are from one secondary source. ETA's CT 6497-2 (`ASSETS.md`) confirms the
-  21,600 A/h rate they give, but lists no tooth counts.
-- The overlap test treats each gear as a flat outline. It doesn't check that real watch tooth
-  profiles roll smoothly, only that these ones never cut into each other. It tests each
-  outline's corner points against the other outline (fine enough with 2° steps, not exact
-  between corners), relies on each outline crossing every ray from its axis once, and samples one
-  driver tooth from beat 1,000.
-- `unmeshedPartsDontTouch` compares outer radii, a circle round each part. The tightest real
-  clearances are the third wheel to the fourth arbor (0.125 mm) and the drum to the third wheel
-  (0.133 mm).
+- `Tests/GeometryTests/EscapementClearanceTests.swift`, `BalanceClearanceTests.swift` (the fork's
+  clearances, left out of `TrainClearanceTests`)
 
 ## Known limits
 
@@ -153,6 +110,14 @@ steel. The app draws brass parts gilt and steel ones polished steel
 - The barrel arbor isn't a separate part in the model; its size is a guess. It turns with the
   drum and ends at z 1.2, where the ratchet wheel (standing still, [frame.md](frame.md)) sits.
 - Window corners and tooth roots are sharp ([Wheel geometry](wheel-geometry.md)).
+- Tooth counts are from one secondary source. ETA's CT 6497-2 (`ASSETS.md`) confirms the 21,600 A/h
+  rate they give, but lists no tooth counts.
+- The overlap test treats each gear as a flat outline, compares corner points (steps of 2°, not
+  exact between corners), relies on each outline crossing every ray from its axis once, and samples
+  one driver tooth from beat 1,000. It shows that the teeth
+  never cut into each other, not that real tooth profiles roll smoothly.
+- `TrainClearanceTests.unmeshedPartsDontTouch` compares outer radii. The tightest real clearances
+  are the third wheel to the fourth arbor (0.125 mm) and the drum to the third wheel (0.133 mm).
 
 ## Decisions
 

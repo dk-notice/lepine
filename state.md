@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (template update 4af11a6; step history moved to docs/finished.md)
+Updated: 2026-12-21 (feature pages, testing.md and the rules below trimmed to the template's rules)
 Last workflow retro: 2026-12-08
 
 <!-- template:start state-rules -->
@@ -29,9 +29,8 @@ Keeping it short without losing anything:
 - Batches up to v1.1 are done and released. Batch v1.2 "Light and shadow": every step but the last
   is done ([finished.md](docs/finished.md)). **Next: 17c**, the batch-end checks and `v1.2`
   (`docs/plan.md`).
-- Suggested before 17c (2026-12-21, not yet agreed), each a `/light-step` from `docs/tweaks.md`: the docs
-  written under older rules, so 17c's read of the docs has less to check; then the compiler warnings
-  and `scripts/test.sh`.
+- Suggested before 17c (2026-12-21, not yet agreed), as a `/light-step` from `docs/tweaks.md`: the
+  compiler warnings and `scripts/test.sh`.
 - Still open from v1.2's steps:
   - 14a (resolution scaling): the owner found it good (2026-12-07), but it hasn't been tried on
     the M4 Pro with the 5K display it was built for.
@@ -90,6 +89,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 <!-- Filled in as the project grows: invariants that a change in one place can silently break
 elsewhere, each with the test that guards it. -->
 
+A rule about one feature that a named test fully guards is in its page's "Decisions" instead
+(recommended, owner OK'd, 2026-12-21): read the pages for the areas a step touches.
+
 - Meshes must be closed and face outwards: the renderer culls back faces, so an open or inverted
   mesh shows holes. Guarded by `WheelShapeTests`, `ExtrusionTests` and `TurnedShapeTests`
   (closed edges, positive volume).
@@ -98,19 +100,6 @@ elsewhere, each with the test that guards it. -->
   `TrainClearanceTests` and `GoingTrainTests.meshingWheelsSitAtTheSumOfTheirPitchRadii`, which
   go through `Watch.parts` and `Watch.meshings` (the 6497's calibre): a new part or mesh must be
   in its calibre's lists.
-- A hand points at 12 only through its `mountingAngle` (a quarter turn plus the dial's angle, less its arbor's phase):
-  guarded by `HandTests.handsAreMountedToPointAtTwelve`.
-- The escape wheel's lock depends on the stones' corners, the bankings, `ClubTooth.eta6497`,
-  `Escapement.lockedToeAngle` and the escape arbor's phase: changing any of them can make the
-  wheel rest off a locking face or cut a stone. Guarded by
-  `EscapementTests.wheelRestsOnALockingFaceAtEachBanking` and `EscapementClearanceTests`.
-- The impulse pin's radius, `Balance.restAngle`, the bankings and the horns' shape fit
-  together: changing one can leave the fork short of a banking or the pin cutting a horn.
-  Guarded by `BalanceTests.impulsePinCarriesTheForkFromBankingToBanking` and
-  `BalanceClearanceTests.balanceNeverCutsIntoTheFork`.
-- A new part on another arbor at the hairspring's heights (z 0.3 … 0.55) must keep clear of it:
-  it isn't a `TrainPart`, so `TrainClearanceTests` doesn't see it. Guarded by
-  `BalanceClearanceTests.nothingReachesIntoTheHairspring`.
 - A moving part added, moved or resized must clear the plates and bridges: guarded by
   `FrameClearanceTests` (turning parts as the discs they sweep, the fork by its outlines). A
   moving part that isn't a `TrainPart` (as the hairspring) must be added to that test by hand.
@@ -161,10 +150,6 @@ elsewhere, each with the test that guards it. -->
   (`DrawItem.identity`) are last frame's in the same order. In a scene whose list changes, each
   item needs an identity of its own that stays with its part (the hairspring keeps one through its shape swaps). Guarded by
   `FrameHistoryTests` and `MovementSceneTests.eachPartKeepsItsOwnIdentity`.
-- Metal's ray intersector calls the meshes' front faces clockwise (the rasterizer calls them
-  counterclockwise); the other setting makes rays hit the inside of each part's far face, which
-  spoils reflections but not shadows. Guarded by
-  `RayTracingTests.aPolishedFloorReflectsAPartBesideIt`.
 - A machined finish is laid out in the part's own frame and only on faces flat in it: the
   bridges' Côtes run on across them only because they are all drawn in the main plate's frame,
   and a wheel's graining is centered on its frame's origin (or `FramePart.wheelCenter`). The
@@ -207,21 +192,10 @@ elsewhere, each with the test that guards it. -->
 - A new menu setting needs its key in `ViewSettings` (with its default), an option in
   `ControlOption` and its get and set in `RemoteControl`, or the control channel can't reach
   it. Not guarded by a test (`ControlCommandTests` only checks the options that exist).
-- In a ray-traced still, a command buffer that draws the surfaces again (or does other raster
-  work) between batches must be committed only after the last batch's command buffer has
-  finished: overlapping, a batch's rays now and then find nothing or hang the GPU, and Metal's
-  hazard tracking doesn't prevent it. Guarded by
-  `RepeatedRenderTests.aRayTracedStillComesOutTheSameEveryTime`.
 - Shading must not make a value that isn't finite: the accumulation and the tracer drop one and
   count it, so the picture stays clean while the fault hides. Guarded by
   `BadPathTests` (no dropped path on the whole movement) and `AccumulationTests`. A shader test
   for a bad value uses `isFinite` from `Finite.h`: fast math may drop `isnan` and `isinf`.
-- The lamps' shadows rest on three things matching (step 13a): `lampPrefiltered` made by the
-  same prefiltering as `prefiltered` (so the rest is their difference), the lamps' weights
-  (`blurKernel`) following the stored blur levels (roughness i / 5) and Karis's cosine
-  weighting in `Environment.metal`, and the lamp pixels' running sum matching `lampLight`'s
-  look-up. A change to the prefiltering or its levels must change them too, or closed gaps turn
-  light or black. Guarded by `LampShadowTests.aClosedGapIsAsDarkWithLampShadows`.
 - Cast shadows without ray tracing take each shadow light's share from the whole studio's light
   and give it back as far as its map lets it reach (and the strength allows), so in the open the sum is the light without
   shadows: each light's prefiltered image must be made exactly as `prefiltered` is
@@ -250,7 +224,8 @@ elsewhere, each with the test that guards it. -->
   guarded by a test).
 - Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
   laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
-  from the dial). Guarded by `DialShapeTests`.
+  from the dial). Guarded by `DialShapeTests` for train parts and the printing; a frame part at
+  those heights must be checked by hand.
 
 ### Owner decided: ask before changing
 

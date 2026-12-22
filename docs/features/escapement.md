@@ -93,46 +93,7 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
   (`--view back-flat`)
 - `Tests/MovementTests/EscapementTests.swift`, `Tests/GeometryTests/EscapementClearanceTests.swift`,
   `Tests/GeometryTests/FlatOutlines.swift`
-
-## How it was checked
-
-- `EscapementTests`:
-  - The balance passes center 6 times a second, swinging 280° either side.
-  - Sampled every 0.1 ms over a second: outside ±22° the train is at a whole beat and the fork
-    on a banking; inside, both move.
-  - Each beat ends exactly a whole number of beats on (10:08:30 and the next 11 beats), with no
-    jump into or out of the lift (within 1/12,000 of a beat).
-  - At each banking the wheel rests within 0.001° of a locking face, in both directions.
-  - The fork rests on the exit banking after even beats and the entry banking after odd ones,
-    and is within 0.2° of halfway across mid-lift.
-  - Recoil is between 0.1° and 1°; landing, the wheel overshoots the next lock by less than 0.3°.
-- `EscapementClearanceTests`:
-  - At 604 moments through two beats (one each way) and at rest, no fork part cuts into an
-    escape-arbor part at the same height by 0.001 mm or more, judged by their true outlines.
-  - At rest the locking stone reaches more than 0.05 mm inside the teeth's tips and touches a
-    tooth (within 0.001 mm); the other stone stands clear.
-  - The fork's pieces are closed solids, faces outwards.
-- `WheelShapeTests` builds the escape wheel with the other gears (closed, volume, 15 tips, outline
-  from gullet bottom to toe).
-- The stone positions and bankings were found with a throwaway simulation that tracked the wheel
-  against the stones through both swings and searched the stones' settings for equal half-tooth
-  steps, a lock of about 2° and no bounce (one-off, step 5a).
-- Stills straight from the back at 8 moments through one beat were looked at: the exit stone
-  unlocks, its impulse face carries the tooth, the next tooth lands on the entry stone (one-off,
-  step 5a).
-- Two captures of the running window 1.2 s apart differed (one-off, step 5a).
-- In release builds, rendering a frame mid-lift took no longer than one at rest (60–70 ms each,
-  nearly all start-up) (one-off, step 5a).
-
-## Not checked
-
-- Penetration is judged by corners: a corner of one outline inside the other. Two edges crossing
-  with no corner inside would be missed; the outlines' points are close enough that this isn't
-  expected.
-- The clearance test samples two beats at one time of day. Other beats differ only by which
-  teeth are used, and all teeth are alike.
-- How smooth a beat looks at real speed: about one frame at 120 Hz, judged by eye only.
-- Frame time with the search running has no test; View → Show Statistics shows it.
+- `Tests/GeometryTests/WheelShapeTests.swift` (the escape wheel's mesh)
 
 ## Known limits
 
@@ -143,6 +104,10 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
 - The stones are set differently from the CAD model (see Decisions).
 - The fork follows the impulse pin through the whole lift; in a real watch the escape wheel
   pushes the fork ahead of the pin during impulse, and the pin and notch have play.
+- The clearance test judges by corners: two edges crossing with no corner inside the other outline
+  would be missed. The outlines' points are close enough that this isn't expected.
+- How smooth a beat looks at real speed (about one frame at 120 Hz) is judged by eye, and the
+  search's cost a frame has no test: View → Show Statistics shows the frame rate.
 
 ## Decisions
 
@@ -154,7 +119,8 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
   face, and no small change of the bankings alone fixed it. The entry stone is moved 3.37° round the
   escape axis (0.2 mm) and 0.006 mm along its length, the exit stone 0.93°, and the exit stone drawn 0.063 mm out of its arm,
   as a watchmaker sets stones in their slots. Then the steps are equal and lock-to-lock is half a
-  tooth (step 5a).
+  tooth. The settings came from a throwaway simulation that tracked the wheel through both swings
+  and searched for equal steps, a lock of about 2° and no bounce (step 5a).
 - **Bankings at 42.37° and 56.08°** (the lever's direction), fitted with the stones; the entry
   banking was then trimmed 0.08° so the wheel arrives within 0.001° of exactly half a tooth on
   (tested; 0.0001° in the fit) (step 5a).
@@ -164,3 +130,7 @@ ruby (clear when ray-traced, [Ruby jewels](ruby.md)) at z −1.55 … −1.05, r
   the model's fork cut into by 0.05 mm; the stones keep the model's heights (step 5a).
 - **One escapement search per frame** (`Calibre.pose(at:)`): asking every part separately ran the
   search about 30 times a frame (step 5a).
+- **The wheel's lock depends on the stones' corners, the bankings, `ClubTooth.eta6497`,
+  `Escapement.lockedToeAngle` and the escape arbor's phase:** changing any of them can make the
+  wheel rest off a locking face or cut a stone
+  (`EscapementTests.wheelRestsOnALockingFaceAtEachBanking`, `EscapementClearanceTests`).

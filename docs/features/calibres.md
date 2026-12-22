@@ -90,38 +90,6 @@ pixel.
 - `Sources/Geometry/DialShape.swift` (the subdial's center), `HairspringShape.swift` (a layout)
 - `Tests/MovementTests/CalibreTests.swift`, `Tests/AppTests/MovementSceneTests.swift`
 
-## How it was checked
-
-- `MovementSceneTests.everyPartIsDrawnWhereTheCalibrePlacesIt`: every part the App draws sits
-  where `Calibre.transform` puts it, within 1e-4 (step 12-1).
-- `CalibreTests`:
-  - Every part of the 6497 sits on its arbor's axis at its mid-height, turned by its arbor's
-    angle plus its mounting angle, at five times including during a beat and just before
-    midnight.
-  - The pose is the escapement's and the train's, arbor by arbor.
-  - Every arbor has a frame turning with it; the arbors are the geared ones plus the fork and
-    balance.
-  - A balance placed in the center arbor's frame (standing in for a tourbillon cage) is carried
-    round with the center arbor and still turns with the balance.
-  - A frame tilted a quarter turn about X turns about its own Z axis.
-- Every test from before calibres passes unchanged, the reference images included.
-- 31 renders (10:08:30, 10:08:30.163 during a beat, 03:41:07.497, 23:59:59.995 and midnight; dial,
-  back and back-flat views; frame on and off; plus the full dial) were byte-identical before and
-  after (one-off, step 6d).
-- A dump of every part, meshing, axis, phase, beats per turn, direction, hairspring shape and
-  the pose at 1,700 moments was identical to the last digit before and after (one-off, step 6d).
-- Placing parts in double precision all the way changed edge pixels in 10 of the 31 renders
-  (frame off); hence the single-precision last step (one-off, step 6d).
-- Applying the tilt after the turn instead of before failed
-  `tiltedFrameTurnsAboutItsOwnAxis` (planted fault, one-off, step 6d).
-
-## Not checked
-
-- A second calibre: nothing yet tests that the shared rules work for another layout.
-- The frame tree with a frame that turns inside another turning frame and carries gears: the
-  gear train and escapement still work in their parent's frame, which is the plate for every
-  arbor of the 6497; a tourbillon would need rules for gears whose frame turns.
-
 ## Known limits
 
 - The tests still go through the 6497's older names; moving them to run against each calibre
@@ -131,6 +99,10 @@ pixel.
   differently would need that to become data.
 - The dial's printing is the same for every calibre; only the subdial's center and the dial's
   angle can differ.
+- No second calibre exists, so nothing tests that the shared rules work for another layout.
+- Gears inside a turning frame aren't supported: the gear train and escapement work in their
+  parent's frame, which is the plate for every arbor of the 6497. A tourbillon would need rules for
+  gears whose frame turns.
 
 ## Decisions
 
@@ -141,7 +113,7 @@ pixel.
   test passed unchanged (step 6d).
 - Placement is a tree of frames, not a flat "arbor axis + angle", so a tourbillon can come later
   without changing Geometry or the Renderer (owner's brief, step 6d).
-- The App does a part's own turn in single precision, as before the tree; in double the renders
-  were not byte-identical (step 6d).
+- The App does a part's own turn in single precision, as before the tree; in double, edge
+  pixels changed in 10 of 31 renders (step 6d).
 - "Calibre", the watch trade's word, in text and identifiers, and for a future `--calibre`
   option (owner, 2026-12-05).
