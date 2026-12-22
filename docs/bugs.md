@@ -59,4 +59,5 @@ bugs: they are under "Known limits" on the feature's page in
   build/Lepine.app --args --control` started the app (the control channel answered "no Lepine
   window open") but no window appeared for about 20 s; `open build/Lepine.app` again opened
   one. Not reproduced in two more launches, one right after rebuilding the bundle. First guess:
-  the saved window frame's name had just changed (`docs/tweaks.md`), or window restoration.
+  the saved window frame's name had just changed (it is fixed since 2026-12-21,
+  [app-and-render.md](features/app-and-render.md), "Decisions"), or window restoration.

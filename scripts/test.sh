@@ -211,7 +211,7 @@ if [ $status -eq 0 ] && [ -n "$full_run" ]; then
     python3 scripts/record-pass.py --seconds "$seconds"            # pass record
     # Where the time went: the slowest suites, from lines such as
     #   "✔ Suite GoingTrainTests passed after 0.002 seconds."
-    echo "Tests took $seconds s. Slowest suites:"
+    echo "Tests took $(printf %.0f "$seconds") s. Slowest suites:"
     sed -nE 's/^✔ Suite "?([^"]+)"? passed after ([0-9.]+) seconds.*/\2 \1/p' "$log" |
         sort -rn | head -n 5 | awk '{printf "  %.1f s  %s\n", $1, $2}'
     # The budget (owner, 2026-12-21): over it, prune (docs/howto.md, "Tests still lean").
