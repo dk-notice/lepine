@@ -116,6 +116,3 @@ numerals stand upright. Every piece is extruded and joined into one mesh (`Mesh.
   renderer yet (step 4b).
 - **The chapter ring and subdial as one outline,** so their overlap isn't two coplanar faces
   fighting for the same pixels (step 4b).
-- **Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
-  laid out from the dial side must be mirrored into world coordinates** (+X is on the left seen
-  from the dial) (`DialShapeTests`).

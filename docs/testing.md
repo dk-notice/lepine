@@ -145,8 +145,8 @@ shaders, not tested.
 
 ### App
 
-The window, menus, mouse and trackpad input, the overlay and the About panel aren't tested: they are
-checked by running them ([app-and-render.md](features/app-and-render.md)).
+The window, menus, mouse and trackpad input, and how the overlay and the About panel look aren't
+tested: they are checked by running them ([app-and-render.md](features/app-and-render.md)).
 
 - `ReferenceImageTests`: the whole scene at 10:08:30 against `Tests/AppTests/References/`, from both
   sides, with each dial, frame on and off, and three lightings. The images are from an M4 Max;

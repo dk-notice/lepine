@@ -222,6 +222,10 @@ A rule about one feature that a named test fully guards is in its page's "Decisi
   (guarded by `VideoExportChoicesTests.theSheetMakesWhatTheCommandLineMakes`), and an offscreen
   still drawn between window frames waits for them first (`FrameRenderer.waitUntilIdle`; not
   guarded by a test).
+- Anything at the dial's heights (z −2.83 … −2.45) must pass through a dial hole, and printing
+  laid out from the dial side must be mirrored into world coordinates (+X is on the left seen
+  from the dial). Guarded by `DialShapeTests` for train parts and the printing; a frame part at
+  those heights must be checked by hand.
 
 ### Owner decided: ask before changing
 

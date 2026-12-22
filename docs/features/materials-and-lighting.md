@@ -90,6 +90,7 @@ Occlusion and Lighting → Lamp Shadows off, with ray tracing off, show it alone
 - `Sources/LepineApp/MovementScene.swift` (which part gets which material)
 - `Tests/RendererTests/MaterialTests.swift`, `MaterialCheckTests.swift`, `OffscreenImageTests.swift`;
   `Tests/AppTests/ReferenceImageTests.swift`
+- `Tests/RendererTests/LayoutCheckTests.swift` (the structs shared with the shaders)
 
 ## Known limits
 

@@ -78,6 +78,7 @@ done at half size because occlusion changes slowly across the image. Each frame,
 - `Tests/RendererTests/AmbientOcclusionTests.swift`; `Tests/AppTests/ReferenceImageTests.swift`
   (`back-ring-occlusion`), `RenderCommandTests.swift`; `scripts/render-references.sh`,
   `scripts/gpu-tests.txt`
+- `Tests/RendererTests/LayoutCheckTests.swift` (the structs shared with the shaders)
 
 ## Known limits
 

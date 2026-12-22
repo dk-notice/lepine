@@ -75,6 +75,7 @@ Three parts, in `Antialiasing.metal` and the shading headers.
   `RenderCommand.swift` (`--antialiasing`, `RenderCommand.render`), `StatisticsOverlay.swift`
 - `Tests/RendererTests/AntialiasingTests.swift`, `LiveRayTracingTests.swift`;
   `Tests/AppTests/RenderCommandTests.swift`, `ReferenceImageTests.swift`
+- `Tests/RendererTests/LayoutCheckTests.swift` (the structs shared with the shaders)
 
 ## Known limits
 
