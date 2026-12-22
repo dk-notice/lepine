@@ -90,7 +90,7 @@ so and suggests `--debug`, whose crash report points at the exact line.
 The argument is passed to `swift test --filter`, a regular expression matched against
 `<Module>.<Suite>/<test>()`. On screen: the conditions line (`docs/testing.md`), each failed expectation and the summary line. Full output
 in `build/test.log`; SwiftPM's build folder is `build/spm`. Exit code 0 only if the build
-succeeded, at least one test ran and all passed. Compiler warnings count as build errors.
+succeeded, at least one test ran and all passed. Swift compiler warnings count as build errors.
 
 If a build fails with "unable to spawn process … MetalToolchain … metal", macOS has mounted the
 Metal compiler under a new folder name and the build cache remembers the old one: move `build/spm`

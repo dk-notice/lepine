@@ -86,7 +86,7 @@ if [ $# -gt 1 ]; then
 fi
 
 filter=$1
-# Compiler warnings are errors, so none pile up unseen (an Xcode update can bring new ones).
+# Swift compiler warnings are errors, so none pile up unseen (an Xcode update can bring new ones).
 set -- -Xswiftc -warnings-as-errors
 if [ -z "$debug" ]; then
     set -- "$@" -c release -Xswiftc -enable-testing -Xswiftc -assert-config -Xswiftc Debug
@@ -178,7 +178,7 @@ if [ -z "$runs" ]; then
             # macOS mounts the Metal compiler under a new folder name now and then, and the build
             # cache remembers the old one.
             echo "The build cache points at an old Metal compiler. Move it away and run again:"
-            echo "  mv build/spm build/spm-old"
+            echo "  mv build/spm build/spm-old-$(date +%Y%m%d-%H%M%S)"
         fi
         # Compiler errors start with a file path; package errors with "error:".
         grep -E '^(/.*: )?error:' "$log" | sed "s|^$(pwd)/||" | sort -u | head -n 20
@@ -214,7 +214,7 @@ if [ $status -eq 0 ] && [ -n "$full_run" ]; then
     echo "Tests took $(printf %.0f "$seconds") s. Slowest suites:"
     sed -nE 's/^✔ Suite "?([^"]+)"? passed after ([0-9.]+) seconds.*/\2 \1/p' "$log" |
         sort -rn | head -n 5 | awk '{printf "  %.1f s  %s\n", $1, $2}'
-    # The budget (owner, 2026-12-21): over it, prune (docs/howto.md, "Tests still lean").
+    # The budget (recommended, owner OK'd, 2026-12-21): over it, prune (docs/howto.md, "Tests still lean").
     if awk "BEGIN {exit !($seconds > 60)}"; then
         echo "Warning: over the 60 s budget for a full run (docs/howto.md, \"Tests still lean\")."
     fi

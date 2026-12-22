@@ -35,8 +35,9 @@ and counts the failed runs ([gpu-failures.md](features/gpu-failures.md)).
 
 Tests are built optimized, with asserts kept: about 33 seconds for a full run with nothing to rebuild
 (`RepeatedRenderTests` takes 13.5 of them; measured 2026-12-11).
-Compiler warnings fail the build (`-warnings-as-errors`). A full run ends with the tests' time and
-the five slowest suites, and warns, without failing, above 60 seconds (owner, 2026-12-21:
+Swift compiler warnings fail the build (`-warnings-as-errors`); the Metal compiler's don't. A full
+run that passes ends with the tests' time and
+the five slowest suites, and warns, without failing, above 60 seconds (recommended, owner OK'd, 2026-12-21:
 `docs/howto.md`, "Tests still lean").
 `scripts/test.sh --debug` builds without optimization (about five minutes), for a crash report
 that points at the exact line.
