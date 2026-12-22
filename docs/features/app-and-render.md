@@ -51,7 +51,8 @@ An item that does nothing in the current lighting is greyed out: Ambient Occlusi
 tracing on, Denoiser and Ray Tracing Paths with it off, Resolution Scaling unless ray tracing
 uses the accumulation.
 
-The window opens at 1280×800 points, looking at the back. Drag left or right to turn the watch
+The window opens at the size and place it was last left (1280×800 points the first time), looking
+at the back. Drag left or right to turn the watch
 about the vertical (all the way round, to the dial and back), up or down to tilt it (up to
 straight above or below). Shift-drag, or drag with the right mouse button, to move it across
 the window (pan): what is in focus under the pointer (at the depth of the point in the middle)
@@ -342,6 +343,9 @@ tag whose source has `scripts/make-app.sh`; it has no automated test.
 - **`MTKView` for the window,** rather than a hand-made `CAMetalLayer`: it handles the drawable
   and resizing (step 1). It is paused and drawn from a display link of the window's own, whose
   target time says when a frame will be seen (step 11a; MTKView's timer doesn't say).
+- **The window group has an id, `main`:** macOS saves the window's size and place under it. Without
+  one the name is the contents' full Swift type, so adding a modifier to the view made the next
+  launch forget the size (light session, 2026-12-21).
 - **Posed for the measured presentation delay, not for the link's target alone:** frames in a
   window at 120 fps reached the screen 25 ms after the target (step 11a). Rejected: the delay
   as a constant (it was 0 at 30 fps).

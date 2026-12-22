@@ -29,8 +29,6 @@ Keeping it short without losing anything:
 - Batches up to v1.1 are done and released. Batch v1.2 "Light and shadow": every step but the last
   is done ([finished.md](docs/finished.md)). **Next: 17c**, the batch-end checks and `v1.2`
   (`docs/plan.md`).
-- Suggested before 17c (2026-12-21, not yet agreed), as a `/light-step` from `docs/tweaks.md`: the
-  compiler warnings and `scripts/test.sh`.
 - Still open from v1.2's steps:
   - 14a (resolution scaling): the owner found it good (2026-12-07), but it hasn't been tried on
     the M4 Pro with the 5K display it was built for.

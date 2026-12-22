@@ -48,7 +48,6 @@ final class MovieWriter {
             throw Failure("\(movie.picture.width)x\(movie.picture.height) is too big for \(movie.codec.label)")
         }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
-        input.expectsMediaDataInRealTime = false
         guard writer.canAdd(input) else { throw Failure("the movie couldn't be written (unsupported settings)") }
         receiver = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: CVPixelBufferCreationAttributes(
             pixelFormatType: CVPixelFormatType(rawValue: kCVPixelFormatType_32BGRA),

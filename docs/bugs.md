@@ -59,13 +59,5 @@ bugs: they are under "Known limits" on the feature's page in
   build/Lepine.app --args --control` started the app (the control channel answered "no Lepine
   window open") but no window appeared for about 20 s; `open build/Lepine.app` again opened
   one. Not reproduced in two more launches, one right after rebuilding the bundle. First guess:
-  the saved window frame's name had just changed (`docs/tweaks.md`), or window restoration.
-
-- **The barrel jumps 72° at midnight** (found 2026-12-07, step 13c's review; measured with a
-  throwaway test): `Calibre.pose` at 23:59:59.9999 and 00:00:00 differ by −1.257 rad (a fifth of
-  a turn) for the barrel; every other arbor is within 0.01 rad. The time wraps each day
-  (`WatchTime`) and the barrel doesn't make a whole number of turns a day. Once a day at real
-  time, but every 24 s at Time → ×3600 Speed; the barrel is mostly under its bridge. First
-  fix to try: give the barrel's angle a period of a whole day (or of 12 hours), since nothing
-  models the mainspring running down yet.
-
+  the saved window frame's name had just changed (it is fixed since 2026-12-21,
+  [app-and-render.md](features/app-and-render.md), "Decisions"), or window restoration.

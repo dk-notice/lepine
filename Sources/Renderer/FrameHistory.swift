@@ -210,7 +210,6 @@ private final class ScalerMaking: Sendable {
             return true
         }
         if start {
-            nonisolated(unsafe) let device = device
             DispatchQueue.global(qos: .userInitiated).async { [self] in
                 let made = try? TemporalScaler(inputWidth: input.x, inputHeight: input.y,
                                                outputWidth: output.x, outputHeight: output.y, device: device)

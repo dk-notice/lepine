@@ -106,7 +106,9 @@ struct LepineApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Lepine") {
+        // The id names the window's saved size and place. Without it, macOS saves them under the
+        // contents' full Swift type, so any change to the view below forgot them.
+        WindowGroup("Lepine", id: "main") {
             switch drawing {
             case .success(let (renderer, scene)):
                 MovementView(renderer: renderer, scene: scene, dial: dial, showsFrame: showsFrame,
